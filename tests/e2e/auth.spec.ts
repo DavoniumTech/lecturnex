@@ -340,7 +340,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     course_id: "ca500000-1111-4abc-8def-123456789abc",
   };
   await page.locator(".course-card").getByRole("button", { name: /Open course workspace/ }).click();
-  await expect(page.getByRole("heading", { name: "Democratic Governance" })).toBeVisible();
+  await expect(page.locator(".course-desk-hero").getByRole("heading", { name: "Democratic Governance" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Lecture notes" })).toBeVisible();
   await expect(page.getByText("Lecture notes — Democratic Governance")).toBeVisible();
   await page.getByRole("button", { name: "Edit course details" }).click();
