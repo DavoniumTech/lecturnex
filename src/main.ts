@@ -953,9 +953,6 @@ function renderApp() {
         ${header()}
         <main class="page-content">
           ${flashNotice()}
-          ${!navigator.onLine
-            ? `<div class="offline-banner">${icon("wifi-off", 16)} You are offline. Your local notes remain available; sign-in and AI tools need an internet connection.</div>`
-            : ""}
           ${loadingData
             ? '<div class="loading-line"><span class="spinner"></span> Loading your workspace…</div>'
             : content[page]()}
@@ -1834,12 +1831,13 @@ window.addEventListener("beforeinstallprompt", (event) => {
 });
 
 window.addEventListener("offline", () => {
-  // The signed-out auth form is intentionally left untouched.
-  if (currentUser) render();
+  if (currentUser) {
+    setNotice("You're offline. Your on-device notes remain available; sign-in, AI generation and cloud sync need a connection.", "info");
+  }
 });
 window.addEventListener("online", () => {
   if (currentUser) {
-    render();
+    setNotice("Connection restored. Refreshing your academic workspace…", "success");
     void refreshWorkspace();
   }
 });
