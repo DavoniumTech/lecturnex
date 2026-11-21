@@ -289,6 +289,14 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.getByRole("button", { name: "Save offline note" }).click();
   await expect(page.getByText("Seminar reminder")).toBeVisible();
 
+  // Move from Offline drafts to the Create page using the device's actual nav.
+  const createNav = page.viewportSize()!.width <= 820
+    ? page.locator(".mobile-nav-item[data-page='create']")
+    : page.locator(".sidebar .nav-item[data-page='create']");
+  await expect(createNav).toBeVisible();
+  await createNav.click();
+  await expect(page.locator(".app-footer")).toHaveCount(0);
+
   // Stub the Edge Function and verify the lecturer's topic remains after an AI error.
   await page.route(`${SUPABASE_HOST}/functions/v1/lecturnex-ai`, async (route) => {
     if (route.request().method() === "OPTIONS") {
