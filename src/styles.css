@@ -1375,3 +1375,10 @@ button, input, select, textarea { font-size: inherit; }
 .settings-subpage[data-settings-section="privacy"] aside[data-settings-panel="privacy"] {
   display:flex !important;
 }
+
+@media (max-width: 820px) {
+  .topbar { flex: 0 0 62px; }
+}
+@media (max-width: 560px) {
+  .topbar { flex-basis: 58px; }
+}
