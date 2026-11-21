@@ -331,16 +331,17 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await expect(page.locator(".app-footer")).toBeVisible();
   await page.locator('[data-settings-page="appearance"]').click();
   await expect(page.locator(".settings-subpage-heading h2")).toHaveText("Appearance and accessibility");
+  await expect(page.locator(".settings-back-link")).toBeVisible();
+  await page.locator(".settings-back-link").click();
+  await expect(page.locator(".settings-home")).toBeVisible();
+
+  // Reopen Appearance and verify all ten colours and the larger reading size.
+  await page.locator('[data-settings-page="appearance"]').click();
   await expect(page.locator(".accent-swatch")).toHaveCount(10);
   await page.getByRole("button", { name: "Teal" }).click();
   await expect.poll(() => page.locator("html").getAttribute("data-accent")).toBe("teal");
   await page.getByRole("button", { name: /Large/ }).click();
   await expect.poll(() => page.locator("html").getAttribute("data-font-scale")).toBe("large");
-
-  // The legal footer is only shown in Settings. Reload the retained test session
-  // to start the create-page error test from the normal workspace.
-  await page.locator('[data-settings-page="overview"]').click();
-  await expect(page.locator(".settings-home")).toBeVisible();
 
 
 });
