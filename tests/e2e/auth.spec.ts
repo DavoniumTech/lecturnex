@@ -85,7 +85,7 @@ test("registration fields, floating labels, checkbox and terms navigation are in
   await expect(terms).toBeChecked();
 
   await page.locator(".terms-consent").getByRole("link", { name: "Read terms" }).click();
-  await expect(page.getByRole("heading", { name: "Terms of use" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Terms for using LECTURNEX" })).toBeVisible();
   await page.getByRole("button", { name: "Back" }).click();
   await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
   await expect(page.getByLabel("Full name")).toHaveValue("Test Lecturer");
@@ -130,7 +130,146 @@ test("theme controls and privacy navigation respond to clicks", async ({ page })
   await page.getByRole("button", { name: "System" }).click();
 
   await page.getByRole("link", { name: "Privacy" }).click();
-  await expect(page.getByRole("heading", { name: "Privacy information" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How we look after your information" })).toBeVisible();
   await page.getByRole("button", { name: "Back" }).click();
   await expect(page.locator("#auth-form")).toBeVisible();
+});
+
+
+test("four-step lecturer onboarding saves the complete academic profile", async ({ page }) => {
+  const userId = "8d5d04d2-1111-4e8c-9e6a-123456789abc";
+  let savedProfile: Record<string, unknown> | null = null;
+  let savedPayload: Record<string, unknown> | null = null;
+
+  await page.route(`${SUPABASE_HOST}/rest/v1/**`, async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const resource = url.pathname.split("/").pop();
+
+    if (resource === "profiles") {
+      if (request.method() === "GET") {
+        const accept = request.headers()["accept"] || "";
+        if (!savedProfile) {
+          await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+        } else {
+          await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify(accept.includes("application/vnd.pgrst.object+json") ? savedProfile : [savedProfile]),
+          });
+        }
+        return;
+      }
+
+      if (request.method() === "PATCH") {
+        savedPayload = request.postDataJSON() as Record<string, unknown>;
+        savedProfile = {
+          id: userId,
+          secondary_disciplines: [],
+          teaching_levels: [],
+          primary_use_cases: [],
+          preferences: {},
+          preferred_language: "en",
+          onboarding_completed: false,
+          ...savedPayload,
+        };
+        await route.fulfill({
+          status: 200,
+          contentType: "application/vnd.pgrst.object+json",
+          body: JSON.stringify(savedProfile),
+        });
+        return;
+      }
+    }
+
+    if (resource === "courses" || resource === "generated_documents") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+      return;
+    }
+
+    await route.continue();
+  });
+
+  const now = Math.floor(Date.now() / 1000);
+  const payload = btoa(JSON.stringify({
+    sub: userId,
+    aud: "authenticated",
+    role: "authenticated",
+    exp: now + 3600,
+    iat: now,
+    email: "dr.dawud@example.test",
+  })).replaceAll("=", "").replaceAll("+", "-").replaceAll("/", "_");
+  const fakeToken = `eyJhbGciOiJIUzI1NiJ9.${payload}.browser-test-signature`;
+
+  await page.evaluate(({ token, uid }) => {
+    localStorage.setItem("sb-nldydufapvnnajmsbubb-auth-token", JSON.stringify({
+      access_token: token,
+      token_type: "bearer",
+      expires_in: 3600,
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      refresh_token: "browser-test-refresh-token",
+      user: {
+        id: uid,
+        aud: "authenticated",
+        role: "authenticated",
+        email: "dr.dawud@example.test",
+        app_metadata: { provider: "email", providers: ["email"] },
+        user_metadata: {},
+        created_at: new Date().toISOString(),
+      },
+    }));
+  }, { token: fakeToken, uid: userId });
+
+  await page.reload();
+  await expect(page.locator('[data-onboarding-step="1"]')).toBeVisible();
+
+  await page.locator("#on-name").fill("Dawud Aminu");
+  await page.locator("#on-preferred-name").fill("Dawud");
+  await page.locator("#on-greeting-title").selectOption("Dr.");
+  await page.getByRole("button", { name: /Continue/ }).click();
+
+  await expect(page.locator('[data-onboarding-step="2"]')).toBeVisible();
+  await page.locator("#on-qualification").selectOption({ label: "PhD" });
+  await page.locator("#on-rank").selectOption({ label: "Lecturer I" });
+  await page.locator("#on-institution").fill("Kuntau University");
+  await page.locator("#on-faculty").fill("Social Sciences");
+  await page.locator("#on-dept").fill("Political Science");
+  await page.getByRole("button", { name: /Continue/ }).click();
+
+  await expect(page.locator('[data-onboarding-step="3"]')).toBeVisible();
+  await page.locator("#on-discipline").fill("Political Science");
+  await page.locator("#on-secondary-disciplines").fill("Public Policy, International Relations");
+  await page.getByLabel("Undergraduate — Year 2").check();
+  await page.getByLabel("Postgraduate Diploma").check();
+  await page.getByLabel("Prepare lecture notes and teaching materials").check();
+  await page.getByLabel("Create tests, examinations and question banks").check();
+  await page.getByRole("button", { name: /Continue/ }).click();
+
+  await expect(page.locator('[data-onboarding-step="4"]')).toBeVisible();
+  await page.locator("#on-language").selectOption("en");
+  await page.locator("#on-country").fill("Nigeria");
+  await page.locator("#on-time-zone").fill("Africa/Lagos");
+  await page.locator("#on-biography").fill("Lecturer interested in comparative politics and public policy.");
+  await page.getByRole("button", { name: /Finish setup/ }).click();
+
+  await expect.poll(() => savedPayload).not.toBeNull();
+  expect(savedPayload).toMatchObject({
+    full_name: "Dawud Aminu",
+    preferred_name: "Dawud",
+    greeting_title: "Dr.",
+    highest_qualification: "PhD",
+    academic_rank: "Lecturer I",
+    institution_name: "Kuntau University",
+    faculty_name: "Social Sciences",
+    department_name: "Political Science",
+    primary_discipline: "Political Science",
+    secondary_disciplines: ["Public Policy", "International Relations"],
+    teaching_levels: ["Undergraduate — Year 2", "Postgraduate Diploma"],
+    primary_use_cases: ["lecture_preparation", "assessment_design"],
+    country: "Nigeria",
+    time_zone: "Africa/Lagos",
+    preferred_language: "en",
+    onboarding_completed: true,
+  });
+  await expect(page.getByText(/Good (morning|afternoon|evening), Dr\. Dawud/)).toBeVisible();
 });
