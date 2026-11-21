@@ -5,6 +5,7 @@ import { generateAcademicWork } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, markdownToHtml, timeGreeting } from "./lib/format";
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode } from "./lib/types";
 import "./styles.css";
+import "./pwa";
 
 type Page = "home" | "courses" | "create" | "library" | "settings" | "privacy" | "terms";
 type AuthMode = "signin" | "signup";
