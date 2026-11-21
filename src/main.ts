@@ -435,8 +435,8 @@ function onboardingView() {
 function authView() {
   const signup = authMode === "signup";
   return `
-    <div class="auth-screen">
-      <div class="auth-visual">
+    <div class="auth-screen auth-screen-v2">
+      <section class="auth-visual">
         <div class="auth-brand">${brandMark()}<span>LECTURNEX</span></div>
         <div class="auth-visual-content">
           <span class="auth-kicker">THE INTELLIGENT ACADEMIC NEXUS</span>
@@ -449,10 +449,10 @@ function authView() {
           </div>
         </div>
         <div class="auth-visual-footer">A clearer space for academic work.</div>
-      </div>
-      <div class="auth-panel">
+      </section>
+      <section class="auth-panel auth-panel-v2">
         <div class="auth-panel-top">${themeChoices()}</div>
-        <div class="auth-form-wrap">
+        <div class="auth-form-wrap auth-form-wrap-v2">
           <div class="auth-mobile-brand">${brandMark()}<strong>LECTURNEX</strong></div>
           <div class="auth-mode-switch" role="group" aria-label="Choose sign-in or account creation">
             <button type="button" data-action="set-auth-mode" data-mode="signin" class="${signup ? "" : "active"}">Sign in</button>
@@ -462,26 +462,30 @@ function authView() {
           <h2>${signup ? "Create your account" : "Sign in to your workspace"}</h2>
           <p class="auth-subtitle">${signup ? "Start organising your academic work in one place." : "Your courses and saved work are waiting for you."}</p>
           ${flashNotice()}
-          <form id="auth-form" class="form-stack auth-form" novalidate>
+          <form id="auth-form" class="form-stack auth-form auth-form-v2" novalidate>
             ${signup ? `
-              <label class="floating-field">
-                <input id="auth-name" name="name" type="text" required maxlength="120" autocomplete="name" placeholder=" " />
-                <span>Full name</span>
-              </label>` : ""}
-            <label class="floating-field">
-              <input id="auth-email" name="email" type="email" required autocomplete="email" placeholder=" " />
-              <span>Email address</span>
-            </label>
+              <div class="floating-field">
+                <input id="auth-name" name="name" type="text" required maxlength="120" autocomplete="name" placeholder="Enter your full name" />
+                <label for="auth-name">Full name</label>
+              </div>` : ""}
+            <div class="floating-field">
+              <input id="auth-email" name="email" type="email" required autocomplete="email" placeholder="Enter your email address" />
+              <label for="auth-email">Email address</label>
+            </div>
             <div class="password-label">
               <label class="field-label" for="auth-password">Password</label>
               ${!signup ? '<button type="button" class="text-action small-text" data-action="forgot-password">Forgot password?</button>' : ""}
             </div>
-            <label class="floating-field">
-              <input id="auth-password" name="password" type="password" required minlength="8" autocomplete="${signup ? "new-password" : "current-password"}" placeholder=" " />
-              <span>${signup ? "Create a password (8+ characters)" : "Password"}</span>
+            <div class="floating-field password-field">
+              <input id="auth-password" name="password" type="password" required minlength="8" autocomplete="${signup ? "new-password" : "current-password"}" placeholder="${signup ? "Create a password with at least 8 characters" : "Enter your password"}" />
+              <label for="auth-password">${signup ? "Create password" : "Password"}</label>
               <button type="button" class="password-toggle" data-action="toggle-password" aria-label="Show password">${icon("eye", 18)}</button>
-            </label>
-            ${signup ? '<label class="check-choice terms-check"><input type="checkbox" name="accept" required /> <span>I agree to the</span> <a href="#terms" data-page="terms">terms of use</a>.</label>' : ""}
+            </div>
+            ${signup ? `
+              <div class="terms-consent">
+                <label for="accept-terms"><input id="accept-terms" type="checkbox" name="accept" required /><span>I agree to the terms of use.</span></label>
+                <a href="#terms" data-page="terms">Read terms</a>
+              </div>` : ""}
             <div class="auth-form-error" id="auth-form-error" aria-live="polite"></div>
             <button class="button button-primary full-width auth-submit" type="submit">
               ${signup ? "Create account " + icon("arrow", 16) : "Sign in " + icon("arrow", 16)}
@@ -496,7 +500,7 @@ function authView() {
           <p class="auth-legal">By continuing, you agree to use AI-generated work responsibly. <a href="#privacy" data-page="privacy">Privacy</a> · <a href="#terms" data-page="terms">Terms</a></p>
         </div>
         <div class="auth-company">by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></div>
-      </div>
+      </section>
     </div>`;
 }
 
@@ -708,8 +712,8 @@ function showAuthError(error: unknown) {
 }
 
 app.addEventListener("click", async (event) => {
-  const target = event.target as HTMLElement;
-  const button = target.closest<HTMLElement>("[data-page], [data-action], [data-theme]");
+  const target = event.target instanceof Element ? event.target : null;
+  const button = target?.closest<HTMLElement>("[data-page], [data-action], [data-theme]");
   if (!button) return;
 
   if (button.dataset.page) {
@@ -971,7 +975,7 @@ app.addEventListener("submit", async (event) => {
         const { data: result, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         currentUser = { id: result.user.id, email: result.user.email };
-        profile = await getProfile(currentUser.id);
+        profile = await getProfileWithCache(currentUser.id);
       }
     } catch (error) {
       notice = friendlyError(error);
