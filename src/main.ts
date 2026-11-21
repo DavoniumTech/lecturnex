@@ -1061,7 +1061,8 @@ supabase.auth.onAuthStateChange((event, session) => {
   if (!currentUser) {
     profile = null;
     render();
-  } else {
+  } else if (!busy) {
+    // Do not redraw the auth form while its submit handler is in flight.
     queueMicrotask(() => void loadProfile());
   }
 });
