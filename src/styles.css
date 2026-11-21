@@ -829,3 +829,34 @@ a:hover { text-decoration: underline; }
   .auth-form-v2 .floating-field,
   .auth-form-v2 .floating-field > input { min-height: 58px; height: 58px; }
 }
+
+
+/* Refined product frame for the new account experience. */
+.auth-panel-v2 { background: var(--bg); }
+.auth-form-wrap-v2 {
+  max-width: 440px;
+  padding: clamp(22px, 3vw, 34px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.auth-form-wrap-v2 .auth-mode-switch { margin-bottom: 25px; }
+.auth-form-wrap-v2 .auth-company { margin-top: 12px; }
+.auth-form-v2 .floating-field:hover { border-color: color-mix(in srgb, var(--blue) 48%, var(--line-strong)); }
+.auth-form-v2 .terms-consent label:hover { color: var(--text); }
+.auth-form-v2 .auth-submit { min-height: 50px; border-radius: 12px; }
+.auth-panel-v2 .theme-control { border: 1px solid var(--line); }
+@media (max-width: 820px) {
+  .auth-panel-v2 { padding: 18px 20px 22px; background: var(--bg); }
+  .auth-form-wrap-v2 { margin: 18px auto; }
+}
+@media (max-width: 560px) {
+  .auth-panel-v2 { padding: 13px 13px 22px; }
+  .auth-form-wrap-v2 {
+    padding: 21px 16px;
+    border-radius: 18px;
+    box-shadow: var(--shadow-small);
+  }
+  .auth-panel-top { margin-bottom: 2px; }
+}
