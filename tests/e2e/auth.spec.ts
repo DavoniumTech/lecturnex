@@ -164,6 +164,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       if (request.method() === "PATCH") {
         savedPayload = request.postDataJSON() as Record<string, unknown>;
         savedProfile = {
+          ...(savedProfile || {}),
           id: userId,
           secondary_disciplines: [],
           teaching_levels: [],
@@ -301,7 +302,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       await route.fulfill({
         status: 200,
         headers: {
-          "Access-Control-Allow-Origin": "https://lecturnex.davoniumtech.com",
+          "Access-Control-Allow-Origin": "*",
           "Access-Control-Allow-Methods": "POST, OPTIONS",
           "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-retry-count, traceparent, tracestate",
         },
@@ -312,7 +313,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     await route.fulfill({
       status: 502,
       headers: {
-        "Access-Control-Allow-Origin": "https://lecturnex.davoniumtech.com",
+        "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
       },
       contentType: "application/json",
@@ -327,12 +328,14 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
 });
 
 
-test("first-visit launch screen can be skipped", async ({ page }) => {
-  await page.evaluate(() => localStorage.removeItem("lecturnex-launch-seen"));
-  await page.reload();
-  const splash = page.locator(".launch-splash");
+test("first-visit launch screen can be skipped", async ({ browser }) => {
+  const context = await browser.newContext();
+  const freshPage = await context.newPage();
+  await freshPage.goto("http://127.0.0.1:4173/");
+  const splash = freshPage.locator(".launch-splash");
   await expect(splash).toBeVisible();
-  await page.getByRole("button", { name: "Skip intro" }).click();
+  await freshPage.getByRole("button", { name: "Skip intro" }).click();
   await expect(splash).toHaveCount(0);
-  await expect(page.locator("#auth-form")).toBeVisible();
+  await expect(freshPage.locator("#auth-form")).toBeVisible();
+  await context.close();
 });
