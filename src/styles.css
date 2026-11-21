@@ -470,50 +470,6 @@ a:hover { text-decoration: underline; }
 }
 
 
-/* Explicitly keep all authentication controls interactive across browsers. */
-.auth-panel,
-.auth-form-wrap,
-.auth-form-wrap form,
-.auth-form-wrap label,
-.auth-form-wrap input,
-.auth-form-wrap button,
-.auth-form-wrap a,
-.auth-panel-top,
-.auth-mode-switch {
-  position: relative;
-  z-index: 2;
-  pointer-events: auto !important;
-}
-.auth-form-wrap input,
-.auth-form-wrap textarea,
-.auth-form-wrap select {
-  -webkit-user-select: text !important;
-  user-select: text !important;
-  cursor: text;
-  touch-action: manipulation;
-}
-.auth-form-wrap button,
-.auth-form-wrap a,
-.auth-form-wrap input[type="checkbox"] {
-  cursor: pointer;
-}
-.auth-form-wrap input:not([type="checkbox"]) {
-  min-width: 0;
-  opacity: 1;
-}
-.auth-form-wrap input:focus-visible,
-.auth-form-wrap button:focus-visible,
-.auth-form-wrap a:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--blue) 45%, transparent);
-  outline-offset: 2px;
-}
-.auth-form-wrap .terms-check input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  flex: 0 0 16px;
-  accent-color: var(--blue);
-  pointer-events: auto !important;
-}
 
 
 
@@ -713,4 +669,163 @@ a:hover { text-decoration: underline; }
   .generate-actions { width: 100%; flex-direction: column; }
   .generate-actions .button { width: 100%; }
   .terms-check { line-height: 1.5; }
+}
+
+
+/* LECTURNEX authentication form v2: normal browser hit-testing with
+   a dedicated floating label above the input, never covering its clicks. */
+.auth-screen-v2 { min-height: 100svh; }
+.auth-panel-v2 { position: relative; isolation: isolate; }
+.auth-form-wrap-v2 { position: relative; z-index: 1; }
+.auth-form-v2 { gap: 11px; }
+.auth-form-v2 .floating-field {
+  position: relative;
+  display: block;
+  isolation: isolate;
+  width: 100%;
+  min-height: 58px;
+  margin: 3px 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.auth-form-v2 .floating-field:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 14%, transparent);
+}
+.auth-form-v2 .floating-field > input {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 58px;
+  min-height: 58px;
+  margin: 0;
+  border: 0;
+  border-radius: 12px;
+  outline: 0;
+  padding: 23px 46px 8px 14px;
+  background: transparent;
+  color: var(--text);
+  font: 500 12px 'DM Sans', sans-serif;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: text;
+}
+.auth-form-v2 .floating-field > input::placeholder {
+  color: transparent;
+  opacity: 1;
+  transition: color .15s ease;
+}
+.auth-form-v2 .floating-field:focus-within > input::placeholder {
+  color: var(--muted-2);
+}
+.auth-form-v2 .floating-field > label {
+  position: absolute;
+  z-index: 3;
+  left: 14px;
+  top: 50%;
+  display: block;
+  max-width: calc(100% - 60px);
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: translateY(-50%);
+  transform-origin: left top;
+  pointer-events: none !important;
+  transition: top .16s ease, transform .16s ease, color .16s ease, font-size .16s ease;
+}
+.auth-form-v2 .floating-field > input:focus + label,
+.auth-form-v2 .floating-field > input:not(:placeholder-shown) + label {
+  top: 9px;
+  color: var(--blue);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .025em;
+  transform: none;
+}
+.auth-form-v2 .password-field > input { padding-right: 52px; }
+.auth-form-v2 .password-field > label { max-width: calc(100% - 72px); }
+.auth-form-v2 .password-toggle {
+  position: absolute;
+  z-index: 4;
+  top: 10px;
+  right: 9px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  pointer-events: auto !important;
+}
+.auth-form-v2 .password-toggle:hover { background: var(--surface-3); color: var(--text); }
+.auth-form-v2 .terms-consent {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 1px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.auth-form-v2 .terms-consent label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+.auth-form-v2 .terms-consent input[type="checkbox"] {
+  display: inline-block;
+  width: 17px;
+  height: 17px;
+  min-width: 17px;
+  margin: 0;
+  accent-color: var(--blue);
+  cursor: pointer;
+  pointer-events: auto !important;
+}
+.auth-form-v2 .terms-consent a {
+  position: relative;
+  z-index: 4;
+  color: var(--blue);
+  font-weight: 700;
+  pointer-events: auto !important;
+}
+.auth-form-v2 .auth-submit { min-height: 48px; margin-top: 4px; }
+.auth-form-v2 .auth-form-error { min-height: 0; }
+.auth-form-v2 input:focus-visible,
+.auth-form-v2 button:focus-visible,
+.auth-form-wrap-v2 a:focus-visible,
+.auth-mode-switch button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--blue) 40%, transparent);
+  outline-offset: 3px;
+}
+@media (max-width: 820px) {
+  .auth-panel-v2 { min-height: 100svh; }
+  .auth-form-wrap-v2 { max-width: 440px; }
+}
+@media (max-width: 560px) {
+  .auth-form-wrap-v2 { padding-top: 18px; }
+  .auth-mobile-brand { margin-bottom: 24px; }
+  .auth-form-v2 .floating-field,
+  .auth-form-v2 .floating-field > input { min-height: 58px; height: 58px; }
 }
