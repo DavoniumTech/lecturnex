@@ -1,9 +1,10 @@
-const CACHE_NAME = "lecturnex-shell-v1";
+const CACHE_NAME = "lecturnex-shell-v2";
 const SHELL_FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./icons/lecturnex-mark.svg"
+  "./icons/lecturnex-mark.svg",
+  "./icons/lecturnex-192.png"
 ];
 
 self.addEventListener("install", (event) => {
