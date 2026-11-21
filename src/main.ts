@@ -690,7 +690,7 @@ function settingsView() {
 
         <div class="settings-section">
           <div class="settings-title"><span class="settings-symbol">${icon("mail", 20)}</span><div><h2>Help and support</h2><p>Contact Davonium Technologies for account or product assistance.</p></div></div>
-          <a class="button button-secondary align-start" href="mailto:support@davoniumtech.com?subject=LECTURNEX%20support">Email support ${icon("arrow", 15)}</a>
+          <a class="button button-secondary align-start" href="${COMPANY_URL}">Visit Davonium Technologies ${icon("arrow", 15)}</a>
         </div>
       </div>
       <aside class="account-card"><div class="avatar account-avatar">${initials(name)}</div><h3>${escapeHtml(lecturerGreeting(profile).replace(/^Good (morning|afternoon|evening), /, ""))}</h3><p>${escapeHtml(currentUser?.email || "")}</p><span class="account-tag">${escapeHtml(profile?.academic_rank || "Lecturer account")}</span><button type="button" class="button button-secondary full-width" data-action="signout">${icon("logout", 16)} Sign out</button></aside>
@@ -705,7 +705,7 @@ function privacyView() {
       <h2>How we look after your information</h2>
       <p class="legal-updated">Last updated: 21 November 2026 · Applies to the LECTURNEX web and installable app</p>
 
-      <p><strong>Who operates the service.</strong> LECTURNEX is operated by Davonium Technologies. For privacy questions or requests about your information, contact <a href="mailto:support@davoniumtech.com">support@davoniumtech.com</a>.</p>
+      <p><strong>Who operates the service.</strong> LECTURNEX is operated by Davonium Technologies. For privacy questions or requests about your information, contact <a href="${COMPANY_URL}">Davonium Technologies website</a>.</p>
 
       <h3>1. Information we collect</h3>
       <p>Depending on how you use the service, we may process account details such as your email address; profile information such as your name, preferred form of address, qualification, academic position, institution, faculty, department, disciplines, teaching levels and language; information about courses and research projects you create; and the academic documents and instructions you choose to save or submit.</p>
@@ -731,7 +731,7 @@ function privacyView() {
 
       <h3>5. Storage and retention</h3>
       <p>Your profile, course information, research records and saved documents are associated with your account and are intended to remain available while your account is active. Information may be retained for a limited period in backups, security logs or records needed to resolve disputes and meet legal obligations. Offline drafts are stored locally in the browser on the device where they were created; they are not automatically synchronised with your account.</p>
-      <p>You can request access, correction or deletion by contacting <a href="mailto:support@davoniumtech.com">support@davoniumtech.com</a>. We may need to verify that a request comes from the account holder and may retain information where the law permits or requires it.</p>
+      <p>You can request access, correction or deletion by contacting <a href="${COMPANY_URL}">Davonium Technologies website</a>. We may need to verify that a request comes from the account holder and may retain information where the law permits or requires it.</p>
 
       <h3>6. Your privacy rights</h3>
       <p>Subject to applicable law, you may have rights to be informed about processing, request access to personal information, correct inaccurate information, request deletion, object to or restrict certain processing, request a portable copy, and withdraw consent where processing relies on consent. You may also lodge a complaint with the relevant data-protection authority, including the Nigeria Data Protection Commission where applicable.</p>
@@ -743,7 +743,7 @@ function privacyView() {
       <p>LECTURNEX is designed for adult academic staff and educators, not as an account service for children. Lecturers should not upload identifiable student information or student submissions unless they have an appropriate lawful basis, institutional approval where required and suitable safeguards.</p>
 
       <h3>9. Changes and contact</h3>
-      <p>We may update this notice when the service or its processing arrangements change. The latest version will be shown in the application. For questions or privacy requests, contact <a href="mailto:support@davoniumtech.com">support@davoniumtech.com</a>.</p>
+      <p>We may update this notice when the service or its processing arrangements change. The latest version will be shown in the application. For questions or privacy requests, contact <a href="${COMPANY_URL}">Davonium Technologies website</a>.</p>
 
       <p class="legal-note"><strong>Launch-readiness note:</strong> This notice is a product disclosure draft, not a legal opinion or a certification of compliance. Before broad commercial registration, Davonium Technologies must complete a formal data-protection review, confirm lawful bases and retention periods, document processor/subprocessor arrangements and cross-border safeguards, publish verified controller contact details, and assess whether a Data Protection Impact Assessment or other NDPC obligations apply.</p>
     </section>`;
@@ -795,7 +795,7 @@ function termsView() {
       <p>We may update these terms as the service evolves or legal requirements change. Material updates will be made available in the application. Continued use after an updated version takes effect constitutes acceptance where permitted by applicable law; otherwise we will request any additional acceptance required.</p>
 
       <h3>12. Governing law and contact</h3>
-      <p>These terms are intended to operate subject to the laws applicable to the service and the user's location. For questions, complaints or support, contact <a href="mailto:support@davoniumtech.com">support@davoniumtech.com</a>.</p>
+      <p>These terms are intended to operate subject to the laws applicable to the service and the user's location. For questions, complaints or support, contact <a href="${COMPANY_URL}">Davonium Technologies website</a>.</p>
 
       <p class="legal-note"><strong>Important:</strong> This is a comprehensive product-terms draft, not lawyer-approved commercial terms. It requires review by qualified counsel before public commercial launch, including review of the final company details, pricing/refunds, governing-law clause, liability provisions and data-protection arrangements.</p>
     </section>`;
