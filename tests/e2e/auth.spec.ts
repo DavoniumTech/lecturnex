@@ -108,9 +108,9 @@ test("sign-in fields and submit button respond to real clicks", async ({ page })
 });
 
 test("theme controls and privacy navigation respond to clicks", async ({ page }) => {
-  await page.getByRole("button", { name: "Dark mode" }).click();
+  await page.getByRole("button", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.getByRole("button", { name: "Use device setting" }).click();
+  await page.getByRole("button", { name: "System" }).click();
 
   await page.getByRole("link", { name: "Privacy" }).click();
   await expect(page.getByRole("heading", { name: "Privacy information" })).toBeVisible();
