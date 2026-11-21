@@ -74,7 +74,7 @@ test("registration fields, floating labels, checkbox and terms navigation are in
       })),
     };
   });
-  console.log("[LECTURNEX POINTER AUDIT]", JSON.stringify(pointerAudit));
+  throw new Error("LECTURNEX_POINTER_AUDIT " + JSON.stringify(pointerAudit));
 
   // Real pointer clicks must focus each input; filling alone can hide a hit-test bug.
   await name.click();
