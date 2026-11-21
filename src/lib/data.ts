@@ -80,3 +80,20 @@ export async function deleteCourse(courseId: string): Promise<void> {
   const { error } = await supabase.from("courses").delete().eq("id", courseId);
   if (error) throw error;
 }
+
+export async function updateDocument(
+  documentId: string,
+  values: { title: string; content_markdown: string },
+): Promise<AcademicDocument> {
+  const { data, error } = await supabase
+    .from("generated_documents")
+    .update({
+      title: values.title,
+      content_markdown: values.content_markdown,
+    })
+    .eq("id", documentId)
+    .select("id, title, document_type, content_markdown, structured_content, input_summary, status, created_at, ai_provider, ai_model, course_id")
+    .single();
+  if (error) throw error;
+  return data as AcademicDocument;
+}
