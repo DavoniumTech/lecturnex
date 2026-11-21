@@ -2,8 +2,8 @@ import { supabase } from "./lib/supabase";
 import { GOOGLE_AUTH_ENABLED, COMPANY_URL } from "./lib/config";
 import { createCourse, getDashboardData, getProfile, listCourses, listDocuments, saveProfile, updateDocument } from "./lib/data";
 import { generateAcademicWork } from "./lib/ai";
-import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, markdownToHtml, timeGreeting } from "./lib/format";
-import type { AcademicDocument, Course, LecturerProfile, ThemeMode } from "./lib/types";
+import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
+import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
 import { getOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, type OfflineDraft } from "./lib/offline";
 import "./styles.css";
 import "./pwa";
@@ -33,6 +33,66 @@ let generatedDocument: { title: string; content: string; id: string } | null = n
 let offlineDrafts: OfflineDraft[] = getOfflineDrafts();
 let installPrompt: BeforeInstallPromptEvent | null = null;
 let themeMode: ThemeMode = (localStorage.getItem("lecturnex-theme") as ThemeMode) || "system";
+let accentColor: AccentColor = (localStorage.getItem("lecturnex-accent") as AccentColor) || "blue";
+let fontScale: FontScale = (localStorage.getItem("lecturnex-font-scale") as FontScale) || "system";
+let onboardingStep = 1;
+let noticeTimer: number | null = null;
+let noticeTimerKey = "";
+
+const ACADEMIC_LEVELS = [
+  "Foundation / Access", "Certificate", "Diploma", "Higher National Diploma",
+  "Undergraduate — Year 1", "Undergraduate — Year 2", "Undergraduate — Year 3",
+  "Undergraduate — Year 4", "Undergraduate — Year 5", "Postgraduate Diploma",
+  "Master's", "MPhil", "Doctoral / PhD", "Professional Education",
+  "Continuing Education", "Other"
+];
+
+const QUALIFICATIONS = [
+  "PhD", "Doctor of Education (EdD)", "Doctor of Business Administration (DBA)",
+  "Doctor of Law (LLD)", "Doctor of Letters (DLitt)", "MPhil",
+  "Master's degree (MA / MSc / MBA / MEd / LLM)", "Postgraduate Diploma",
+  "Bachelor's degree (BA / BSc / BEd / LLB)", "Higher National Diploma",
+  "National Diploma", "Professional qualification", "Other"
+];
+
+const ACADEMIC_RANKS = [
+  "Graduate assistant", "Teaching assistant", "Assistant lecturer",
+  "Lecturer II", "Lecturer I", "Senior lecturer", "Associate professor",
+  "Professor", "Adjunct lecturer", "Visiting lecturer", "Instructor",
+  "Research fellow", "Other"
+];
+
+const GREETING_TITLES = [
+  { value: "", label: "Use my preferred name only" },
+  { value: "Dr.", label: "Dr." },
+  { value: "Professor", label: "Professor" },
+  { value: "Associate Professor", label: "Associate Professor" },
+  { value: "Mr.", label: "Mr." },
+  { value: "Mrs.", label: "Mrs." },
+  { value: "Ms.", label: "Ms." },
+  { value: "Mx.", label: "Mx." }
+];
+
+const DISCIPLINES = [
+  "Accounting", "Agriculture", "Architecture", "Biochemistry", "Biology",
+  "Business Administration", "Chemistry", "Computer Science", "Economics",
+  "Education", "Engineering", "English", "Environmental Science", "Geography",
+  "History", "Law", "Linguistics", "Mass Communication", "Mathematics",
+  "Medicine", "Nursing", "Pharmacy", "Philosophy", "Physics", "Political Science",
+  "Psychology", "Public Administration", "Sociology", "Statistics", "Theology",
+  "Other"
+];
+
+const USE_CASE_OPTIONS = [
+  { value: "lecture_preparation", label: "Prepare lecture notes and teaching materials" },
+  { value: "lesson_planning", label: "Plan lessons, seminars and weekly teaching" },
+  { value: "assessment_design", label: "Create tests, examinations and question banks" },
+  { value: "marking_and_feedback", label: "Develop marking guides and student feedback" },
+  { value: "student_supervision", label: "Support project and dissertation supervision" },
+  { value: "research_support", label: "Organise and understand research materials" },
+  { value: "course_management", label: "Organise courses and course outlines" },
+  { value: "academic_administration", label: "Prepare academic reports and documentation" }
+];
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -88,14 +148,89 @@ function applyTheme() {
   const effective = themeMode === "system" ? (systemDark ? "dark" : "light") : themeMode;
   document.documentElement.dataset.theme = effective;
   document.documentElement.dataset.themeMode = themeMode;
+  document.documentElement.dataset.accent = accentColor;
+  document.documentElement.dataset.fontScale = fontScale;
+  document.documentElement.style.setProperty(
+    "--text-scale",
+    fontScale === "large" ? "1.16" : fontScale === "comfortable" ? "1.08" : "1",
+  );
   document.querySelector('meta[name="theme-color"]')?.setAttribute(
     "content",
     effective === "dark" ? "#0d1b2a" : "#f6f8fc",
   );
 }
 
+async function persistAppearance(): Promise<void> {
+  localStorage.setItem("lecturnex-theme", themeMode);
+  localStorage.setItem("lecturnex-accent", accentColor);
+  localStorage.setItem("lecturnex-font-scale", fontScale);
+  applyTheme();
+  if (!currentUser || !profile) return;
+  const preferences = {
+    ...(profile.preferences || {}),
+    theme: themeMode,
+    accentColor,
+    fontScale,
+  };
+  try {
+    profile = await saveProfile(currentUser.id, { preferences });
+    localStorage.setItem(profileCacheKey(currentUser.id), JSON.stringify(profile));
+  } catch {
+    // Device preference remains available locally; notify only if online.
+    if (navigator.onLine) setNotice("Your appearance changed on this device, but could not be synced to your account.", "info");
+  }
+}
+
+function hydrateAppearanceFromProfile(value: LecturerProfile | null): void {
+  const preferences = value?.preferences || {};
+  const savedTheme = preferences.theme;
+  const savedAccent = preferences.accentColor;
+  const savedScale = preferences.fontScale;
+  if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "system") themeMode = savedTheme;
+  if (savedAccent === "blue" || savedAccent === "teal" || savedAccent === "violet" || savedAccent === "amber" || savedAccent === "rose") accentColor = savedAccent;
+  if (savedScale === "system" || savedScale === "comfortable" || savedScale === "large") fontScale = savedScale;
+  localStorage.setItem("lecturnex-theme", themeMode);
+  localStorage.setItem("lecturnex-accent", accentColor);
+  localStorage.setItem("lecturnex-font-scale", fontScale);
+  applyTheme();
+}
+
+function queueNoticeDismissal(): void {
+  if (!notice) return;
+  const key = noticeType + "::" + notice;
+  if (noticeTimer !== null && noticeTimerKey === key) return;
+  if (noticeTimer !== null) window.clearTimeout(noticeTimer);
+  noticeTimerKey = key;
+  noticeTimer = window.setTimeout(() => {
+    if (noticeType === key.split("::", 1)[0] && notice === key.slice(noticeType.length + 2)) {
+      notice = "";
+      noticeType = "info";
+      noticeTimerKey = "";
+      noticeTimer = null;
+      render();
+    }
+  }, 5000);
+}
+
 function brandMark() {
-  return `<div class="brand-mark" role="img" aria-label="LECTURNEX LN emblem"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="ln-mark-gradient" x1="8" y1="8" x2="56" y2="58"><stop stop-color="#e0fbff"/><stop offset=".48" stop-color="#69dbff"/><stop offset="1" stop-color="#518aff"/></linearGradient></defs><path d="M10 9v46h17M32 55V9l22 46V9" fill="none" stroke="url(#ln-mark-gradient)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="27" cy="55" r="2.3" fill="#e0fbff"/></svg></div>`;
+  return `<div class="brand-mark brand-mark-emblem" role="img" aria-label="LECTURNEX connected LN emblem">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <defs>
+        <linearGradient id="ln-mark-gradient" x1="12" y1="12" x2="88" y2="88">
+          <stop stop-color="#eaffff"/><stop offset=".34" stop-color="#62e1ff"/><stop offset=".7" stop-color="#388dff"/><stop offset="1" stop-color="#9a82ff"/>
+        </linearGradient>
+        <filter id="ln-mark-glow"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <g fill="none" stroke="url(#ln-mark-gradient)" stroke-linecap="round" stroke-linejoin="round" filter="url(#ln-mark-glow)">
+        <path d="M17 20v60h26" stroke-width="8"/>
+        <path d="M49 80V20l34 60V20" stroke-width="8"/>
+        <path d="M8 50c4-25 24-42 49-42 15 0 27 6 35 17" stroke-width="2.3" opacity=".58"/>
+      </g>
+      <path d="m86 8 2.8 7.2L96 18l-7.2 2.8L86 28l-2.8-7.2L76 18l7.2-2.8z" fill="#c8f8ff"/>
+      <circle cx="12" cy="84" r="3" fill="#70e0ff"/>
+      <circle cx="88" cy="78" r="2.5" fill="#9e90ff"/>
+    </svg>
+  </div>`;
 }
 
 function themeChoices() {
@@ -105,6 +240,30 @@ function themeChoices() {
       <button type="button" class="theme-choice ${themeMode === "dark" ? "active" : ""}" data-theme="dark" title="Dark mode">${icon("moon", 16)}<span>Dark</span></button>
       <button type="button" class="theme-choice ${themeMode === "system" ? "active" : ""}" data-theme="system" title="Use device setting">${icon("monitor", 16)}<span>System</span></button>
     </div>`;
+}
+
+function accentChoices() {
+  const colors: Array<{value: AccentColor; label: string; color: string}> = [
+    { value: "blue", label: "Ocean blue", color: "#2879c8" },
+    { value: "teal", label: "Teal", color: "#0e9b9d" },
+    { value: "violet", label: "Violet", color: "#7957d5" },
+    { value: "amber", label: "Amber", color: "#c18125" },
+    { value: "rose", label: "Rose", color: "#d34f83" }
+  ];
+  return `<div class="accent-picker" role="group" aria-label="Accent colour">${colors.map((item) =>
+    `<button type="button" class="accent-swatch ${accentColor === item.value ? "active" : ""}" data-accent="${item.value}" aria-label="${item.label}" aria-pressed="${accentColor === item.value}" title="${item.label}" style="--swatch:${item.color}"></button>`
+  ).join("")}</div>`;
+}
+
+function fontScaleChoices() {
+  const options: Array<{value: FontScale; label: string; description: string}> = [
+    { value: "system", label: "Device", description: "Follow your browser's text size" },
+    { value: "comfortable", label: "Comfortable", description: "A little larger for everyday reading" },
+    { value: "large", label: "Large", description: "Larger text and more generous reading" }
+  ];
+  return `<div class="font-scale-picker" role="group" aria-label="Text size">${options.map((item) =>
+    `<button type="button" class="font-scale-choice ${fontScale === item.value ? "active" : ""}" data-font-scale="${item.value}" aria-pressed="${fontScale === item.value}"><strong>${item.label}</strong><small>${item.description}</small></button>`
+  ).join("")}</div>`;
 }
 
 function navItems(): Array<{ id: Page; label: string; glyph: string }> {
@@ -193,6 +352,7 @@ function header() {
 }
 
 function flashNotice() {
+  if (notice) queueNoticeDismissal();
   return notice ? `
     <div class="notice notice-${noticeType}" role="status">
       <span>${noticeType === "success" ? icon("check", 17) : icon("sparkles", 17)}</span>
@@ -217,7 +377,7 @@ function homeView() {
   return `
     <section class="welcome-row">
       <div>
-        <div class="welcome-kicker">${timeGreeting()}, ${escapeHtml(firstName(name))} <span class="wave">✦</span></div>
+        <div class="welcome-greeting"><strong>${escapeHtml(lecturerGreeting(profile))}</strong><span class="wave" aria-hidden="true">✦</span></div>
         <h2>Your academic work, <span>in one place.</span></h2>
         <p>Pick up where you left off or start something new.</p>
       </div>
@@ -293,7 +453,7 @@ function createView() {
           <div class="task-hint" id="task-hint">${taskOptions.find((task) => task.value === chosen)?.description}</div>
           <div class="field-row">
             <div class="field-grow"><label class="field-label" for="courseId">Course <span class="optional">Optional</span></label><select id="courseId" name="courseId" class="form-control"><option value="">Choose a course (or continue without one)</option>${courses.map((course) => `<option value="${course.id}">${escapeHtml(course.course_code ? course.course_code + " — " : "")}${escapeHtml(course.title)}</option>`).join("")}</select></div>
-            <div class="field-grow"><label class="field-label" for="academicLevel">Student level</label><select id="academicLevel" name="academicLevel" class="form-control"><option>Undergraduate</option><option>Postgraduate</option><option>Diploma</option><option>Foundation</option><option>Other</option></select></div>
+            <div class="field-grow"><label class="field-label" for="academicLevel">Student level</label><select id="academicLevel" name="academicLevel" class="form-control">${ACADEMIC_LEVELS.map((level) => `<option ${level === "Undergraduate — Year 1" ? "selected" : ""}>${escapeHtml(level)}</option>`).join("")}</select></div>
           </div>
           <label class="field-label" for="topic">Topic or subject</label>
           <input id="topic" name="topic" class="form-control" required maxlength="250" placeholder="e.g. The Social Contract Theory" />
@@ -375,24 +535,70 @@ function offlineView() {
 
 function settingsView() {
   const name = profile?.preferred_name || profile?.full_name || "";
+  const secondary = (profile?.secondary_disciplines || []).join(", ");
+  const levels = profile?.teaching_levels || [];
+  const uses = profile?.primary_use_cases || [];
   return `
     <section class="settings-layout">
       <div class="settings-main">
-        <div class="settings-section"><div class="settings-title"><span class="settings-symbol">${icon("user", 20)}</span><div><h2>Academic profile</h2><p>Help LECTURNEX understand your teaching context.</p></div></div>
+        <div class="settings-section">
+          <div class="settings-title"><span class="settings-symbol">${icon("user", 20)}</span><div><h2>Academic profile</h2><p>Your role, qualifications and teaching context help personalise your workspace.</p></div></div>
           <form id="profile-form" class="form-stack">
-            <div class="field-row"><div class="field-grow"><label class="field-label" for="full_name">Full name</label><input class="form-control" name="full_name" id="full_name" required value="${escapeHtml(profile?.full_name || "")}" /></div><div class="field-grow"><label class="field-label" for="preferred_name">Name you prefer</label><input class="form-control" name="preferred_name" id="preferred_name" value="${escapeHtml(profile?.preferred_name || "")}" /></div></div>
+            <div class="field-row">
+              <div class="field-grow"><label class="field-label" for="full_name">Full name</label><input class="form-control" name="full_name" id="full_name" required value="${escapeHtml(profile?.full_name || "")}" /></div>
+              <div class="field-grow"><label class="field-label" for="preferred_name">Preferred name</label><input class="form-control" name="preferred_name" id="preferred_name" value="${escapeHtml(profile?.preferred_name || "")}" /></div>
+            </div>
+            <div class="field-row">
+              <div class="field-grow"><label class="field-label" for="settings-greeting-title">How should we address you?</label><select class="form-control" id="settings-greeting-title" name="greeting_title">${GREETING_TITLES.map((item) => `<option value="${escapeHtml(item.value)}" ${(profile?.greeting_title || "") === item.value ? "selected" : ""}>${escapeHtml(item.label)}</option>`).join("")}</select></div>
+              <div class="field-grow"><label class="field-label" for="settings-qualification">Highest qualification</label><select class="form-control" id="settings-qualification" name="highest_qualification"><option value="">Choose qualification</option>${QUALIFICATIONS.map((item) => `<option ${profile?.highest_qualification === item ? "selected" : ""}>${escapeHtml(item)}</option>`).join("")}</select></div>
+            </div>
+            <div class="field-row">
+              <div class="field-grow"><label class="field-label" for="academic_rank">Academic position / rank</label><select class="form-control" id="academic_rank" name="academic_rank"><option value="">Choose position</option>${ACADEMIC_RANKS.map((item) => `<option ${profile?.academic_rank === item ? "selected" : ""}>${escapeHtml(item)}</option>`).join("")}</select></div>
+              <div class="field-grow"><label class="field-label" for="primary_discipline">Main discipline</label><input class="form-control" name="primary_discipline" id="primary_discipline" list="settings-disciplines" value="${escapeHtml(profile?.primary_discipline || "")}" placeholder="Your main academic field" /><datalist id="settings-disciplines">${DISCIPLINES.map((item) => `<option value="${escapeHtml(item)}"></option>`).join("")}</datalist></div>
+            </div>
             <label class="field-label" for="institution_name">Institution</label><input class="form-control" name="institution_name" id="institution_name" value="${escapeHtml(profile?.institution_name || "")}" placeholder="University or college" />
-            <div class="field-row"><div class="field-grow"><label class="field-label" for="department_name">Department</label><input class="form-control" name="department_name" id="department_name" value="${escapeHtml(profile?.department_name || "")}" placeholder="e.g. Political Science" /></div><div class="field-grow"><label class="field-label" for="faculty_name">Faculty / School</label><input class="form-control" name="faculty_name" id="faculty_name" value="${escapeHtml(profile?.faculty_name || "")}" placeholder="e.g. Social Sciences" /></div></div>
-            <div class="field-row"><div class="field-grow"><label class="field-label" for="primary_discipline">Main discipline</label><input class="form-control" name="primary_discipline" id="primary_discipline" value="${escapeHtml(profile?.primary_discipline || "")}" placeholder="e.g. Political Science" /></div><div class="field-grow"><label class="field-label" for="academic_rank">Academic position</label><select class="form-control" id="academic_rank" name="academic_rank"><option value="">Select (optional)</option>${["Graduate assistant","Assistant lecturer","Lecturer II","Lecturer I","Senior lecturer","Associate professor","Professor","Other"].map((rank) => `<option ${profile?.academic_rank === rank ? "selected" : ""}>${rank}</option>`).join("")}</select></div></div>
-            <label class="field-label" for="country">Country</label><input class="form-control" id="country" name="country" value="${escapeHtml(profile?.country || "")}" placeholder="Country" />
-            <button class="button button-primary align-start" type="submit">Save profile</button>
+            <div class="field-row">
+              <div class="field-grow"><label class="field-label" for="faculty_name">Faculty / school</label><input class="form-control" name="faculty_name" id="faculty_name" value="${escapeHtml(profile?.faculty_name || "")}" placeholder="Faculty or school" /></div>
+              <div class="field-grow"><label class="field-label" for="department_name">Department</label><input class="form-control" name="department_name" id="department_name" value="${escapeHtml(profile?.department_name || "")}" placeholder="Department" /></div>
+            </div>
+            <label class="field-label" for="secondary_disciplines">Other disciplines <span class="optional">Optional, comma separated</span></label><input class="form-control" id="secondary_disciplines" name="secondary_disciplines" value="${escapeHtml(secondary)}" placeholder="e.g. Public Policy, International Relations" />
+            <fieldset class="onboarding-choice-set">
+              <legend>Student levels you teach</legend>
+              <div class="selection-grid">${ACADEMIC_LEVELS.map((level) => `<label class="selection-chip"><input type="checkbox" name="teaching_levels" value="${escapeHtml(level)}" ${levels.includes(level) ? "checked" : ""}/><span>${escapeHtml(level)}</span></label>`).join("")}</div>
+            </fieldset>
+            <fieldset class="onboarding-choice-set">
+              <legend>Academic work you want help with</legend>
+              <div class="selection-list">${USE_CASE_OPTIONS.map((item) => `<label class="selection-row"><input type="checkbox" name="primary_use_cases" value="${item.value}" ${uses.includes(item.value) ? "checked" : ""}/><span>${escapeHtml(item.label)}</span></label>`).join("")}</div>
+            </fieldset>
+            <div class="field-row">
+              <div class="field-grow"><label class="field-label" for="country">Country</label><input class="form-control" id="country" name="country" value="${escapeHtml(profile?.country || "")}" /></div>
+              <div class="field-grow"><label class="field-label" for="preferred_language">Preferred language</label><select class="form-control" id="preferred_language" name="preferred_language"><option value="en" ${(profile?.preferred_language || "en") === "en" ? "selected" : ""}>English</option><option value="ha" ${profile?.preferred_language === "ha" ? "selected" : ""}>Hausa</option><option value="yo" ${profile?.preferred_language === "yo" ? "selected" : ""}>Yoruba</option><option value="ig" ${profile?.preferred_language === "ig" ? "selected" : ""}>Igbo</option><option value="fr" ${profile?.preferred_language === "fr" ? "selected" : ""}>French</option><option value="ar" ${profile?.preferred_language === "ar" ? "selected" : ""}>Arabic</option></select></div>
+            </div>
+            <label class="field-label" for="time_zone">Time zone</label><input class="form-control" id="time_zone" name="time_zone" value="${escapeHtml(profile?.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone)}" placeholder="e.g. Africa/Lagos" />
+            <label class="field-label" for="biography">About your academic work <span class="optional">Optional</span></label><textarea class="form-control textarea" id="biography" name="biography" rows="3" maxlength="1200" placeholder="Your teaching interests and academic focus">${escapeHtml(profile?.biography || "")}</textarea>
+            <button class="button button-primary align-start" type="submit">Save academic profile</button>
           </form>
         </div>
-        <div class="settings-section"><div class="settings-title"><span class="settings-symbol">${icon("monitor", 20)}</span><div><h2>Appearance</h2><p>Choose how LECTURNEX looks on this device.</p></div></div>${themeChoices()}</div>
-        <div class="settings-section"><div class="settings-title"><span class="settings-symbol">${icon("lock", 20)}</span><div><h2>Account and privacy</h2><p>Your account is protected by Supabase authentication. Your saved academic work is private to your account.</p></div></div><div class="settings-links"><button type="button" data-page="privacy">Read privacy information ${icon("chevron", 16)}</button><button type="button" data-page="terms">Read terms of use ${icon("chevron", 16)}</button></div></div>
-        <div class="settings-section"><div class="settings-title"><span class="settings-symbol">${icon("mail", 20)}</span><div><h2>Need help?</h2><p>Contact Davonium Technologies through our company website.</p></div></div><a class="button button-secondary align-start" href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Visit support website ${icon("arrow", 15)}</a></div>
+
+        <div class="settings-section">
+          <div class="settings-title"><span class="settings-symbol">${icon("monitor", 20)}</span><div><h2>Appearance and accessibility</h2><p>Choose how your workspace looks and how comfortable the text is to read.</p></div></div>
+          <label class="field-label">Colour theme</label>${themeChoices()}
+          <label class="field-label settings-sub-label">Accent colour</label>${accentChoices()}
+          <label class="field-label settings-sub-label">Text size</label>${fontScaleChoices()}
+          <p class="field-help">Device follows your browser's default text size. Comfortable and Large increase the interface text while keeping controls readable.</p>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-title"><span class="settings-symbol">${icon("lock", 20)}</span><div><h2>Account and privacy</h2><p>Review how your information is used and how to contact us about your data.</p></div></div>
+          <div class="settings-links"><button type="button" data-page="privacy">Read privacy notice ${icon("chevron", 16)}</button><button type="button" data-page="terms">Read terms of service ${icon("chevron", 16)}</button></div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-title"><span class="settings-symbol">${icon("mail", 20)}</span><div><h2>Help and support</h2><p>Contact Davonium Technologies for account or product assistance.</p></div></div>
+          <a class="button button-secondary align-start" href="mailto:support@davoniumtech.com?subject=LECTURNEX%20support">Email support ${icon("arrow", 15)}</a>
+        </div>
       </div>
-      <aside class="account-card"><div class="avatar account-avatar">${initials(name)}</div><h3>${escapeHtml(name || "Lecturer")}</h3><p>${escapeHtml(currentUser?.email || "")}</p><span class="account-tag">Lecturer account</span><button type="button" class="button button-secondary full-width" data-action="signout">${icon("logout", 16)} Sign out</button></aside>
+      <aside class="account-card"><div class="avatar account-avatar">${initials(name)}</div><h3>${escapeHtml(lecturerGreeting(profile).replace(/^Good (morning|afternoon|evening), /, ""))}</h3><p>${escapeHtml(currentUser?.email || "")}</p><span class="account-tag">${escapeHtml(profile?.academic_rank || "Lecturer account")}</span><button type="button" class="button button-secondary full-width" data-action="signout">${icon("logout", 16)} Sign out</button></aside>
     </section>`;
 }
 
@@ -421,16 +627,114 @@ function termsView() {
 }
 
 function onboardingView() {
+  const value = (field: keyof LecturerProfile) => (profile?.[field] ?? "") as string;
+  const currentLevels = profile?.teaching_levels || [];
+  const currentUses = profile?.primary_use_cases || [];
+  const currentDisciplines = (profile?.secondary_disciplines || []).join(", ");
+  const titleValue = profile?.greeting_title || "";
+  const steps = [
+    { number: 1, title: "About you", caption: "Your name and how we should address you" },
+    { number: 2, title: "Academic background", caption: "Your qualification and institution" },
+    { number: 3, title: "Teaching", caption: "Your disciplines, levels and goals" },
+    { number: 4, title: "Your preferences", caption: "Language and workspace defaults" }
+  ];
   return `
-    <div class="onboarding-screen"><div class="onboarding-card"><a class="brand-lockup" href="#">${brandMark()}<span class="brand-copy"><strong>LECTURNEX</strong><small>Academic workspace</small></span></a><span class="eyebrow">LET'S SET UP YOUR SPACE</span><h1>Welcome to your academic workspace.</h1><p>Tell us a little about your teaching so LECTURNEX can make your work more relevant.</p>
-      <form id="onboarding-form" class="form-stack">
-        <label class="field-label" for="on-name">Your full name</label><input class="form-control" id="on-name" name="full_name" required value="${escapeHtml(profile?.full_name || "")}" placeholder="Your name" />
-        <label class="field-label" for="on-institution">Institution</label><input class="form-control" id="on-institution" name="institution_name" placeholder="University or college" />
-        <div class="field-row"><div class="field-grow"><label class="field-label" for="on-dept">Department</label><input class="form-control" id="on-dept" name="department_name" placeholder="Your department" /></div><div class="field-grow"><label class="field-label" for="on-discipline">Main discipline</label><input class="form-control" id="on-discipline" name="primary_discipline" placeholder="e.g. Political Science" /></div></div>
-        <button class="button button-primary full-width" type="submit" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Set up my workspace " + icon("arrow", 16)}</button>
-      </form>
-      <p class="onboarding-foot">You can update these details anytime in your profile.</p>
-    </div></div>`;
+    <div class="onboarding-screen">
+      <div class="onboarding-card onboarding-wizard">
+        <div class="onboarding-brand-row">${brandMark()}<div><strong>LECTURNEX</strong><small>Academic workspace</small></div></div>
+        <div class="onboarding-progress" aria-label="Onboarding progress">
+          <div class="onboarding-progress-track"><span id="onboarding-progress-fill" style="width:25%"></span></div>
+          <div class="onboarding-step-caption"><span id="onboarding-step-label">STEP 1 OF 4</span><strong id="onboarding-step-title">About you</strong></div>
+        </div>
+        <form id="onboarding-form" class="form-stack onboarding-form" novalidate>
+          <section class="onboarding-step" data-onboarding-step="1">
+            <span class="eyebrow">WELCOME TO YOUR ACADEMIC SPACE</span>
+            <h1>Let's get to know you.</h1>
+            <p>These details personalise your workspace and the way LECTURNEX addresses you.</p>
+            <label class="field-label" for="on-name">Full name</label>
+            <input class="form-control" id="on-name" name="full_name" required maxlength="120" autocomplete="name" value="${escapeHtml(profile?.full_name || "")}" placeholder="Your full name" />
+            <label class="field-label" for="on-preferred-name">Name you prefer</label>
+            <input class="form-control" id="on-preferred-name" name="preferred_name" maxlength="80" value="${escapeHtml(profile?.preferred_name || "")}" placeholder="What should we call you?" />
+            <label class="field-label" for="on-greeting-title">How should we address you?</label>
+            <select class="form-control" id="on-greeting-title" name="greeting_title">
+              ${GREETING_TITLES.map((item) => `<option value="${escapeHtml(item.value)}" ${titleValue === item.value ? "selected" : ""}>${escapeHtml(item.label)}</option>`).join("")}
+            </select>
+            <p class="field-help">Choose the title you use professionally. We will not guess it from your name or gender.</p>
+          </section>
+
+          <section class="onboarding-step" data-onboarding-step="2" hidden>
+            <span class="eyebrow">YOUR ACADEMIC BACKGROUND</span>
+            <h1>Tell us about your work.</h1>
+            <p>This helps us adapt teaching and research materials to your role.</p>
+            <label class="field-label" for="on-qualification">Highest qualification</label>
+            <select class="form-control" id="on-qualification" name="highest_qualification">
+              <option value="">Choose your qualification</option>
+              ${QUALIFICATIONS.map((item) => `<option ${profile?.highest_qualification === item ? "selected" : ""}>${escapeHtml(item)}</option>`).join("")}
+            </select>
+            <label class="field-label" for="on-rank">Academic position / rank</label>
+            <select class="form-control" id="on-rank" name="academic_rank">
+              <option value="">Choose your position</option>
+              ${ACADEMIC_RANKS.map((item) => `<option ${profile?.academic_rank === item ? "selected" : ""}>${escapeHtml(item)}</option>`).join("")}
+            </select>
+            <label class="field-label" for="on-institution">Institution</label>
+            <input class="form-control" id="on-institution" name="institution_name" value="${escapeHtml(profile?.institution_name || "")}" placeholder="University, college or institution" />
+            <div class="field-row">
+              <div class="field-grow"><label class="field-label" for="on-faculty">Faculty / school</label><input class="form-control" id="on-faculty" name="faculty_name" value="${escapeHtml(profile?.faculty_name || "")}" placeholder="Faculty or school" /></div>
+              <div class="field-grow"><label class="field-label" for="on-dept">Department</label><input class="form-control" id="on-dept" name="department_name" value="${escapeHtml(profile?.department_name || "")}" placeholder="Department" /></div>
+            </div>
+          </section>
+
+          <section class="onboarding-step" data-onboarding-step="3" hidden>
+            <span class="eyebrow">YOUR TEACHING AND ACADEMIC WORK</span>
+            <h1>What do you teach?</h1>
+            <p>Select your main field, the levels you teach and the work you want help with.</p>
+            <label class="field-label" for="on-discipline">Primary discipline</label>
+            <input class="form-control" id="on-discipline" name="primary_discipline" list="discipline-options" value="${escapeHtml(profile?.primary_discipline || "")}" placeholder="e.g. Political Science" />
+            <datalist id="discipline-options">${DISCIPLINES.map((item) => `<option value="${escapeHtml(item)}"></option>`).join("")}</datalist>
+            <label class="field-label" for="on-secondary-disciplines">Other disciplines <span class="optional">Optional, separated by commas</span></label>
+            <input class="form-control" id="on-secondary-disciplines" name="secondary_disciplines" value="${escapeHtml(currentDisciplines)}" placeholder="e.g. Public Policy, International Relations" />
+            <fieldset class="onboarding-choice-set">
+              <legend>Student levels you teach</legend>
+              <div class="selection-grid">${ACADEMIC_LEVELS.map((level) => `<label class="selection-chip"><input type="checkbox" name="teaching_levels" value="${escapeHtml(level)}" ${currentLevels.includes(level) ? "checked" : ""}/><span>${escapeHtml(level)}</span></label>`).join("")}</div>
+            </fieldset>
+            <fieldset class="onboarding-choice-set">
+              <legend>What would you like LECTURNEX to help with?</legend>
+              <div class="selection-list">${USE_CASE_OPTIONS.map((item) => `<label class="selection-row"><input type="checkbox" name="primary_use_cases" value="${item.value}" ${currentUses.includes(item.value) ? "checked" : ""}/><span>${escapeHtml(item.label)}</span></label>`).join("")}</div>
+            </fieldset>
+          </section>
+
+          <section class="onboarding-step" data-onboarding-step="4" hidden>
+            <span class="eyebrow">MAKE YOUR WORKSPACE YOURS</span>
+            <h1>Almost ready.</h1>
+            <p>Set your language and regional preferences. You can change appearance and accessibility any time in Settings.</p>
+            <label class="field-label" for="on-language">Preferred language</label>
+            <select class="form-control" id="on-language" name="preferred_language">
+              <option value="en" ${(profile?.preferred_language || "en") === "en" ? "selected" : ""}>English</option>
+              <option value="ha" ${profile?.preferred_language === "ha" ? "selected" : ""}>Hausa</option>
+              <option value="yo" ${profile?.preferred_language === "yo" ? "selected" : ""}>Yoruba</option>
+              <option value="ig" ${profile?.preferred_language === "ig" ? "selected" : ""}>Igbo</option>
+              <option value="fr" ${profile?.preferred_language === "fr" ? "selected" : ""}>French</option>
+              <option value="ar" ${profile?.preferred_language === "ar" ? "selected" : ""}>Arabic</option>
+              <option value="other" ${profile?.preferred_language === "other" ? "selected" : ""}>Other</option>
+            </select>
+            <label class="field-label" for="on-country">Country</label>
+            <input class="form-control" id="on-country" name="country" value="${escapeHtml(profile?.country || "")}" placeholder="Country or region" />
+            <label class="field-label" for="on-time-zone">Time zone</label>
+            <input class="form-control" id="on-time-zone" name="time_zone" value="${escapeHtml(profile?.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Lagos")}" placeholder="e.g. Africa/Lagos" />
+            <label class="field-label" for="on-biography">A little about your teaching <span class="optional">Optional</span></label>
+            <textarea class="form-control textarea" id="on-biography" name="biography" rows="3" maxlength="1200" placeholder="Your teaching interests, approach or academic focus">${escapeHtml(profile?.biography || "")}</textarea>
+            <div class="onboarding-summary"><span>${icon("shield", 17)}</span><p>Your profile is private to your account. You can edit it later, and you remain responsible for reviewing AI-generated academic work.</p></div>
+          </section>
+
+          <div class="onboarding-actions">
+            <button type="button" class="button button-secondary" id="onboarding-back" data-action="onboarding-back" hidden>Back</button>
+            <button type="button" class="button button-primary" id="onboarding-next" data-action="onboarding-next">Continue ${icon("arrow", 16)}</button>
+            <button type="submit" class="button button-primary" id="onboarding-finish" hidden ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Finish setup " + icon("check", 16)}</button>
+          </div>
+        </form>
+        <p class="onboarding-foot">You can update your academic profile and preferences at any time in Settings.</p>
+      </div>
+    </div>`;
 }
 
 function authView() {
@@ -534,7 +838,7 @@ function courseModal() {
           <input class="form-control" id="course-title" name="title" required maxlength="180" placeholder="e.g. Introduction to Political Science" />
           <div class="field-row">
             <div class="field-grow"><label class="field-label" for="course-code">Course code <span class="optional">Optional</span></label><input class="form-control" id="course-code" name="course_code" placeholder="e.g. POL 101" /></div>
-            <div class="field-grow"><label class="field-label" for="course-level">Student level</label><select class="form-control" id="course-level" name="academic_level"><option>Undergraduate</option><option>Postgraduate</option><option>Diploma</option><option>Other</option></select></div>
+            <div class="field-grow"><label class="field-label" for="course-level">Student level</label><select class="form-control" id="course-level" name="academic_level">${ACADEMIC_LEVELS.map((level) => `<option>${escapeHtml(level)}</option>`).join("")}</select></div>
           </div>
           <label class="field-label" for="course-description">Short description <span class="optional">Optional</span></label>
           <textarea class="form-control textarea" id="course-description" name="description" rows="3" placeholder="What is this course about?"></textarea>
