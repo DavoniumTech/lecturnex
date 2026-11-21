@@ -5,11 +5,13 @@ import { generateAcademicWork } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
 import { getOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, type OfflineDraft } from "./lib/offline";
+import { readWorkspaceSnapshot, saveWorkspaceSnapshot, clearWorkspaceSnapshots } from "./lib/cache";
 import "./styles.css";
 import "./pwa";
 
 type Page = "home" | "courses" | "create" | "library" | "offline" | "settings" | "privacy" | "terms";
 type AuthMode = "signin" | "signup";
+type SettingsSection = "overview" | "profile" | "appearance" | "privacy" | "offline" | "support";
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("Application root element is missing.");
@@ -19,6 +21,9 @@ let profile: LecturerProfile | null = null;
 let courses: Course[] = [];
 let documents: AcademicDocument[] = [];
 let page: Page = "home";
+let settingsSection: SettingsSection = "overview";
+let legalReturnPage: Page = "settings";
+let offlineAccess = false;
 let authMode: AuthMode = "signin";
 let recoveryMode = false;
 let authFormDraft: { name: string; email: string; password: string; accept: boolean } | null = null;
@@ -35,7 +40,7 @@ let offlineDrafts: OfflineDraft[] = getOfflineDrafts();
 let installPrompt: BeforeInstallPromptEvent | null = null;
 let themeMode: ThemeMode = (localStorage.getItem("lecturnex-theme") as ThemeMode) || "system";
 let accentColor: AccentColor = (localStorage.getItem("lecturnex-accent") as AccentColor) || "blue";
-let fontScale: FontScale = (localStorage.getItem("lecturnex-font-scale") as FontScale) || "system";
+let fontScale: FontScale = (localStorage.getItem("lecturnex-font-scale") as FontScale) || "comfortable";
 let onboardingStep = 1;
 let noticeTimer: number | null = null;
 let noticeTimerKey = "";
@@ -151,10 +156,8 @@ function applyTheme() {
   document.documentElement.dataset.themeMode = themeMode;
   document.documentElement.dataset.accent = accentColor;
   document.documentElement.dataset.fontScale = fontScale;
-  document.documentElement.style.setProperty(
-    "--text-scale",
-    fontScale === "large" ? "1.16" : fontScale === "comfortable" ? "1.08" : "1",
-  );
+  const scales: Record<FontScale, string> = { system: "1.08", comfortable: "1.15", large: "1.25", "extra-large": "1.36" };
+  document.documentElement.style.setProperty("--text-scale", scales[fontScale] || "1.08");
   document.querySelector('meta[name="theme-color"]')?.setAttribute(
     "content",
     effective === "dark" ? "#0d1b2a" : "#f6f8fc",
@@ -188,8 +191,9 @@ function hydrateAppearanceFromProfile(value: LecturerProfile | null): void {
   const savedAccent = preferences.accentColor;
   const savedScale = preferences.fontScale;
   if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "system") themeMode = savedTheme;
-  if (savedAccent === "blue" || savedAccent === "teal" || savedAccent === "violet" || savedAccent === "amber" || savedAccent === "rose") accentColor = savedAccent;
-  if (savedScale === "system" || savedScale === "comfortable" || savedScale === "large") fontScale = savedScale;
+  const accents: AccentColor[] = ["blue", "teal", "violet", "amber", "rose", "emerald", "indigo", "cyan", "coral", "slate"];
+  if (typeof savedAccent === "string" && accents.includes(savedAccent as AccentColor)) accentColor = savedAccent as AccentColor;
+  if (savedScale === "system" || savedScale === "comfortable" || savedScale === "large" || savedScale === "extra-large") fontScale = savedScale;
   localStorage.setItem("lecturnex-theme", themeMode);
   localStorage.setItem("lecturnex-accent", accentColor);
   localStorage.setItem("lecturnex-font-scale", fontScale);
@@ -253,7 +257,12 @@ function accentChoices() {
     { value: "teal", label: "Teal", color: "#0e9b9d" },
     { value: "violet", label: "Violet", color: "#7957d5" },
     { value: "amber", label: "Amber", color: "#c18125" },
-    { value: "rose", label: "Rose", color: "#d34f83" }
+    { value: "rose", label: "Rose", color: "#d34f83" },
+    { value: "emerald", label: "Emerald", color: "#16845b" },
+    { value: "indigo", label: "Indigo", color: "#5264ce" },
+    { value: "cyan", label: "Glacier cyan", color: "#0b86ad" },
+    { value: "coral", label: "Coral", color: "#cf624d" },
+    { value: "slate", label: "Slate", color: "#526578" }
   ];
   return `<div class="accent-picker" role="group" aria-label="Accent colour">${colors.map((item) =>
     `<button type="button" class="accent-swatch ${accentColor === item.value ? "active" : ""}" data-accent="${item.value}" aria-label="${item.label}" aria-pressed="${accentColor === item.value}" title="${item.label}" style="--swatch:${item.color}"></button>`
@@ -262,9 +271,10 @@ function accentChoices() {
 
 function fontScaleChoices() {
   const options: Array<{value: FontScale; label: string; description: string}> = [
-    { value: "system", label: "Device", description: "Follow your browser's text size" },
+    { value: "system", label: "Device +", description: "Follow device preferences with clearer base text" },
     { value: "comfortable", label: "Comfortable", description: "A little larger for everyday reading" },
-    { value: "large", label: "Large", description: "Larger text and more generous reading" }
+    { value: "large", label: "Large", description: "Larger text and more generous reading" },
+    { value: "extra-large", label: "Extra large", description: "Maximum reading comfort" }
   ];
   return `<div class="font-scale-picker" role="group" aria-label="Text size">${options.map((item) =>
     `<button type="button" class="font-scale-choice ${fontScale === item.value ? "active" : ""}" data-font-scale="${item.value}" aria-pressed="${fontScale === item.value}"><strong>${item.label}</strong><small>${item.description}</small></button>`
@@ -284,12 +294,12 @@ function navItems(): Array<{ id: Page; label: string; glyph: string }> {
 
 function titleForPage(): string {
   const titles: Record<Page, string> = {
-    home: "Your workspace",
+    home: "Academic desk",
     courses: "My courses",
     create: "Create academic work",
     library: "My library",
     offline: "Offline drafts",
-    settings: "Your account",
+    settings: settingsSection === "overview" ? "Settings" : ({ profile: "Academic profile", appearance: "Appearance", privacy: "Account and privacy", offline: "Offline and storage", support: "Help and support" } as Record<Exclude<SettingsSection, "overview">, string>)[settingsSection],
     privacy: "Privacy",
     terms: "Terms of use",
   };
@@ -567,7 +577,7 @@ function createView() {
           <div class="conditional-fields" id="research-fields" ${chosen === "research_summary" ? "" : "hidden"}><label class="field-label" for="sourceText">Research text to analyse</label><textarea class="form-control textarea" id="sourceText" name="sourceText" rows="6" placeholder="Paste an abstract, article excerpt or research notes here. Use material you are permitted to share."></textarea><span class="field-help">At least 100 characters. LECTURNEX analyses what you provide; it does not invent citations.</span></div>
           <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
           <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>
-          <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Your work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save for later</button><button class="button button-primary generate-button" type="submit" ${busy ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
+          <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Your work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save for later</button><button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
           <div class="usage-note">Daily AI allowance: up to 8 requests. A short cooldown applies between requests to keep the service available for everyone.</div>
         </form>
       </div>
@@ -1201,6 +1211,8 @@ async function loadProfile() {
 }
 
 function navigate(next: Page) {
+  if (next === "privacy" || next === "terms") legalReturnPage = page;
+  if (next === "settings") settingsSection = "overview";
   page = next;
   selectedDocument = null;
   editingDocument = false;
@@ -1301,8 +1313,15 @@ function setOnboardingStep(nextStep: number, validateCurrent = false): void {
 
 app.addEventListener("click", async (event) => {
   const target = event.target instanceof Element ? event.target : null;
-  const button = target?.closest<HTMLElement>("[data-page], [data-action], button[data-theme], button[data-accent], button[data-font-scale]");
+  const button = target?.closest<HTMLElement>("[data-page], [data-settings-page], [data-action], button[data-theme], button[data-accent], button[data-font-scale]");
   if (!button) return;
+
+  if (button.dataset.settingsPage) {
+    event.preventDefault();
+    settingsSection = button.dataset.settingsPage as SettingsSection;
+    render();
+    return;
+  }
 
   if (button.dataset.page) {
     event.preventDefault();
@@ -1341,8 +1360,8 @@ app.addEventListener("click", async (event) => {
   } else if (action === "onboarding-back") {
     setOnboardingStep(onboardingStep - 1);
   } else if (action === "back-from-legal") {
-    page = "home";
-    history.replaceState(null, "", location.pathname + location.search);
+    page = legalReturnPage;
+    history.replaceState(null, "", page === "home" ? location.pathname + location.search : "#" + page);
     notice = "";
     render();
     restoreAuthFormDraft();
