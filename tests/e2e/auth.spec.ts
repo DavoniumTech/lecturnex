@@ -428,6 +428,14 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await expect(libraryTable.locator("thead th")).toHaveCount(3);
   await expect(libraryTable.locator("tbody tr")).toHaveCount(2);
 
+  // Return to Create so the system-Back regression below checks the route
+  // that was open immediately before Settings, rather than the Library view.
+  const returnToCreate = page.viewportSize()!.width <= 820
+    ? page.locator(".mobile-nav-item[data-page='create']")
+    : page.locator(".sidebar .nav-item[data-page='create']");
+  await returnToCreate.click();
+  await expect(page.locator("#generate-form")).toBeVisible();
+
   // Verify Settings opens a dedicated appearance page with ten accent colours.
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(page.locator(".app-footer")).toBeVisible();
