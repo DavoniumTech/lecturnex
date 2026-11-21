@@ -84,7 +84,10 @@ test("registration fields, floating labels, checkbox and terms navigation are in
   await expect(page.getByRole("heading", { name: "Terms of use" })).toBeVisible();
   await page.getByRole("button", { name: "Back" }).click();
   await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
-  await expect(page.getByLabel("Full name")).toBeVisible();
+  await expect(page.getByLabel("Full name")).toHaveValue("Test Lecturer");
+  await expect(page.getByLabel("Email address")).toHaveValue("lecturer@example.test");
+  await expect(page.locator("#auth-password")).toHaveValue("SafeTestPassword123");
+  await expect(page.locator("#accept-terms")).toBeChecked();
 
   const responsePromise = page.waitForResponse((response) =>
     response.url().includes("/auth/v1/signup") && response.request().method() === "POST"
@@ -98,7 +101,7 @@ test("registration fields, floating labels, checkbox and terms navigation are in
 
 test("sign-in fields and submit button respond to real clicks", async ({ page }) => {
   const email = page.getByLabel("Email address");
-  const password = page.getByLabel("Password");
+  const password = page.locator("#auth-password");
 
   await email.click();
   await expect(email).toBeFocused();
