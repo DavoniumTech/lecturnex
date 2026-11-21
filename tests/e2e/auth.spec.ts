@@ -140,6 +140,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   const userId = "8d5d04d2-1111-4e8c-9e6a-123456789abc";
   let savedProfile: Record<string, unknown> | null = null;
   let savedPayload: Record<string, unknown> | null = null;
+  let savedDocument: Record<string, unknown> | null = null;
 
   await page.route(`${SUPABASE_HOST}/rest/v1/**`, async (route) => {
     const request = route.request();
@@ -183,8 +184,17 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       }
     }
 
-    if (resource === "courses" || resource === "generated_documents") {
+    if (resource === "courses") {
       await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+      return;
+    }
+
+    if (resource === "generated_documents" && request.method() === "GET") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(savedDocument ? [savedDocument] : []),
+      });
       return;
     }
 
@@ -297,7 +307,8 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await createNav.click();
   await expect(page.locator(".app-footer")).toHaveCount(0);
 
-  // Stub the Edge Function and verify the lecturer's topic remains after an AI error.
+  // Stub the Edge Function: first check the error path, then return a table-rich draft.
+  let generationAttempts = 0;
   await page.route(`${SUPABASE_HOST}/functions/v1/lecturnex-ai`, async (route) => {
     if (route.request().method() === "OPTIONS") {
       await route.fulfill({
@@ -311,20 +322,111 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       });
       return;
     }
+    generationAttempts += 1;
+    if (generationAttempts === 1) {
+      await route.fulfill({
+        status: 502,
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+        },
+        contentType: "application/json",
+        body: JSON.stringify({ success: false, error: "Test-only AI service unavailable." }),
+      });
+      return;
+    }
+
+    const createdAt = new Date().toISOString();
+    const documentId = "e1a70000-1111-4abc-8def-123456789abc";
+    const documentTitle = "Scientific Questions — Research Methods";
+    const contentMarkdown = [
+      "# Scientific Questions: Research Methods",
+      "",
+      "## Section A — Multiple Choice",
+      "",
+      "| No. | Question | Correct answer |",
+      "| --- | --- | --- |",
+      "| 1 | What is the main purpose of a hypothesis? | A testable prediction |",
+      "| 2 | Which method measures a relationship between variables? | Correlation analysis |",
+    ].join("\\n");
+
+    savedDocument = {
+      id: documentId,
+      title: documentTitle,
+      document_type: "exam_questions",
+      content_markdown: contentMarkdown,
+      structured_content: {},
+      input_summary: "Scientific Research Methods",
+      status: "draft",
+      created_at: createdAt,
+      ai_provider: null,
+      ai_model: null,
+      course_id: null,
+    };
+
     await route.fulfill({
-      status: 502,
+      status: 200,
       headers: {
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
       },
       contentType: "application/json",
-      body: JSON.stringify({ success: false, error: "Test-only AI service unavailable." }),
+      body: JSON.stringify({
+        success: true,
+        document: {
+          id: documentId,
+          title: documentTitle,
+          documentType: "exam_questions",
+          contentMarkdown,
+          structuredContent: {},
+          status: "draft",
+          createdAt,
+        },
+        usage: {
+          dailyLimit: 8,
+          dailyUsed: 1,
+          dailyRemaining: 7,
+          minuteLimit: 2,
+          inputTokens: 80,
+          outputTokens: 180,
+        },
+      }),
     });
   });
   await page.locator("#topic").fill("The role of institutions in democratic governance");
   await page.getByRole("button", { name: /Generate academic work/ }).click();
   await expect(page.locator(".notice")).toContainText("Test-only AI service unavailable.");
   await expect(page.locator("#topic")).toHaveValue("The role of institutions in democratic governance");
+
+  // Verify the new calligraphic brand is present in the top bar on desktop and phone.
+  await expect(page.locator(".topbar-brand")).toBeVisible();
+  await expect(page.locator(".topbar-brand-copy strong")).toHaveText("LECTURNEX");
+  await expect(page.locator(".topbar-brand-copy small")).toHaveText("Academic Text");
+  await expect(page.locator(".topbar-brand .brand-mark-emblem svg")).toBeVisible();
+
+  // Generate a test question set containing a Markdown table. It must display
+  // as a semantic HTML table in the preview and again after opening My Library.
+  await page.locator("#taskType").selectOption("exam_questions");
+  await page.locator("#topic").fill("Scientific Research Methods");
+  await expect(page.locator("#exam-fields")).toBeVisible();
+  await page.getByRole("button", { name: /Generate academic work/ }).click();
+  const previewTable = page.locator("#generated-result .markdown-table-wrap table");
+  await expect(previewTable).toBeVisible();
+  await expect(previewTable.locator("thead th")).toHaveCount(3);
+  await expect(previewTable.locator("tbody tr")).toHaveCount(2);
+  await expect(previewTable).toContainText("Correlation analysis");
+
+  const libraryNav = page.viewportSize()!.width <= 820
+    ? page.locator(".mobile-nav-item[data-page='library']")
+    : page.locator(".sidebar .nav-item[data-page='library']");
+  await libraryNav.click();
+  const savedRow = page.locator('.document-row[data-id="e1a70000-1111-4abc-8def-123456789abc"]');
+  await expect(savedRow).toBeVisible();
+  await savedRow.click();
+  const libraryTable = page.locator(".document-reading .markdown-table-wrap table");
+  await expect(libraryTable).toBeVisible();
+  await expect(libraryTable.locator("thead th")).toHaveCount(3);
+  await expect(libraryTable.locator("tbody tr")).toHaveCount(2);
 
   // Verify Settings opens a dedicated appearance page with ten accent colours.
   await page.getByRole("button", { name: "Settings", exact: true }).click();
@@ -348,7 +450,10 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.evaluate(() => history.back());
   await expect(page.locator(".settings-home")).toBeVisible();
   await page.evaluate(() => history.back());
-  await expect(page.locator(".topbar-brand-copy small")).toContainText("Create academic work");
+  await expect(page.locator(".topbar-brand-copy small")).toHaveText("Academic Text");
+  if (page.viewportSize()!.width > 820) {
+    await expect(page.locator(".topbar-heading h1")).toHaveText("Create academic work");
+  }
   await expect(page.locator("#app")).toBeVisible();
 
 });

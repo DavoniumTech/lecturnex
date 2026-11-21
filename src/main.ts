@@ -230,22 +230,12 @@ function queueNoticeDismissal(): void {
 }
 
 function brandMark() {
-  return `<div class="brand-mark brand-mark-emblem" role="img" aria-label="LECTURNEX flowing LN monogram">
-    <svg viewBox="0 0 112 100" aria-hidden="true">
-      <defs>
-        <linearGradient id="ln-mark-gradient" x1="8" y1="6" x2="104" y2="94">
-          <stop stop-color="#f2ffff"/><stop offset=".3" stop-color="#67e5ff"/><stop offset=".66" stop-color="#468eff"/><stop offset="1" stop-color="#b19aff"/>
-        </linearGradient>
-        <filter id="ln-mark-glow"><feGaussianBlur stdDeviation="3.8" result="glow"/><feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-      </defs>
-      <g fill="none" stroke="url(#ln-mark-gradient)" stroke-linecap="round" stroke-linejoin="round" filter="url(#ln-mark-glow)">
-        <path d="M35 12 C25 18 22 28 25 41 L31 65 C34 78 43 84 54 80 C61 78 66 72 70 64" stroke-width="7.2"/>
-        <path d="M29 69 C38 75 48 78 61 76" stroke-width="4.2"/>
-        <path d="M60 83 C64 62 63 37 60 17 C59 12 65 10 68 16 C76 35 84 60 90 77 C92 82 97 80 96 73 C94 53 95 33 99 16" stroke-width="7.2"/>
-        <path d="M12 52 C16 25 39 7 63 8 C76 8 86 13 94 22" stroke-width="2" opacity=".48"/>
+  return `<div class="brand-mark brand-mark-emblem" role="img" aria-label="LECTURNEX calligraphic LN monogram">
+    <svg viewBox="0 0 112 64" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M42 9 C35 5 26 8 23 15 C20 22 29 26 35 19 C39 14 37 9 34 9 C30 21 20 37 13 48 C10 53 14 56 20 53 C29 49 39 42 48 34" stroke-width="3.7"/>
+        <path d="M45 52 C52 35 60 17 66 10 C70 6 75 9 73 15 C69 29 65 42 65 47 C64 52 69 53 74 47 C82 35 90 18 97 9" stroke-width="3.8"/>
       </g>
-      <path d="m98 6 2.8 7.2L108 16l-7.2 2.8L98 26l-2.8-7.2L88 16l7.2-2.8z" fill="#d9fbff"/>
-      <circle cx="15" cy="84" r="2.8" fill="#70e0ff"/><circle cx="101" cy="84" r="2.5" fill="#b19aff"/>
     </svg>
   </div>`;
 }
@@ -362,7 +352,7 @@ function header() {
     <header class="topbar">
       <div class="topbar-brand">
         ${brandMark()}
-        <span class="topbar-brand-copy"><strong>LECTURNEX</strong><small>${escapeHtml(pageTitle)}</small></span>
+        <span class="topbar-brand-copy"><strong>LECTURNEX</strong><small>Academic Text</small></span>
       </div>
       <div class="topbar-heading">
         <span class="eyebrow">THE ACADEMIC NEXUS · ${page.toUpperCase()}</span>

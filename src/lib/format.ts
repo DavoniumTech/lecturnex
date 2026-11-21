@@ -60,21 +60,146 @@ export function lecturerGreeting(profile: {
   return `${timeGreeting(profile?.time_zone)}, ${title ? title + " " : ""}${name}`;
 }
 
-export function markdownToHtml(markdown: string): string {
-  // Escape first; this lightweight renderer intentionally does not allow raw HTML.
-  let text = escapeHtml(markdown);
-  text = text.replace(/^### (.+)$/gm, "<h3>$1</h3>");
-  text = text.replace(/^## (.+)$/gm, "<h2>$1</h2>");
-  text = text.replace(/^# (.+)$/gm, "<h1>$1</h1>");
-  text = text.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-  text = text.replace(/\*(.+?)\*/g, "<em>$1</em>");
-  text = text.replace(/^- (.+)$/gm, "<li>$1</li>");
-  text = text.replace(/(?:<li>.*<\/li>\n?)+/g, (list) => "<ul>" + list + "</ul>");
-  text = text.replace(/\n\n/g, "</p><p>");
-  text = text.replace(/\n/g, "<br>");
-  return "<p>" + text + "</p>";
+function splitMarkdownTableRow(line: string): string[] {
+  let source = line.trim();
+  if (source.startsWith("|")) source = source.slice(1);
+  if (source.endsWith("|")) source = source.slice(0, -1);
+
+  const cells: string[] = [];
+  let cell = "";
+  for (let index = 0; index < source.length; index += 1) {
+    const character = source[index];
+    if (character === "\\" && source[index + 1] === "|") {
+      cell += "|";
+      index += 1;
+    } else if (character === "|") {
+      cells.push(cell.trim());
+      cell = "";
+    } else {
+      cell += character;
+    }
+  }
+  cells.push(cell.trim());
+  return cells;
 }
 
+function isMarkdownTableSeparator(line: string): boolean {
+  if (!line.includes("|")) return false;
+  const cells = splitMarkdownTableRow(line);
+  return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell.replace(/\\s/g, "")));
+}
+
+function renderInlineMarkdown(value: string): string {
+  let text = escapeHtml(value);
+  text = text.replace(/`([^`]+)`/g, "<code>$1</code>");
+  text = text.replace(/\\*\\*(.+?)\\*\\*/g, "<strong>$1</strong>");
+  text = text.replace(/\\*([^*]+)\\*/g, "<em>$1</em>");
+  text = text.replace(/~~(.+?)~~/g, "<del>$1</del>");
+  return text;
+}
+
+export function markdownToHtml(markdown: string): string {
+  // All source text is escaped before formatting. Generated HTML is limited to
+  // these known tags so documents cannot inject arbitrary markup or scripts.
+  const lines = String(markdown ?? "").replace(/\\r\\n?/g, "\\n").split("\\n");
+  const output: string[] = [];
+  let paragraph: string[] = [];
+  let listItems: string[] = [];
+  let listTag: "ul" | "ol" | null = null;
+
+  const flushParagraph = () => {
+    if (!paragraph.length) return;
+    output.push(`<p>${paragraph.map(renderInlineMarkdown).join("<br>")}</p>`);
+    paragraph = [];
+  };
+
+  const flushList = () => {
+    if (!listTag || !listItems.length) {
+      listTag = null;
+      listItems = [];
+      return;
+    }
+    output.push(`<${listTag}>${listItems.map((item) => `<li>${renderInlineMarkdown(item)}</li>`).join("")}</${listTag}>`);
+    listTag = null;
+    listItems = [];
+  };
+
+  const flushBlocks = () => {
+    flushParagraph();
+    flushList();
+  };
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (!line.trim()) {
+      flushBlocks();
+      continue;
+    }
+
+    const heading = line.match(/^(#{1,3})\\s+(.+?)\\s*#*$/);
+    if (heading) {
+      flushBlocks();
+      const level = heading[1].length;
+      output.push(`<h${level}>${renderInlineMarkdown(heading[2])}</h${level}>`);
+      continue;
+    }
+
+    if (line.includes("|") && index + 1 < lines.length && isMarkdownTableSeparator(lines[index + 1])) {
+      flushBlocks();
+      const headings = splitMarkdownTableRow(line);
+      const separators = splitMarkdownTableRow(lines[index + 1]);
+      const columnCount = headings.length;
+      const alignments = headings.map((_, column) => {
+        const separator = (separators[column] || "---").replace(/\\s/g, "");
+        if (separator.startsWith(":") && separator.endsWith(":")) return "center";
+        if (separator.endsWith(":")) return "right";
+        return "left";
+      });
+      const headerHtml = headings.map((cell, column) =>
+        `<th scope="col" class="table-align-${alignments[column]}">${renderInlineMarkdown(cell)}</th>`
+      ).join("");
+      const rows: string[][] = [];
+      index += 2;
+
+      while (index < lines.length && lines[index].trim() && lines[index].includes("|")) {
+        const cells = splitMarkdownTableRow(lines[index]);
+        if (cells.length !== columnCount) break;
+        rows.push(cells);
+        index += 1;
+      }
+
+      const bodyHtml = rows.map((cells) => {
+        const cellsHtml = headings.map((_, column) =>
+          `<td class="table-align-${alignments[column]}">${renderInlineMarkdown(cells[column] || "")}</td>`
+        ).join("");
+        return `<tr>${cellsHtml}</tr>`;
+      }).join("");
+
+      output.push(
+        `<div class="markdown-table-wrap" role="region" aria-label="Scrollable data table" tabindex="0"><table class="markdown-table"><thead><tr>${headerHtml}</tr></thead><tbody>${bodyHtml}</tbody></table></div>`
+      );
+      index -= 1;
+      continue;
+    }
+
+    const unordered = line.match(/^\\s*[-*+]\\s+(.+)$/);
+    const ordered = line.match(/^\\s*\\d+[.)]\\s+(.+)$/);
+    if (unordered || ordered) {
+      flushParagraph();
+      const nextTag = unordered ? "ul" : "ol";
+      if (listTag && listTag !== nextTag) flushList();
+      listTag = nextTag;
+      listItems.push((unordered || ordered)![1]);
+      continue;
+    }
+
+    flushList();
+    paragraph.push(line);
+  }
+
+  flushBlocks();
+  return output.join("\\n") || "<p></p>";
+}
 export function downloadText(filename: string, content: string): void {
   const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
   const url = URL.createObjectURL(blob);
