@@ -68,6 +68,8 @@ const iconPaths: Record<string, string> = {
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
   plusCircle: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
+  "wifi-off": '<path d="M3 3l18 18M9.5 9.5a5 5 0 0 1 5 1M5 12a11 11 0 0 1 2-1.6M2 8a16 16 0 0 1 3-2M22 8a16 16 0 0 0-4-2.7M12 20h.01"/>',
 };
 
 function icon(name: string, size = 20): string {
@@ -573,6 +575,7 @@ function navigate(next: Page) {
   history.replaceState(null, "", next === "home" ? location.pathname : "#" + next);
   if (next === "courses") void loadCourses();
   if (next === "library") void loadLibrary();
+  if (next === "offline") offlineDrafts = getOfflineDrafts();
   render();
 }
 
@@ -788,7 +791,7 @@ app.addEventListener("submit", async (event) => {
       notice = "Your note is saved on this device.";
       noticeType = "success";
       form.reset();
-      render();
+      window.setTimeout(() => render(), 0);
     } catch {
       const errorBox = document.querySelector("#offline-error");
       if (errorBox) errorBox.textContent = "Could not save this note. Check your device storage.";
@@ -822,9 +825,16 @@ app.addEventListener("submit", async (event) => {
   }
 
   if (form.id === "auth-form") {
+    if (!form.reportValidity()) return;
     const data = new FormData(form);
     const email = String(data.get("email") || "").trim();
     const password = String(data.get("password") || "");
+    const isSignup = authMode === "signup";
+    if (isSignup && !Boolean(data.get("accept"))) {
+      const box = form.querySelector<HTMLElement>("#auth-form-error");
+      if (box) box.textContent = "Please agree to the terms before creating your account.";
+      return;
+    }
     busy = true;
     setFormPending(form, true);
     try {
@@ -855,7 +865,10 @@ app.addEventListener("submit", async (event) => {
         profile = await getProfile(currentUser.id);
       }
     } catch (error) {
-      showAuthError(error);
+      notice = friendlyError(error);
+      noticeType = "error";
+      const box = form.querySelector<HTMLElement>("#auth-form-error");
+      if (box) box.textContent = notice;
     } finally {
       busy = false;
       render();
