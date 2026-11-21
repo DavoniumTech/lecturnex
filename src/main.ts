@@ -1,6 +1,6 @@
 import { supabase } from "./lib/supabase";
 import { GOOGLE_AUTH_ENABLED, COMPANY_URL } from "./lib/config";
-import { createCourse, getDashboardData, getProfile, listCourses, listDocuments, saveProfile, setCourseActive, updateDocument } from "./lib/data";
+import { createCourse, getDashboardData, getProfile, listCourses, listDocuments, saveProfile, setCourseActive, updateCourse, updateDocument } from "./lib/data";
 import { generateAcademicWork } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
@@ -18,6 +18,9 @@ interface LecturnexHistoryState {
   page: Page;
   settingsSection: SettingsSection;
   legalReturnPage: Page;
+  selectedCourseId?: string | null;
+  createTaskPreset?: string | null;
+  createCoursePresetId?: string | null;
 }
 
 const app = document.querySelector<HTMLDivElement>("#app");
@@ -28,6 +31,10 @@ let profile: LecturerProfile | null = null;
 let courses: Course[] = [];
 let documents: AcademicDocument[] = [];
 let page: Page = "home";
+let selectedCourseId: string | null = null;
+let editingCourseId: string | null = null;
+let createTaskPreset: string | null = null;
+let createCoursePresetId: string | null = null;
 let settingsSection: SettingsSection = "overview";
 let legalReturnPage: Page = "settings";
 let offlineAccess = false;
@@ -300,6 +307,7 @@ function titleForPage(): string {
     privacy: "Privacy",
     terms: "Terms of use",
   };
+  if (page === "courses" && selectedCourseId) return courses.find((course) => course.id === selectedCourseId)?.title || "Course workspace";
   return titles[page];
 }
 
@@ -409,10 +417,10 @@ function homeView() {
     <section class="section-block">
       <div class="section-heading"><div><span class="eyebrow">YOUR TOOLS</span><h2>What would you like to work on?</h2></div></div>
       <div class="action-grid">
-        <button type="button" class="action-card" data-action="quick-create" data-task="lecture_notes"><span class="action-icon blue">${icon("file", 23)}</span><strong>Prepare lecture notes</strong><span>Build clear, structured teaching materials.</span><em>Prepare notes ${icon("arrow", 15)}</em></button>
-        <button type="button" class="action-card" data-action="quick-create" data-task="exam_questions"><span class="action-icon green">${icon("clipboard", 23)}</span><strong>Create exam questions</strong><span>Draft questions, suggested answers and marking guides.</span><em>Create assessment ${icon("arrow", 15)}</em></button>
-        <button type="button" class="action-card" data-action="quick-create" data-task="lesson_plan"><span class="action-icon amber">${icon("calendar", 23)}</span><strong>Plan a lesson</strong><span>Organise a teaching session with timed activities.</span><em>Plan lesson ${icon("arrow", 15)}</em></button>
-        <button type="button" class="action-card" data-action="quick-create" data-task="research_summary"><span class="action-icon violet">${icon("microscope", 23)}</span><strong>Understand research</strong><span>Summarise material you provide, with source honesty.</span><em>Review material ${icon("arrow", 15)}</em></button>
+        <button type="button" class="action-card" data-action="quick-create" data-task="research_summary"><span class="action-icon violet">${icon("microscope",23)}</span><strong>01 · Understand research</strong><span>Review research material and identify key ideas and evidence.</span><em>Understand research ${icon("arrow",15)}</em></button>
+        <button type="button" class="action-card" data-action="quick-create" data-task="lesson_plan"><span class="action-icon amber">${icon("calendar",23)}</span><strong>02 · Plan a lesson</strong><span>Turn your course and research into a practical teaching session.</span><em>Plan a lesson ${icon("arrow",15)}</em></button>
+        <button type="button" class="action-card" data-action="quick-create" data-task="lecture_notes"><span class="action-icon blue">${icon("file",23)}</span><strong>03 · Prepare lecture notes</strong><span>Develop structured notes using the material you select.</span><em>Prepare notes ${icon("arrow",15)}</em></button>
+        <button type="button" class="action-card" data-action="quick-create" data-task="exam_questions"><span class="action-icon green">${icon("clipboard",23)}</span><strong>04 · Create exam questions</strong><span>Build assessments from saved lecture notes for this course.</span><em>Create assessment ${icon("arrow",15)}</em></button>
       </div>
     </section>
     <section class="section-block recent-section">
@@ -512,42 +520,59 @@ function suggestedCourses(): string[] {
 
 function coursesView() {
   const suggestions = suggestedCourses();
-  return `
-    <section class="page-intro-row"><div><span class="eyebrow">TEACHING ORGANISATION</span><h2>Your courses</h2><p>Keep course information and teaching resources together.</p></div><button class="button button-primary" type="button" data-action="open-course-modal">${icon("plus", 17)} Add a course</button></section>
-    ${courses.length ? `<div class="course-grid">${courses.map((course) => `
-      <article class="course-card">
-        <div class="course-card-top"><span class="course-symbol">${icon("book", 21)}</span><span class="course-active">${course.is_active ? "Active" : "Archived"}</span></div>
-        <div class="course-code">${escapeHtml(course.course_code || "COURSE")}</div>
-        <h3>${escapeHtml(course.title)}</h3>
-        <p>${escapeHtml(course.description || "Add a short description to help organise this course.")}</p>
-        <div class="course-meta"><span>${icon("graduation", 15)} ${escapeHtml(course.academic_level || "Academic level not set")}</span></div>
-        <div class="course-card-actions">
-          <button class="course-open" type="button" data-action="use-course" data-id="${course.id}">Create course material ${icon("arrow", 15)}</button>
-          <button class="course-archive" type="button" data-action="toggle-course" data-id="${course.id}">${course.is_active ? "Archive" : "Restore"}</button>
-        </div>
-      </article>`).join("")}</div>` : emptyState("book", "Add your first course", "Start with one of your teaching courses or choose a suggested starting point below.", undefined)}
-    ${suggestions.length ? `
-      <section class="section-block course-suggestions">
-        <div class="section-heading"><div><span class="eyebrow">SUGGESTED STARTING POINTS</span><h2>${profile?.primary_discipline ? "Common courses in " + escapeHtml(profile.primary_discipline) : "Popular academic course templates"}</h2><p>Choose a starting point, then edit the title and details before saving.</p></div></div>
-        <div class="suggested-course-grid">${suggestions.map((title) => `
-          <button type="button" class="suggested-course" data-action="suggest-course" data-course-title="${escapeHtml(title)}">
-            <span>${icon("book", 18)}</span><strong>${escapeHtml(title)}</strong><em>Add course ${icon("arrow", 14)}</em>
-          </button>`).join("")}</div>
-      </section>` : ""}
-  `;
+  if (selectedCourseId) {
+    const course = courses.find((item) => item.id === selectedCourseId);
+    if (!course) return \`<section class="course-desk-empty"><h2>Course workspace not found</h2><button class="button button-primary" data-action="back-to-courses">Back to My Courses</button></section>\`;
+    const courseDocs = documents.filter((doc) => doc.course_id === course.id);
+    const groups = [
+      { title:"Research briefs", types:["research_summary"], task:"research_summary", action:"Understand research" },
+      { title:"Lesson plans", types:["lesson_plan"], task:"lesson_plan", action:"Plan a lesson" },
+      { title:"Lecture notes", types:["lecture_notes"], task:"lecture_notes", action:"Prepare lecture notes" },
+      { title:"Assessments", types:["exam_questions","marking_guide"], task:"exam_questions", action:"Create exam questions" },
+      { title:"Other course documents", types:["course_outline"], task:"course_outline", action:"Create course outline" },
+    ];
+    return \`
+      <section class="course-desk">
+        <button class="text-action" data-action="back-to-courses">${icon("chevron",15)} Back to My Courses</button>
+        <div class="course-desk-hero"><div><span class="eyebrow">COURSE WORKSPACE · ${escapeHtml(course.course_code || "COURSE")}</span><h2>${escapeHtml(course.title)}</h2><p>${escapeHtml(course.description || "Teaching resources and academic work for this course.")}</p><div class="course-desk-meta"><span>${escapeHtml(course.academic_level || "Academic level not set")}</span>${course.academic_year ? \`<span>${escapeHtml(course.academic_year)}</span>\` : ""}${course.semester ? \`<span>${escapeHtml(course.semester)}</span>\` : ""}</div></div><button class="button button-secondary" data-action="edit-course" data-id="${course.id}">Edit course details</button></div>
+        ${course.course_outline ? \`<details class="course-outline-panel"><summary>Course outline and learning outcomes</summary><div class="markdown-content">${markdownToHtml(course.course_outline)}</div></details>\` : ""}
+        <div class="course-desk-summary"><strong>${courseDocs.length}</strong><span>saved course documents</span></div>
+        <div class="course-desk-groups">${groups.map(group => {const items=courseDocs.filter(doc=>group.types.includes(doc.document_type));return \`<section class="course-desk-group"><div class="course-desk-group-heading"><h3>${group.title}</h3><span>${items.length}</span></div>${items.length ? \`<div class="document-list">${items.map(documentRow).join("")}</div>\` : \`<p class="course-desk-no-docs">No saved items yet.</p>\`}<button class="text-action" data-action="course-task" data-task="${group.task}" data-course-id="${course.id}">${group.action} ${icon("arrow",15)}</button></section>\`;}).join("")}</div>
+        <p class="course-desk-footnote">Choose the saved course materials you want to reuse when creating new work.</p>
+      </section>\`;
+  }
+  return \`
+    <section class="page-intro-row"><div><span class="eyebrow">YOUR TEACHING</span><h2>Your courses</h2><p>Each course has its own workspace for research, lesson plans, lecture notes and assessments.</p></div><button class="button button-primary" data-action="open-course-modal">${icon("plus",17)} Add a course</button></section>
+    ${courses.length ? \`<div class="course-grid">${courses.map(course => \`<article class="course-card"><div class="course-card-top"><span class="course-symbol">${icon("book",21)}</span><span class="course-active">${course.is_active?"Active":"Archived"}</span></div><div class="course-code">${escapeHtml(course.course_code||"COURSE")}</div><h3>${escapeHtml(course.title)}</h3><p>${escapeHtml(course.description||"Course teaching resources and academic work.")}</p><div class="course-meta"><span>${icon("graduation",15)} ${escapeHtml(course.academic_level||"Academic level not set")}</span><span>${documents.filter(doc=>doc.course_id===course.id).length} saved items</span></div><div class="course-card-actions"><button class="course-open" data-action="open-course" data-id="${course.id}">Open course workspace ${icon("arrow",15)}</button><button class="course-archive" data-action="edit-course" data-id="${course.id}">Edit</button><button class="course-archive" data-action="toggle-course" data-id="${course.id}">${course.is_active?"Archive":"Restore"}</button></div></article>\`).join("")}</div>\` : emptyState("book","Add your first course","Add a course to create a dedicated workspace for its academic work.","open-course-modal","Add a course")}
+    ${suggestions.length ? \`<section class="section-block course-suggestions"><div class="section-heading"><div><span class="eyebrow">SUGGESTED STARTING POINTS</span><h2>${profile?.primary_discipline ? "Common courses in " + escapeHtml(profile.primary_discipline) : "Popular academic course templates"}</h2><p>Choose a starting point, then edit the title and details before saving.</p></div></div><div class="suggested-course-grid">${suggestions.map(title => \`<button class="suggested-course" data-action="suggest-course" data-course-title="${escapeHtml(title)}"><span>${icon("book",18)}</span><strong>${escapeHtml(title)}</strong><em>Add course ${icon("arrow",14)}</em></button>\`).join("")}</div></section>\` : ""}
+  \`;
 }
 
+function sourceDocumentPicker(courseId: string, taskType: string) {
+  const filters: Record<string,string[]> = {
+    exam_questions:["lecture_notes"], marking_guide:["lecture_notes","exam_questions"],
+    lesson_plan:["research_summary","course_outline","lecture_notes","lesson_plan"],
+    lecture_notes:["research_summary","course_outline","lesson_plan","lecture_notes"],
+    research_summary:["research_summary","course_outline","lecture_notes"],
+    course_outline:["research_summary","course_outline"],
+  };
+  if (!courseId) return \`<div class="source-document-panel" id="source-document-panel"><strong>Reuse saved course work</strong><p>Choose a course to select saved documents. Only selected documents will be sent.</p></div>\`;
+  const available=documents.filter(doc=>doc.course_id===courseId&&(filters[taskType]||[]).includes(doc.document_type));
+  return \`<div class="source-document-panel" id="source-document-panel"><div class="source-panel-heading"><strong>${taskType==="exam_questions"?"Select lecture notes for these exam questions":"Select saved course documents to use"}</strong><span>OPTIONAL · UP TO 5</span></div><p>${taskType==="exam_questions"?"Only lecture notes from this course are shown. Questions will be grounded in your selections.":"Choose research briefs, lesson plans or lecture notes you want the assistant to use."}</p>${available.length ? \`<div class="source-document-list">${available.map(doc=>\`<label class="source-document-choice"><input type="checkbox" name="sourceDocumentIds" value="${doc.id}"><span><strong>${escapeHtml(doc.title)}</strong><small>${escapeHtml(doc.document_type.replaceAll("_"," "))} · ${dateLabel(doc.created_at)}</small></span></label>\`).join("")}</div><div class="source-selection-count" aria-live="polite">Choose only relevant documents.</div>\` : \`<p class="source-empty">No matching saved documents exist in this course yet.</p>\`}</div>\`;
+}
 const taskOptions: Array<{ value: string; label: string; description: string }> = [
-  { value: "lecture_notes", label: "Lecture notes", description: "Develop structured, teachable notes." },
-  { value: "lesson_plan", label: "Lesson plan", description: "Plan a class with clear activities and timing." },
-  { value: "exam_questions", label: "Exam questions", description: "Create questions with suggested answers and marking guidance." },
+  { value: "research_summary", label: "Understand research", description: "Analyse research material you provide and preserve source honesty." },
+  { value: "lesson_plan", label: "Plan a lesson", description: "Prepare a teaching session using your course context." },
+  { value: "lecture_notes", label: "Prepare lecture notes", description: "Develop structured teaching notes using sources you select." },
+  { value: "exam_questions", label: "Create exam questions", description: "Prepare assessment questions based on saved lecture notes." },
   { value: "marking_guide", label: "Marking guide", description: "Define clear criteria and partial-credit guidance." },
   { value: "course_outline", label: "Course outline", description: "Organise course aims, outcomes and weekly topics." },
-  { value: "research_summary", label: "Research summary", description: "Analyse research text you provide." },
 ];
 
 function createView() {
-  const preselected = new URLSearchParams(location.hash.split("?")[1] || "").get("task");
+  const query = new URLSearchParams(location.hash.split("?")[1] || "");
+  const preselected = query.get("task") || createTaskPreset;
+  const preselectedCourseId = query.get("course") || createCoursePresetId || "";
   const chosen = taskOptions.find((item) => item.value === preselected)?.value || "lecture_notes";
   return `
     <section class="create-layout">
@@ -560,9 +585,10 @@ function createView() {
           </select>
           <div class="task-hint" id="task-hint">${taskOptions.find((task) => task.value === chosen)?.description}</div>
           <div class="field-row">
-            <div class="field-grow"><label class="field-label" for="courseId">Course <span class="optional">Optional</span></label><select id="courseId" name="courseId" class="form-control"><option value="">Choose a course (or continue without one)</option>${courses.map((course) => `<option value="${course.id}">${escapeHtml(course.course_code ? course.course_code + " — " : "")}${escapeHtml(course.title)}</option>`).join("")}</select></div>
+            <div class="field-grow"><label class="field-label" for="courseId">Course <span class="optional">Optional</span></label><select id="courseId" name="courseId" class="form-control"><option value="">Choose a course (or continue without one)</option>${courses.map((course) => `<option value="${course.id}" ${course.id===preselectedCourseId?"selected":""}>${escapeHtml(course.course_code ? course.course_code + " — " : "")}${escapeHtml(course.title)}</option>`).join("")}</select></div>
             <div class="field-grow"><label class="field-label" for="academicLevel">Student level</label><select id="academicLevel" name="academicLevel" class="form-control">${ACADEMIC_LEVELS.map((level) => `<option ${level === "Undergraduate — Year 1" ? "selected" : ""}>${escapeHtml(level)}</option>`).join("")}</select></div>
           </div>
+          <div id="source-document-panel-slot">${sourceDocumentPicker(preselectedCourseId,chosen)}</div>
           <label class="field-label" for="topic">Topic or subject</label>
           <input id="topic" name="topic" class="form-control" required maxlength="250" placeholder="e.g. The Social Contract Theory" />
           <div class="field-row">
