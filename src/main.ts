@@ -1105,7 +1105,7 @@ function showLaunchSplashOnce(): void {
     window.setTimeout(() => overlay.remove(), 320);
   };
   overlay.querySelector("button")?.addEventListener("click", dismiss);
-  window.setTimeout(dismiss, 3200);
+  window.setTimeout(dismiss, 6000);
 }
 
 function updateMobileKeyboardState(): void {
