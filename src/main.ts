@@ -1625,10 +1625,39 @@ app.addEventListener("click", async (event) => {
     render();
   } else if (action === "open-course-modal") {
     modalCourseTitle = "";
+    editingCourseId = null;
     modal = "course";
+    render();
+  } else if (action === "edit-course") {
+    editingCourseId = button.dataset.id || null;
+    modalCourseTitle = "";
+    modal = "course";
+    render();
+  } else if (action === "open-course") {
+    selectedCourseId = button.dataset.id || null;
+    if (!selectedCourseId) return;
+    writeNavigationHistory("push");
+    void loadLibrary();
+    render();
+  } else if (action === "back-to-courses") {
+    selectedCourseId = null;
+    writeNavigationHistory("push");
+    render();
+  } else if (action === "course-task") {
+    const courseId = button.dataset.courseId || selectedCourseId || "";
+    page = "create";
+    selectedCourseId = null;
+    createTaskPreset = button.dataset.task || "lecture_notes";
+    createCoursePresetId = courseId || null;
+    selectedDocument = null;
+    editingDocument = false;
+    writeNavigationHistory("push");
+    void loadCourses();
+    void loadLibrary();
     render();
   } else if (action === "suggest-course") {
     modalCourseTitle = button.dataset.courseTitle || "";
+    editingCourseId = null;
     modal = "course";
     render();
     window.setTimeout(() => document.querySelector<HTMLInputElement>("#course-title")?.focus(), 30);
@@ -1636,13 +1665,18 @@ app.addEventListener("click", async (event) => {
     if (button.classList.contains("modal-backdrop") && target !== button) return;
     modal = null;
     modalCourseTitle = "";
+    editingCourseId = null;
     render();
   } else if (action === "quick-create") {
-    const task = button.dataset.task;
+    const task = button.dataset.task || "research_summary";
     page = "create";
+    selectedCourseId = null;
+    createTaskPreset = task;
+    createCoursePresetId = null;
     selectedDocument = null;
-    location.hash = "create?task=" + encodeURIComponent(task || "lecture_notes");
+    writeNavigationHistory("push");
     void loadCourses();
+    void loadLibrary();
     render();
   } else if (action === "toggle-course") {
     if (offlineAccess || !navigator.onLine) {
@@ -1661,15 +1695,11 @@ app.addEventListener("click", async (event) => {
       }
     }
   } else if (action === "use-course") {
-    const course = courses.find((item) => item.id === button.dataset.id);
-    page = "create";
-    location.hash = "create";
-    void loadCourses();
+    selectedCourseId = button.dataset.id || null;
+    if (!selectedCourseId) return;
+    writeNavigationHistory("push");
+    void loadLibrary();
     render();
-    setTimeout(() => {
-      const select = document.querySelector<HTMLSelectElement>("#courseId");
-      if (select && course) select.value = course.id;
-    }, 0);
   } else if (action === "open-document") {
     selectedDocument = documents.find((item) => item.id === button.dataset.id) || null;
     editingDocument = false;
