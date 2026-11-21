@@ -731,7 +731,12 @@ app.addEventListener("click", async (event) => {
 
   const action = button.dataset.action;
 
-  if (action === "toggle-auth" || action === "set-auth-mode") {
+  if (action === "back-from-legal") {
+    page = "home";
+    history.replaceState(null, "", location.pathname + location.search);
+    notice = "";
+    render();
+  } else if (action === "toggle-auth" || action === "set-auth-mode") {
     authMode = action === "set-auth-mode"
       ? (button.dataset.mode === "signup" ? "signup" : "signin")
       : (authMode === "signin" ? "signup" : "signin");
@@ -950,6 +955,7 @@ app.addEventListener("submit", async (event) => {
     }
     busy = true;
     setFormPending(form, true);
+    let authRequestSucceeded = false;
     try {
       if (authMode === "signup") {
         const fullName = String(data.get("name") || "").trim();
@@ -971,11 +977,13 @@ app.addEventListener("submit", async (event) => {
           notice = "Your account has been created. You can now sign in.";
           noticeType = "success";
         }
+        authRequestSucceeded = true;
       } else {
         const { data: result, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         currentUser = { id: result.user.id, email: result.user.email };
         profile = await getProfileWithCache(currentUser.id);
+        authRequestSucceeded = true;
       }
     } catch (error) {
       notice = friendlyError(error);
@@ -984,8 +992,14 @@ app.addEventListener("submit", async (event) => {
       if (box) box.textContent = notice;
     } finally {
       busy = false;
-      render();
-      if (currentUser && profile?.onboarding_completed) void refreshWorkspace();
+      if (authRequestSucceeded) {
+        render();
+        if (currentUser && profile?.onboarding_completed) void refreshWorkspace();
+      } else {
+        // Keep the live form in place after an error so the lecturer's
+        // email/name are not wiped and the message remains beside the fields.
+        setFormPending(form, false);
+      }
     }
   }
 
