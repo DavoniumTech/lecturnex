@@ -412,6 +412,10 @@ function authView() {
       </div>
       <div class="auth-panel"><div class="auth-panel-top">${themeChoices()}</div><div class="auth-form-wrap">
         <div class="auth-mobile-brand">${brandMark()}<strong>LECTURNEX</strong></div>
+        <div class="auth-mode-switch" role="group" aria-label="Choose sign-in or account creation">
+          <button type="button" data-action="set-auth-mode" data-mode="signin" class="${signup ? "" : "active"}">Sign in</button>
+          <button type="button" data-action="set-auth-mode" data-mode="signup" class="${signup ? "active" : ""}">Create account</button>
+        </div>
         <span class="eyebrow">${signup ? "CREATE YOUR ACCOUNT" : "WELCOME BACK"}</span>
         <h2>${signup ? "Create your account" : "Sign in to your workspace"}</h2>
         <p class="auth-subtitle">${signup ? "Start organising your academic work in one place." : "Your courses and saved work are waiting for you."}</p>
@@ -595,8 +599,12 @@ app.addEventListener("click", async (event) => {
 
   const action = button.dataset.action;
 
-  if (action === "toggle-auth") {
-    authMode = authMode === "signin" ? "signup" : "signin";
+  if (action === "toggle-auth" || action === "set-auth-mode") {
+    authMode = action === "set-auth-mode"
+      ? (button.dataset.mode === "signup" ? "signup" : "signin")
+      : (authMode === "signin" ? "signup" : "signin");
+    page = "home";
+    history.replaceState(null, "", location.pathname + location.search);
     notice = "";
     render();
   } else if (action === "signout") {
