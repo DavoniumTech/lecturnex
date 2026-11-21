@@ -581,6 +581,16 @@ function renderApp() {
 }
 
 function render() {
+  const debugWindow = window as Window & { __lecturnexTrace?: Array<Record<string, unknown>> };
+  debugWindow.__lecturnexTrace ??= [];
+  debugWindow.__lecturnexTrace.push({
+    event: "render",
+    time: Math.round(performance.now()),
+    page,
+    authMode,
+    currentUser: currentUser?.id ?? null,
+    stack: new Error().stack?.split("\\n").slice(1, 4).map((line) => line.trim()),
+  });
   applyTheme();
   if (currentUser && recoveryMode) {
     app!.innerHTML = passwordResetView();
@@ -1182,6 +1192,14 @@ app.addEventListener("input", (event) => {
 let initialAuthStateResolved = false;
 
 supabase.auth.onAuthStateChange((event, session) => {
+  const debugWindow = window as Window & { __lecturnexTrace?: Array<Record<string, unknown>> };
+  debugWindow.__lecturnexTrace ??= [];
+  debugWindow.__lecturnexTrace.push({
+    event: "auth",
+    authEvent: event,
+    userId: session?.user?.id ?? null,
+    time: Math.round(performance.now()),
+  });
   const previousUserId = currentUser?.id ?? null;
 
   if (event === "PASSWORD_RECOVERY") recoveryMode = true;
@@ -1229,6 +1247,9 @@ void supabase.auth.getSession().then(({ data }) => {
 });
 
 window.addEventListener("beforeinstallprompt", (event) => {
+  const debugWindow = window as Window & { __lecturnexTrace?: Array<Record<string, unknown>> };
+  debugWindow.__lecturnexTrace ??= [];
+  debugWindow.__lecturnexTrace.push({ event: "beforeinstallprompt", time: Math.round(performance.now()) });
   event.preventDefault();
   installPrompt = event as BeforeInstallPromptEvent;
   // Do not replace the current page when Chrome announces PWA installability.
@@ -1236,10 +1257,16 @@ window.addEventListener("beforeinstallprompt", (event) => {
 });
 
 window.addEventListener("offline", () => {
+  const debugWindow = window as Window & { __lecturnexTrace?: Array<Record<string, unknown>> };
+  debugWindow.__lecturnexTrace ??= [];
+  debugWindow.__lecturnexTrace.push({ event: "offline", time: Math.round(performance.now()) });
   // The signed-out auth form is intentionally left untouched.
   if (currentUser) render();
 });
 window.addEventListener("online", () => {
+  const debugWindow = window as Window & { __lecturnexTrace?: Array<Record<string, unknown>> };
+  debugWindow.__lecturnexTrace ??= [];
+  debugWindow.__lecturnexTrace.push({ event: "online", time: Math.round(performance.now()) });
   if (currentUser) {
     render();
     void refreshWorkspace();
