@@ -207,7 +207,11 @@ function queueNoticeDismissal(): void {
       noticeType = "info";
       noticeTimerKey = "";
       noticeTimer = null;
-      render();
+      const toast = document.querySelector<HTMLElement>(".notice");
+      if (toast) {
+        toast.classList.add("is-leaving");
+        window.setTimeout(() => toast.remove(), 260);
+      }
     }
   }, 5000);
 }
@@ -473,7 +477,7 @@ function createView() {
           <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
           <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>
           <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Your work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save for later</button><button class="button button-primary generate-button" type="submit" ${busy ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
-          <div class="usage-note">Prototype allowance: up to 8 AI requests per 24 hours, with a short request cooldown.</div>
+          <div class="usage-note">Daily AI allowance: up to 8 requests. A short cooldown applies between requests to keep the service available for everyone.</div>
         </form>
       </div>
       <aside class="create-aside">
@@ -1357,7 +1361,11 @@ app.addEventListener("click", async (event) => {
     downloadText(generatedDocument.title.replace(/[^a-z0-9-_ ]/gi, "").replaceAll(" ", "-"), generatedDocument.content);
   } else if (action === "dismiss-notice") {
     notice = "";
-    render();
+    noticeTimerKey = "";
+    if (noticeTimer !== null) window.clearTimeout(noticeTimer);
+    noticeTimer = null;
+    button.closest(".notice")?.classList.add("is-leaving");
+    window.setTimeout(() => button.closest(".notice")?.remove(), 240);
   } else if (action === "forgot-password") {
     const email = document.querySelector<HTMLInputElement>("#auth-email")?.value.trim();
     if (!email) {
@@ -1657,12 +1665,13 @@ app.addEventListener("submit", async (event) => {
   }
 
   if (form.id === "generate-form") {
+    if (!form.reportValidity()) return;
     const data = new FormData(form);
     const questionTypes = data.getAll("questionTypes").map(String);
     busy = true;
     generatedDocument = null;
     notice = "";
-    render();
+    setFormPending(form, true, "Preparing your academic work…");
     try {
       const result = await generateAcademicWork({
         taskType: String(data.get("taskType")) as GenerateInputTask,
@@ -1691,9 +1700,28 @@ app.addEventListener("submit", async (event) => {
       noticeType = "error";
     } finally {
       busy = false;
-      render();
       if (generatedDocument) {
+        render();
         setTimeout(() => document.querySelector("#generated-result")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+      } else {
+        // Keep the lecturer's topic and options in the form after a network or AI error.
+        setFormPending(form, false);
+        render();
+        const replacement = document.querySelector<HTMLFormElement>("#generate-form");
+        if (replacement) {
+          for (const [key, value] of data.entries()) {
+            const fields = Array.from(replacement.elements).filter((element) =>
+              element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement
+            ) as Array<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>;
+            fields.filter((field) => field.name === key).forEach((field) => {
+              if (field instanceof HTMLInputElement && field.type === "checkbox") {
+                field.checked = data.getAll(key).map(String).includes(field.value);
+              } else {
+                field.value = String(value);
+              }
+            });
+          }
+        }
       }
     }
   }
