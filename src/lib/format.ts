@@ -60,6 +60,9 @@ export function downloadText(filename: string, content: string): void {
 export function friendlyError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
   if (/Invalid login credentials/i.test(message)) return "The email or password is incorrect.";
+  if (/Email address not authorized/i.test(message)) return "Supabase's default email sender cannot send to this address yet. For this private test, we can temporarily turn off email confirmation, or configure a custom email sender.";
+  if (/Signups not allowed|signup is disabled/i.test(message)) return "New account creation is currently disabled. Turn on Allow new users to sign up in Supabase Authentication settings.";
+  if (/User already registered/i.test(message)) return "An account with this email already exists. Choose Sign in, or use Forgot password.";
   if (/Email not confirmed/i.test(message)) return "Please confirm your email using the link we sent you.";
   if (/Failed to fetch|NetworkError/i.test(message)) return "Connection problem. Check your internet and try again.";
   if (/rate limit|429/i.test(message)) return "The AI service is busy. Please wait a moment and try again.";
