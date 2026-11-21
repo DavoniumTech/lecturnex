@@ -2,16 +2,24 @@ export interface LecturerProfile {
   id: string;
   full_name: string | null;
   preferred_name: string | null;
+  greeting_title: string | null;
+  highest_qualification: string | null;
   institution_name: string | null;
   faculty_name: string | null;
   department_name: string | null;
   academic_rank: string | null;
   primary_discipline: string | null;
   secondary_disciplines: string[];
+  teaching_levels: string[];
+  primary_use_cases: string[];
+  biography: string | null;
   country: string | null;
+  time_zone: string | null;
   preferred_language: string;
   onboarding_completed: boolean;
   preferences: Record<string, unknown>;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface Course {
@@ -51,6 +59,8 @@ export type AcademicTask =
   | "research_summary";
 
 export type ThemeMode = "light" | "dark" | "system";
+export type AccentColor = "blue" | "teal" | "violet" | "amber" | "rose";
+export type FontScale = "system" | "comfortable" | "large";
 
 export interface GeneratedResult {
   success: boolean;
