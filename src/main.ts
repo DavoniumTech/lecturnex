@@ -352,7 +352,7 @@ function header() {
     <header class="topbar">
       <div class="topbar-brand">
         ${brandMark()}
-        <span class="topbar-brand-copy"><strong>LECTURNEX</strong><small>Academic Text</small></span>
+        <span class="topbar-brand-copy"><strong>LECTURNEX</strong><small>Academic Desk</small></span>
       </div>
       <div class="topbar-heading">
         <span class="eyebrow">THE ACADEMIC NEXUS · ${page.toUpperCase()}</span>

@@ -401,7 +401,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   // Verify the new calligraphic brand is present in the top bar on desktop and phone.
   await expect(page.locator(".topbar-brand")).toBeVisible();
   await expect(page.locator(".topbar-brand-copy strong")).toHaveText("LECTURNEX");
-  await expect(page.locator(".topbar-brand-copy small")).toHaveText("Academic Text");
+  await expect(page.locator(".topbar-brand-copy small")).toHaveText("Academic Desk");
   await expect(page.locator(".topbar-brand .brand-mark-emblem svg")).toBeVisible();
 
   // Generate a test question set containing a Markdown table. It must display
@@ -458,7 +458,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.evaluate(() => history.back());
   await expect(page.locator(".settings-home")).toBeVisible();
   await page.evaluate(() => history.back());
-  await expect(page.locator(".topbar-brand-copy small")).toHaveText("Academic Text");
+  await expect(page.locator(".topbar-brand-copy small")).toHaveText("Academic Desk");
   if (page.viewportSize()!.width > 820) {
     await expect(page.locator(".topbar-heading h1")).toHaveText("Create academic work");
   }
