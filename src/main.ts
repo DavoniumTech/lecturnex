@@ -571,21 +571,57 @@ function render() {
   renderApp();
 }
 
+function profileCacheKey(userId: string): string {
+  return `lecturnex-profile-${userId}`;
+}
+
+function coursesCacheKey(userId: string): string {
+  return `lecturnex-courses-${userId}`;
+}
+
+function readCachedProfile(userId: string): LecturerProfile | null {
+  try {
+    const raw = localStorage.getItem(profileCacheKey(userId));
+    return raw ? JSON.parse(raw) as LecturerProfile : null;
+  } catch {
+    return null;
+  }
+}
+
+async function getProfileWithCache(userId: string): Promise<LecturerProfile | null> {
+  const value = await getProfile(userId);
+  if (value) localStorage.setItem(profileCacheKey(userId), JSON.stringify(value));
+  return value;
+}
+
 async function refreshWorkspace() {
   if (!currentUser) return;
   loadingData = true;
   render();
   try {
     const [profileData, dashboard, allDocs] = await Promise.all([
-      getProfile(currentUser.id),
+      getProfileWithCache(currentUser.id),
       getDashboardData(),
       listDocuments(100),
     ]);
     profile = profileData;
     courses = dashboard.courses;
+    localStorage.setItem(coursesCacheKey(currentUser.id), JSON.stringify(courses));
     documents = allDocs;
   } catch (error) {
-    setNotice(friendlyError(error), "error");
+    if (!navigator.onLine && currentUser) {
+      try {
+        const rawCourses = localStorage.getItem(coursesCacheKey(currentUser.id));
+        courses = rawCourses ? JSON.parse(rawCourses) as Course[] : [];
+      } catch {
+        courses = [];
+      }
+      notice = "You're offline. Your on-device notes are available; live courses and AI need a connection.";
+      noticeType = "info";
+    } else {
+      notice = friendlyError(error);
+      noticeType = "error";
+    }
   } finally {
     loadingData = false;
     render();
@@ -595,10 +631,16 @@ async function refreshWorkspace() {
 async function loadProfile() {
   if (!currentUser) return;
   try {
-    profile = await getProfile(currentUser.id);
+    profile = await getProfileWithCache(currentUser.id);
   } catch (error) {
-    console.error("Profile load failed:", error);
-    setNotice("We couldn't load your profile. Please refresh and try again.", "error");
+    profile = readCachedProfile(currentUser.id);
+    if (profile) {
+      notice = "You're offline. Your profile is available on this device.";
+      noticeType = "info";
+    } else {
+      notice = friendlyError(error);
+      noticeType = "error";
+    }
   }
   render();
   if (profile?.onboarding_completed) void refreshWorkspace();
@@ -619,6 +661,7 @@ function navigate(next: Page) {
 async function loadCourses() {
   try {
     courses = await listCourses();
+    if (currentUser) localStorage.setItem(coursesCacheKey(currentUser.id), JSON.stringify(courses));
     if (page === "courses" || page === "create") render();
   } catch (error) {
     setNotice(friendlyError(error), "error");
@@ -669,7 +712,12 @@ app.addEventListener("click", async (event) => {
     notice = "";
     render();
   } else if (action === "signout") {
+    const signedOutId = currentUser?.id;
     await supabase.auth.signOut();
+    if (signedOutId) {
+      localStorage.removeItem(profileCacheKey(signedOutId));
+      localStorage.removeItem(coursesCacheKey(signedOutId));
+    }
     currentUser = null;
     profile = null;
     page = "home";
@@ -889,7 +937,7 @@ app.addEventListener("submit", async (event) => {
         if (error) throw error;
         if (result.session) {
           currentUser = { id: result.user!.id, email };
-          profile = await getProfile(currentUser.id);
+          profile = await getProfileWithCache(currentUser.id);
         } else {
           authMode = "signin";
           notice = "Your account has been created. You can now sign in.";
