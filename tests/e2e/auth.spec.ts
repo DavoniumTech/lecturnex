@@ -97,10 +97,18 @@ test("registration fields, floating labels, checkbox and terms navigation are in
         });
       }, true);
     }
+    const originalInput = document.querySelector("#auth-name");
+    (window as any).__lecturnexOriginalNameInput = originalInput;
     const observer = new MutationObserver((records) => {
       trace.push({
         type: "DOM_MUTATION",
-        changes: records.length,
+        changes: records.map((record) => ({
+          mutationType: record.type,
+          target: describe(record.target),
+          attribute: record.attributeName,
+          added: Array.from(record.addedNodes).map(describe),
+          removed: Array.from(record.removedNodes).map(describe),
+        })),
         appChildren: document.querySelector("#app")?.children.length ?? -1,
         authFormConnected: !!document.querySelector("#auth-form"),
         inputConnected: !!document.querySelector("#auth-name"),
@@ -116,11 +124,13 @@ test("registration fields, floating labels, checkbox and terms navigation are in
   await page.waitForTimeout(100);
   const clickTrace = await page.evaluate(() => ({
     trace: (window as any).__lecturnexFocusTrace,
+    applicationTrace: (window as any).__lecturnexTrace ?? [],
     active: document.activeElement instanceof HTMLElement
       ? { tag: document.activeElement.tagName, id: document.activeElement.id, className: document.activeElement.className }
       : null,
     inputConnected: !!document.querySelector("#auth-name"),
     formConnected: !!document.querySelector("#auth-form"),
+    inputSameNode: (window as any).__lecturnexOriginalNameInput === document.querySelector("#auth-name"),
     pointerAudit: (window as any).__unusedPointerAudit ?? null,
   }));
   throw new Error("LECTURNEX_FOCUS_TRACE " + JSON.stringify({pointerAudit,clickTrace}));
