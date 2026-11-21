@@ -627,7 +627,6 @@ function termsView() {
 }
 
 function onboardingView() {
-  const value = (field: keyof LecturerProfile) => (profile?.[field] ?? "") as string;
   const currentLevels = profile?.teaching_levels || [];
   const currentUses = profile?.primary_use_cases || [];
   const currentDisciplines = (profile?.secondary_disciplines || []).join(", ");
@@ -923,7 +922,10 @@ function readCachedProfile(userId: string): LecturerProfile | null {
 
 async function getProfileWithCache(userId: string): Promise<LecturerProfile | null> {
   const value = await getProfile(userId);
-  if (value) localStorage.setItem(profileCacheKey(userId), JSON.stringify(value));
+  if (value) {
+    localStorage.setItem(profileCacheKey(userId), JSON.stringify(value));
+    hydrateAppearanceFromProfile(value);
+  }
   return value;
 }
 
@@ -1045,9 +1047,42 @@ function restoreAuthFormDraft(): void {
   authFormDraft = null;
 }
 
+function setOnboardingStep(nextStep: number, validateCurrent = false): void {
+  const form = document.querySelector<HTMLFormElement>("#onboarding-form");
+  const current = form?.querySelector<HTMLElement>(`[data-onboarding-step="${onboardingStep}"]`);
+  if (validateCurrent && current) {
+    const fields = Array.from(current.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input,select,textarea"))
+      .filter((field) => field.required);
+    for (const field of fields) {
+      if (!field.reportValidity()) return;
+    }
+  }
+  onboardingStep = Math.max(1, Math.min(4, nextStep));
+  form?.querySelectorAll<HTMLElement>("[data-onboarding-step]").forEach((section) => {
+    section.hidden = Number(section.dataset.onboardingStep) !== onboardingStep;
+  });
+  const progress = document.querySelector<HTMLElement>("#onboarding-progress-fill");
+  if (progress) progress.style.width = (onboardingStep * 25) + "%";
+  const label = document.querySelector<HTMLElement>("#onboarding-step-label");
+  const title = document.querySelector<HTMLElement>("#onboarding-step-title");
+  const back = document.querySelector<HTMLButtonElement>("#onboarding-back");
+  const next = document.querySelector<HTMLButtonElement>("#onboarding-next");
+  const finish = document.querySelector<HTMLButtonElement>("#onboarding-finish");
+  const titles = ["About you", "Academic background", "Teaching", "Your preferences"];
+  if (label) label.textContent = `STEP ${onboardingStep} OF 4`;
+  if (title) title.textContent = titles[onboardingStep - 1];
+  if (back) back.hidden = onboardingStep === 1;
+  if (next) next.hidden = onboardingStep === 4;
+  if (finish) finish.hidden = onboardingStep !== 4;
+  if (onboardingStep === 4) {
+    const focusTarget = document.querySelector<HTMLElement>("#on-language");
+    focusTarget?.focus({ preventScroll: true });
+  }
+}
+
 app.addEventListener("click", async (event) => {
   const target = event.target instanceof Element ? event.target : null;
-  const button = target?.closest<HTMLElement>("[data-page], [data-action], button[data-theme]");
+  const button = target?.closest<HTMLElement>("[data-page], [data-action], button[data-theme], button[data-accent], button[data-font-scale]");
   if (!button) return;
 
   if (button.dataset.page) {
@@ -1061,14 +1096,32 @@ app.addEventListener("click", async (event) => {
 
   if (button.dataset.theme) {
     themeMode = button.dataset.theme as ThemeMode;
-    localStorage.setItem("lecturnex-theme", themeMode);
+    void persistAppearance();
+    render();
+    return;
+  }
+
+  if (button.dataset.accent) {
+    accentColor = button.dataset.accent as AccentColor;
+    void persistAppearance();
+    render();
+    return;
+  }
+
+  if (button.dataset.fontScale) {
+    fontScale = button.dataset.fontScale as FontScale;
+    void persistAppearance();
     render();
     return;
   }
 
   const action = button.dataset.action;
 
-  if (action === "back-from-legal") {
+  if (action === "onboarding-next") {
+    setOnboardingStep(onboardingStep + 1, true);
+  } else if (action === "onboarding-back") {
+    setOnboardingStep(onboardingStep - 1);
+  } else if (action === "back-from-legal") {
     page = "home";
     history.replaceState(null, "", location.pathname + location.search);
     notice = "";
@@ -1343,23 +1396,48 @@ app.addEventListener("submit", async (event) => {
   }
 
   if (form.id === "onboarding-form") {
+    if (!form.reportValidity()) return;
     const data = new FormData(form);
     busy = true;
-    setFormPending(form, true);
+    setFormPending(form, true, "Setting up your workspace…");
     try {
-      const name = String(data.get("full_name") || "").trim();
       if (!currentUser) throw new Error("Please sign in again.");
+      const fullName = String(data.get("full_name") || "").trim();
+      const preferredName = String(data.get("preferred_name") || "").trim() || fullName.split(/\s+/)[0] || fullName;
+      const title = String(data.get("greeting_title") || "").trim();
+      const previousPreferences = profile?.preferences || {};
+      const nextPreferences = {
+        ...previousPreferences,
+        theme: themeMode,
+        accentColor,
+        fontScale,
+      };
       profile = await saveProfile(currentUser.id, {
-        full_name: name,
-        preferred_name: name.split(/\s+/)[0] || name,
+        full_name: fullName,
+        preferred_name: preferredName,
+        greeting_title: title || null,
+        highest_qualification: String(data.get("highest_qualification") || "").trim() || null,
+        academic_rank: String(data.get("academic_rank") || "").trim() || null,
         institution_name: String(data.get("institution_name") || "").trim() || null,
+        faculty_name: String(data.get("faculty_name") || "").trim() || null,
         department_name: String(data.get("department_name") || "").trim() || null,
         primary_discipline: String(data.get("primary_discipline") || "").trim() || null,
+        secondary_disciplines: String(data.get("secondary_disciplines") || "")
+          .split(/[,\n]/).map((item) => item.trim()).filter(Boolean).slice(0, 12),
+        teaching_levels: data.getAll("teaching_levels").map(String),
+        primary_use_cases: data.getAll("primary_use_cases").map(String),
+        country: String(data.get("country") || "").trim() || null,
+        time_zone: String(data.get("time_zone") || "").trim() || Intl.DateTimeFormat().resolvedOptions().timeZone,
+        preferred_language: String(data.get("preferred_language") || "en"),
+        biography: String(data.get("biography") || "").trim() || null,
         onboarding_completed: true,
+        preferences: nextPreferences,
       });
+      localStorage.setItem(profileCacheKey(currentUser.id), JSON.stringify(profile));
+      onboardingStep = 1;
       page = "home";
       await refreshWorkspace();
-      setNotice("Your academic workspace is ready.", "success");
+      setNotice("Your academic workspace is ready. Welcome to LECTURNEX.", "success");
     } catch (error) {
       showAuthError(error);
     } finally {
@@ -1417,23 +1495,34 @@ app.addEventListener("submit", async (event) => {
   if (form.id === "profile-form") {
     const data = new FormData(form);
     busy = true;
-    setFormPending(form, true);
+    setFormPending(form, true, "Saving your profile…");
     try {
       if (!currentUser) throw new Error("Please sign in again.");
       profile = await saveProfile(currentUser.id, {
         full_name: String(data.get("full_name") || "").trim(),
         preferred_name: String(data.get("preferred_name") || "").trim() || null,
+        greeting_title: String(data.get("greeting_title") || "").trim() || null,
+        highest_qualification: String(data.get("highest_qualification") || "").trim() || null,
         institution_name: String(data.get("institution_name") || "").trim() || null,
         faculty_name: String(data.get("faculty_name") || "").trim() || null,
         department_name: String(data.get("department_name") || "").trim() || null,
         primary_discipline: String(data.get("primary_discipline") || "").trim() || null,
         academic_rank: String(data.get("academic_rank") || "").trim() || null,
+        secondary_disciplines: String(data.get("secondary_disciplines") || "")
+          .split(/[,\n]/).map((item) => item.trim()).filter(Boolean).slice(0, 12),
+        teaching_levels: data.getAll("teaching_levels").map(String),
+        primary_use_cases: data.getAll("primary_use_cases").map(String),
         country: String(data.get("country") || "").trim() || null,
+        preferred_language: String(data.get("preferred_language") || "en"),
+        time_zone: String(data.get("time_zone") || "").trim() || null,
+        biography: String(data.get("biography") || "").trim() || null,
       });
-      notice = "Your profile has been updated.";
+      localStorage.setItem(profileCacheKey(currentUser.id), JSON.stringify(profile));
+      notice = "Your academic profile has been updated.";
       noticeType = "success";
     } catch (error) {
-      showAuthError(error);
+      notice = friendlyError(error);
+      noticeType = "error";
     } finally {
       busy = false;
       render();
