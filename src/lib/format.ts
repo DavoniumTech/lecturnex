@@ -23,8 +23,19 @@ export function dateLabel(value: string): string {
   }).format(new Date(value));
 }
 
-export function timeGreeting(): string {
-  const hour = new Date().getHours();
+export function timeGreeting(timeZone?: string | null): string {
+  let hour = new Date().getHours();
+  if (timeZone) {
+    try {
+      hour = Number(new Intl.DateTimeFormat("en", {
+        hour: "2-digit",
+        hourCycle: "h23",
+        timeZone,
+      }).format(new Date()));
+    } catch {
+      // Use the device's local time if the saved time zone is invalid.
+    }
+  }
   if (hour < 12) return "Good morning";
   if (hour < 17) return "Good afternoon";
   return "Good evening";
@@ -45,7 +56,7 @@ export function lecturerGreeting(profile: {
     : rank === "associate professor" ? "Associate Professor"
     : "";
   const title = selectedTitle || rankTitle;
-  return `${timeGreeting()}, ${title ? title + " " : ""}${name}`;
+  return `${timeGreeting(profile?.time_zone)}, ${title ? title + " " : ""}${name}`;
 }
 
 export function markdownToHtml(markdown: string): string {
