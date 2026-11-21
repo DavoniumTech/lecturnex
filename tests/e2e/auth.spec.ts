@@ -137,6 +137,9 @@ test("theme controls and privacy navigation respond to clicks", async ({ page })
 
 
 test("four-step lecturer onboarding saves the complete academic profile", async ({ page }) => {
+  page.on("console", (message) => {
+    if (message.text().includes("LECTURNEX popstate")) console.log("BROWSER:", message.text());
+  });
   const userId = "8d5d04d2-1111-4e8c-9e6a-123456789abc";
   let savedProfile: Record<string, unknown> | null = null;
   let savedPayload: Record<string, unknown> | null = null;
