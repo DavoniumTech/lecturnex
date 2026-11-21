@@ -4,12 +4,21 @@ import { createCourse, getDashboardData, getProfile, listCourses, listDocuments,
 import { generateAcademicWork } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
-import { getOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, type OfflineDraft } from "./lib/offline";
+import { getOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, clearOfflineDrafts, type OfflineDraft } from "./lib/offline";
+import { readWorkspaceSnapshot, saveWorkspaceSnapshot, clearWorkspaceSnapshots } from "./lib/cache";
 import "./styles.css";
 import "./pwa";
 
 type Page = "home" | "courses" | "create" | "library" | "offline" | "settings" | "privacy" | "terms";
 type AuthMode = "signin" | "signup";
+type SettingsSection = "overview" | "profile" | "appearance" | "privacy" | "offline" | "support";
+
+interface LecturnexHistoryState {
+  app: "lecturnex";
+  page: Page;
+  settingsSection: SettingsSection;
+  legalReturnPage: Page;
+}
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("Application root element is missing.");
@@ -19,6 +28,9 @@ let profile: LecturerProfile | null = null;
 let courses: Course[] = [];
 let documents: AcademicDocument[] = [];
 let page: Page = "home";
+let settingsSection: SettingsSection = "overview";
+let legalReturnPage: Page = "settings";
+let offlineAccess = false;
 let authMode: AuthMode = "signin";
 let recoveryMode = false;
 let authFormDraft: { name: string; email: string; password: string; accept: boolean } | null = null;
@@ -35,7 +47,7 @@ let offlineDrafts: OfflineDraft[] = getOfflineDrafts();
 let installPrompt: BeforeInstallPromptEvent | null = null;
 let themeMode: ThemeMode = (localStorage.getItem("lecturnex-theme") as ThemeMode) || "system";
 let accentColor: AccentColor = (localStorage.getItem("lecturnex-accent") as AccentColor) || "blue";
-let fontScale: FontScale = (localStorage.getItem("lecturnex-font-scale") as FontScale) || "system";
+let fontScale: FontScale = (localStorage.getItem("lecturnex-font-scale") as FontScale) || "comfortable";
 let onboardingStep = 1;
 let noticeTimer: number | null = null;
 let noticeTimerKey = "";
@@ -151,10 +163,8 @@ function applyTheme() {
   document.documentElement.dataset.themeMode = themeMode;
   document.documentElement.dataset.accent = accentColor;
   document.documentElement.dataset.fontScale = fontScale;
-  document.documentElement.style.setProperty(
-    "--text-scale",
-    fontScale === "large" ? "1.16" : fontScale === "comfortable" ? "1.08" : "1",
-  );
+  const scales: Record<FontScale, string> = { system: "1.08", comfortable: "1.15", large: "1.25", "extra-large": "1.36" };
+  document.documentElement.style.setProperty("--text-scale", scales[fontScale] || "1.08");
   document.querySelector('meta[name="theme-color"]')?.setAttribute(
     "content",
     effective === "dark" ? "#0d1b2a" : "#f6f8fc",
@@ -166,7 +176,7 @@ async function persistAppearance(): Promise<void> {
   localStorage.setItem("lecturnex-accent", accentColor);
   localStorage.setItem("lecturnex-font-scale", fontScale);
   applyTheme();
-  if (!currentUser || !profile) return;
+  if (!currentUser || !profile || offlineAccess || !navigator.onLine) return;
   const preferences = {
     ...(profile.preferences || {}),
     theme: themeMode,
@@ -176,6 +186,7 @@ async function persistAppearance(): Promise<void> {
   try {
     profile = await saveProfile(currentUser.id, { preferences });
     localStorage.setItem(profileCacheKey(currentUser.id), JSON.stringify(profile));
+    void saveWorkspaceSnapshot(currentUser.id, "profile", profile).catch(() => undefined);
   } catch {
     // Device preference remains available locally; notify only if online.
     if (navigator.onLine) setNotice("Your appearance changed on this device, but could not be synced to your account.", "info");
@@ -188,8 +199,9 @@ function hydrateAppearanceFromProfile(value: LecturerProfile | null): void {
   const savedAccent = preferences.accentColor;
   const savedScale = preferences.fontScale;
   if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "system") themeMode = savedTheme;
-  if (savedAccent === "blue" || savedAccent === "teal" || savedAccent === "violet" || savedAccent === "amber" || savedAccent === "rose") accentColor = savedAccent;
-  if (savedScale === "system" || savedScale === "comfortable" || savedScale === "large") fontScale = savedScale;
+  const accents: AccentColor[] = ["blue", "teal", "violet", "amber", "rose", "emerald", "indigo", "cyan", "coral", "slate"];
+  if (typeof savedAccent === "string" && accents.includes(savedAccent as AccentColor)) accentColor = savedAccent as AccentColor;
+  if (savedScale === "system" || savedScale === "comfortable" || savedScale === "large" || savedScale === "extra-large") fontScale = savedScale;
   localStorage.setItem("lecturnex-theme", themeMode);
   localStorage.setItem("lecturnex-accent", accentColor);
   localStorage.setItem("lecturnex-font-scale", fontScale);
@@ -218,26 +230,25 @@ function queueNoticeDismissal(): void {
 }
 
 function brandMark() {
-  return `<div class="brand-mark brand-mark-emblem" role="img" aria-label="LECTURNEX connected LN emblem">
-    <svg viewBox="0 0 100 100" aria-hidden="true">
+  return `<div class="brand-mark brand-mark-emblem" role="img" aria-label="LECTURNEX flowing LN monogram">
+    <svg viewBox="0 0 112 100" aria-hidden="true">
       <defs>
-        <linearGradient id="ln-mark-gradient" x1="12" y1="12" x2="88" y2="88">
-          <stop stop-color="#eaffff"/><stop offset=".34" stop-color="#62e1ff"/><stop offset=".7" stop-color="#388dff"/><stop offset="1" stop-color="#9a82ff"/>
+        <linearGradient id="ln-mark-gradient" x1="8" y1="6" x2="104" y2="94">
+          <stop stop-color="#f2ffff"/><stop offset=".3" stop-color="#67e5ff"/><stop offset=".66" stop-color="#468eff"/><stop offset="1" stop-color="#b19aff"/>
         </linearGradient>
-        <filter id="ln-mark-glow"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="ln-mark-glow"><feGaussianBlur stdDeviation="3.8" result="glow"/><feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       </defs>
       <g fill="none" stroke="url(#ln-mark-gradient)" stroke-linecap="round" stroke-linejoin="round" filter="url(#ln-mark-glow)">
-        <path d="M17 20v60h26" stroke-width="8"/>
-        <path d="M49 80V20l34 60V20" stroke-width="8"/>
-        <path d="M8 50c4-25 24-42 49-42 15 0 27 6 35 17" stroke-width="2.3" opacity=".58"/>
+        <path d="M35 12 C25 18 22 28 25 41 L31 65 C34 78 43 84 54 80 C61 78 66 72 70 64" stroke-width="7.2"/>
+        <path d="M29 69 C38 75 48 78 61 76" stroke-width="4.2"/>
+        <path d="M60 83 C64 62 63 37 60 17 C59 12 65 10 68 16 C76 35 84 60 90 77 C92 82 97 80 96 73 C94 53 95 33 99 16" stroke-width="7.2"/>
+        <path d="M12 52 C16 25 39 7 63 8 C76 8 86 13 94 22" stroke-width="2" opacity=".48"/>
       </g>
-      <path d="m86 8 2.8 7.2L96 18l-7.2 2.8L86 28l-2.8-7.2L76 18l7.2-2.8z" fill="#c8f8ff"/>
-      <circle cx="12" cy="84" r="3" fill="#70e0ff"/>
-      <circle cx="88" cy="78" r="2.5" fill="#9e90ff"/>
+      <path d="m98 6 2.8 7.2L108 16l-7.2 2.8L98 26l-2.8-7.2L88 16l7.2-2.8z" fill="#d9fbff"/>
+      <circle cx="15" cy="84" r="2.8" fill="#70e0ff"/><circle cx="101" cy="84" r="2.5" fill="#b19aff"/>
     </svg>
   </div>`;
 }
-
 function themeChoices() {
   return `
     <div class="theme-control" role="group" aria-label="Appearance">
@@ -253,7 +264,12 @@ function accentChoices() {
     { value: "teal", label: "Teal", color: "#0e9b9d" },
     { value: "violet", label: "Violet", color: "#7957d5" },
     { value: "amber", label: "Amber", color: "#c18125" },
-    { value: "rose", label: "Rose", color: "#d34f83" }
+    { value: "rose", label: "Rose", color: "#d34f83" },
+    { value: "emerald", label: "Emerald", color: "#16845b" },
+    { value: "indigo", label: "Indigo", color: "#5264ce" },
+    { value: "cyan", label: "Glacier cyan", color: "#0b86ad" },
+    { value: "coral", label: "Coral", color: "#cf624d" },
+    { value: "slate", label: "Slate", color: "#526578" }
   ];
   return `<div class="accent-picker" role="group" aria-label="Accent colour">${colors.map((item) =>
     `<button type="button" class="accent-swatch ${accentColor === item.value ? "active" : ""}" data-accent="${item.value}" aria-label="${item.label}" aria-pressed="${accentColor === item.value}" title="${item.label}" style="--swatch:${item.color}"></button>`
@@ -262,9 +278,10 @@ function accentChoices() {
 
 function fontScaleChoices() {
   const options: Array<{value: FontScale; label: string; description: string}> = [
-    { value: "system", label: "Device", description: "Follow your browser's text size" },
+    { value: "system", label: "Device +", description: "Follow device preferences with clearer base text" },
     { value: "comfortable", label: "Comfortable", description: "A little larger for everyday reading" },
-    { value: "large", label: "Large", description: "Larger text and more generous reading" }
+    { value: "large", label: "Large", description: "Larger text and more generous reading" },
+    { value: "extra-large", label: "Extra large", description: "Maximum reading comfort" }
   ];
   return `<div class="font-scale-picker" role="group" aria-label="Text size">${options.map((item) =>
     `<button type="button" class="font-scale-choice ${fontScale === item.value ? "active" : ""}" data-font-scale="${item.value}" aria-pressed="${fontScale === item.value}"><strong>${item.label}</strong><small>${item.description}</small></button>`
@@ -284,12 +301,12 @@ function navItems(): Array<{ id: Page; label: string; glyph: string }> {
 
 function titleForPage(): string {
   const titles: Record<Page, string> = {
-    home: "Your workspace",
+    home: "Academic desk",
     courses: "My courses",
     create: "Create academic work",
     library: "My library",
     offline: "Offline drafts",
-    settings: "Your account",
+    settings: settingsSection === "overview" ? "Settings" : ({ profile: "Academic profile", appearance: "Appearance", privacy: "Account and privacy", offline: "Offline and storage", support: "Help and support" } as Record<Exclude<SettingsSection, "overview">, string>)[settingsSection],
     privacy: "Privacy",
     terms: "Terms of use",
   };
@@ -340,28 +357,34 @@ function mobileNav() {
 
 function header() {
   const name = profile?.preferred_name || profile?.full_name || "Lecturer";
+  const pageTitle = titleForPage();
   return `
     <header class="topbar">
+      <div class="topbar-brand">
+        ${brandMark()}
+        <span class="topbar-brand-copy"><strong>LECTURNEX</strong><small>${escapeHtml(pageTitle)}</small></span>
+      </div>
       <div class="topbar-heading">
-        <span class="eyebrow">LECTURNEX / ${page.toUpperCase()}</span>
-        <h1>${titleForPage()}</h1>
+        <span class="eyebrow">THE ACADEMIC NEXUS · ${page.toUpperCase()}</span>
+        <h1>${escapeHtml(pageTitle)}</h1>
       </div>
       <div class="topbar-actions">
         <div class="topbar-date">${new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date())}</div>
+        <span class="connection-indicator ${navigator.onLine ? "is-online" : "is-offline"}" title="${navigator.onLine ? "Connected" : "Offline"}" aria-label="${navigator.onLine ? "Connected" : "Offline"}"></span>
         <button type="button" class="icon-button install-button ${installPrompt ? "" : "hidden"}" data-action="install" aria-label="Install app" title="Install LECTURNEX">${icon("download")}</button>
-        <button type="button" class="profile-chip" data-page="settings">
+        <button type="button" class="profile-chip" data-page="settings" aria-label="Open settings">
           <span class="avatar small-avatar">${initials(name)}</span><span>${escapeHtml(firstName(name))}</span>
         </button>
       </div>
     </header>`;
 }
-
 function flashNotice() {
   if (notice) queueNoticeDismissal();
   return notice ? `
     <div class="notice notice-${noticeType}" role="status">
       <span>${noticeType === "success" ? icon("check", 17) : icon("sparkles", 17)}</span>
       <span>${escapeHtml(notice)}</span>
+      ${offlineAccess && navigator.onLine ? '<button type="button" class="button button-secondary notice-sync-button" data-action="sign-in-to-sync">Sign in to sync</button>' : ""}
       <button type="button" class="icon-button small" data-action="dismiss-notice" aria-label="Dismiss">${icon("close", 15)}</button>
     </div>` : "";
 }
@@ -567,7 +590,7 @@ function createView() {
           <div class="conditional-fields" id="research-fields" ${chosen === "research_summary" ? "" : "hidden"}><label class="field-label" for="sourceText">Research text to analyse</label><textarea class="form-control textarea" id="sourceText" name="sourceText" rows="6" placeholder="Paste an abstract, article excerpt or research notes here. Use material you are permitted to share."></textarea><span class="field-help">At least 100 characters. LECTURNEX analyses what you provide; it does not invent citations.</span></div>
           <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
           <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>
-          <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Your work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save for later</button><button class="button button-primary generate-button" type="submit" ${busy ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
+          <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Your work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save for later</button><button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
           <div class="usage-note">Daily AI allowance: up to 8 requests. A short cooldown applies between requests to keep the service available for everyone.</div>
         </form>
       </div>
@@ -590,7 +613,7 @@ function libraryView() {
   if (selectedDocument) {
     return `
       <section class="document-detail">
-        <div class="detail-toolbar"><button class="text-action" type="button" data-action="back-library">${icon("arrow", 15)} Back to library</button><div class="detail-toolbar-actions"><button class="button button-secondary" data-action="download-document">${icon("download", 16)} Download</button>${editingDocument ? "" : `<button class="button button-primary" data-action="edit-document">${icon("notebook-pen", 16)} Edit draft</button>`}</div></div>
+        <div class="detail-toolbar"><button class="text-action" type="button" data-action="back-library">${icon("arrow", 15)} Back to library</button><div class="detail-toolbar-actions"><button class="button button-secondary" data-action="download-document">${icon("download", 16)} Download</button>${editingDocument || offlineAccess || !navigator.onLine ? "" : `<button class="button button-primary" data-action="edit-document">${icon("notebook-pen", 16)} Edit draft</button>`}</div></div>
         <div class="document-detail-header"><span class="eyebrow">${escapeHtml(selectedDocument.document_type.replaceAll("_", " "))} · ${dateLabel(selectedDocument.created_at)}</span><h2>${escapeHtml(selectedDocument.title)}</h2><span class="saved-pill">${icon("check", 14)} Saved draft</span></div>
         ${editingDocument ? `<form id="document-edit-form" class="document-edit-form"><label class="field-label" for="edit-document-title">Document title</label><input class="form-control" id="edit-document-title" name="title" required maxlength="180" value="${escapeHtml(selectedDocument.title)}"/><label class="field-label" for="edit-document-content">Your document</label><textarea class="form-control textarea document-editor" id="edit-document-content" name="content_markdown" required rows="20">${escapeHtml(selectedDocument.content_markdown)}</textarea><p class="field-help">You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.</p><div class="modal-actions"><button type="button" class="button button-secondary" data-action="cancel-document-edit">Cancel</button><button type="submit" class="button button-primary" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save changes"}</button></div></form>` : `<article class="markdown-content document-reading">${markdownToHtml(selectedDocument.content_markdown)}</article>`}
       </section>`;
@@ -633,10 +656,31 @@ function settingsView() {
   const secondary = (profile?.secondary_disciplines || []).join(", ");
   const levels = profile?.teaching_levels || [];
   const uses = profile?.primary_use_cases || [];
+  const settingsInfo: Record<Exclude<SettingsSection, "overview">, { title: string; description: string }> = {
+    profile: { title: "Academic profile", description: "Your identity, institution and teaching context." },
+    appearance: { title: "Appearance and accessibility", description: "Choose a comfortable visual style and readable text size." },
+    privacy: { title: "Account and privacy", description: "Review your account, privacy information and sign-in controls." },
+    offline: { title: "Offline and device storage", description: "Understand what remains available when your connection is interrupted." },
+    support: { title: "Help and support", description: "Get help using LECTURNEX and find product information." },
+  };
+  if (settingsSection === "overview") return `
+    <section class="settings-home">
+      <div class="settings-overview-intro"><span class="eyebrow">MAKE LECTURNEX YOURS</span><h2>Settings</h2><p>Choose one area to update. Each section opens on its own focused page.</p></div>
+      <div class="settings-navigation-grid">
+        <button type="button" class="settings-nav-card" data-settings-page="profile"><span class="settings-nav-icon">${icon("user", 21)}</span><span><strong>Academic profile</strong><small>Your name, institution, discipline and teaching context</small></span>${icon("chevron", 17)}</button>
+        <button type="button" class="settings-nav-card" data-settings-page="appearance"><span class="settings-nav-icon">${icon("monitor", 21)}</span><span><strong>Appearance and accessibility</strong><small>Theme, ten accent colours and readable text sizes</small></span>${icon("chevron", 17)}</button>
+        <button type="button" class="settings-nav-card" data-settings-page="privacy"><span class="settings-nav-icon">${icon("shield", 21)}</span><span><strong>Account and privacy</strong><small>Privacy notice, terms and account access</small></span>${icon("chevron", 17)}</button>
+        <button type="button" class="settings-nav-card" data-settings-page="offline"><span class="settings-nav-icon">${icon("wifi-off", 21)}</span><span><strong>Offline and device storage</strong><small>Last-synced profile, courses, library and offline notes</small></span>${icon("chevron", 17)}</button>
+        <button type="button" class="settings-nav-card" data-settings-page="support"><span class="settings-nav-icon">${icon("mail", 21)}</span><span><strong>Help and support</strong><small>Product information and support contact</small></span>${icon("chevron", 17)}</button>
+      </div>
+      <div class="settings-account-summary"><div class="avatar">${initials(name || "Lecturer")}</div><div><strong>${escapeHtml(name || "Lecturer")}</strong><small>${escapeHtml(currentUser?.email || "")}</small></div><span class="account-tag">${offlineAccess ? "Offline access" : "Account active"}</span></div>
+    </section>`;
+  const meta = settingsInfo[settingsSection];
   return `
-    <section class="settings-layout">
+    <div class="settings-subpage-heading"><button type="button" class="text-action settings-back-link" data-settings-page="overview">${icon("arrow", 15)} All settings</button><span class="eyebrow">SETTINGS / ${settingsSection.toUpperCase()}</span><h2>${meta.title}</h2><p>${meta.description}</p></div>
+    <section class="settings-layout settings-subpage" data-settings-section="${settingsSection}">
       <div class="settings-main">
-        <div class="settings-section">
+        <div class="settings-section" data-settings-panel="profile">
           <div class="settings-title"><span class="settings-symbol">${icon("user", 20)}</span><div><h2>Academic profile</h2><p>Your role, qualifications and teaching context help personalise your workspace.</p></div></div>
           <form id="profile-form" class="form-stack">
             <div class="field-row">
@@ -675,25 +719,32 @@ function settingsView() {
           </form>
         </div>
 
-        <div class="settings-section">
+        <div class="settings-section" data-settings-panel="appearance">
           <div class="settings-title"><span class="settings-symbol">${icon("monitor", 20)}</span><div><h2>Appearance and accessibility</h2><p>Choose how your workspace looks and how comfortable the text is to read.</p></div></div>
           <label class="field-label">Colour theme</label>${themeChoices()}
           <label class="field-label settings-sub-label">Accent colour</label>${accentChoices()}
           <label class="field-label settings-sub-label">Text size</label>${fontScaleChoices()}
-          <p class="field-help">Device follows your browser's default text size. Comfortable and Large increase the interface text while keeping controls readable.</p>
+          <p class="field-help">Device + follows your browser's default text size. Comfortable and Large increase the interface text while keeping controls readable.</p>
         </div>
 
-        <div class="settings-section">
+                <div class="settings-section" data-settings-panel="offline">
+          <div class="settings-title"><span class="settings-symbol">${icon("wifi-off", 20)}</span><div><h2>Offline access on this device</h2><p>Keep a recent copy of your workspace available when the internet is interrupted.</p></div></div>
+          <div class="offline-settings-row"><span class="offline-settings-dot ${navigator.onLine ? "online" : "offline"}"></span><div><strong>${navigator.onLine ? "You are connected" : "You are currently offline"}</strong><small>${offlineAccess ? "Read-only offline access is active. Sign in again when connected to sync changes." : "Your latest successful sync is stored on this device for offline reading."}</small></div></div>
+          <div class="offline-settings-stats"><div><strong>${courses.length}</strong><span>Cached courses</span></div><div><strong>${documents.length}</strong><span>Cached library items</span></div><div><strong>${getOfflineDrafts().length}</strong><span>Offline drafts</span></div></div>
+          <p class="field-help">Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.</p>
+          <p class="field-help">Your cached profile, courses and library are kept in this browser on this device and are not encrypted by LECTURNEX. Sign out on shared devices; signing out clears those cached workspace items. Signing out also clears the offline drafts stored in this browser, so another person using the device cannot see them.</p>
+        </div>
+<div class="settings-section" data-settings-panel="privacy">
           <div class="settings-title"><span class="settings-symbol">${icon("lock", 20)}</span><div><h2>Account and privacy</h2><p>Review how your information is used and how to contact us about your data.</p></div></div>
           <div class="settings-links"><button type="button" data-page="privacy">Read privacy notice ${icon("chevron", 16)}</button><button type="button" data-page="terms">Read terms of service ${icon("chevron", 16)}</button></div>
         </div>
 
-        <div class="settings-section">
+        <div class="settings-section" data-settings-panel="support">
           <div class="settings-title"><span class="settings-symbol">${icon("mail", 20)}</span><div><h2>Help and support</h2><p>Contact Davonium Technologies for account or product assistance.</p></div></div>
           <a class="button button-secondary align-start" href="${COMPANY_URL}">Visit Davonium Technologies ${icon("arrow", 15)}</a>
         </div>
       </div>
-      <aside class="account-card"><div class="avatar account-avatar">${initials(name)}</div><h3>${escapeHtml(lecturerGreeting(profile).replace(/^Good (morning|afternoon|evening), /, ""))}</h3><p>${escapeHtml(currentUser?.email || "")}</p><span class="account-tag">${escapeHtml(profile?.academic_rank || "Lecturer account")}</span><button type="button" class="button button-secondary full-width" data-action="signout">${icon("logout", 16)} Sign out</button></aside>
+      <aside class="account-card" data-settings-panel="privacy"><div class="avatar account-avatar">${initials(name)}</div><h3>${escapeHtml(lecturerGreeting(profile).replace(/^Good (morning|afternoon|evening), /, ""))}</h3><p>${escapeHtml(currentUser?.email || "")}</p><span class="account-tag">${escapeHtml(profile?.academic_rank || "Lecturer account")}</span><button type="button" class="button button-secondary full-width" data-action="signout">${icon("logout", 16)} Sign out</button></aside>
     </section>`;
 }
 
@@ -730,7 +781,8 @@ function privacyView() {
       <p>We do not sell your personal information. We do not display your private courses or saved documents to other lecturers through the ordinary workspace.</p>
 
       <h3>5. Storage and retention</h3>
-      <p>Your profile, course information, research records and saved documents are associated with your account and are intended to remain available while your account is active. Information may be retained for a limited period in backups, security logs or records needed to resolve disputes and meet legal obligations. Offline drafts are stored locally in the browser on the device where they were created; they are not automatically synchronised with your account.</p>
+      <p>Your profile, course information, research records and saved documents are associated with your account and are intended to remain available while your account is active. Information may be retained for a limited period in backups, security logs or records needed to resolve disputes and meet legal obligations.</p>
+      <p>For offline access, LECTURNEX stores a last-synced copy of your profile, courses and saved library documents in browser storage (IndexedDB) on the device you use. This on-device copy is not encrypted by LECTURNEX. Anyone who can use your browser profile or unlock your device may be able to read it. Signing out clears that account's cached profile, courses, library and offline drafts from this browser. Clearing the browser's site data also removes these local copies. Offline drafts are stored locally and are not automatically synchronised to your account.</p>
       <p>You can request access, correction or deletion by contacting <a href="${COMPANY_URL}">Davonium Technologies website</a>. We may need to verify that a request comes from the account holder and may retain information where the law permits or requires it.</p>
 
       <h3>6. Your privacy rights</h3>
@@ -780,7 +832,7 @@ function termsView() {
       <p>Some features rely on external infrastructure and processing services. Their availability and processing are subject to their applicable terms. The LECTURNEX privacy notice explains the categories of information processed and the purposes for which service providers are involved. We may change service providers where needed to operate or improve the service, while updating relevant disclosures.</p>
 
       <h3>7. Availability, limits and changes</h3>
-      <p>We work to keep LECTURNEX available and reliable, but do not promise uninterrupted access or that every feature will always be available on every device. AI features may have usage limits, cooldowns or temporary restrictions to protect service quality and control operating costs. Limits and plan features may change; any chargeable feature must be presented with its applicable price before purchase.</p>
+      <p>We work to keep LECTURNEX available and reliable, but do not promise uninterrupted access or that every feature will always be available on every device. Reading the last-synced profile, courses and library, and writing offline drafts, may work without an internet connection after the app and relevant data have been cached. AI generation, account verification, cloud edits and synchronisation require a connection. AI features may have usage limits, cooldowns or temporary restrictions to protect service quality and control operating costs. Limits and plan features may change; any chargeable feature must be presented with its applicable price before purchase.</p>
 
       <h3>8. Intellectual property</h3>
       <p>LECTURNEX, its software, visual identity, branding and related service materials are owned by or licensed to Davonium Technologies, except for content supplied by users or third parties. These terms do not transfer ownership of the service to you. You may not copy, resell, reverse engineer or misuse service components except where applicable law permits.</p>
@@ -1041,15 +1093,13 @@ function renderApp() {
         ${header()}
         <main class="page-content">
           ${flashNotice()}
-          ${loadingData
-            ? '<div class="loading-line"><span class="spinner"></span> Loading your workspace…</div>'
-            : content[page]()}
+          ${content[page]()}
         </main>
-        <footer class="app-footer">
+        ${page === "settings" ? `<footer class="app-footer">
           <span>© ${new Date().getFullYear()} LECTURNEX</span>
           <span>by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></span>
           <span><button type="button" data-page="privacy">Privacy</button><button type="button" data-page="terms">Terms</button></span>
-        </footer>
+        </footer>` : ""}
       </div>
       ${mobileNav()}
       ${courseModal()}
@@ -1121,6 +1171,26 @@ function updateMobileKeyboardState(): void {
   document.body.classList.toggle("keyboard-open", keyboardVisible);
 }
 
+const LAST_SIGNED_IN_USER_KEY = "lecturnex-last-signed-in-user";
+
+function rememberSignedInUser(user: { id: string; email?: string }): void {
+  try {
+    localStorage.setItem(LAST_SIGNED_IN_USER_KEY, JSON.stringify({ id: user.id, email: user.email || "" }));
+  } catch {
+    // Supabase session persistence remains the primary sign-in mechanism.
+  }
+}
+
+function readRememberedUser(): { id: string; email?: string } | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(LAST_SIGNED_IN_USER_KEY) || "null") as { id?: unknown; email?: unknown } | null;
+    if (!value || typeof value.id !== "string" || !/^[0-9a-f-]{36}$/i.test(value.id)) return null;
+    return { id: value.id, email: typeof value.email === "string" ? value.email : "" };
+  } catch {
+    return null;
+  }
+}
+
 function profileCacheKey(userId: string): string {
   return `lecturnex-profile-${userId}`;
 }
@@ -1142,16 +1212,60 @@ async function getProfileWithCache(userId: string): Promise<LecturerProfile | nu
   const value = await getProfile(userId);
   if (value) {
     localStorage.setItem(profileCacheKey(userId), JSON.stringify(value));
+    void saveWorkspaceSnapshot(userId, "profile", value).catch(() => undefined);
     hydrateAppearanceFromProfile(value);
   }
   return value;
 }
 
+async function restoreCachedWorkspace(userId: string): Promise<void> {
+  const [cachedProfile, cachedCourses, cachedDocuments] = await Promise.all([
+    readWorkspaceSnapshot<LecturerProfile>(userId, "profile"),
+    readWorkspaceSnapshot<Course[]>(userId, "courses"),
+    readWorkspaceSnapshot<AcademicDocument[]>(userId, "documents"),
+  ]);
+  if (cachedProfile) {
+    profile = cachedProfile;
+    hydrateAppearanceFromProfile(cachedProfile);
+  } else if (!profile) {
+    profile = readCachedProfile(userId);
+  }
+  if (cachedCourses) courses = cachedCourses;
+  else {
+    try {
+      const raw = localStorage.getItem(coursesCacheKey(userId));
+      if (raw) courses = JSON.parse(raw) as Course[];
+    } catch {
+      // Retain in-memory values if the compatibility cache is unavailable.
+    }
+  }
+  if (cachedDocuments) documents = cachedDocuments;
+}
+
+function restoreOfflineAccount(): boolean {
+  const remembered = readRememberedUser();
+  if (!remembered) return false;
+  const cachedProfile = readCachedProfile(remembered.id);
+  if (!cachedProfile?.onboarding_completed) return false;
+  currentUser = remembered;
+  profile = cachedProfile;
+  offlineAccess = true;
+  notice = "Offline mode: showing the last workspace saved on this device. AI generation and cloud changes need a connection.";
+  noticeType = "info";
+  void restoreCachedWorkspace(remembered.id).then(() => render());
+  return true;
+}
+
 async function refreshWorkspace() {
   if (!currentUser) return;
-  loadingData = true;
-  render();
+  // Refresh data in the background without replacing the current page.
   try {
+    if (offlineAccess || !navigator.onLine) {
+      await restoreCachedWorkspace(currentUser.id);
+      notice = "Offline mode: showing your last-synced profile, courses and library. AI and cloud changes need a connection.";
+      noticeType = "info";
+      return;
+    }
     const [profileData, dashboard, allDocs] = await Promise.all([
       getProfileWithCache(currentUser.id),
       getDashboardData(),
@@ -1161,15 +1275,16 @@ async function refreshWorkspace() {
     courses = dashboard.courses;
     localStorage.setItem(coursesCacheKey(currentUser.id), JSON.stringify(courses));
     documents = allDocs;
+    await Promise.allSettled([
+      saveWorkspaceSnapshot(currentUser.id, "profile", profileData),
+      saveWorkspaceSnapshot(currentUser.id, "courses", courses),
+      saveWorkspaceSnapshot(currentUser.id, "documents", documents),
+    ]);
   } catch (error) {
-    if (!navigator.onLine && currentUser) {
-      try {
-        const rawCourses = localStorage.getItem(coursesCacheKey(currentUser.id));
-        courses = rawCourses ? JSON.parse(rawCourses) as Course[] : [];
-      } catch {
-        courses = [];
-      }
-      notice = "You're offline. Your on-device notes are available; live courses and AI need a connection.";
+    if (currentUser) await restoreCachedWorkspace(currentUser.id);
+    if (!navigator.onLine || offlineAccess) {
+      offlineAccess = true;
+      notice = "Offline mode: showing your last-synced academic workspace. AI generation and cloud changes need a connection.";
       noticeType = "info";
     } else {
       notice = friendlyError(error);
@@ -1183,11 +1298,18 @@ async function refreshWorkspace() {
 
 async function loadProfile() {
   if (!currentUser) return;
+  if (offlineAccess || !navigator.onLine) {
+    await restoreCachedWorkspace(currentUser.id);
+    render();
+    if (profile?.onboarding_completed) void refreshWorkspace();
+    return;
+  }
   try {
     profile = await getProfileWithCache(currentUser.id);
   } catch (error) {
-    profile = readCachedProfile(currentUser.id);
+    profile = readCachedProfile(currentUser.id) || await readWorkspaceSnapshot<LecturerProfile>(currentUser.id, "profile");
     if (profile) {
+      offlineAccess = !navigator.onLine;
       hydrateAppearanceFromProfile(profile);
       notice = "You're offline. Your profile is available on this device.";
       noticeType = "info";
@@ -1200,12 +1322,39 @@ async function loadProfile() {
   if (profile?.onboarding_completed) void refreshWorkspace();
 }
 
+function navigationUrl(targetPage: Page, targetSection: SettingsSection): string {
+  const route = targetPage === "home"
+    ? ""
+    : targetPage === "settings"
+      ? `#settings${targetSection === "overview" ? "" : "/" + targetSection}`
+      : "#" + targetPage;
+  return location.pathname + location.search + route;
+}
+
+function writeNavigationHistory(mode: "push" | "replace" = "push"): void {
+  const state: LecturnexHistoryState = {
+    app: "lecturnex",
+    page,
+    settingsSection,
+    legalReturnPage,
+  };
+  const url = navigationUrl(page, settingsSection);
+  if (mode === "replace") history.replaceState(state, "", url);
+  else history.pushState(state, "", url);
+}
+
 function navigate(next: Page) {
+  if (next === "settings" && page === "settings" && settingsSection !== "overview") {
+    history.back();
+    return;
+  }
+  if (next === "privacy" || next === "terms") legalReturnPage = page;
+  if (next === "settings") settingsSection = "overview";
   page = next;
   selectedDocument = null;
   editingDocument = false;
   notice = "";
-  history.replaceState(null, "", next === "home" ? location.pathname : "#" + next);
+  writeNavigationHistory("push");
   if (next === "courses") void loadCourses();
   if (next === "library") void loadLibrary();
   if (next === "offline") offlineDrafts = getOfflineDrafts();
@@ -1213,20 +1362,36 @@ function navigate(next: Page) {
 }
 
 async function loadCourses() {
+  if (currentUser && (offlineAccess || !navigator.onLine)) {
+    await restoreCachedWorkspace(currentUser.id);
+    if (page === "courses" || page === "create") render();
+    return;
+  }
   try {
     courses = await listCourses();
-    if (currentUser) localStorage.setItem(coursesCacheKey(currentUser.id), JSON.stringify(courses));
+    if (currentUser) {
+      localStorage.setItem(coursesCacheKey(currentUser.id), JSON.stringify(courses));
+      void saveWorkspaceSnapshot(currentUser.id, "courses", courses).catch(() => undefined);
+    }
     if (page === "courses" || page === "create") render();
   } catch (error) {
+    if (currentUser) await restoreCachedWorkspace(currentUser.id);
     setNotice(friendlyError(error), "error");
   }
 }
 
 async function loadLibrary() {
+  if (currentUser && (offlineAccess || !navigator.onLine)) {
+    await restoreCachedWorkspace(currentUser.id);
+    if (page === "library") render();
+    return;
+  }
   try {
     documents = await listDocuments(100);
+    if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "documents", documents).catch(() => undefined);
     if (page === "library") render();
   } catch (error) {
+    if (currentUser) await restoreCachedWorkspace(currentUser.id);
     setNotice(friendlyError(error), "error");
   }
 }
@@ -1299,10 +1464,56 @@ function setOnboardingStep(nextStep: number, validateCurrent = false): void {
   }
 }
 
+window.addEventListener("popstate", (event: PopStateEvent) => {
+  const state = event.state as Partial<LecturnexHistoryState> | null;
+  const validPages: Page[] = ["home", "courses", "create", "library", "offline", "settings", "privacy", "terms"];
+  const validSections: SettingsSection[] = ["overview", "profile", "appearance", "privacy", "offline", "support"];
+  if (state?.app !== "lecturnex" || !state.page || !validPages.includes(state.page)) return;
+
+  const wasOnLegalPage = page === "privacy" || page === "terms";
+  page = state.page;
+  settingsSection = state.settingsSection && validSections.includes(state.settingsSection)
+    ? state.settingsSection
+    : "overview";
+  legalReturnPage = state.legalReturnPage && validPages.includes(state.legalReturnPage)
+    ? state.legalReturnPage
+    : "settings";
+  selectedDocument = null;
+  editingDocument = false;
+  notice = "";
+
+  if (page === "courses") void loadCourses();
+  if (page === "library") void loadLibrary();
+  if (page === "offline") offlineDrafts = getOfflineDrafts();
+  render();
+  if (wasOnLegalPage && page !== "privacy" && page !== "terms") restoreAuthFormDraft();
+});
+
+// Register this document as the first LECTURNEX history entry. Subsequent
+// in-app navigation adds entries so Android and browser Back return to the
+// previous workspace screen instead of leaving the app from Settings.
+writeNavigationHistory("replace");
+
 app.addEventListener("click", async (event) => {
   const target = event.target instanceof Element ? event.target : null;
-  const button = target?.closest<HTMLElement>("[data-page], [data-action], button[data-theme], button[data-accent], button[data-font-scale]");
+  const button = target?.closest<HTMLElement>("[data-page], [data-settings-page], [data-action], button[data-theme], button[data-accent], button[data-font-scale]");
   if (!button) return;
+
+  if (button.dataset.settingsPage) {
+    event.preventDefault();
+    const nextSection = button.dataset.settingsPage as SettingsSection;
+    if (nextSection === "overview" && page === "settings" && settingsSection !== "overview") {
+      // Settings subpages are pushed from the overview, so Back returns there.
+      history.back();
+      return;
+    }
+    if (nextSection !== settingsSection) {
+      settingsSection = nextSection;
+      writeNavigationHistory("push");
+    }
+    render();
+    return;
+  }
 
   if (button.dataset.page) {
     event.preventDefault();
@@ -1341,31 +1552,48 @@ app.addEventListener("click", async (event) => {
   } else if (action === "onboarding-back") {
     setOnboardingStep(onboardingStep - 1);
   } else if (action === "back-from-legal") {
-    page = "home";
-    history.replaceState(null, "", location.pathname + location.search);
-    notice = "";
-    render();
-    restoreAuthFormDraft();
+    history.back();
   } else if (action === "toggle-auth" || action === "set-auth-mode") {
     authMode = action === "set-auth-mode"
       ? (button.dataset.mode === "signup" ? "signup" : "signin")
       : (authMode === "signin" ? "signup" : "signin");
     authFormDraft = null;
     page = "home";
-    history.replaceState(null, "", location.pathname + location.search);
+    settingsSection = "overview";
+    writeNavigationHistory("replace");
     notice = "";
+    render();
+  } else if (action === "sign-in-to-sync") {
+    // Preserve local snapshots while returning to the real Supabase sign-in flow.
+    currentUser = null;
+    profile = null;
+    offlineAccess = false;
+    page = "home";
+    settingsSection = "overview";
+    authMode = "signin";
+    writeNavigationHistory("replace");
+    notice = "Sign in to verify your account and sync your saved workspace. Your offline copy will remain on this device.";
+    noticeType = "info";
     render();
   } else if (action === "signout") {
     const signedOutId = currentUser?.id;
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
     if (signedOutId) {
       localStorage.removeItem(profileCacheKey(signedOutId));
       localStorage.removeItem(coursesCacheKey(signedOutId));
+      await clearWorkspaceSnapshots(signedOutId);
     }
+    clearOfflineDrafts();
+    localStorage.removeItem(LAST_SIGNED_IN_USER_KEY);
+    courses = [];
+    documents = [];
+    offlineAccess = false;
     currentUser = null;
     profile = null;
     page = "home";
+    settingsSection = "overview";
     authMode = "signin";
+    writeNavigationHistory("replace");
     render();
   } else if (action === "open-course-modal") {
     modalCourseTitle = "";
@@ -1389,11 +1617,16 @@ app.addEventListener("click", async (event) => {
     void loadCourses();
     render();
   } else if (action === "toggle-course") {
+    if (offlineAccess || !navigator.onLine) {
+      setNotice("Course changes need an internet connection. You can still review your saved courses offline.", "info");
+      return;
+    }
     const course = courses.find((item) => item.id === button.dataset.id);
     if (course) {
       try {
         await setCourseActive(course.id, !course.is_active);
         courses = await listCourses();
+        if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "courses", courses).catch(() => undefined);
         setNotice(course.is_active ? "Course archived. Its saved materials remain in your library." : "Course restored to your active courses.", "success");
       } catch (error) {
         setNotice(friendlyError(error), "error");
@@ -1530,6 +1763,11 @@ app.addEventListener("submit", async (event) => {
   const form = event.target as HTMLFormElement;
   event.preventDefault();
 
+  if ((offlineAccess || !navigator.onLine) && form.id !== "offline-note-form") {
+    setNotice("This action needs an internet connection. Your saved library and offline notes remain available.", "info");
+    return;
+  }
+
   if (form.id === "offline-note-form") {
     const data = new FormData(form);
     try {
@@ -1604,6 +1842,8 @@ app.addEventListener("submit", async (event) => {
         if (error) throw error;
         if (result.session) {
           currentUser = { id: result.user!.id, email };
+          offlineAccess = false;
+          rememberSignedInUser(currentUser);
           profile = await getProfileWithCache(currentUser.id);
         } else {
           authMode = "signin";
@@ -1615,6 +1855,8 @@ app.addEventListener("submit", async (event) => {
         const { data: result, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         currentUser = { id: result.user.id, email: result.user.email };
+        offlineAccess = false;
+        rememberSignedInUser(currentUser);
         profile = await getProfileWithCache(currentUser.id);
         authRequestSucceeded = true;
       }
@@ -1700,6 +1942,7 @@ app.addEventListener("submit", async (event) => {
       });
       modal = null;
       courses = await listCourses();
+      if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "courses", courses).catch(() => undefined);
       notice = "Course added to your workspace.";
       noticeType = "success";
     } catch (error) {
@@ -1721,6 +1964,7 @@ app.addEventListener("submit", async (event) => {
         content_markdown: String(data.get("content_markdown") || "").trim(),
       });
       documents = await listDocuments(100);
+      if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "documents", documents).catch(() => undefined);
       editingDocument = false;
       notice = "Your changes have been saved to your library.";
       noticeType = "success";
@@ -1759,6 +2003,7 @@ app.addEventListener("submit", async (event) => {
         biography: String(data.get("biography") || "").trim() || null,
       });
       localStorage.setItem(profileCacheKey(currentUser.id), JSON.stringify(profile));
+      await saveWorkspaceSnapshot(currentUser.id, "profile", profile);
       notice = "Your academic profile has been updated.";
       noticeType = "success";
     } catch (error) {
@@ -1799,6 +2044,7 @@ app.addEventListener("submit", async (event) => {
         content: result.document!.contentMarkdown,
       };
       documents = await listDocuments(100);
+      if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "documents", documents).catch(() => undefined);
       notice = `Your document is ready. ${result.usage?.dailyRemaining ?? " "} AI requests remain in your daily allowance.`;
       noticeType = "success";
     } catch (error) {
@@ -1879,10 +2125,15 @@ supabase.auth.onAuthStateChange((event, session) => {
   currentUser = session?.user
     ? { id: session.user.id, email: session.user.email }
     : null;
+  if (currentUser) {
+    offlineAccess = !navigator.onLine;
+    rememberSignedInUser(currentUser);
+  }
 
   if (event === "INITIAL_SESSION") {
     initialAuthStateResolved = true;
     if (currentUser) queueMicrotask(() => void loadProfile());
+    else if (!navigator.onLine && restoreOfflineAccount()) return;
     // The signed-out auth form is already on screen. Do not replace it
     // while a visitor may be clicking or typing into it.
     return;
@@ -1912,7 +2163,13 @@ void supabase.auth.getSession().then(({ data }) => {
   currentUser = data.session?.user
     ? { id: data.session.user.id, email: data.session.user.email }
     : null;
-  if (currentUser) void loadProfile();
+  if (currentUser) {
+    offlineAccess = !navigator.onLine;
+    rememberSignedInUser(currentUser);
+    void loadProfile();
+  } else if (!navigator.onLine) {
+    restoreOfflineAccount();
+  }
 }).catch((error) => {
   console.warn("LECTURNEX could not restore the saved session:", error);
 });
@@ -1927,16 +2184,31 @@ window.addEventListener("beforeinstallprompt", (event) => {
 
 window.addEventListener("offline", () => {
   if (currentUser) {
-    setNotice("You're offline. Your on-device notes remain available; sign-in, AI generation and cloud sync need a connection.", "info");
+    offlineAccess = true;
+    setNotice("You are offline. Your last-synced library, courses and on-device notes remain available. AI and cloud changes need a connection.", "info");
   }
 });
 window.addEventListener("online", () => {
-  if (currentUser) {
-    setNotice("Connection restored. Refreshing your academic workspace…", "success");
-    void refreshWorkspace();
+  if (!currentUser) return;
+  if (offlineAccess) {
+    void supabase.auth.refreshSession().then(({ data, error }) => {
+      if (!error && data.session && data.session.user.id === currentUser?.id) {
+        currentUser = { id: data.session.user.id, email: data.session.user.email };
+        offlineAccess = false;
+        rememberSignedInUser(currentUser);
+        setNotice("Connection restored. Your workspace is syncing.", "success");
+        void refreshWorkspace();
+      } else {
+        setNotice("Connection restored. Sign in again to sync cloud changes. Your last-synced library remains available on this device.", "info");
+      }
+    }).catch(() => {
+      setNotice("Connection restored, but the account could not be verified. Your offline copy remains available.", "info");
+    });
+    return;
   }
+  setNotice("Connection restored. Refreshing your academic workspace…", "success");
+  void refreshWorkspace();
 });
-
 window.addEventListener("appinstalled", () => {
   installPrompt = null;
   if (currentUser) setNotice("LECTURNEX has been installed on this device.", "success");

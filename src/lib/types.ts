@@ -59,8 +59,8 @@ export type AcademicTask =
   | "research_summary";
 
 export type ThemeMode = "light" | "dark" | "system";
-export type AccentColor = "blue" | "teal" | "violet" | "amber" | "rose";
-export type FontScale = "system" | "comfortable" | "large";
+export type AccentColor = "blue" | "teal" | "violet" | "amber" | "rose" | "emerald" | "indigo" | "cyan" | "coral" | "slate";
+export type FontScale = "system" | "comfortable" | "large" | "extra-large";
 
 export interface GeneratedResult {
   success: boolean;

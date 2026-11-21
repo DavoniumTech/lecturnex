@@ -164,7 +164,6 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       if (request.method() === "PATCH") {
         savedPayload = request.postDataJSON() as Record<string, unknown>;
         savedProfile = {
-          ...(savedProfile || {}),
           id: userId,
           secondary_disciplines: [],
           teaching_levels: [],
@@ -172,6 +171,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
           preferences: {},
           preferred_language: "en",
           onboarding_completed: false,
+          ...(savedProfile || {}),
           ...savedPayload,
         };
         await route.fulfill({
@@ -289,12 +289,13 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.getByRole("button", { name: "Save offline note" }).click();
   await expect(page.getByText("Seminar reminder")).toBeVisible();
 
-  // Verify Settings applies the selected accent and text scale.
-  await page.getByRole("button", { name: "Settings" }).click();
-  await page.getByRole("button", { name: "Teal" }).click();
-  await expect.poll(() => page.locator("html").getAttribute("data-accent")).toBe("teal");
-  await page.getByRole("button", { name: /Large/ }).click();
-  await expect.poll(() => page.locator("html").getAttribute("data-font-scale")).toBe("large");
+  // Move from Offline drafts to the Create page using the device's actual nav.
+  const createNav = page.viewportSize()!.width <= 820
+    ? page.locator(".mobile-nav-item[data-page='create']")
+    : page.locator(".sidebar .nav-item[data-page='create']");
+  await expect(createNav).toBeVisible();
+  await createNav.click();
+  await expect(page.locator(".app-footer")).toHaveCount(0);
 
   // Stub the Edge Function and verify the lecturer's topic remains after an AI error.
   await page.route(`${SUPABASE_HOST}/functions/v1/lecturnex-ai`, async (route) => {
@@ -320,11 +321,36 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       body: JSON.stringify({ success: false, error: "Test-only AI service unavailable." }),
     });
   });
-  await page.locator('[data-page="create"]:visible').first().click();
   await page.locator("#topic").fill("The role of institutions in democratic governance");
   await page.getByRole("button", { name: /Generate academic work/ }).click();
   await expect(page.locator(".notice")).toContainText("Test-only AI service unavailable.");
   await expect(page.locator("#topic")).toHaveValue("The role of institutions in democratic governance");
+
+  // Verify Settings opens a dedicated appearance page with ten accent colours.
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(page.locator(".app-footer")).toBeVisible();
+  await page.locator('[data-settings-page="appearance"]').click();
+  await expect(page.locator(".settings-subpage-heading h2")).toHaveText("Appearance and accessibility");
+  await expect(page.locator(".settings-back-link")).toBeVisible();
+  await page.locator(".settings-back-link").click();
+  await expect(page.locator(".settings-home")).toBeVisible();
+
+  // Reopen Appearance and verify all ten colours and the larger reading size.
+  await page.locator('[data-settings-page="appearance"]').click();
+  await expect(page.locator(".accent-swatch")).toHaveCount(10);
+  await page.getByRole("button", { name: "Teal" }).click();
+  await expect.poll(() => page.locator("html").getAttribute("data-accent")).toBe("teal");
+  await page.getByRole("button", { name: /Large/ }).click();
+  await expect.poll(() => page.locator("html").getAttribute("data-font-scale")).toBe("large");
+
+  // Simulate the phone/browser system Back action: it must stay inside
+  // LECTURNEX, first returning to Settings and then to the prior workspace page.
+  await page.evaluate(() => history.back());
+  await expect(page.locator(".settings-home")).toBeVisible();
+  await page.evaluate(() => history.back());
+  await expect(page.locator(".topbar-brand-copy small")).toContainText("Create academic work");
+  await expect(page.locator("#app")).toBeVisible();
+
 });
 
 

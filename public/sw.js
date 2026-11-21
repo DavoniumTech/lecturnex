@@ -1,4 +1,4 @@
-const CACHE_NAME = "lecturnex-shell-v5";
+const CACHE_NAME = "lecturnex-shell-v6";
 const SHELL_FILES = [
   "./",
   "./index.html",
@@ -8,11 +8,54 @@ const SHELL_FILES = [
   "./icons/lecturnex-192.png"
 ];
 
+function scopedUrl(path) {
+  return new URL(path, self.registration.scope);
+}
+
+async function cacheBuiltAssets(cache, html) {
+  const paths = new Set();
+  const patterns = [
+    /(?:src|href)=["']([^"']+\.(?:m?js|css)(?:\?[^"']*)?)["']/gi,
+    /(?:src|href)=["']([^"']+\/assets\/[^"']+)["']/gi
+  ];
+
+  for (const pattern of patterns) {
+    for (const match of html.matchAll(pattern)) {
+      try {
+        const asset = new URL(match[1], self.registration.scope);
+        if (asset.origin === self.location.origin &&
+            asset.pathname.startsWith(new URL(self.registration.scope).pathname)) {
+          paths.add(asset.href);
+        }
+      } catch {
+        // Ignore malformed or external asset references.
+      }
+    }
+  }
+
+  await Promise.allSettled([...paths].map(async (url) => {
+    const response = await fetch(url, { cache: "reload" });
+    if (response.ok && response.type === "basic") {
+      await cache.put(url, response);
+    }
+  }));
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const urls = SHELL_FILES.map((path) => new URL(path, self.registration.scope).toString());
-    await cache.addAll(urls);
+    const shellUrls = SHELL_FILES.map(scopedUrl);
+    await cache.addAll(shellUrls);
+
+    // Cache the actual versioned Vite entry point and stylesheet on first install.
+    const indexUrl = scopedUrl("./index.html");
+    const response = await fetch(indexUrl, { cache: "reload" });
+    if (response.ok) {
+      const html = await response.clone().text();
+      await cache.put(indexUrl, response);
+      await cacheBuiltAssets(cache, html);
+    }
+
     await self.skipWaiting();
   })());
 });
@@ -20,7 +63,11 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const names = await caches.keys();
-    await Promise.all(names.filter((name) => name !== CACHE_NAME).map((name) => caches.delete(name)));
+    await Promise.all(
+      names
+        .filter((name) => name.startsWith("lecturnex-shell-") && name !== CACHE_NAME)
+        .map((name) => caches.delete(name))
+    );
     await self.clients.claim();
   })());
 });
@@ -29,19 +76,21 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
 
-  // Never cache account, database, AI or third-party API traffic.
+  // Never cache authentication, database, AI or third-party API traffic.
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-  if (url.pathname.includes("/rest/") || url.pathname.includes("/auth/") || url.pathname.includes("/functions/")) return;
+  if (/\/(?:rest|auth|functions)\//.test(url.pathname)) return;
 
   if (request.mode === "navigate") {
     event.respondWith((async () => {
       try {
         const fresh = await fetch(request);
-        const cache = await caches.open(CACHE_NAME);
-        await cache.put(new URL("./index.html", self.registration.scope), fresh.clone());
+        if (fresh.ok) {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(scopedUrl("./index.html"), fresh.clone());
+        }
         return fresh;
       } catch {
-        const cached = await caches.match(new URL("./index.html", self.registration.scope));
+        const cached = await caches.match(scopedUrl("./index.html"));
         return cached || Response.error();
       }
     })());
@@ -51,12 +100,20 @@ self.addEventListener("fetch", (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(request);
-    const network = fetch(request).then((response) => {
+
+    if (cached) {
+      // Versioned Vite assets are immutable; the next app release has new hashed URLs.
+      return cached;
+    }
+
+    try {
+      const response = await fetch(request);
       if (response.ok && response.type === "basic") {
-        cache.put(request, response.clone());
+        await cache.put(request, response.clone());
       }
       return response;
-    }).catch(() => cached || Response.error());
-    return cached || network || Response.error();
+    } catch {
+      return Response.error();
+    }
   })());
 });
