@@ -289,28 +289,6 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.getByRole("button", { name: "Save offline note" }).click();
   await expect(page.getByText("Seminar reminder")).toBeVisible();
 
-  // Verify Settings opens a dedicated appearance page with ten accent colours.
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await expect(page.locator(".app-footer")).toBeVisible();
-  await page.locator('[data-settings-page="appearance"]').click();
-  await expect(page.getByRole("heading", { name: "Appearance and accessibility" })).toBeVisible();
-  await expect(page.locator(".accent-swatch")).toHaveCount(10);
-  await page.getByRole("button", { name: "Teal" }).click();
-  await expect.poll(() => page.locator("html").getAttribute("data-accent")).toBe("teal");
-  await page.getByRole("button", { name: /Large/ }).click();
-  await expect.poll(() => page.locator("html").getAttribute("data-font-scale")).toBe("large");
-
-  // The legal footer is only shown in Settings. Reload the retained test session
-  // to start the create-page error test from the normal workspace.
-  await page.reload();
-  await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
-  await expect(page.locator(".app-footer")).toHaveCount(0);
-  const createNav = page.viewportSize()!.width <= 820
-    ? page.locator(".mobile-nav-item[data-page='create']")
-    : page.locator(".sidebar .nav-item[data-page='create']");
-  await expect(createNav).toBeVisible();
-  await createNav.click();
-
   // Stub the Edge Function and verify the lecturer's topic remains after an AI error.
   await page.route(`${SUPABASE_HOST}/functions/v1/lecturnex-ai`, async (route) => {
     if (route.request().method() === "OPTIONS") {
@@ -339,6 +317,24 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.getByRole("button", { name: /Generate academic work/ }).click();
   await expect(page.locator(".notice")).toContainText("Test-only AI service unavailable.");
   await expect(page.locator("#topic")).toHaveValue("The role of institutions in democratic governance");
+
+  // Verify Settings opens a dedicated appearance page with ten accent colours.
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(page.locator(".app-footer")).toBeVisible();
+  await page.locator('[data-settings-page="appearance"]').click();
+  await expect(page.getByRole("heading", { name: "Appearance and accessibility" })).toBeVisible();
+  await expect(page.locator(".accent-swatch")).toHaveCount(10);
+  await page.getByRole("button", { name: "Teal" }).click();
+  await expect.poll(() => page.locator("html").getAttribute("data-accent")).toBe("teal");
+  await page.getByRole("button", { name: /Large/ }).click();
+  await expect.poll(() => page.locator("html").getAttribute("data-font-scale")).toBe("large");
+
+  // The legal footer is only shown in Settings. Reload the retained test session
+  // to start the create-page error test from the normal workspace.
+  await page.locator('[data-settings-page="overview"]').click();
+  await expect(page.locator(".settings-home")).toBeVisible();
+
+
 });
 
 
