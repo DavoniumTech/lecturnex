@@ -272,4 +272,67 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     onboarding_completed: true,
   });
   await expect(page.getByText(/Good (morning|afternoon|evening), Dr\. Dawud/)).toBeVisible();
+
+  // Verify course suggestions are based on the saved primary discipline.
+  await page.getByRole("button", { name: "My courses" }).click();
+  await expect(page.getByRole("heading", { name: "Your courses" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Common courses in Political Science" })).toBeVisible();
+  await page.getByRole("button", { name: /Political Theory/ }).click();
+  await expect(page.locator("#course-title")).toHaveValue("Political Theory");
+  await page.getByRole("button", { name: "Cancel" }).click();
+
+  // Verify offline drafts are saved locally and displayed in the library.
+  await page.getByRole("button", { name: "Offline drafts" }).click();
+  await page.locator('#offline-note-form input[name="title"]').fill("Seminar reminder");
+  await page.locator('#offline-note-form textarea[name="content"]').fill("Prepare discussion prompts on comparative politics.");
+  await page.getByRole("button", { name: "Save offline note" }).click();
+  await expect(page.getByText("Seminar reminder")).toBeVisible();
+
+  // Verify Settings applies the selected accent and text scale.
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Teal" }).click();
+  await expect.poll(() => page.locator("html").getAttribute("data-accent")).toBe("teal");
+  await page.getByRole("button", { name: /Large/ }).click();
+  await expect.poll(() => page.locator("html").getAttribute("data-font-scale")).toBe("large");
+
+  // Stub the Edge Function and verify the lecturer's topic remains after an AI error.
+  await page.route(`${SUPABASE_HOST}/functions/v1/lecturnex-ai`, async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({
+        status: 200,
+        headers: {
+          "Access-Control-Allow-Origin": "https://lecturnex.davoniumtech.com",
+          "Access-Control-Allow-Methods": "POST, OPTIONS",
+          "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-retry-count, traceparent, tracestate",
+        },
+        body: "ok",
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 502,
+      headers: {
+        "Access-Control-Allow-Origin": "https://lecturnex.davoniumtech.com",
+        "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+      },
+      contentType: "application/json",
+      body: JSON.stringify({ success: false, error: "Test-only AI service unavailable." }),
+    });
+  });
+  await page.getByRole("button", { name: "Create" }).click();
+  await page.locator("#topic").fill("The role of institutions in democratic governance");
+  await page.getByRole("button", { name: /Generate academic work/ }).click();
+  await expect(page.locator(".notice")).toContainText("Test-only AI service unavailable.");
+  await expect(page.locator("#topic")).toHaveValue("The role of institutions in democratic governance");
+});
+
+
+test("first-visit launch screen can be skipped", async ({ page }) => {
+  await page.evaluate(() => localStorage.removeItem("lecturnex-launch-seen"));
+  await page.reload();
+  const splash = page.locator(".launch-splash");
+  await expect(splash).toBeVisible();
+  await page.getByRole("button", { name: "Skip intro" }).click();
+  await expect(splash).toHaveCount(0);
+  await expect(page.locator("#auth-form")).toBeVisible();
 });
