@@ -141,6 +141,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   let savedProfile: Record<string, unknown> | null = null;
   let savedPayload: Record<string, unknown> | null = null;
   let savedDocument: Record<string, unknown> | null = null;
+  let savedCourse: Record<string, unknown> | null = null;
 
   await page.route(`${SUPABASE_HOST}/rest/v1/**`, async (route) => {
     const request = route.request();
@@ -185,8 +186,25 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     }
 
     if (resource === "courses") {
-      await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
-      return;
+      if (request.method() === "GET") {
+        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(savedCourse ? [savedCourse] : []) });
+        return;
+      }
+      if (request.method() === "POST") {
+        savedCourse = {
+          id: "ca500000-1111-4abc-8def-123456789abc",
+          is_active: true,
+          created_at: new Date().toISOString(),
+          ...(request.postDataJSON() as Record<string, unknown>),
+        };
+        await route.fulfill({ status: 201, contentType: "application/vnd.pgrst.object+json", body: JSON.stringify(savedCourse) });
+        return;
+      }
+      if (request.method() === "PATCH" && savedCourse) {
+        savedCourse = { ...savedCourse, ...(request.postDataJSON() as Record<string, unknown>) };
+        await route.fulfill({ status: 200, contentType: "application/vnd.pgrst.object+json", body: JSON.stringify(savedCourse) });
+        return;
+      }
     }
 
     if (resource === "generated_documents" && request.method() === "GET") {
@@ -283,6 +301,13 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     onboarding_completed: true,
   });
   await expect(page.getByText(/Good (morning|afternoon|evening), Dr\. Dawud/)).toBeVisible();
+  const workflowSteps = await page.locator(".action-grid .action-card strong").allTextContents();
+  expect(workflowSteps).toEqual([
+    "01 · Understand research",
+    "02 · Plan a lesson",
+    "03 · Prepare lecture notes",
+    "04 · Create exam questions",
+  ]);
 
   // Verify course suggestions are based on the saved primary discipline.
   await page.getByRole("button", { name: "My courses" }).click();
@@ -291,6 +316,38 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.getByRole("button", { name: /Political Theory/ }).click();
   await expect(page.locator("#course-title")).toHaveValue("Political Theory");
   await page.getByRole("button", { name: "Cancel" }).click();
+
+  // Create and edit a course, then verify its Course Desk groups saved work.
+  await page.getByRole("button", { name: "Add a course" }).click();
+  await page.locator("#course-title").fill("Democratic Governance");
+  await page.locator("#course-code").fill("POL 204");
+  await page.locator("#course-level").selectOption({ index: 1 });
+  await page.locator("#course-description").fill("Institutions, accountability and democratic practice.");
+  await page.getByRole("button", { name: "Create course" }).click();
+  await expect(page.locator(".course-card")).toContainText("Democratic Governance");
+
+  savedDocument = {
+    id: "ca600000-1111-4abc-8def-123456789abc",
+    title: "Lecture notes — Democratic Governance",
+    document_type: "lecture_notes",
+    content_markdown: "# Democratic Governance\\n\\nInstitutions, representation and accountability.",
+    structured_content: {},
+    input_summary: "Lecture notes for Democratic Governance",
+    status: "draft",
+    created_at: new Date().toISOString(),
+    ai_provider: null,
+    ai_model: null,
+    course_id: "ca500000-1111-4abc-8def-123456789abc",
+  };
+  await page.locator(".course-card").getByRole("button", { name: /Open course workspace/ }).click();
+  await expect(page.getByRole("heading", { name: "Democratic Governance" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lecture notes" })).toBeVisible();
+  await expect(page.getByText("Lecture notes — Democratic Governance")).toBeVisible();
+  await page.getByRole("button", { name: "Edit course details" }).click();
+  await page.locator("#course-description").fill("Updated course description for the lecturer.");
+  await page.getByRole("button", { name: "Save course changes" }).click();
+  await expect(page.locator(".course-desk-hero")).toContainText("Updated course description");
+  await page.getByRole("button", { name: /Back to My Courses/ }).click();
 
   // Verify offline drafts are saved locally and displayed in the library.
   await page.getByRole("button", { name: "Offline drafts" }).click();
@@ -306,9 +363,14 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await expect(createNav).toBeVisible();
   await createNav.click();
   await expect(page.locator(".app-footer")).toHaveCount(0);
+  await page.locator("#courseId").selectOption("ca500000-1111-4abc-8def-123456789abc");
+  await page.locator("#taskType").selectOption("exam_questions");
+  await expect(page.locator("#source-document-panel")).toContainText("Lecture notes — Democratic Governance");
+  await page.locator('input[name="sourceDocumentIds"]').check();
 
   // Stub the Edge Function: first check the error path, then return a table-rich draft.
   let generationAttempts = 0;
+  let capturedGenerationBody: Record<string, unknown> | null = null;
   await page.route(`${SUPABASE_HOST}/functions/v1/lecturnex-ai`, async (route) => {
     if (route.request().method() === "OPTIONS") {
       await route.fulfill({
@@ -323,6 +385,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       return;
     }
     generationAttempts += 1;
+    capturedGenerationBody = route.request().postDataJSON() as Record<string, unknown>;
     if (generationAttempts === 1) {
       await route.fulfill({
         status: 502,
@@ -396,6 +459,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.locator("#topic").fill("The role of institutions in democratic governance");
   await page.getByRole("button", { name: /Generate academic work/ }).click();
   await expect(page.locator(".notice")).toContainText("Test-only AI service unavailable.");
+  expect(capturedGenerationBody?.sourceDocumentIds).toEqual(["ca600000-1111-4abc-8def-123456789abc"]);
   await expect(page.locator("#topic")).toHaveValue("The role of institutions in democratic governance");
 
   // Verify the new calligraphic brand is present in the top bar on desktop and phone.
