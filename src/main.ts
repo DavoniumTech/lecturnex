@@ -377,6 +377,7 @@ function flashNotice() {
     <div class="notice notice-${noticeType}" role="status">
       <span>${noticeType === "success" ? icon("check", 17) : icon("sparkles", 17)}</span>
       <span>${escapeHtml(notice)}</span>
+      ${offlineAccess && navigator.onLine ? '<button type="button" class="button button-secondary notice-sync-button" data-action="sign-in-to-sync">Sign in to sync</button>' : ""}
       <button type="button" class="icon-button small" data-action="dismiss-notice" aria-label="Dismiss">${icon("close", 15)}</button>
     </div>` : "";
 }
@@ -1495,6 +1496,16 @@ app.addEventListener("click", async (event) => {
     page = "home";
     history.replaceState(null, "", location.pathname + location.search);
     notice = "";
+    render();
+  } else if (action === "sign-in-to-sync") {
+    // Preserve local snapshots while returning to the real Supabase sign-in flow.
+    currentUser = null;
+    profile = null;
+    offlineAccess = false;
+    page = "home";
+    authMode = "signin";
+    notice = "Sign in to verify your account and sync your saved workspace. Your offline copy will remain on this device.";
+    noticeType = "info";
     render();
   } else if (action === "signout") {
     const signedOutId = currentUser?.id;
