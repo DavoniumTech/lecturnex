@@ -36,13 +36,13 @@ export async function listCourses(): Promise<Course[]> {
 
 export async function createCourse(input: {
   title: string;
-  course_code?: string;
-  description?: string;
-  academic_level?: string;
-  academic_year?: string;
-  semester?: string;
+  course_code?: string | null;
+  description?: string | null;
+  academic_level?: string | null;
+  academic_year?: string | null;
+  semester?: string | null;
   credit_units?: number | null;
-  course_outline?: string;
+  course_outline?: string | null;
 }): Promise<Course> {
   const { data, error } = await supabase
     .from("courses")
@@ -53,10 +53,10 @@ export async function createCourse(input: {
   return data as Course;
 }
 
-export async function listDocuments(limit = 50): Promise<AcademicDocument[]> {
+export async function listDocuments(limit = 100): Promise<AcademicDocument[]> {
   const { data, error } = await supabase
     .from("generated_documents")
-    .select("id, title, document_type, content_markdown, structured_content, input_summary, status, created_at, ai_provider, ai_model, course_id")
+    .select("id, title, document_type, content_markdown, structured_content, input_summary, status, created_at, ai_provider, ai_model, course_id, document_metadata")
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) throw error;
@@ -92,10 +92,19 @@ export async function updateDocument(
       content_markdown: values.content_markdown,
     })
     .eq("id", documentId)
-    .select("id, title, document_type, content_markdown, structured_content, input_summary, status, created_at, ai_provider, ai_model, course_id")
+    .select("id, title, document_type, content_markdown, structured_content, input_summary, status, created_at, ai_provider, ai_model, course_id, document_metadata")
     .single();
   if (error) throw error;
   return data as AcademicDocument;
+}
+
+export async function updateCourse(
+  courseId: string,
+  values: Partial<Pick<Course, "title" | "course_code" | "description" | "academic_level" | "academic_year" | "semester" | "credit_units" | "course_outline">>,
+): Promise<Course> {
+  const { data, error } = await supabase.from("courses").update(values).eq("id", courseId).select("*").single();
+  if (error) throw error;
+  return data as Course;
 }
 
 export async function setCourseActive(courseId: string, isActive: boolean): Promise<void> {
