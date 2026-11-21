@@ -330,7 +330,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(page.locator(".app-footer")).toBeVisible();
   await page.locator('[data-settings-page="appearance"]').click();
-  await expect(page.getByRole("heading", { name: "Appearance and accessibility" })).toBeVisible();
+  await expect(page.locator(".settings-subpage-heading h2")).toHaveText("Appearance and accessibility");
   await expect(page.locator(".accent-swatch")).toHaveCount(10);
   await page.getByRole("button", { name: "Teal" }).click();
   await expect.poll(() => page.locator("html").getAttribute("data-accent")).toBe("teal");
