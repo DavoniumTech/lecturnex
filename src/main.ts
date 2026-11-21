@@ -364,7 +364,7 @@ function settingsView() {
 
 function privacyView() {
   return `
-    <section class="legal-page"><button class="text-action" data-page="settings">${icon("arrow", 15)} Back to settings</button><span class="eyebrow">LECTURNEX · PRIVACY</span><h2>Privacy information</h2><p class="legal-updated">Prototype privacy summary · 21 November 2026</p>
+    <section class="legal-page"><button class="text-action" data-action="back-from-legal">${icon("arrow", 15)} Back</button><span class="eyebrow">LECTURNEX · PRIVACY</span><h2>Privacy information</h2><p class="legal-updated">Prototype privacy summary · 21 November 2026</p>
       <h3>Information stored</h3><p>LECTURNEX stores account details and the academic profile information you provide, including your name, institution, department, discipline, courses and saved documents.</p>
       <h3>Where information is stored</h3><p>Account and academic records are stored in the LECTURNEX Supabase project. Uploaded documents are intended for private Supabase Storage. Access policies are designed to restrict records and files to the signed-in account that owns them.</p>
       <h3>Use of the AI assistant</h3><p>When you request AI-generated work, the information you enter, together with selected course and profile context, is sent to GroqCloud to produce a response. The generated document is then saved to your LECTURNEX library. Do not submit confidential student records, unpublished examination papers or sensitive research until the relevant provider terms and institutional requirements have been reviewed.</p>
@@ -376,7 +376,7 @@ function privacyView() {
 
 function termsView() {
   return `
-    <section class="legal-page"><button class="text-action" data-page="settings">${icon("arrow", 15)} Back to settings</button><span class="eyebrow">LECTURNEX · TERMS</span><h2>Terms of use</h2><p class="legal-updated">Prototype terms summary · 21 November 2026</p>
+    <section class="legal-page"><button class="text-action" data-action="back-from-legal">${icon("arrow", 15)} Back</button><span class="eyebrow">LECTURNEX · TERMS</span><h2>Terms of use</h2><p class="legal-updated">Prototype terms summary · 21 November 2026</p>
       <h3>Purpose</h3><p>LECTURNEX is an academic productivity workspace designed to assist lecturers with preparing, organising and reviewing teaching and research materials.</p>
       <h3>Your responsibility</h3><p>You remain responsible for reviewing, correcting and approving generated content. Do not rely on AI output as the sole authority for academic, legal, medical or other high-stakes decisions.</p>
       <h3>Permitted material</h3><p>Only upload or submit material you have permission to use. Do not submit confidential student data, unpublished examinations or private institutional information unless you have permission and the applicable privacy safeguards are in place.</p>
@@ -495,7 +495,9 @@ function render() {
     return;
   }
   if (!currentUser) {
-    app!.innerHTML = authView();
+    app!.innerHTML = page === "privacy" || page === "terms"
+      ? `<div class="auth-legal-shell">${page === "privacy" ? privacyView() : termsView()}<div class="auth-company">by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></div></div>`
+      : authView();
     return;
   }
   if (!profile || !profile.onboarding_completed) {
