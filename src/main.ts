@@ -222,26 +222,25 @@ function queueNoticeDismissal(): void {
 }
 
 function brandMark() {
-  return `<div class="brand-mark brand-mark-emblem" role="img" aria-label="LECTURNEX connected LN emblem">
-    <svg viewBox="0 0 100 100" aria-hidden="true">
+  return `<div class="brand-mark brand-mark-emblem" role="img" aria-label="LECTURNEX flowing LN monogram">
+    <svg viewBox="0 0 112 100" aria-hidden="true">
       <defs>
-        <linearGradient id="ln-mark-gradient" x1="12" y1="12" x2="88" y2="88">
-          <stop stop-color="#eaffff"/><stop offset=".34" stop-color="#62e1ff"/><stop offset=".7" stop-color="#388dff"/><stop offset="1" stop-color="#9a82ff"/>
+        <linearGradient id="ln-mark-gradient" x1="8" y1="6" x2="104" y2="94">
+          <stop stop-color="#f2ffff"/><stop offset=".3" stop-color="#67e5ff"/><stop offset=".66" stop-color="#468eff"/><stop offset="1" stop-color="#b19aff"/>
         </linearGradient>
-        <filter id="ln-mark-glow"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="ln-mark-glow"><feGaussianBlur stdDeviation="3.8" result="glow"/><feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       </defs>
       <g fill="none" stroke="url(#ln-mark-gradient)" stroke-linecap="round" stroke-linejoin="round" filter="url(#ln-mark-glow)">
-        <path d="M17 20v60h26" stroke-width="8"/>
-        <path d="M49 80V20l34 60V20" stroke-width="8"/>
-        <path d="M8 50c4-25 24-42 49-42 15 0 27 6 35 17" stroke-width="2.3" opacity=".58"/>
+        <path d="M35 12 C25 18 22 28 25 41 L31 65 C34 78 43 84 54 80 C61 78 66 72 70 64" stroke-width="7.2"/>
+        <path d="M29 69 C38 75 48 78 61 76" stroke-width="4.2"/>
+        <path d="M60 83 C64 62 63 37 60 17 C59 12 65 10 68 16 C76 35 84 60 90 77 C92 82 97 80 96 73 C94 53 95 33 99 16" stroke-width="7.2"/>
+        <path d="M12 52 C16 25 39 7 63 8 C76 8 86 13 94 22" stroke-width="2" opacity=".48"/>
       </g>
-      <path d="m86 8 2.8 7.2L96 18l-7.2 2.8L86 28l-2.8-7.2L76 18l7.2-2.8z" fill="#c8f8ff"/>
-      <circle cx="12" cy="84" r="3" fill="#70e0ff"/>
-      <circle cx="88" cy="78" r="2.5" fill="#9e90ff"/>
+      <path d="m98 6 2.8 7.2L108 16l-7.2 2.8L98 26l-2.8-7.2L88 16l7.2-2.8z" fill="#d9fbff"/>
+      <circle cx="15" cy="84" r="2.8" fill="#70e0ff"/><circle cx="101" cy="84" r="2.5" fill="#b19aff"/>
     </svg>
   </div>`;
 }
-
 function themeChoices() {
   return `
     <div class="theme-control" role="group" aria-label="Appearance">
@@ -350,22 +349,27 @@ function mobileNav() {
 
 function header() {
   const name = profile?.preferred_name || profile?.full_name || "Lecturer";
+  const pageTitle = titleForPage();
   return `
     <header class="topbar">
+      <div class="topbar-brand">
+        ${brandMark()}
+        <span class="topbar-brand-copy"><strong>LECTURNEX</strong><small>${escapeHtml(pageTitle)}</small></span>
+      </div>
       <div class="topbar-heading">
-        <span class="eyebrow">LECTURNEX / ${page.toUpperCase()}</span>
-        <h1>${titleForPage()}</h1>
+        <span class="eyebrow">THE ACADEMIC NEXUS · ${page.toUpperCase()}</span>
+        <h1>${escapeHtml(pageTitle)}</h1>
       </div>
       <div class="topbar-actions">
         <div class="topbar-date">${new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date())}</div>
+        <span class="connection-indicator ${navigator.onLine ? "is-online" : "is-offline"}" title="${navigator.onLine ? "Connected" : "Offline"}" aria-label="${navigator.onLine ? "Connected" : "Offline"}"></span>
         <button type="button" class="icon-button install-button ${installPrompt ? "" : "hidden"}" data-action="install" aria-label="Install app" title="Install LECTURNEX">${icon("download")}</button>
-        <button type="button" class="profile-chip" data-page="settings">
+        <button type="button" class="profile-chip" data-page="settings" aria-label="Open settings">
           <span class="avatar small-avatar">${initials(name)}</span><span>${escapeHtml(firstName(name))}</span>
         </button>
       </div>
     </header>`;
 }
-
 function flashNotice() {
   if (notice) queueNoticeDismissal();
   return notice ? `
@@ -1083,11 +1087,11 @@ function renderApp() {
             ? '<div class="loading-line"><span class="spinner"></span> Loading your workspace…</div>'
             : content[page]()}
         </main>
-        <footer class="app-footer">
+        ${page === "settings" ? `<footer class="app-footer">
           <span>© ${new Date().getFullYear()} LECTURNEX</span>
           <span>by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></span>
           <span><button type="button" data-page="privacy">Privacy</button><button type="button" data-page="terms">Terms</button></span>
-        </footer>
+        </footer>` : ""}
       </div>
       ${mobileNav()}
       ${courseModal()}
