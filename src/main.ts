@@ -1093,9 +1093,7 @@ function renderApp() {
         ${header()}
         <main class="page-content">
           ${flashNotice()}
-          ${loadingData
-            ? '<div class="loading-line"><span class="spinner"></span> Loading your workspace…</div>'
-            : content[page]()}
+          ${content[page]()}
         </main>
         ${page === "settings" ? `<footer class="app-footer">
           <span>© ${new Date().getFullYear()} LECTURNEX</span>
@@ -1260,8 +1258,7 @@ function restoreOfflineAccount(): boolean {
 
 async function refreshWorkspace() {
   if (!currentUser) return;
-  loadingData = true;
-  render();
+  // Refresh data in the background without replacing the current page.
   try {
     if (offlineAccess || !navigator.onLine) {
       await restoreCachedWorkspace(currentUser.id);
@@ -1495,6 +1492,14 @@ window.addEventListener("popstate", (event: PopStateEvent) => {
   if (page === "library") void loadLibrary();
   if (page === "offline") offlineDrafts = getOfflineDrafts();
   render();
+  console.log("LECTURNEX popstate rendered:", JSON.stringify({
+    page,
+    settingsSection,
+    currentUser: Boolean(currentUser),
+    profileComplete: Boolean(profile?.onboarding_completed),
+    loadingData,
+    hasSettingsOverview: Boolean(app?.querySelector(".settings-home")),
+  }));
   if (wasOnLegalPage && page !== "privacy" && page !== "terms") restoreAuthFormDraft();
 });
 
