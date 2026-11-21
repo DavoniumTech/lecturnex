@@ -1,0 +1,891 @@
+import { supabase } from "./lib/supabase";
+import { GOOGLE_AUTH_ENABLED, COMPANY_URL, APP_NAME } from "./lib/config";
+import { createCourse, getDashboardData, getProfile, listCourses, listDocuments, saveProfile } from "./lib/data";
+import { generateAcademicWork } from "./lib/ai";
+import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, markdownToHtml, timeGreeting } from "./lib/format";
+import type { AcademicDocument, Course, LecturerProfile, ThemeMode } from "./lib/types";
+import "./styles.css";
+
+type Page = "home" | "courses" | "create" | "library" | "settings" | "privacy" | "terms";
+type AuthMode = "signin" | "signup";
+
+const app = document.querySelector<HTMLDivElement>("#app");
+if (!app) throw new Error("Application root element is missing.");
+
+let currentUser: { id: string; email?: string } | null = null;
+let profile: LecturerProfile | null = null;
+let courses: Course[] = [];
+let documents: AcademicDocument[] = [];
+let page: Page = "home";
+let authMode: AuthMode = "signin";
+let busy = false;
+let loadingData = false;
+let notice = "";
+let noticeType: "success" | "error" | "info" = "info";
+let modal: "course" | null = null;
+let selectedDocument: AcademicDocument | null = null;
+let generatedDocument: { title: string; content: string; id: string } | null = null;
+let installPrompt: BeforeInstallPromptEvent | null = null;
+let themeMode: ThemeMode = (localStorage.getItem("lecturnex-theme") as ThemeMode) || "system";
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+}
+
+const iconPaths: Record<string, string> = {
+  home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 5.5v14A2.5 2.5 0 0 1 6.5 17H20"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  library: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.5.9L16 21h-8l-.3-2.1a8 8 0 0 1-1.5-.9l-1.7.6-1.4-2.4 1.4-1.1A8 8 0 0 1 4.5 13l-1.4-1 1.4-2.5 1.7.6a8 8 0 0 1 1.5-.9L8 7h8l.3 2.2a8 8 0 0 1 1.5.9l1.7-.6 1.4 2.5-1.4 1a8 8 0 0 1-.1 2Z"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
+  clipboard: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6a1.5 1.5 0 0 0-3-1 1.5 1.5 0 0 0-3 1ZM9 11h6M9 15h6"/>',
+  graduation: '<path d="m2 10 10-6 10 6-10 6z"/><path d="M6 12v5c4 3 8 3 12 0v-5M22 10v6"/>',
+  microscope: '<path d="m6 18 5-5M14 4l4 4M12 6l6 6M8 20h12M4 20h1"/><path d="M13 3 9 7l8 8 4-4zM17 15a5 5 0 0 1-5 5"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
+  moon: '<path d="M20.9 13A8.5 8.5 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z"/>',
+  monitor: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>',
+  chevron: '<path d="m9 18 6-6-6-6"/>',
+  arrow: '<path d="M5 12h14m-7-7 7 7-7 7"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+  searchFile: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h5M8 17h3"/>',
+  logout: '<path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/>',
+  lock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
+  sparkles: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l1 2.5 2.5 1-2.5 1L19 22l-1-2.5-2.5-1 2.5-1zM5 2l.8 2.2L8 5l-2.2.8L5 8l-.8-2.2L2 5l2.2-.8z"/>',
+  calendar: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  close: '<path d="m18 6-12 12M6 6l12 12"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  plusCircle: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+};
+
+function icon(name: string, size = 20): string {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name] ?? iconPaths.file}</svg>`;
+}
+
+function setNotice(message: string, type: "success" | "error" | "info" = "info") {
+  notice = message;
+  noticeType = type;
+  render();
+}
+
+function applyTheme() {
+  const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const effective = themeMode === "system" ? (systemDark ? "dark" : "light") : themeMode;
+  document.documentElement.dataset.theme = effective;
+  document.documentElement.dataset.themeMode = themeMode;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute(
+    "content",
+    effective === "dark" ? "#0d1b2a" : "#f6f8fc",
+  );
+}
+
+function brandMark() {
+  return `<div class="brand-mark" aria-label="LECTURNEX logo"><span>LN</span></div>`;
+}
+
+function themeChoices() {
+  return `
+    <div class="theme-control" role="group" aria-label="Appearance">
+      <button type="button" class="theme-choice ${themeMode === "light" ? "active" : ""}" data-theme="light" title="Light mode">${icon("sun", 16)}<span>Light</span></button>
+      <button type="button" class="theme-choice ${themeMode === "dark" ? "active" : ""}" data-theme="dark" title="Dark mode">${icon("moon", 16)}<span>Dark</span></button>
+      <button type="button" class="theme-choice ${themeMode === "system" ? "active" : ""}" data-theme="system" title="Use device setting">${icon("monitor", 16)}<span>System</span></button>
+    </div>`;
+}
+
+function navItems(): Array<{ id: Page; label: string; glyph: string }> {
+  return [
+    { id: "home", label: "Home", glyph: "home" },
+    { id: "courses", label: "My courses", glyph: "book" },
+    { id: "create", label: "Create", glyph: "plusCircle" },
+    { id: "library", label: "My library", glyph: "library" },
+    { id: "settings", label: "Settings", glyph: "settings" },
+  ];
+}
+
+function titleForPage(): string {
+  const titles: Record<Page, string> = {
+    home: "Your workspace",
+    courses: "My courses",
+    create: "Create academic work",
+    library: "My library",
+    settings: "Your account",
+    privacy: "Privacy",
+    terms: "Terms of use",
+  };
+  return titles[page];
+}
+
+function sidebar() {
+  return `
+    <aside class="sidebar">
+      <a class="brand-lockup" href="#" data-page="home">
+        ${brandMark()}
+        <span class="brand-copy"><strong>LECTURNEX</strong><small>Academic workspace</small></span>
+      </a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="side-nav" aria-label="Main navigation">
+        ${navItems().map((item) => `
+          <button type="button" class="nav-item ${page === item.id ? "active" : ""}" data-page="${item.id}">
+            ${icon(item.glyph, 19)}<span>${item.label}</span>
+            ${item.id === "create" ? '<span class="nav-new">AI</span>' : ""}
+          </button>`).join("")}
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-help">
+        <div class="help-orb">${icon("sparkles", 20)}</div>
+        <strong>Make more room for teaching.</strong>
+        <p>Prepare, organise and revisit your academic work in one place.</p>
+        <button type="button" class="text-action" data-page="create">Start creating ${icon("arrow", 15)}</button>
+      </div>
+      <div class="sidebar-bottom">
+        <div class="user-mini">
+          <div class="avatar">${initials(profile?.preferred_name || profile?.full_name || "Lecturer")}</div>
+          <div class="user-mini-copy"><strong>${escapeHtml(profile?.preferred_name || profile?.full_name || "Lecturer")}</strong><small>${escapeHtml(profile?.primary_discipline || "Academic workspace")}</small></div>
+          <button class="icon-button small" data-action="signout" aria-label="Sign out" title="Sign out">${icon("logout", 17)}</button>
+        </div>
+      </div>
+    </aside>`;
+}
+
+function mobileNav() {
+  return `
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      ${navItems().map((item) => `
+        <button type="button" class="mobile-nav-item ${page === item.id ? "active" : ""}" data-page="${item.id}">
+          ${icon(item.glyph, 21)}<span>${item.label}</span>
+        </button>`).join("")}
+    </nav>`;
+}
+
+function header() {
+  const name = profile?.preferred_name || profile?.full_name || "Lecturer";
+  return `
+    <header class="topbar">
+      <div class="topbar-heading">
+        <span class="eyebrow">LECTURNEX / ${page.toUpperCase()}</span>
+        <h1>${titleForPage()}</h1>
+      </div>
+      <div class="topbar-actions">
+        <div class="topbar-date">${new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date())}</div>
+        <button type="button" class="icon-button install-button ${installPrompt ? "" : "hidden"}" data-action="install" aria-label="Install app" title="Install LECTURNEX">${icon("download")}</button>
+        <button type="button" class="profile-chip" data-page="settings">
+          <span class="avatar small-avatar">${initials(name)}</span><span>${escapeHtml(firstName(name))}</span>
+        </button>
+      </div>
+    </header>`;
+}
+
+function flashNotice() {
+  return notice ? `
+    <div class="notice notice-${noticeType}" role="status">
+      <span>${noticeType === "success" ? icon("check", 17) : icon("sparkles", 17)}</span>
+      <span>${escapeHtml(notice)}</span>
+      <button type="button" class="icon-button small" data-action="dismiss-notice" aria-label="Dismiss">${icon("close", 15)}</button>
+    </div>` : "";
+}
+
+function emptyState(glyph: string, heading: string, text: string, action?: string, label?: string) {
+  return `
+    <div class="empty-state">
+      <div class="empty-icon">${icon(glyph, 28)}</div>
+      <h3>${heading}</h3><p>${text}</p>
+      ${action ? `<button class="button button-primary" type="button" data-page="${action}">${icon("plus", 17)} ${label || "Get started"}</button>` : ""}
+    </div>`;
+}
+
+function homeView() {
+  const name = profile?.preferred_name || profile?.full_name || "Lecturer";
+  const active = courses.filter((course) => course.is_active).length;
+  const recent = documents.slice(0, 4);
+  return `
+    <section class="welcome-row">
+      <div>
+        <div class="welcome-kicker">${timeGreeting()}, ${escapeHtml(firstName(name))} <span class="wave">✦</span></div>
+        <h2>Your academic work, <span>in one place.</span></h2>
+        <p>Pick up where you left off or start something new.</p>
+      </div>
+      <button type="button" class="button button-primary welcome-cta" data-page="create">${icon("sparkles", 18)} Create with AI</button>
+    </section>
+    <section class="stat-grid">
+      <article class="stat-card"><div class="stat-top"><span>Active courses</span><span class="stat-icon blue">${icon("book", 18)}</span></div><strong>${active}</strong><small>Courses you're teaching</small></article>
+      <article class="stat-card"><div class="stat-top"><span>Saved documents</span><span class="stat-icon violet">${icon("file", 18)}</span></div><strong>${documents.length}</strong><small>Your growing academic library</small></article>
+      <article class="stat-card"><div class="stat-top"><span>Academic discipline</span><span class="stat-icon mint">${icon("graduation", 18)}</span></div><strong class="stat-discipline">${escapeHtml(profile?.primary_discipline || "Not set")}</strong><small>Your workspace context</small></article>
+    </section>
+    <section class="section-block">
+      <div class="section-heading"><div><span class="eyebrow">YOUR TOOLS</span><h2>What would you like to work on?</h2></div></div>
+      <div class="action-grid">
+        <button type="button" class="action-card" data-action="quick-create" data-task="lecture_notes"><span class="action-icon blue">${icon("file", 23)}</span><strong>Prepare lecture notes</strong><span>Build clear, structured teaching materials.</span><em>Prepare notes ${icon("arrow", 15)}</em></button>
+        <button type="button" class="action-card" data-action="quick-create" data-task="exam_questions"><span class="action-icon green">${icon("clipboard", 23)}</span><strong>Create exam questions</strong><span>Draft questions, suggested answers and marking guides.</span><em>Create assessment ${icon("arrow", 15)}</em></button>
+        <button type="button" class="action-card" data-action="quick-create" data-task="lesson_plan"><span class="action-icon amber">${icon("calendar", 23)}</span><strong>Plan a lesson</strong><span>Organise a teaching session with timed activities.</span><em>Plan lesson ${icon("arrow", 15)}</em></button>
+        <button type="button" class="action-card" data-action="quick-create" data-task="research_summary"><span class="action-icon violet">${icon("microscope", 23)}</span><strong>Understand research</strong><span>Summarise material you provide, with source honesty.</span><em>Review material ${icon("arrow", 15)}</em></button>
+      </div>
+    </section>
+    <section class="section-block recent-section">
+      <div class="section-heading"><div><span class="eyebrow">YOUR ACTIVITY</span><h2>Recently saved</h2></div><button type="button" class="text-action" data-page="library">View library ${icon("arrow", 15)}</button></div>
+      ${recent.length ? `<div class="document-list">${recent.map(documentRow).join("")}</div>` : emptyState("library", "Your library is ready", "Documents you create will be saved here so you can return to them anytime.", "create", "Create your first document")}
+    </section>`;
+}
+
+function documentRow(document: AcademicDocument) {
+  const type = document.document_type.replaceAll("_", " ");
+  return `
+    <button type="button" class="document-row" data-action="open-document" data-id="${document.id}">
+      <span class="document-type-icon">${icon(document.document_type.includes("exam") || document.document_type.includes("assessment") ? "clipboard" : "file", 19)}</span>
+      <span class="document-row-main"><strong>${escapeHtml(document.title)}</strong><small>${escapeHtml(type)} · ${dateLabel(document.created_at)}</small></span>
+      <span class="document-status">${escapeHtml(document.status)}</span>
+      ${icon("chevron", 17)}
+    </button>`;
+}
+
+function coursesView() {
+  return `
+    <section class="page-intro-row"><div><span class="eyebrow">TEACHING ORGANISATION</span><h2>Your courses</h2><p>Keep course information and teaching resources together.</p></div><button class="button button-primary" type="button" data-action="open-course-modal">${icon("plus", 17)} Add a course</button></section>
+    ${courses.length ? `<div class="course-grid">${courses.map((course) => `
+      <article class="course-card">
+        <div class="course-card-top"><span class="course-symbol">${icon("book", 21)}</span><span class="course-active">${course.is_active ? "Active" : "Archived"}</span></div>
+        <div class="course-code">${escapeHtml(course.course_code || "COURSE")}</div>
+        <h3>${escapeHtml(course.title)}</h3>
+        <p>${escapeHtml(course.description || "Add a short description to help organise this course.")}</p>
+        <div class="course-meta"><span>${icon("graduation", 15)} ${escapeHtml(course.academic_level || "Academic level not set")}</span></div>
+        <button class="course-open" type="button" data-action="use-course" data-id="${course.id}">Create course material ${icon("arrow", 15)}</button>
+      </article>`).join("")}</div>` : emptyState("book", "Add your first course", "Start with a course you teach. LECTURNEX will use its details to make your teaching materials more relevant.", "create", "Explore AI tools")}
+    `;
+}
+
+const taskOptions: Array<{ value: string; label: string; description: string }> = [
+  { value: "lecture_notes", label: "Lecture notes", description: "Develop structured, teachable notes." },
+  { value: "lesson_plan", label: "Lesson plan", description: "Plan a class with clear activities and timing." },
+  { value: "exam_questions", label: "Exam questions", description: "Create questions with suggested answers and marking guidance." },
+  { value: "marking_guide", label: "Marking guide", description: "Define clear criteria and partial-credit guidance." },
+  { value: "course_outline", label: "Course outline", description: "Organise course aims, outcomes and weekly topics." },
+  { value: "research_summary", label: "Research summary", description: "Analyse research text you provide." },
+];
+
+function createView() {
+  const preselected = new URLSearchParams(location.hash.split("?")[1] || "").get("task");
+  const chosen = taskOptions.find((item) => item.value === preselected)?.value || "lecture_notes";
+  return `
+    <section class="create-layout">
+      <div class="create-main-card">
+        <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add a little context and LECTURNEX will prepare a first draft for you to review.</p></div>
+        <form id="generate-form" class="form-stack">
+          <label class="field-label" for="taskType">I want to create</label>
+          <select id="taskType" name="taskType" class="form-control task-select">
+            ${taskOptions.map((task) => `<option value="${task.value}" ${task.value === chosen ? "selected" : ""}>${task.label}</option>`).join("")}
+          </select>
+          <div class="task-hint" id="task-hint">${taskOptions.find((task) => task.value === chosen)?.description}</div>
+          <div class="field-row">
+            <div class="field-grow"><label class="field-label" for="courseId">Course <span class="optional">Optional</span></label><select id="courseId" name="courseId" class="form-control"><option value="">Choose a course (or continue without one)</option>${courses.map((course) => `<option value="${course.id}">${escapeHtml(course.course_code ? course.course_code + " — " : "")}${escapeHtml(course.title)}</option>`).join("")}</select></div>
+            <div class="field-grow"><label class="field-label" for="academicLevel">Student level</label><select id="academicLevel" name="academicLevel" class="form-control"><option>Undergraduate</option><option>Postgraduate</option><option>Diploma</option><option>Foundation</option><option>Other</option></select></div>
+          </div>
+          <label class="field-label" for="topic">Topic or subject</label>
+          <input id="topic" name="topic" class="form-control" required maxlength="250" placeholder="e.g. The Social Contract Theory" />
+          <div class="field-row">
+            <div class="field-grow"><label class="field-label" for="depth">Level of detail</label><select id="depth" name="depth" class="form-control"><option value="standard">Standard</option><option value="detailed">Detailed</option><option value="concise">Concise</option></select></div>
+            <div class="field-grow"><label class="field-label" for="targetAudience">Who is it for?</label><input id="targetAudience" name="targetAudience" class="form-control" placeholder="e.g. Year 2 students" /></div>
+          </div>
+          <div class="conditional-fields" id="exam-fields" hidden>
+            <div class="field-row">
+              <div class="field-grow"><label class="field-label" for="questionCount">Number of questions</label><select class="form-control" id="questionCount" name="questionCount"><option>3</option><option selected>5</option><option>6</option><option>8</option></select></div>
+              <div class="field-grow"><label class="field-label" for="difficulty">Difficulty</label><select class="form-control" id="difficulty" name="difficulty"><option value="intermediate">Intermediate</option><option value="introductory">Introductory</option><option value="advanced">Advanced</option><option value="mixed">Mixed</option></select></div>
+            </div>
+            <label class="field-label">Question formats</label><div class="choice-row"><label class="check-choice"><input type="checkbox" name="questionTypes" value="essay" checked> Essay</label><label class="check-choice"><input type="checkbox" name="questionTypes" value="short_answer" checked> Short answer</label><label class="check-choice"><input type="checkbox" name="questionTypes" value="multiple_choice"> Multiple choice</label></div>
+          </div>
+          <div class="conditional-fields" id="lesson-fields" hidden><label class="field-label" for="durationMinutes">Lesson duration</label><select class="form-control" id="durationMinutes" name="durationMinutes"><option value="45">45 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option><option value="120">2 hours</option></select></div>
+          <div class="conditional-fields" id="research-fields" hidden><label class="field-label" for="sourceText">Research text to analyse</label><textarea class="form-control textarea" id="sourceText" name="sourceText" rows="6" placeholder="Paste an abstract, article excerpt or research notes here. Use material you are permitted to share."></textarea><span class="field-help">At least 100 characters. LECTURNEX analyses what you provide; it does not invent citations.</span></div>
+          <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
+          <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>
+          <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Your work is saved to your private library.</span><button class="button button-primary generate-button" type="submit" ${busy ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div>
+          <div class="usage-note">Prototype allowance: up to 8 AI requests per 24 hours, with a short request cooldown.</div>
+        </form>
+      </div>
+      <aside class="create-aside">
+        <div class="aside-card"><div class="aside-icon">${icon("graduation", 23)}</div><h3>Built around your discipline</h3><p>LECTURNEX uses your academic profile and selected course context to shape the result.</p></div>
+        <div class="aside-card"><div class="aside-icon green-aside">${icon("shield", 23)}</div><h3>You stay in control</h3><p>Every result is a draft. Review, edit and approve it before using it with students.</p></div>
+        <div class="aside-tip"><strong>A helpful starting point</strong><p>Be specific about your topic, student level and what you want students to understand. Better context leads to more useful drafts.</p></div>
+      </aside>
+    </section>
+    ${generatedDocument ? `
+      <section class="generated-panel" id="generated-result">
+        <div class="generated-header"><div><span class="eyebrow">YOUR NEW DRAFT</span><h2>${escapeHtml(generatedDocument.title)}</h2><p>Saved to your library · Review before using</p></div><button class="button button-secondary" type="button" data-action="download-generated">${icon("download", 16)} Download</button></div>
+        <article class="markdown-content">${markdownToHtml(generatedDocument.content)}</article>
+        <div class="generated-bottom"><span>${icon("check", 16)} Saved successfully</span><button type="button" class="text-action" data-page="library">Open my library ${icon("arrow", 15)}</button></div>
+      </section>` : ""}
+    `;
+}
+
+function libraryView() {
+  if (selectedDocument) {
+    return `
+      <section class="document-detail">
+        <div class="detail-toolbar"><button class="text-action" type="button" data-action="back-library">${icon("arrow", 15)} Back to library</button><div><button class="button button-secondary" data-action="download-document">${icon("download", 16)} Download</button></div></div>
+        <div class="document-detail-header"><span class="eyebrow">${escapeHtml(selectedDocument.document_type.replaceAll("_", " "))} · ${dateLabel(selectedDocument.created_at)}</span><h2>${escapeHtml(selectedDocument.title)}</h2><span class="saved-pill">${icon("check", 14)} Saved draft</span></div>
+        <article class="markdown-content document-reading">${markdownToHtml(selectedDocument.content_markdown)}</article>
+      </section>`;
+  }
+  return `
+    <section class="page-intro-row"><div><span class="eyebrow">YOUR ACADEMIC WORK</span><h2>Everything you've saved</h2><p>Return to a teaching document or continue developing an idea.</p></div><button class="button button-primary" data-page="create">${icon("plus", 17)} Create something</button></section>
+    <div class="library-toolbar"><div class="search-box">${icon("search", 17)}<input id="library-search" type="search" placeholder="Search your saved work..." aria-label="Search documents"></div><span class="result-count">${documents.length} ${documents.length === 1 ? "document" : "documents"}</span></div>
+    <div id="library-list">${documents.length ? `<div class="document-list library-list">${documents.map(documentRow).join("")}</div>` : emptyState("library", "Your library is empty", "When you create lecture notes, plans or assessments, they will be saved here.", "create", "Create your first document")}</div>`;
+}
+
+function settingsView() {
+  const name = profile?.preferred_name || profile?.full_name || "";
+  return `
+    <section class="settings-layout">
+      <div class="settings-main">
+        <div class="settings-section"><div class="settings-title"><span class="settings-symbol">${icon("user", 20)}</span><div><h2>Academic profile</h2><p>Help LECTURNEX understand your teaching context.</p></div></div>
+          <form id="profile-form" class="form-stack">
+            <div class="field-row"><div class="field-grow"><label class="field-label" for="full_name">Full name</label><input class="form-control" name="full_name" id="full_name" required value="${escapeHtml(profile?.full_name || "")}" /></div><div class="field-grow"><label class="field-label" for="preferred_name">Name you prefer</label><input class="form-control" name="preferred_name" id="preferred_name" value="${escapeHtml(profile?.preferred_name || "")}" /></div></div>
+            <label class="field-label" for="institution_name">Institution</label><input class="form-control" name="institution_name" id="institution_name" value="${escapeHtml(profile?.institution_name || "")}" placeholder="University or college" />
+            <div class="field-row"><div class="field-grow"><label class="field-label" for="department_name">Department</label><input class="form-control" name="department_name" id="department_name" value="${escapeHtml(profile?.department_name || "")}" placeholder="e.g. Political Science" /></div><div class="field-grow"><label class="field-label" for="faculty_name">Faculty / School</label><input class="form-control" name="faculty_name" id="faculty_name" value="${escapeHtml(profile?.faculty_name || "")}" placeholder="e.g. Social Sciences" /></div></div>
+            <div class="field-row"><div class="field-grow"><label class="field-label" for="primary_discipline">Main discipline</label><input class="form-control" name="primary_discipline" id="primary_discipline" value="${escapeHtml(profile?.primary_discipline || "")}" placeholder="e.g. Political Science" /></div><div class="field-grow"><label class="field-label" for="academic_rank">Academic position</label><select class="form-control" id="academic_rank" name="academic_rank"><option value="">Select (optional)</option>${["Graduate assistant","Assistant lecturer","Lecturer II","Lecturer I","Senior lecturer","Associate professor","Professor","Other"].map((rank) => `<option ${profile?.academic_rank === rank ? "selected" : ""}>${rank}</option>`).join("")}</select></div></div>
+            <label class="field-label" for="country">Country</label><input class="form-control" id="country" name="country" value="${escapeHtml(profile?.country || "")}" placeholder="Country" />
+            <button class="button button-primary align-start" type="submit">Save profile</button>
+          </form>
+        </div>
+        <div class="settings-section"><div class="settings-title"><span class="settings-symbol">${icon("monitor", 20)}</span><div><h2>Appearance</h2><p>Choose how LECTURNEX looks on this device.</p></div></div>${themeChoices()}</div>
+        <div class="settings-section"><div class="settings-title"><span class="settings-symbol">${icon("lock", 20)}</span><div><h2>Account and privacy</h2><p>Your account is protected by Supabase authentication. Your saved academic work is private to your account.</p></div></div><div class="settings-links"><button type="button" data-page="privacy">Read privacy information ${icon("chevron", 16)}</button><button type="button" data-page="terms">Read terms of use ${icon("chevron", 16)}</button></div></div>
+        <div class="settings-section"><div class="settings-title"><span class="settings-symbol">${icon("mail", 20)}</span><div><h2>Need help?</h2><p>Contact Davonium Technologies through our company website.</p></div></div><a class="button button-secondary align-start" href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Visit support website ${icon("arrow", 15)}</a></div>
+      </div>
+      <aside class="account-card"><div class="avatar account-avatar">${initials(name)}</div><h3>${escapeHtml(name || "Lecturer")}</h3><p>${escapeHtml(currentUser?.email || "")}</p><span class="account-tag">Lecturer account</span><button type="button" class="button button-secondary full-width" data-action="signout">${icon("logout", 16)} Sign out</button></aside>
+    </section>`;
+}
+
+function privacyView() {
+  return `
+    <section class="legal-page"><button class="text-action" data-page="settings">${icon("arrow", 15)} Back to settings</button><span class="eyebrow">LECTURNEX · PRIVACY</span><h2>Privacy information</h2><p class="legal-updated">Prototype privacy summary · 21 November 2026</p>
+      <h3>Information stored</h3><p>LECTURNEX stores account details and the academic profile information you provide, including your name, institution, department, discipline, courses and saved documents.</p>
+      <h3>Where information is stored</h3><p>Account and academic records are stored in the LECTURNEX Supabase project. Uploaded documents are intended for private Supabase Storage. Access policies are designed to restrict records and files to the signed-in account that owns them.</p>
+      <h3>Use of the AI assistant</h3><p>When you request AI-generated work, the information you enter, together with selected course and profile context, is sent to GroqCloud to produce a response. The generated document is then saved to your LECTURNEX library. Do not submit confidential student records, unpublished examination papers or sensitive research until the relevant provider terms and institutional requirements have been reviewed.</p>
+      <h3>Academic responsibility</h3><p>AI-generated content may contain errors or unsupported claims. Lecturers must verify facts, sources and assessment content before using or distributing it.</p>
+      <h3>Contact</h3><p>For questions about LECTURNEX, visit <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a>.</p>
+      <p class="legal-note">This is the current prototype privacy summary, not a substitute for a lawyer-reviewed privacy notice. It must be reviewed and expanded before public commercial launch.</p>
+    </section>`;
+}
+
+function termsView() {
+  return `
+    <section class="legal-page"><button class="text-action" data-page="settings">${icon("arrow", 15)} Back to settings</button><span class="eyebrow">LECTURNEX · TERMS</span><h2>Terms of use</h2><p class="legal-updated">Prototype terms summary · 21 November 2026</p>
+      <h3>Purpose</h3><p>LECTURNEX is an academic productivity workspace designed to assist lecturers with preparing, organising and reviewing teaching and research materials.</p>
+      <h3>Your responsibility</h3><p>You remain responsible for reviewing, correcting and approving generated content. Do not rely on AI output as the sole authority for academic, legal, medical or other high-stakes decisions.</p>
+      <h3>Permitted material</h3><p>Only upload or submit material you have permission to use. Do not submit confidential student data, unpublished examinations or private institutional information unless you have permission and the applicable privacy safeguards are in place.</p>
+      <h3>AI-generated content</h3><p>Generated content can be incomplete, inaccurate or contain invented details. Verify references and factual claims independently before teaching, assessment or publication.</p>
+      <h3>Availability</h3><p>This is an early prototype. Features, AI availability and usage limits may change while the service is tested.</p>
+      <p class="legal-note">These are prototype terms, not final commercial terms. Obtain legal review before opening registration publicly.</p>
+    </section>`;
+}
+
+function onboardingView() {
+  return `
+    <div class="onboarding-screen"><div class="onboarding-card"><a class="brand-lockup" href="#">${brandMark()}<span class="brand-copy"><strong>LECTURNEX</strong><small>Academic workspace</small></span></a><span class="eyebrow">LET'S SET UP YOUR SPACE</span><h1>Welcome to your academic workspace.</h1><p>Tell us a little about your teaching so LECTURNEX can make your work more relevant.</p>
+      <form id="onboarding-form" class="form-stack">
+        <label class="field-label" for="on-name">Your full name</label><input class="form-control" id="on-name" name="full_name" required value="${escapeHtml(profile?.full_name || "")}" placeholder="Your name" />
+        <label class="field-label" for="on-institution">Institution</label><input class="form-control" id="on-institution" name="institution_name" placeholder="University or college" />
+        <div class="field-row"><div class="field-grow"><label class="field-label" for="on-dept">Department</label><input class="form-control" id="on-dept" name="department_name" placeholder="Your department" /></div><div class="field-grow"><label class="field-label" for="on-discipline">Main discipline</label><input class="form-control" id="on-discipline" name="primary_discipline" placeholder="e.g. Political Science" /></div></div>
+        <button class="button button-primary full-width" type="submit" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Set up my workspace " + icon("arrow", 16)}</button>
+      </form>
+      <p class="onboarding-foot">You can update these details anytime in your profile.</p>
+    </div></div>`;
+}
+
+function authView() {
+  const signup = authMode === "signup";
+  return `
+    <div class="auth-screen">
+      <div class="auth-visual">
+        <div class="auth-brand">${brandMark()}<span>LECTURNEX</span></div>
+        <div class="auth-visual-content"><span class="auth-kicker">THE INTELLIGENT ACADEMIC NEXUS</span><h1>Make more room<br/>for <em>great teaching.</em></h1><p>One thoughtful workspace for your courses, teaching materials, assessments and research.</p>
+          <div class="auth-feature-list"><div>${icon("book", 18)} <span>Keep your courses organised</span></div><div>${icon("sparkles", 18)} <span>Prepare academic work with AI</span></div><div>${icon("library", 18)} <span>Find your saved work when you need it</span></div></div>
+        </div>
+        <div class="auth-visual-footer">A clearer space for academic work.</div>
+      </div>
+      <div class="auth-panel"><div class="auth-panel-top">${themeChoices()}</div><div class="auth-form-wrap">
+        <div class="auth-mobile-brand">${brandMark()}<strong>LECTURNEX</strong></div>
+        <span class="eyebrow">${signup ? "CREATE YOUR ACCOUNT" : "WELCOME BACK"}</span>
+        <h2>${signup ? "Create your account" : "Sign in to your workspace"}</h2>
+        <p class="auth-subtitle">${signup ? "Start organising your academic work in one place." : "Your courses and saved work are waiting for you."}</p>
+        <form id="auth-form" class="form-stack">
+          ${signup ? '<label class="field-label" for="auth-name">Full name</label><input class="form-control" id="auth-name" name="name" required autocomplete="name" placeholder="Your full name" />' : ""}
+          <label class="field-label" for="auth-email">Email address</label><input class="form-control" id="auth-email" name="email" type="email" required autocomplete="email" placeholder="you@institution.edu" />
+          <div class="password-label"><label class="field-label" for="auth-password">Password</label>${!signup ? '<button type="button" class="text-action small-text" data-action="forgot-password">Forgot password?</button>' : ""}</div>
+          <input class="form-control" id="auth-password" name="password" type="password" required minlength="8" autocomplete="${signup ? "new-password" : "current-password"}" placeholder="At least 8 characters" />
+          ${signup ? '<label class="check-choice terms-check"><input type="checkbox" name="accept" required /> I agree to the <a href="#terms" data-page="terms">terms of use</a>.</label>' : ""}
+          <button class="button button-primary full-width auth-submit" type="submit" ${busy ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Please wait…' : signup ? "Create account " + icon("arrow", 16) : "Sign in " + icon("arrow", 16)}</button>
+        </form>
+        ${GOOGLE_AUTH_ENABLED ? `<div class="auth-divider"><span>or continue with</span></div><button type="button" class="button button-google full-width" data-action="google-signin"><span class="google-g">G</span> Continue with Google</button>` : '<div class="google-pending"><span class="google-g">G</span><span><strong>Google sign-in</strong><small>Available after Google sign-in is configured.</small></span></div>'}
+        <p class="auth-switch">${signup ? "Already have an account?" : "New to LECTURNEX?"} <button type="button" data-action="toggle-auth">${signup ? "Sign in" : "Create an account"}</button></p>
+        <p class="auth-legal">By continuing, you agree to use AI-generated work responsibly. <a href="#privacy" data-page="privacy">Privacy</a> · <a href="#terms" data-page="terms">Terms</a></p>
+      </div><div class="auth-company">by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></div></div>
+    </div>`;
+}
+
+function courseModal() {
+  if (modal !== "course") return "";
+  return `
+    <div class="modal-backdrop" data-action="close-modal">
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="course-modal-title">
+        <div class="modal-heading"><div><span class="eyebrow">YOUR TEACHING</span><h2 id="course-modal-title">Add a course</h2><p>Start with the basics. You can add more details later.</p></div><button class="icon-button" type="button" data-action="close-modal" aria-label="Close">${icon("close")}</button></div>
+        <form id="course-form" class="form-stack">
+          <label class="field-label" for="course-title">Course name</label><input class="form-control" id="course-title" name="title" required maxlength="180" placeholder="e.g. Introduction to Political Science" />
+          <div class="field-row"><div class="field-grow"><label class="field-label" for="course-code">Course code <span class="optional">Optional</span></label><input class="form-control" id="course-code" name="course_code" placeholder="e.g. POL 101" /></div><div class="field-grow"><label class="field-label" for="course-level">Student level</label><select class="form-control" id="course-level" name="academic_level"><option>Undergraduate</option><option>Postgraduate</option><option>Diploma</option><option>Other</option></select></div></div>
+          <label class="field-label" for="course-description">Short description <span class="optional">Optional</span></label><textarea class="form-control textarea" id="course-description" name="description" rows="3" placeholder="What is this course about?"></textarea>
+          <div class="modal-actions"><button type="button" class="button button-secondary" data-action="close-modal">Cancel</button><button type="submit" class="button button-primary" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save course"}</button></div>
+        </form>
+      </section>
+    </div>`;
+}
+
+function renderApp() {
+  const content: Record<Page, () => string> = {
+    home: homeView,
+    courses: coursesView,
+    create: createView,
+    library: libraryView,
+    settings: settingsView,
+    privacy: privacyView,
+    terms: termsView,
+  };
+  app!.innerHTML = `
+    <div class="application-shell">
+      ${sidebar()}
+      <div class="main-column">
+        ${header()}
+        <main class="page-content">
+          ${flashNotice()}
+          ${loadingData ? '<div class="loading-line"><span class="spinner"></span> Loading your workspace…</div>' : content[page]()}
+        </main>
+        <footer class="app-footer"><span>© ${new Date().getFullYear()} LECTURNEX</span><span>by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></span><span><button data-page="privacy">Privacy</button><button data-page="terms">Terms</button></span></footer>
+      </div>
+      ${mobileNav()}
+      ${courseModal()}
+    </div>`;
+}
+
+function render() {
+  applyTheme();
+  if (!currentUser) {
+    app!.innerHTML = authView();
+    return;
+  }
+  if (!profile || !profile.onboarding_completed) {
+    app!.innerHTML = onboardingView();
+    return;
+  }
+  renderApp();
+}
+
+async function refreshWorkspace() {
+  if (!currentUser) return;
+  loadingData = true;
+  render();
+  try {
+    const [profileData, dashboard, allDocs] = await Promise.all([
+      getProfile(currentUser.id),
+      getDashboardData(),
+      listDocuments(100),
+    ]);
+    profile = profileData;
+    courses = dashboard.courses;
+    documents = allDocs;
+  } catch (error) {
+    setNotice(friendlyError(error), "error");
+  } finally {
+    loadingData = false;
+    render();
+  }
+}
+
+async function loadProfile() {
+  if (!currentUser) return;
+  try {
+    profile = await getProfile(currentUser.id);
+  } catch (error) {
+    console.error("Profile load failed:", error);
+    setNotice("We couldn't load your profile. Please refresh and try again.", "error");
+  }
+  render();
+  if (profile?.onboarding_completed) void refreshWorkspace();
+}
+
+function navigate(next: Page) {
+  page = next;
+  selectedDocument = null;
+  notice = "";
+  history.replaceState(null, "", next === "home" ? location.pathname : "#" + next);
+  if (next === "courses") void loadCourses();
+  if (next === "library") void loadLibrary();
+  render();
+}
+
+async function loadCourses() {
+  try {
+    courses = await listCourses();
+    if (page === "courses" || page === "create") render();
+  } catch (error) {
+    setNotice(friendlyError(error), "error");
+  }
+}
+
+async function loadLibrary() {
+  try {
+    documents = await listDocuments(100);
+    if (page === "library") render();
+  } catch (error) {
+    setNotice(friendlyError(error), "error");
+  }
+}
+
+function showAuthError(error: unknown) {
+  notice = friendlyError(error);
+  noticeType = "error";
+  render();
+}
+
+app.addEventListener("click", async (event) => {
+  const target = event.target as HTMLElement;
+  const button = target.closest<HTMLElement>("[data-page], [data-action], [data-theme]");
+  if (!button) return;
+
+  if (button.dataset.page) {
+    event.preventDefault();
+    navigate(button.dataset.page as Page);
+    return;
+  }
+
+  if (button.dataset.theme) {
+    themeMode = button.dataset.theme as ThemeMode;
+    localStorage.setItem("lecturnex-theme", themeMode);
+    render();
+    return;
+  }
+
+  const action = button.dataset.action;
+
+  if (action === "toggle-auth") {
+    authMode = authMode === "signin" ? "signup" : "signin";
+    notice = "";
+    render();
+  } else if (action === "signout") {
+    await supabase.auth.signOut();
+    currentUser = null;
+    profile = null;
+    page = "home";
+    authMode = "signin";
+    render();
+  } else if (action === "open-course-modal") {
+    modal = "course";
+    render();
+  } else if (action === "close-modal") {
+    if (button.classList.contains("modal-backdrop") && target !== button) return;
+    modal = null;
+    render();
+  } else if (action === "quick-create") {
+    const task = button.dataset.task;
+    page = "create";
+    selectedDocument = null;
+    location.hash = "create?task=" + encodeURIComponent(task || "lecture_notes");
+    void loadCourses();
+    render();
+  } else if (action === "use-course") {
+    const course = courses.find((item) => item.id === button.dataset.id);
+    page = "create";
+    location.hash = "create";
+    void loadCourses();
+    render();
+    setTimeout(() => {
+      const select = document.querySelector<HTMLSelectElement>("#courseId");
+      if (select && course) select.value = course.id;
+    }, 0);
+  } else if (action === "open-document") {
+    selectedDocument = documents.find((item) => item.id === button.dataset.id) || null;
+    page = "library";
+    render();
+  } else if (action === "back-library") {
+    selectedDocument = null;
+    render();
+  } else if (action === "download-document" && selectedDocument) {
+    downloadText(selectedDocument.title.replace(/[^a-z0-9-_ ]/gi, "").replaceAll(" ", "-"), selectedDocument.content_markdown);
+  } else if (action === "download-generated" && generatedDocument) {
+    downloadText(generatedDocument.title.replace(/[^a-z0-9-_ ]/gi, "").replaceAll(" ", "-"), generatedDocument.content);
+  } else if (action === "dismiss-notice") {
+    notice = "";
+    render();
+  } else if (action === "forgot-password") {
+    const email = document.querySelector<HTMLInputElement>("#auth-email")?.value.trim();
+    if (!email) {
+      showAuthError(new Error("Enter your email address first."));
+      return;
+    }
+    const redirectTo = window.location.origin + window.location.pathname;
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+    if (error) showAuthError(error);
+    else setNotice("Password reset instructions have been sent if this email is registered.", "success");
+  } else if (action === "google-signin") {
+    const redirectTo = window.location.origin + window.location.pathname;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo },
+    });
+    if (error) showAuthError(error);
+  } else if (action === "install") {
+    if (installPrompt) {
+      await installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt = null;
+      render();
+    }
+  } else if (action === "download-generated") {
+    // Handled by the generated-result action above.
+  }
+});
+
+app.addEventListener("submit", async (event) => {
+  const form = event.target as HTMLFormElement;
+  event.preventDefault();
+
+  if (form.id === "auth-form") {
+    const data = new FormData(form);
+    const email = String(data.get("email") || "").trim();
+    const password = String(data.get("password") || "");
+    busy = true;
+    render();
+    try {
+      if (authMode === "signup") {
+        const fullName = String(data.get("name") || "").trim();
+        const redirectTo = window.location.origin + window.location.pathname;
+        const { data: result, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { full_name: fullName, preferred_name: fullName },
+            emailRedirectTo: redirectTo,
+          },
+        });
+        if (error) throw error;
+        if (result.session) {
+          currentUser = { id: result.user!.id, email };
+          await loadProfile();
+        } else {
+          authMode = "signin";
+          notice = "Your account has been created. Check your email for the confirmation link, then sign in.";
+          noticeType = "success";
+        }
+      } else {
+        const { data: result, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        currentUser = { id: result.user.id, email: result.user.email };
+        await loadProfile();
+      }
+    } catch (error) {
+      showAuthError(error);
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+
+  if (form.id === "onboarding-form") {
+    const data = new FormData(form);
+    busy = true;
+    render();
+    try {
+      const name = String(data.get("full_name") || "").trim();
+      if (!currentUser) throw new Error("Please sign in again.");
+      profile = await saveProfile(currentUser.id, {
+        full_name: name,
+        preferred_name: name.split(/\s+/)[0] || name,
+        institution_name: String(data.get("institution_name") || "").trim() || null,
+        department_name: String(data.get("department_name") || "").trim() || null,
+        primary_discipline: String(data.get("primary_discipline") || "").trim() || null,
+        onboarding_completed: true,
+      });
+      page = "home";
+      await refreshWorkspace();
+      setNotice("Your academic workspace is ready.", "success");
+    } catch (error) {
+      showAuthError(error);
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+
+  if (form.id === "course-form") {
+    const data = new FormData(form);
+    busy = true;
+    render();
+    try {
+      await createCourse({
+        title: String(data.get("title") || "").trim(),
+        course_code: String(data.get("course_code") || "").trim() || undefined,
+        academic_level: String(data.get("academic_level") || "").trim() || undefined,
+        description: String(data.get("description") || "").trim() || undefined,
+      });
+      modal = null;
+      courses = await listCourses();
+      notice = "Course added to your workspace.";
+      noticeType = "success";
+    } catch (error) {
+      showAuthError(error);
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+
+  if (form.id === "profile-form") {
+    const data = new FormData(form);
+    busy = true;
+    render();
+    try {
+      if (!currentUser) throw new Error("Please sign in again.");
+      profile = await saveProfile(currentUser.id, {
+        full_name: String(data.get("full_name") || "").trim(),
+        preferred_name: String(data.get("preferred_name") || "").trim() || null,
+        institution_name: String(data.get("institution_name") || "").trim() || null,
+        faculty_name: String(data.get("faculty_name") || "").trim() || null,
+        department_name: String(data.get("department_name") || "").trim() || null,
+        primary_discipline: String(data.get("primary_discipline") || "").trim() || null,
+        academic_rank: String(data.get("academic_rank") || "").trim() || null,
+        country: String(data.get("country") || "").trim() || null,
+      });
+      notice = "Your profile has been updated.";
+      noticeType = "success";
+    } catch (error) {
+      showAuthError(error);
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+
+  if (form.id === "generate-form") {
+    const data = new FormData(form);
+    const questionTypes = data.getAll("questionTypes").map(String);
+    busy = true;
+    generatedDocument = null;
+    notice = "";
+    render();
+    try {
+      const result = await generateAcademicWork({
+        taskType: String(data.get("taskType")) as GenerateInputTask,
+        courseId: String(data.get("courseId") || "") || undefined,
+        topic: String(data.get("topic") || "").trim(),
+        academicLevel: String(data.get("academicLevel") || ""),
+        depth: String(data.get("depth") || "standard") as "concise" | "standard" | "detailed",
+        targetAudience: String(data.get("targetAudience") || ""),
+        extraContext: String(data.get("extraContext") || ""),
+        questionCount: Number(data.get("questionCount") || 5),
+        questionTypes,
+        difficulty: String(data.get("difficulty") || "intermediate") as "introductory" | "intermediate" | "advanced" | "mixed",
+        durationMinutes: Number(data.get("durationMinutes") || 60),
+        sourceText: String(data.get("sourceText") || ""),
+      });
+      generatedDocument = {
+        id: result.document!.id,
+        title: result.document!.title,
+        content: result.document!.contentMarkdown,
+      };
+      documents = await listDocuments(100);
+      notice = `Your document is ready. ${result.usage?.dailyRemaining ?? " "} AI requests remain in your daily allowance.`;
+      noticeType = "success";
+    } catch (error) {
+      notice = friendlyError(error);
+      noticeType = "error";
+    } finally {
+      busy = false;
+      render();
+      if (generatedDocument) {
+        setTimeout(() => document.querySelector("#generated-result")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+      }
+    }
+  }
+});
+
+// Update task-specific fields in the AI creation form.
+app.addEventListener("change", (event) => {
+  const target = event.target as HTMLSelectElement;
+  if (target.id !== "taskType") return;
+  const hint = document.querySelector("#task-hint");
+  const chosen = taskOptions.find((item) => item.value === target.value);
+  if (hint && chosen) hint.textContent = chosen.description;
+  const exam = document.querySelector<HTMLElement>("#exam-fields");
+  const lesson = document.querySelector<HTMLElement>("#lesson-fields");
+  const research = document.querySelector<HTMLElement>("#research-fields");
+  if (exam) exam.hidden = target.value !== "exam_questions";
+  if (lesson) lesson.hidden = target.value !== "lesson_plan";
+  if (research) research.hidden = target.value !== "research_summary";
+});
+
+app.addEventListener("input", (event) => {
+  const target = event.target as HTMLInputElement;
+  if (target.id !== "library-search") return;
+  const query = target.value.toLowerCase();
+  const filtered = documents.filter((doc) =>
+    doc.title.toLowerCase().includes(query) ||
+    doc.document_type.replaceAll("_", " ").includes(query) ||
+    (doc.input_summary || "").toLowerCase().includes(query),
+  );
+  const container = document.querySelector("#library-list");
+  if (container) {
+    container.innerHTML = filtered.length
+      ? `<div class="document-list library-list">${filtered.map(documentRow).join("")}</div>`
+      : '<div class="empty-search">No saved work matches that search.</div>';
+  }
+});
+
+// Authentication is enforced by Supabase. Profile loading is deliberately
+// deferred outside the auth callback to avoid blocking Supabase's lock.
+
+supabase.auth.onAuthStateChange((_event, session) => {
+  currentUser = session?.user
+    ? { id: session.user.id, email: session.user.email }
+    : null;
+  if (!currentUser) {
+    profile = null;
+    render();
+  } else {
+    queueMicrotask(() => void loadProfile());
+  }
+});
+
+void supabase.auth.getSession().then(({ data }) => {
+  currentUser = data.session?.user
+    ? { id: data.session.user.id, email: data.session.user.email }
+    : null;
+  if (currentUser) void loadProfile();
+  else render();
+});
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installPrompt = event as BeforeInstallPromptEvent;
+  render();
+});
+
+window.addEventListener("appinstalled", () => {
+  installPrompt = null;
+  setNotice("LECTURNEX has been installed on this device.", "success");
+});
+
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  if (themeMode === "system") applyTheme();
+});
+
+applyTheme();
+render();
+
+type GenerateInputTask =
+  | "lecture_notes"
+  | "lesson_plan"
+  | "exam_questions"
+  | "marking_guide"
+  | "course_outline"
+  | "research_summary";
