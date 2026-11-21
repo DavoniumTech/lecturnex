@@ -102,12 +102,7 @@ self.addEventListener("fetch", (event) => {
     const cached = await cache.match(request);
 
     if (cached) {
-      // Serve immediately, then refresh the cached copy for the next visit.
-      event.waitUntil(fetch(request).then((response) => {
-        if (response.ok && response.type === "basic") {
-          return cache.put(request, response.clone());
-        }
-      }).catch(() => undefined));
+      // Versioned Vite assets are immutable; the next app release has new hashed URLs.
       return cached;
     }
 
