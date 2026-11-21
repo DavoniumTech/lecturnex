@@ -343,6 +343,13 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.getByRole("button", { name: /Large/ }).click();
   await expect.poll(() => page.locator("html").getAttribute("data-font-scale")).toBe("large");
 
+  // Simulate the phone/browser system Back action: it must stay inside
+  // LECTURNEX, first returning to Settings and then to the prior workspace page.
+  await page.goBack();
+  await expect(page.locator(".settings-home")).toBeVisible();
+  await page.goBack();
+  await expect(page.locator(".topbar-brand-copy small")).toContainText("Create academic work");
+  await expect(page.locator("#app")).toBeVisible();
 
 });
 
