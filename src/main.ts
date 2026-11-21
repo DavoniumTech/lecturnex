@@ -515,6 +515,30 @@ function passwordResetView() {
     </div>`;
 }
 
+function courseModal() {
+  if (modal !== "course") return "";
+  return `
+    <div class="modal-backdrop" data-action="close-modal">
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="course-modal-title">
+        <div class="modal-heading">
+          <div><span class="eyebrow">YOUR TEACHING</span><h2 id="course-modal-title">Add a course</h2><p>Start with the basics. You can add more details later.</p></div>
+          <button class="icon-button" type="button" data-action="close-modal" aria-label="Close">${icon("close")}</button>
+        </div>
+        <form id="course-form" class="form-stack">
+          <label class="field-label" for="course-title">Course name</label>
+          <input class="form-control" id="course-title" name="title" required maxlength="180" placeholder="e.g. Introduction to Political Science" />
+          <div class="field-row">
+            <div class="field-grow"><label class="field-label" for="course-code">Course code <span class="optional">Optional</span></label><input class="form-control" id="course-code" name="course_code" placeholder="e.g. POL 101" /></div>
+            <div class="field-grow"><label class="field-label" for="course-level">Student level</label><select class="form-control" id="course-level" name="academic_level"><option>Undergraduate</option><option>Postgraduate</option><option>Diploma</option><option>Other</option></select></div>
+          </div>
+          <label class="field-label" for="course-description">Short description <span class="optional">Optional</span></label>
+          <textarea class="form-control textarea" id="course-description" name="description" rows="3" placeholder="What is this course about?"></textarea>
+          <div class="modal-actions"><button type="button" class="button button-secondary" data-action="close-modal">Cancel</button><button type="submit" class="button button-primary">Save course</button></div>
+        </form>
+      </section>
+    </div>`;
+}
+
 function renderApp() {
   const content: Record<Page, () => string> = {
     home: homeView,
