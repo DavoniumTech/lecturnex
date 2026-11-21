@@ -291,6 +291,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
 
   // Verify Settings applies the selected accent and text scale.
   await page.getByRole("button", { name: "Settings" }).click();
+  await page.locator('[data-settings-page="appearance"]').click();
   await page.getByRole("button", { name: "Teal" }).click();
   await expect.poll(() => page.locator("html").getAttribute("data-accent")).toBe("teal");
   await page.getByRole("button", { name: /Large/ }).click();
