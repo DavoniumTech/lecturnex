@@ -1,0 +1,67 @@
+export function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+export function initials(name: string): string {
+  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "L";
+}
+
+export function firstName(name?: string | null): string {
+  return name?.trim().split(/\s+/)[0] || "there";
+}
+
+export function dateLabel(value: string): string {
+  return new Intl.DateTimeFormat(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(value));
+}
+
+export function timeGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+export function markdownToHtml(markdown: string): string {
+  // Escape first; this lightweight renderer intentionally does not allow raw HTML.
+  let text = escapeHtml(markdown);
+  text = text.replace(/^### (.+)$/gm, "<h3>$1</h3>");
+  text = text.replace(/^## (.+)$/gm, "<h2>$1</h2>");
+  text = text.replace(/^# (.+)$/gm, "<h1>$1</h1>");
+  text = text.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  text = text.replace(/\*(.+?)\*/g, "<em>$1</em>");
+  text = text.replace(/^- (.+)$/gm, "<li>$1</li>");
+  text = text.replace(/(?:<li>.*<\/li>\n?)+/g, (list) => "<ul>" + list + "</ul>");
+  text = text.replace(/\n\n/g, "</p><p>");
+  text = text.replace(/\n/g, "<br>");
+  return "<p>" + text + "</p>";
+}
+
+export function downloadText(filename: string, content: string): void {
+  const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename.endsWith(".md") ? filename : filename + ".md";
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+export function friendlyError(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  if (/Invalid login credentials/i.test(message)) return "The email or password is incorrect.";
+  if (/Email not confirmed/i.test(message)) return "Please confirm your email using the link we sent you.";
+  if (/Failed to fetch|NetworkError/i.test(message)) return "Connection problem. Check your internet and try again.";
+  if (/rate limit|429/i.test(message)) return "The AI service is busy. Please wait a moment and try again.";
+  return message || "Something went wrong. Please try again.";
+}
