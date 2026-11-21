@@ -21,6 +21,7 @@ let documents: AcademicDocument[] = [];
 let page: Page = "home";
 let authMode: AuthMode = "signin";
 let recoveryMode = false;
+let authFormDraft: { name: string; email: string; password: string; accept: boolean } | null = null;
 let busy = false;
 let loadingData = false;
 let notice = "";
@@ -711,6 +712,35 @@ function showAuthError(error: unknown) {
   render();
 }
 
+function preserveAuthFormDraft(): void {
+  const form = document.querySelector<HTMLFormElement>("#auth-form");
+  if (!form) return;
+  const data = new FormData(form);
+  authFormDraft = {
+    name: String(data.get("name") || ""),
+    email: String(data.get("email") || ""),
+    password: String(data.get("password") || ""),
+    accept: Boolean(data.get("accept")),
+  };
+}
+
+function restoreAuthFormDraft(): void {
+  if (!authFormDraft) return;
+  const form = document.querySelector<HTMLFormElement>("#auth-form");
+  if (!form) return;
+  const name = form.querySelector<HTMLInputElement>("#auth-name");
+  const email = form.querySelector<HTMLInputElement>("#auth-email");
+  const password = form.querySelector<HTMLInputElement>("#auth-password");
+  const accept = form.querySelector<HTMLInputElement>("#accept-terms");
+  if (name) name.value = authFormDraft.name;
+  if (email) email.value = authFormDraft.email;
+  if (password) password.value = authFormDraft.password;
+  if (accept) accept.checked = authFormDraft.accept;
+  // This draft only lives in memory while the user opens the legal page.
+  // It is never written to localStorage, cookies or the server.
+  authFormDraft = null;
+}
+
 app.addEventListener("click", async (event) => {
   const target = event.target instanceof Element ? event.target : null;
   const button = target?.closest<HTMLElement>("[data-page], [data-action], button[data-theme]");
@@ -718,6 +748,9 @@ app.addEventListener("click", async (event) => {
 
   if (button.dataset.page) {
     event.preventDefault();
+    if (!currentUser && (button.dataset.page === "terms" || button.dataset.page === "privacy")) {
+      preserveAuthFormDraft();
+    }
     navigate(button.dataset.page as Page);
     return;
   }
@@ -736,10 +769,12 @@ app.addEventListener("click", async (event) => {
     history.replaceState(null, "", location.pathname + location.search);
     notice = "";
     render();
+    restoreAuthFormDraft();
   } else if (action === "toggle-auth" || action === "set-auth-mode") {
     authMode = action === "set-auth-mode"
       ? (button.dataset.mode === "signup" ? "signup" : "signin")
       : (authMode === "signin" ? "signup" : "signin");
+    authFormDraft = null;
     page = "home";
     history.replaceState(null, "", location.pathname + location.search);
     notice = "";
