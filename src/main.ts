@@ -643,10 +643,31 @@ function settingsView() {
   const secondary = (profile?.secondary_disciplines || []).join(", ");
   const levels = profile?.teaching_levels || [];
   const uses = profile?.primary_use_cases || [];
+  const settingsInfo: Record<Exclude<SettingsSection, "overview">, { title: string; description: string }> = {
+    profile: { title: "Academic profile", description: "Your identity, institution and teaching context." },
+    appearance: { title: "Appearance and accessibility", description: "Choose a comfortable visual style and readable text size." },
+    privacy: { title: "Account and privacy", description: "Review your account, privacy information and sign-in controls." },
+    offline: { title: "Offline and device storage", description: "Understand what remains available when your connection is interrupted." },
+    support: { title: "Help and support", description: "Get help using LECTURNEX and find product information." },
+  };
+  if (settingsSection === "overview") return `
+    <section class="settings-home">
+      <div class="settings-overview-intro"><span class="eyebrow">MAKE LECTURNEX YOURS</span><h2>Settings</h2><p>Choose one area to update. Each section opens on its own focused page.</p></div>
+      <div class="settings-navigation-grid">
+        <button type="button" class="settings-nav-card" data-settings-page="profile"><span class="settings-nav-icon">${icon("user", 21)}</span><span><strong>Academic profile</strong><small>Your name, institution, discipline and teaching context</small></span>${icon("chevron", 17)}</button>
+        <button type="button" class="settings-nav-card" data-settings-page="appearance"><span class="settings-nav-icon">${icon("monitor", 21)}</span><span><strong>Appearance and accessibility</strong><small>Theme, ten accent colours and readable text sizes</small></span>${icon("chevron", 17)}</button>
+        <button type="button" class="settings-nav-card" data-settings-page="privacy"><span class="settings-nav-icon">${icon("shield", 21)}</span><span><strong>Account and privacy</strong><small>Privacy notice, terms and account access</small></span>${icon("chevron", 17)}</button>
+        <button type="button" class="settings-nav-card" data-settings-page="offline"><span class="settings-nav-icon">${icon("wifi-off", 21)}</span><span><strong>Offline and device storage</strong><small>Last-synced profile, courses, library and offline notes</small></span>${icon("chevron", 17)}</button>
+        <button type="button" class="settings-nav-card" data-settings-page="support"><span class="settings-nav-icon">${icon("mail", 21)}</span><span><strong>Help and support</strong><small>Product information and support contact</small></span>${icon("chevron", 17)}</button>
+      </div>
+      <div class="settings-account-summary"><div class="avatar">${initials(name || "Lecturer")}</div><div><strong>${escapeHtml(name || "Lecturer")}</strong><small>${escapeHtml(currentUser?.email || "")}</small></div><span class="account-tag">${offlineAccess ? "Offline access" : "Account active"}</span></div>
+    </section>`;
+  const meta = settingsInfo[settingsSection];
   return `
-    <section class="settings-layout">
+    <div class="settings-subpage-heading"><button type="button" class="text-action settings-back-link" data-settings-page="overview">${icon("arrow", 15)} All settings</button><span class="eyebrow">SETTINGS / ${settingsSection.toUpperCase()}</span><h2>${meta.title}</h2><p>${meta.description}</p></div>
+    <section class="settings-layout settings-subpage" data-settings-section="${settingsSection}">
       <div class="settings-main">
-        <div class="settings-section">
+        <div class="settings-section" data-settings-panel="profile">
           <div class="settings-title"><span class="settings-symbol">${icon("user", 20)}</span><div><h2>Academic profile</h2><p>Your role, qualifications and teaching context help personalise your workspace.</p></div></div>
           <form id="profile-form" class="form-stack">
             <div class="field-row">
@@ -685,7 +706,7 @@ function settingsView() {
           </form>
         </div>
 
-        <div class="settings-section">
+        <div class="settings-section" data-settings-panel="appearance">
           <div class="settings-title"><span class="settings-symbol">${icon("monitor", 20)}</span><div><h2>Appearance and accessibility</h2><p>Choose how your workspace looks and how comfortable the text is to read.</p></div></div>
           <label class="field-label">Colour theme</label>${themeChoices()}
           <label class="field-label settings-sub-label">Accent colour</label>${accentChoices()}
@@ -693,17 +714,24 @@ function settingsView() {
           <p class="field-help">Device follows your browser's default text size. Comfortable and Large increase the interface text while keeping controls readable.</p>
         </div>
 
-        <div class="settings-section">
+                <div class="settings-section" data-settings-panel="offline">
+          <div class="settings-title"><span class="settings-symbol">${icon("wifi-off", 20)}</span><div><h2>Offline access on this device</h2><p>Keep a recent copy of your workspace available when the internet is interrupted.</p></div></div>
+          <div class="offline-settings-row"><span class="offline-settings-dot ${navigator.onLine ? "online" : "offline"}"></span><div><strong>${navigator.onLine ? "You are connected" : "You are currently offline"}</strong><small>${offlineAccess ? "Read-only offline access is active. Sign in again when connected to sync changes." : "Your latest successful sync is stored on this device for offline reading."}</small></div></div>
+          <div class="offline-settings-stats"><div><strong>${courses.length}</strong><span>Cached courses</span></div><div><strong>${documents.length}</strong><span>Cached library items</span></div><div><strong>${getOfflineDrafts().length}</strong><span>Offline drafts</span></div></div>
+          <p class="field-help">Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.</p>
+          <p class="field-help">Your offline copy is kept in this browser on this device. It is not encrypted by LECTURNEX. Sign out on shared devices; signing out clears this device copy.</p>
+        </div>
+<div class="settings-section" data-settings-panel="privacy">
           <div class="settings-title"><span class="settings-symbol">${icon("lock", 20)}</span><div><h2>Account and privacy</h2><p>Review how your information is used and how to contact us about your data.</p></div></div>
           <div class="settings-links"><button type="button" data-page="privacy">Read privacy notice ${icon("chevron", 16)}</button><button type="button" data-page="terms">Read terms of service ${icon("chevron", 16)}</button></div>
         </div>
 
-        <div class="settings-section">
+        <div class="settings-section" data-settings-panel="support">
           <div class="settings-title"><span class="settings-symbol">${icon("mail", 20)}</span><div><h2>Help and support</h2><p>Contact Davonium Technologies for account or product assistance.</p></div></div>
           <a class="button button-secondary align-start" href="${COMPANY_URL}">Visit Davonium Technologies ${icon("arrow", 15)}</a>
         </div>
       </div>
-      <aside class="account-card"><div class="avatar account-avatar">${initials(name)}</div><h3>${escapeHtml(lecturerGreeting(profile).replace(/^Good (morning|afternoon|evening), /, ""))}</h3><p>${escapeHtml(currentUser?.email || "")}</p><span class="account-tag">${escapeHtml(profile?.academic_rank || "Lecturer account")}</span><button type="button" class="button button-secondary full-width" data-action="signout">${icon("logout", 16)} Sign out</button></aside>
+      <aside class="account-card" data-settings-panel="privacy"><div class="avatar account-avatar">${initials(name)}</div><h3>${escapeHtml(lecturerGreeting(profile).replace(/^Good (morning|afternoon|evening), /, ""))}</h3><p>${escapeHtml(currentUser?.email || "")}</p><span class="account-tag">${escapeHtml(profile?.academic_rank || "Lecturer account")}</span><button type="button" class="button button-secondary full-width" data-action="signout">${icon("logout", 16)} Sign out</button></aside>
     </section>`;
 }
 
