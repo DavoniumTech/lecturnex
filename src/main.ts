@@ -1179,27 +1179,53 @@ app.addEventListener("input", (event) => {
 // Authentication is enforced by Supabase. Profile loading is deliberately
 // deferred outside the auth callback to avoid blocking Supabase's lock.
 
+let initialAuthStateResolved = false;
+
 supabase.auth.onAuthStateChange((event, session) => {
+  const previousUserId = currentUser?.id ?? null;
+
   if (event === "PASSWORD_RECOVERY") recoveryMode = true;
   if (event === "SIGNED_OUT") recoveryMode = false;
+
   currentUser = session?.user
     ? { id: session.user.id, email: session.user.email }
     : null;
+
+  if (event === "INITIAL_SESSION") {
+    initialAuthStateResolved = true;
+    if (currentUser) queueMicrotask(() => void loadProfile());
+    // The signed-out auth form is already on screen. Do not replace it
+    // while a visitor may be clicking or typing into it.
+    return;
+  }
+
   if (!currentUser) {
     profile = null;
-    render();
-  } else if (!busy) {
-    // Do not redraw the auth form while its submit handler is in flight.
+    if (previousUserId || event === "SIGNED_OUT") {
+      page = "home";
+      authMode = "signin";
+      render();
+    }
+    return;
+  }
+
+  if (!busy) {
+    // Defer profile loading out of the Supabase auth callback.
     queueMicrotask(() => void loadProfile());
   }
 });
 
+// Fallback for SDK versions/configurations that resolve getSession before
+// emitting INITIAL_SESSION. A signed-out result deliberately does not render.
 void supabase.auth.getSession().then(({ data }) => {
+  if (initialAuthStateResolved) return;
+  initialAuthStateResolved = true;
   currentUser = data.session?.user
     ? { id: data.session.user.id, email: data.session.user.email }
     : null;
   if (currentUser) void loadProfile();
-  else render();
+}).catch((error) => {
+  console.warn("LECTURNEX could not restore the saved session:", error);
 });
 
 window.addEventListener("beforeinstallprompt", (event) => {
