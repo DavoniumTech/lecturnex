@@ -48,6 +48,7 @@ export interface AcademicDocument {
   ai_provider: string | null;
   ai_model: string | null;
   course_id: string | null;
+  document_metadata?: Record<string, unknown> | null;
 }
 
 export type AcademicTask =
