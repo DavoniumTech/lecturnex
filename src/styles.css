@@ -1071,7 +1071,7 @@ button, input, select, textarea { font-size: inherit; }
 .launch-splash-name { margin-top: 8px; font: 800 1.45rem Manrope, sans-serif; letter-spacing: .2em; }
 .launch-splash-line { color: #a8cee3; font-size: 1rem; letter-spacing: .02em; }
 .launch-splash-loader { width: 108px; height: 3px; overflow: hidden; margin-top: 12px; border-radius: 99px; background: rgba(133, 209, 246, .18); }
-.launch-splash-loader span { display: block; height: 100%; width: 38%; border-radius: inherit; background: linear-gradient(90deg, #69dcff, #8a9dff); animation: ln-splash-progress 2.9s ease-in-out forwards; }
+.launch-splash-loader span { display: block; height: 100%; width: 38%; border-radius: inherit; background: linear-gradient(90deg, #69dcff, #8a9dff); animation: ln-splash-progress 5.7s ease-in-out forwards; }
 .launch-splash-skip { margin-top: 10px; padding: 9px 15px; border: 1px solid rgba(154, 213, 246, .25); border-radius: 99px; color: #c9e8f8; background: rgba(255,255,255,.04); font-size: .9rem; cursor: pointer; }
 .launch-splash-skip:hover { background: rgba(255,255,255,.1); }
 @keyframes ln-mark-arrive { from { opacity: 0; transform: translateY(8px) scale(.88); } to { opacity: 1; transform: translateY(0) scale(1); } }
