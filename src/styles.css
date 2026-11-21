@@ -468,3 +468,49 @@ a:hover { text-decoration: underline; }
   color: var(--blue);
   box-shadow: 0 1px 5px rgba(20, 40, 70, .09);
 }
+
+
+/* Explicitly keep all authentication controls interactive across browsers. */
+.auth-panel,
+.auth-form-wrap,
+.auth-form-wrap form,
+.auth-form-wrap label,
+.auth-form-wrap input,
+.auth-form-wrap button,
+.auth-form-wrap a,
+.auth-panel-top,
+.auth-mode-switch {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto !important;
+}
+.auth-form-wrap input,
+.auth-form-wrap textarea,
+.auth-form-wrap select {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  cursor: text;
+  touch-action: manipulation;
+}
+.auth-form-wrap button,
+.auth-form-wrap a,
+.auth-form-wrap input[type="checkbox"] {
+  cursor: pointer;
+}
+.auth-form-wrap input:not([type="checkbox"]) {
+  min-width: 0;
+  opacity: 1;
+}
+.auth-form-wrap input:focus-visible,
+.auth-form-wrap button:focus-visible,
+.auth-form-wrap a:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--blue) 45%, transparent);
+  outline-offset: 2px;
+}
+.auth-form-wrap .terms-check input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  accent-color: var(--blue);
+  pointer-events: auto !important;
+}
