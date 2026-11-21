@@ -983,6 +983,52 @@ function render() {
   renderApp();
 }
 
+function showLaunchSplashOnce(): void {
+  try {
+    if (localStorage.getItem("lecturnex-launch-seen") === "1") return;
+    localStorage.setItem("lecturnex-launch-seen", "1");
+  } catch {
+    // The splash is optional if browser storage is unavailable.
+  }
+
+  const overlay = document.createElement("div");
+  overlay.className = "launch-splash";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-label", "Welcome to LECTURNEX");
+  overlay.innerHTML = `
+    <div class="launch-splash-content">
+      <div class="launch-splash-mark">${brandMark()}</div>
+      <div class="launch-splash-name">LECTURNEX</div>
+      <div class="launch-splash-line">The Intelligent Academic Nexus</div>
+      <div class="launch-splash-loader"><span></span></div>
+      <button type="button" class="launch-splash-skip">Skip intro</button>
+    </div>`;
+  document.body.append(overlay);
+
+  let dismissed = false;
+  const dismiss = () => {
+    if (dismissed) return;
+    dismissed = true;
+    overlay.classList.add("is-leaving");
+    window.setTimeout(() => overlay.remove(), 320);
+  };
+  overlay.querySelector("button")?.addEventListener("click", dismiss);
+  window.setTimeout(dismiss, 3200);
+}
+
+function updateMobileKeyboardState(): void {
+  const mobile = window.matchMedia("(max-width: 820px)").matches;
+  const active = document.activeElement;
+  const editable = active instanceof HTMLElement && (
+    active.matches("input, textarea, select") ||
+    active.isContentEditable
+  );
+  const viewport = window.visualViewport;
+  const keyboardVisible = mobile && editable && !!viewport &&
+    (window.innerHeight - viewport.height) > 130;
+  document.body.classList.toggle("keyboard-open", keyboardVisible);
+}
+
 function profileCacheKey(userId: string): string {
   return `lecturnex-profile-${userId}`;
 }
@@ -1050,6 +1096,7 @@ async function loadProfile() {
   } catch (error) {
     profile = readCachedProfile(currentUser.id);
     if (profile) {
+      hydrateAppearanceFromProfile(profile);
       notice = "You're offline. Your profile is available on this device.";
       noticeType = "info";
     } else {
@@ -1739,8 +1786,9 @@ void supabase.auth.getSession().then(({ data }) => {
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   installPrompt = event as BeforeInstallPromptEvent;
-  // Do not replace the current page when Chrome announces PWA installability.
-  // The event can arrive after the sign-in form is already being used.
+  // Do not replace the signed-out form when Chrome announces PWA installability.
+  // Refresh only an authenticated workspace so its Install control can appear.
+  if (currentUser && profile?.onboarding_completed) render();
 });
 
 window.addEventListener("offline", () => {
@@ -1763,8 +1811,15 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () 
   if (themeMode === "system") applyTheme();
 });
 
+document.addEventListener("focusin", () => window.setTimeout(updateMobileKeyboardState, 80));
+document.addEventListener("focusout", () => window.setTimeout(updateMobileKeyboardState, 120));
+window.visualViewport?.addEventListener("resize", updateMobileKeyboardState);
+window.addEventListener("orientationchange", () => window.setTimeout(updateMobileKeyboardState, 180));
+
 applyTheme();
 render();
+showLaunchSplashOnce();
+
 
 type GenerateInputTask =
   | "lecture_notes"
