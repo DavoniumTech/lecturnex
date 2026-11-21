@@ -1920,6 +1920,7 @@ app.addEventListener("submit", async (event) => {
         biography: String(data.get("biography") || "").trim() || null,
       });
       localStorage.setItem(profileCacheKey(currentUser.id), JSON.stringify(profile));
+      await saveWorkspaceSnapshot(currentUser.id, "profile", profile);
       notice = "Your academic profile has been updated.";
       noticeType = "success";
     } catch (error) {
