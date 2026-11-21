@@ -1,6 +1,6 @@
 import { supabase } from "./lib/supabase";
 import { GOOGLE_AUTH_ENABLED, COMPANY_URL } from "./lib/config";
-import { createCourse, getDashboardData, getProfile, listCourses, listDocuments, saveProfile, updateDocument } from "./lib/data";
+import { createCourse, getDashboardData, getProfile, listCourses, listDocuments, saveProfile, setCourseActive, updateDocument } from "./lib/data";
 import { generateAcademicWork } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
@@ -428,7 +428,10 @@ function coursesView() {
         <h3>${escapeHtml(course.title)}</h3>
         <p>${escapeHtml(course.description || "Add a short description to help organise this course.")}</p>
         <div class="course-meta"><span>${icon("graduation", 15)} ${escapeHtml(course.academic_level || "Academic level not set")}</span></div>
-        <button class="course-open" type="button" data-action="use-course" data-id="${course.id}">Create course material ${icon("arrow", 15)}</button>
+        <div class="course-card-actions">
+          <button class="course-open" type="button" data-action="use-course" data-id="${course.id}">Create course material ${icon("arrow", 15)}</button>
+          <button class="course-archive" type="button" data-action="toggle-course" data-id="${course.id}" data-active="${course.is_active ? "true" : "false"}">${course.is_active ? "Archive" : "Restore"}</button>
+        </div>
       </article>`).join("")}</div>` : emptyState("book", "Add your first course", "Start with a course you teach. LECTURNEX will use its details to make your teaching materials more relevant.", "create", "Explore AI tools")}
     `;
 }
@@ -1293,6 +1296,17 @@ app.addEventListener("click", async (event) => {
     location.hash = "create?task=" + encodeURIComponent(task || "lecture_notes");
     void loadCourses();
     render();
+  } else if (action === "toggle-course") {
+    const course = courses.find((item) => item.id === button.dataset.id);
+    if (course) {
+      try {
+        await setCourseActive(course.id, !course.is_active);
+        courses = await listCourses();
+        setNotice(course.is_active ? "Course archived. Its saved materials remain in your library." : "Course restored to your active courses.", "success");
+      } catch (error) {
+        setNotice(friendlyError(error), "error");
+      }
+    }
   } else if (action === "use-course") {
     const course = courses.find((item) => item.id === button.dataset.id);
     page = "create";
