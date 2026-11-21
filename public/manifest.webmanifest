@@ -1,0 +1,29 @@
+{
+  "id": "./",
+  "name": "LECTURNEX — The Intelligent Academic Nexus",
+  "short_name": "LECTURNEX",
+  "description": "Your academic workspace for courses, teaching materials, assessments and research.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0d1b2a",
+  "theme_color": "#0d1b2a",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "./icons/lecturnex-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/lecturnex-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
