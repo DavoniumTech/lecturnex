@@ -94,7 +94,7 @@ function applyTheme() {
 }
 
 function brandMark() {
-  return `<div class="brand-mark" aria-label="LECTURNEX logo"><span>LN</span></div>`;
+  return `<div class="brand-mark" role="img" aria-label="LECTURNEX LN emblem"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="ln-mark-gradient" x1="8" y1="8" x2="56" y2="58"><stop stop-color="#e0fbff"/><stop offset=".48" stop-color="#69dbff"/><stop offset="1" stop-color="#518aff"/></linearGradient></defs><path d="M10 9v46h17M32 55V9l22 46V9" fill="none" stroke="url(#ln-mark-gradient)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="27" cy="55" r="2.3" fill="#e0fbff"/></svg></div>`;
 }
 
 function themeChoices() {
