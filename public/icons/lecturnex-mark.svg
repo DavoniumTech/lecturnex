@@ -1,33 +1,46 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="70" y1="30" x2="440" y2="490" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#173b5d"/>
-      <stop offset=".55" stop-color="#0e2742"/>
-      <stop offset="1" stop-color="#071625"/>
+    <linearGradient id="bg" x1="48" y1="28" x2="466" y2="492" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#123955"/>
+      <stop offset=".52" stop-color="#0b2137"/>
+      <stop offset="1" stop-color="#071321"/>
     </linearGradient>
-    <linearGradient id="letters" x1="112" y1="160" x2="405" y2="360" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#b6f5ff"/>
-      <stop offset=".42" stop-color="#64d5ff"/>
-      <stop offset="1" stop-color="#388df5"/>
+    <linearGradient id="metal" x1="112" y1="105" x2="410" y2="407" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e0fbff"/>
+      <stop offset=".34" stop-color="#77e4ff"/>
+      <stop offset=".72" stop-color="#3ab9ee"/>
+      <stop offset="1" stop-color="#538cff"/>
     </linearGradient>
-    <filter id="glow" x="-45%" y="-45%" width="190%" height="190%">
-      <feGaussianBlur stdDeviation="13" result="blur"/>
-      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 .08 0 0 0 0 .61 0 0 0 0 1 0 0 0 .9 0" result="blueGlow"/>
-      <feMerge><feMergeNode in="blueGlow"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-    <radialGradient id="aura" cx="0" cy="0" r="1" gradientTransform="matrix(250 0 0 250 255 240)" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#218bd4" stop-opacity=".42"/>
-      <stop offset="1" stop-color="#218bd4" stop-opacity="0"/>
+    <radialGradient id="halo" cx="0" cy="0" r="1" gradientTransform="matrix(230 0 0 230 258 247)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#168ed0" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#168ed0" stop-opacity="0"/>
     </radialGradient>
+    <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 .12 0 0 0 0 .66 0 0 0 0 1 0 0 0 .72 0" result="glow"/>
+      <feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="dotGlow" x="-200%" y="-200%" width="400%" height="400%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
   </defs>
-  <rect width="512" height="512" rx="120" fill="url(#bg)"/>
-  <rect x="13" y="13" width="486" height="486" rx="108" fill="none" stroke="#70cbff" stroke-opacity=".26" stroke-width="3"/>
-  <circle cx="255" cy="245" r="248" fill="url(#aura)"/>
-  <path d="M114 92h284" stroke="#6bcfff" stroke-opacity=".16" stroke-width="3" stroke-linecap="round"/>
-  <g filter="url(#glow)" fill="url(#letters)">
-    <path d="M103 161c0-15 12-27 27-27s27 12 27 27v168h91c15 0 27 12 27 27s-12 27-27 27H130c-15 0-27-12-27-27V161Z"/>
-    <path d="M280 356V164c0-17 11-30 27-30 10 0 18 5 25 14l103 137V161c0-15 12-27 27-27s27 12 27 27v192c0 17-11 30-27 30-10 0-18-5-25-14L334 232v124c0 15-12 27-27 27s-27-12-27-27Z"/>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect x="12" y="12" width="488" height="488" rx="105" fill="none" stroke="#76dfff" stroke-opacity=".2" stroke-width="3"/>
+  <circle cx="256" cy="256" r="230" fill="url(#halo)"/>
+  <circle cx="256" cy="256" r="184" fill="none" stroke="#8bddff" stroke-opacity=".1" stroke-width="2"/>
+  <circle cx="256" cy="256" r="163" fill="none" stroke="#8bddff" stroke-opacity=".07" stroke-width="2" stroke-dasharray="4 15"/>
+  <g filter="url(#softGlow)" fill="none" stroke="url(#metal)" stroke-width="43" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M111 129V377H231"/>
+    <path d="M281 377V129L402 377V129"/>
   </g>
-  <path d="M160 427h192" stroke="#7bdfff" stroke-opacity=".65" stroke-width="5" stroke-linecap="round"/>
-  <circle cx="256" cy="427" r="5" fill="#bdf6ff"/>
+  <path d="M111 129V377H231" fill="none" stroke="#e7fdff" stroke-opacity=".32" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M281 377V129L402 377V129" fill="none" stroke="#e7fdff" stroke-opacity=".28" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g filter="url(#dotGlow)">
+    <circle cx="231" cy="377" r="8" fill="#e4fcff"/>
+    <circle cx="281" cy="129" r="7" fill="#b5f4ff"/>
+  </g>
+  <path d="M170 432H342" stroke="#74dfff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="256" cy="432" r="4" fill="#c7f8ff"/>
+  <path d="M256 63V81M256 431V449M63 256H81M431 256H449" stroke="#71d6ff" stroke-opacity=".28" stroke-width="3" stroke-linecap="round"/>
 </svg>
