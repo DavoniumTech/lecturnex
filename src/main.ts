@@ -515,6 +515,43 @@ function passwordResetView() {
     </div>`;
 }
 
+function renderApp() {
+  const content: Record<Page, () => string> = {
+    home: homeView,
+    courses: coursesView,
+    create: createView,
+    library: libraryView,
+    offline: offlineView,
+    settings: settingsView,
+    privacy: privacyView,
+    terms: termsView,
+  };
+
+  app!.innerHTML = `
+    <div class="application-shell">
+      ${sidebar()}
+      <div class="main-column">
+        ${header()}
+        <main class="page-content">
+          ${flashNotice()}
+          ${!navigator.onLine
+            ? `<div class="offline-banner">${icon("wifi-off", 16)} You are offline. Your local notes remain available; sign-in and AI tools need an internet connection.</div>`
+            : ""}
+          ${loadingData
+            ? '<div class="loading-line"><span class="spinner"></span> Loading your workspace…</div>'
+            : content[page]()}
+        </main>
+        <footer class="app-footer">
+          <span>© ${new Date().getFullYear()} LECTURNEX</span>
+          <span>by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></span>
+          <span><button type="button" data-page="privacy">Privacy</button><button type="button" data-page="terms">Terms</button></span>
+        </footer>
+      </div>
+      ${mobileNav()}
+      ${courseModal()}
+    </div>`;
+}
+
 function render() {
   applyTheme();
   if (currentUser && recoveryMode) {
