@@ -18,6 +18,7 @@ export interface GenerateInput {
   durationMinutes?: number;
   sourceText?: string;
   researchProjectId?: string;
+  sourceDocumentIds?: string[];
 }
 
 async function readFunctionError(error: unknown): Promise<string> {
