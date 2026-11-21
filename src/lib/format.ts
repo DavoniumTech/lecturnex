@@ -198,7 +198,7 @@ export function markdownToHtml(markdown: string): string {
   }
 
   flushBlocks();
-  return output.join("\\n") || "<p></p>";
+  return output.join("\n") || "<p></p>";
 }
 export function downloadText(filename: string, content: string): void {
   const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
