@@ -348,7 +348,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       "| --- | --- | --- |",
       "| 1 | What is the main purpose of a hypothesis? | A testable prediction |",
       "| 2 | Which method measures a relationship between variables? | Correlation analysis |",
-    ].join("\\n");
+    ].join("\n");
 
     savedDocument = {
       id: documentId,

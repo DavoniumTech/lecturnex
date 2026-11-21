@@ -86,14 +86,14 @@ function splitMarkdownTableRow(line: string): string[] {
 function isMarkdownTableSeparator(line: string): boolean {
   if (!line.includes("|")) return false;
   const cells = splitMarkdownTableRow(line);
-  return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell.replace(/\\s/g, "")));
+  return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell.replace(/\s/g, "")));
 }
 
 function renderInlineMarkdown(value: string): string {
   let text = escapeHtml(value);
   text = text.replace(/`([^`]+)`/g, "<code>$1</code>");
-  text = text.replace(/\\*\\*(.+?)\\*\\*/g, "<strong>$1</strong>");
-  text = text.replace(/\\*([^*]+)\\*/g, "<em>$1</em>");
+  text = text.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  text = text.replace(/\*([^*]+)\*/g, "<em>$1</em>");
   text = text.replace(/~~(.+?)~~/g, "<del>$1</del>");
   return text;
 }
@@ -101,7 +101,7 @@ function renderInlineMarkdown(value: string): string {
 export function markdownToHtml(markdown: string): string {
   // All source text is escaped before formatting. Generated HTML is limited to
   // these known tags so documents cannot inject arbitrary markup or scripts.
-  const lines = String(markdown ?? "").replace(/\\r\\n?/g, "\\n").split("\\n");
+  const lines = String(markdown ?? "").replace(/\r\n?/g, "\n").split("\n");
   const output: string[] = [];
   let paragraph: string[] = [];
   let listItems: string[] = [];
@@ -136,7 +136,7 @@ export function markdownToHtml(markdown: string): string {
       continue;
     }
 
-    const heading = line.match(/^(#{1,3})\\s+(.+?)\\s*#*$/);
+    const heading = line.match(/^(#{1,3})\s+(.+?)\s*#*$/);
     if (heading) {
       flushBlocks();
       const level = heading[1].length;
@@ -150,7 +150,7 @@ export function markdownToHtml(markdown: string): string {
       const separators = splitMarkdownTableRow(lines[index + 1]);
       const columnCount = headings.length;
       const alignments = headings.map((_, column) => {
-        const separator = (separators[column] || "---").replace(/\\s/g, "");
+        const separator = (separators[column] || "---").replace(/\s/g, "");
         if (separator.startsWith(":") && separator.endsWith(":")) return "center";
         if (separator.endsWith(":")) return "right";
         return "left";
@@ -182,8 +182,8 @@ export function markdownToHtml(markdown: string): string {
       continue;
     }
 
-    const unordered = line.match(/^\\s*[-*+]\\s+(.+)$/);
-    const ordered = line.match(/^\\s*\\d+[.)]\\s+(.+)$/);
+    const unordered = line.match(/^\s*[-*+]\s+(.+)$/);
+    const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
     if (unordered || ordered) {
       flushParagraph();
       const nextTag = unordered ? "ul" : "ol";
