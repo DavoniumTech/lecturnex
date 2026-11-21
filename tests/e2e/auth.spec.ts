@@ -292,6 +292,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   // Verify Settings applies the selected accent and text scale.
   await page.getByRole("button", { name: "Settings" }).click();
   await page.locator('[data-settings-page="appearance"]').click();
+  await expect(page.locator(".accent-swatch")).toHaveCount(10);
   await page.getByRole("button", { name: "Teal" }).click();
   await expect.poll(() => page.locator("html").getAttribute("data-accent")).toBe("teal");
   await page.getByRole("button", { name: /Large/ }).click();
@@ -322,6 +323,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     });
   });
   await page.locator('[data-page="create"]:visible').first().click();
+  await expect(page.locator(".app-footer")).toHaveCount(0);
   await page.locator("#topic").fill("The role of institutions in democratic governance");
   await page.getByRole("button", { name: /Generate academic work/ }).click();
   await expect(page.locator(".notice")).toContainText("Test-only AI service unavailable.");
