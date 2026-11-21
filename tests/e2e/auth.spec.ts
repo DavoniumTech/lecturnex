@@ -318,7 +318,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.getByRole("button", { name: "Cancel" }).click();
 
   // Create and edit a course, then verify its Course Desk groups saved work.
-  await page.getByRole("button", { name: "Add a course" }).click();
+  await page.locator(".page-intro-row").getByRole("button", { name: "Add a course" }).click();
   await page.locator("#course-title").fill("Democratic Governance");
   await page.locator("#course-code").fill("POL 204");
   await page.locator("#course-level").selectOption({ index: 1 });
