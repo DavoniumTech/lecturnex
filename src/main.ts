@@ -1355,7 +1355,11 @@ function navigationUrl(targetPage: Page, targetSection: SettingsSection): string
     ? ""
     : targetPage === "settings"
       ? `#settings${targetSection === "overview" ? "" : "/" + targetSection}`
-      : "#" + targetPage;
+      : targetPage === "courses" && selectedCourseId
+        ? `#courses/${selectedCourseId}`
+        : targetPage === "create" && (createTaskPreset || createCoursePresetId)
+          ? `#create?${new URLSearchParams({ ...(createTaskPreset ? { task: createTaskPreset } : {}), ...(createCoursePresetId ? { course: createCoursePresetId } : {}) }).toString()}`
+          : "#" + targetPage;
   return location.pathname + location.search + route;
 }
 
@@ -1365,6 +1369,9 @@ function writeNavigationHistory(mode: "push" | "replace" = "push"): void {
     page,
     settingsSection,
     legalReturnPage,
+    selectedCourseId,
+    createTaskPreset,
+    createCoursePresetId,
   };
   const url = navigationUrl(page, settingsSection);
   if (mode === "replace") history.replaceState(state, "", url);
@@ -1379,11 +1386,14 @@ function navigate(next: Page) {
   if (next === "privacy" || next === "terms") legalReturnPage = page;
   if (next === "settings") settingsSection = "overview";
   page = next;
+  selectedCourseId = null;
+  createTaskPreset = null;
+  createCoursePresetId = null;
   selectedDocument = null;
   editingDocument = false;
   notice = "";
   writeNavigationHistory("push");
-  if (next === "courses") void loadCourses();
+  if (next === "courses") { void loadCourses(); void loadLibrary(); }
   if (next === "library") void loadLibrary();
   if (next === "offline") offlineDrafts = getOfflineDrafts();
   render();
@@ -1411,13 +1421,13 @@ async function loadCourses() {
 async function loadLibrary() {
   if (currentUser && (offlineAccess || !navigator.onLine)) {
     await restoreCachedWorkspace(currentUser.id);
-    if (page === "library") render();
+    if (page === "library" || page === "courses" || page === "create") render();
     return;
   }
   try {
     documents = await listDocuments(100);
     if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "documents", documents).catch(() => undefined);
-    if (page === "library") render();
+    if (page === "library" || page === "courses" || page === "create") render();
   } catch (error) {
     if (currentUser) await restoreCachedWorkspace(currentUser.id);
     setNotice(friendlyError(error), "error");
@@ -1506,11 +1516,14 @@ window.addEventListener("popstate", (event: PopStateEvent) => {
   legalReturnPage = state.legalReturnPage && validPages.includes(state.legalReturnPage)
     ? state.legalReturnPage
     : "settings";
+  selectedCourseId = typeof state.selectedCourseId === "string" ? state.selectedCourseId : null;
+  createTaskPreset = typeof state.createTaskPreset === "string" ? state.createTaskPreset : null;
+  createCoursePresetId = typeof state.createCoursePresetId === "string" ? state.createCoursePresetId : null;
   selectedDocument = null;
   editingDocument = false;
   notice = "";
 
-  if (page === "courses") void loadCourses();
+  if (page === "courses") { void loadCourses(); void loadLibrary(); }
   if (page === "library") void loadLibrary();
   if (page === "offline") offlineDrafts = getOfflineDrafts();
   render();
