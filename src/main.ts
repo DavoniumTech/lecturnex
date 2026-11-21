@@ -522,7 +522,7 @@ function coursesView() {
   const suggestions = suggestedCourses();
   if (selectedCourseId) {
     const course = courses.find((item) => item.id === selectedCourseId);
-    if (!course) return \`<section class="course-desk-empty"><h2>Course workspace not found</h2><button class="button button-primary" data-action="back-to-courses">Back to My Courses</button></section>\`;
+    if (!course) return `<section class="course-desk-empty"><h2>Course workspace not found</h2><button class="button button-primary" data-action="back-to-courses">Back to My Courses</button></section>`;
     const courseDocs = documents.filter((doc) => doc.course_id === course.id);
     const groups = [
       { title:"Research briefs", types:["research_summary"], task:"research_summary", action:"Understand research" },
@@ -531,21 +531,21 @@ function coursesView() {
       { title:"Assessments", types:["exam_questions","marking_guide"], task:"exam_questions", action:"Create exam questions" },
       { title:"Other course documents", types:["course_outline"], task:"course_outline", action:"Create course outline" },
     ];
-    return \`
+    return `
       <section class="course-desk">
         <button class="text-action" data-action="back-to-courses">${icon("chevron",15)} Back to My Courses</button>
-        <div class="course-desk-hero"><div><span class="eyebrow">COURSE WORKSPACE · ${escapeHtml(course.course_code || "COURSE")}</span><h2>${escapeHtml(course.title)}</h2><p>${escapeHtml(course.description || "Teaching resources and academic work for this course.")}</p><div class="course-desk-meta"><span>${escapeHtml(course.academic_level || "Academic level not set")}</span>${course.academic_year ? \`<span>${escapeHtml(course.academic_year)}</span>\` : ""}${course.semester ? \`<span>${escapeHtml(course.semester)}</span>\` : ""}</div></div><button class="button button-secondary" data-action="edit-course" data-id="${course.id}">Edit course details</button></div>
-        ${course.course_outline ? \`<details class="course-outline-panel"><summary>Course outline and learning outcomes</summary><div class="markdown-content">${markdownToHtml(course.course_outline)}</div></details>\` : ""}
+        <div class="course-desk-hero"><div><span class="eyebrow">COURSE WORKSPACE · ${escapeHtml(course.course_code || "COURSE")}</span><h2>${escapeHtml(course.title)}</h2><p>${escapeHtml(course.description || "Teaching resources and academic work for this course.")}</p><div class="course-desk-meta"><span>${escapeHtml(course.academic_level || "Academic level not set")}</span>${course.academic_year ? `<span>${escapeHtml(course.academic_year)}</span>` : ""}${course.semester ? `<span>${escapeHtml(course.semester)}</span>` : ""}</div></div><button class="button button-secondary" data-action="edit-course" data-id="${course.id}">Edit course details</button></div>
+        ${course.course_outline ? `<details class="course-outline-panel"><summary>Course outline and learning outcomes</summary><div class="markdown-content">${markdownToHtml(course.course_outline)}</div></details>` : ""}
         <div class="course-desk-summary"><strong>${courseDocs.length}</strong><span>saved course documents</span></div>
-        <div class="course-desk-groups">${groups.map(group => {const items=courseDocs.filter(doc=>group.types.includes(doc.document_type));return \`<section class="course-desk-group"><div class="course-desk-group-heading"><h3>${group.title}</h3><span>${items.length}</span></div>${items.length ? \`<div class="document-list">${items.map(documentRow).join("")}</div>\` : \`<p class="course-desk-no-docs">No saved items yet.</p>\`}<button class="text-action" data-action="course-task" data-task="${group.task}" data-course-id="${course.id}">${group.action} ${icon("arrow",15)}</button></section>\`;}).join("")}</div>
+        <div class="course-desk-groups">${groups.map(group => {const items=courseDocs.filter(doc=>group.types.includes(doc.document_type));return `<section class="course-desk-group"><div class="course-desk-group-heading"><h3>${group.title}</h3><span>${items.length}</span></div>${items.length ? `<div class="document-list">${items.map(documentRow).join("")}</div>` : `<p class="course-desk-no-docs">No saved items yet.</p>`}<button class="text-action" data-action="course-task" data-task="${group.task}" data-course-id="${course.id}">${group.action} ${icon("arrow",15)}</button></section>`;}).join("")}</div>
         <p class="course-desk-footnote">Choose the saved course materials you want to reuse when creating new work.</p>
-      </section>\`;
+      </section>`;
   }
-  return \`
+  return `
     <section class="page-intro-row"><div><span class="eyebrow">YOUR TEACHING</span><h2>Your courses</h2><p>Each course has its own workspace for research, lesson plans, lecture notes and assessments.</p></div><button class="button button-primary" data-action="open-course-modal">${icon("plus",17)} Add a course</button></section>
-    ${courses.length ? \`<div class="course-grid">${courses.map(course => \`<article class="course-card"><div class="course-card-top"><span class="course-symbol">${icon("book",21)}</span><span class="course-active">${course.is_active?"Active":"Archived"}</span></div><div class="course-code">${escapeHtml(course.course_code||"COURSE")}</div><h3>${escapeHtml(course.title)}</h3><p>${escapeHtml(course.description||"Course teaching resources and academic work.")}</p><div class="course-meta"><span>${icon("graduation",15)} ${escapeHtml(course.academic_level||"Academic level not set")}</span><span>${documents.filter(doc=>doc.course_id===course.id).length} saved items</span></div><div class="course-card-actions"><button class="course-open" data-action="open-course" data-id="${course.id}">Open course workspace ${icon("arrow",15)}</button><button class="course-archive" data-action="edit-course" data-id="${course.id}">Edit</button><button class="course-archive" data-action="toggle-course" data-id="${course.id}">${course.is_active?"Archive":"Restore"}</button></div></article>\`).join("")}</div>\` : emptyState("book","Add your first course","Add a course to create a dedicated workspace for its academic work.","open-course-modal","Add a course")}
-    ${suggestions.length ? \`<section class="section-block course-suggestions"><div class="section-heading"><div><span class="eyebrow">SUGGESTED STARTING POINTS</span><h2>${profile?.primary_discipline ? "Common courses in " + escapeHtml(profile.primary_discipline) : "Popular academic course templates"}</h2><p>Choose a starting point, then edit the title and details before saving.</p></div></div><div class="suggested-course-grid">${suggestions.map(title => \`<button class="suggested-course" data-action="suggest-course" data-course-title="${escapeHtml(title)}"><span>${icon("book",18)}</span><strong>${escapeHtml(title)}</strong><em>Add course ${icon("arrow",14)}</em></button>\`).join("")}</div></section>\` : ""}
-  \`;
+    ${courses.length ? `<div class="course-grid">${courses.map(course => `<article class="course-card"><div class="course-card-top"><span class="course-symbol">${icon("book",21)}</span><span class="course-active">${course.is_active?"Active":"Archived"}</span></div><div class="course-code">${escapeHtml(course.course_code||"COURSE")}</div><h3>${escapeHtml(course.title)}</h3><p>${escapeHtml(course.description||"Course teaching resources and academic work.")}</p><div class="course-meta"><span>${icon("graduation",15)} ${escapeHtml(course.academic_level||"Academic level not set")}</span><span>${documents.filter(doc=>doc.course_id===course.id).length} saved items</span></div><div class="course-card-actions"><button class="course-open" data-action="open-course" data-id="${course.id}">Open course workspace ${icon("arrow",15)}</button><button class="course-archive" data-action="edit-course" data-id="${course.id}">Edit</button><button class="course-archive" data-action="toggle-course" data-id="${course.id}">${course.is_active?"Archive":"Restore"}</button></div></article>`).join("")}</div>` : emptyState("book","Add your first course","Add a course to create a dedicated workspace for its academic work.","open-course-modal","Add a course")}
+    ${suggestions.length ? `<section class="section-block course-suggestions"><div class="section-heading"><div><span class="eyebrow">SUGGESTED STARTING POINTS</span><h2>${profile?.primary_discipline ? "Common courses in " + escapeHtml(profile.primary_discipline) : "Popular academic course templates"}</h2><p>Choose a starting point, then edit the title and details before saving.</p></div></div><div class="suggested-course-grid">${suggestions.map(title => `<button class="suggested-course" data-action="suggest-course" data-course-title="${escapeHtml(title)}"><span>${icon("book",18)}</span><strong>${escapeHtml(title)}</strong><em>Add course ${icon("arrow",14)}</em></button>`).join("")}</div></section>` : ""}
+  `;
 }
 
 function sourceDocumentPicker(courseId: string, taskType: string) {
@@ -556,9 +556,9 @@ function sourceDocumentPicker(courseId: string, taskType: string) {
     research_summary:["research_summary","course_outline","lecture_notes"],
     course_outline:["research_summary","course_outline"],
   };
-  if (!courseId) return \`<div class="source-document-panel" id="source-document-panel"><strong>Reuse saved course work</strong><p>Choose a course to select saved documents. Only selected documents will be sent.</p></div>\`;
+  if (!courseId) return `<div class="source-document-panel" id="source-document-panel"><strong>Reuse saved course work</strong><p>Choose a course to select saved documents. Only selected documents will be sent.</p></div>`;
   const available=documents.filter(doc=>doc.course_id===courseId&&(filters[taskType]||[]).includes(doc.document_type));
-  return \`<div class="source-document-panel" id="source-document-panel"><div class="source-panel-heading"><strong>${taskType==="exam_questions"?"Select lecture notes for these exam questions":"Select saved course documents to use"}</strong><span>OPTIONAL · UP TO 5</span></div><p>${taskType==="exam_questions"?"Only lecture notes from this course are shown. Questions will be grounded in your selections.":"Choose research briefs, lesson plans or lecture notes you want the assistant to use."}</p>${available.length ? \`<div class="source-document-list">${available.map(doc=>\`<label class="source-document-choice"><input type="checkbox" name="sourceDocumentIds" value="${doc.id}"><span><strong>${escapeHtml(doc.title)}</strong><small>${escapeHtml(doc.document_type.replaceAll("_"," "))} · ${dateLabel(doc.created_at)}</small></span></label>\`).join("")}</div><div class="source-selection-count" aria-live="polite">Choose only relevant documents.</div>\` : \`<p class="source-empty">No matching saved documents exist in this course yet.</p>\`}</div>\`;
+  return `<div class="source-document-panel" id="source-document-panel"><div class="source-panel-heading"><strong>${taskType==="exam_questions"?"Select lecture notes for these exam questions":"Select saved course documents to use"}</strong><span>OPTIONAL · UP TO 5</span></div><p>${taskType==="exam_questions"?"Only lecture notes from this course are shown. Questions will be grounded in your selections.":"Choose research briefs, lesson plans or lecture notes you want the assistant to use."}</p>${available.length ? `<div class="source-document-list">${available.map(doc=>`<label class="source-document-choice"><input type="checkbox" name="sourceDocumentIds" value="${doc.id}"><span><strong>${escapeHtml(doc.title)}</strong><small>${escapeHtml(doc.document_type.replaceAll("_"," "))} · ${dateLabel(doc.created_at)}</small></span></label>`).join("")}</div><div class="source-selection-count" aria-live="polite">Choose only relevant documents.</div>` : `<p class="source-empty">No matching saved documents exist in this course yet.</p>`}</div>`;
 }
 const taskOptions: Array<{ value: string; label: string; description: string }> = [
   { value: "research_summary", label: "Understand research", description: "Analyse research material you provide and preserve source honesty." },
@@ -1082,7 +1082,7 @@ function courseModal() {
   const editingCourse = editingCourseId ? courses.find((course) => course.id === editingCourseId) : null;
   const isEditing = !!editingCourse;
   const hasExtraDetails = !!(editingCourse && (editingCourse.academic_year || editingCourse.semester || editingCourse.credit_units !== null || editingCourse.course_outline));
-  return \`
+  return `
     <div class="modal-backdrop" data-action="close-modal">
       <section class="modal-card course-modal-card" role="dialog" aria-modal="true" aria-labelledby="course-modal-title">
         <div class="modal-heading">
@@ -1094,7 +1094,7 @@ function courseModal() {
           <input class="form-control" id="course-title" name="title" required maxlength="180" value="${escapeHtml(editingCourse?.title || modalCourseTitle)}" placeholder="e.g. Introduction to Political Science" />
           <div class="field-row">
             <div class="field-grow"><label class="field-label" for="course-code">Course code <span class="optional">Optional</span></label><input class="form-control" id="course-code" name="course_code" value="${escapeHtml(editingCourse?.course_code || "")}" placeholder="e.g. POL 101" /></div>
-            <div class="field-grow"><label class="field-label" for="course-level">Student level <span class="required">Required</span></label><select class="form-control" id="course-level" name="academic_level" required><option value="">Choose student level</option>${ACADEMIC_LEVELS.map((level) => \`<option value="${escapeHtml(level)}" ${editingCourse?.academic_level === level ? "selected" : ""}>${escapeHtml(level)}</option>\`).join("")}</select></div>
+            <div class="field-grow"><label class="field-label" for="course-level">Student level <span class="required">Required</span></label><select class="form-control" id="course-level" name="academic_level" required><option value="">Choose student level</option>${ACADEMIC_LEVELS.map((level) => `<option value="${escapeHtml(level)}" ${editingCourse?.academic_level === level ? "selected" : ""}>${escapeHtml(level)}</option>`).join("")}</select></div>
           </div>
           <label class="field-label" for="course-description">What is this course about? <span class="optional">Optional</span></label>
           <textarea class="form-control textarea" id="course-description" name="description" rows="3" placeholder="A short description to help organise your teaching work.">${escapeHtml(editingCourse?.description || "")}</textarea>
@@ -1102,7 +1102,7 @@ function courseModal() {
             <summary>More course details <span class="optional">Optional</span></summary>
             <div class="field-row">
               <div class="field-grow"><label class="field-label" for="course-year">Academic year</label><input class="form-control" id="course-year" name="academic_year" value="${escapeHtml(editingCourse?.academic_year || "")}" placeholder="e.g. 2026/2027" /></div>
-              <div class="field-grow"><label class="field-label" for="course-semester">Semester</label><select class="form-control" id="course-semester" name="semester"><option value="">Choose semester</option>${["First Semester", "Second Semester", "Third Semester", "Full Session", "Other"].map((value) => \`<option value="${value}" ${editingCourse?.semester === value ? "selected" : ""}>${value}</option>\`).join("")}</select></div>
+              <div class="field-grow"><label class="field-label" for="course-semester">Semester</label><select class="form-control" id="course-semester" name="semester"><option value="">Choose semester</option>${["First Semester", "Second Semester", "Third Semester", "Full Session", "Other"].map((value) => `<option value="${value}" ${editingCourse?.semester === value ? "selected" : ""}>${value}</option>`).join("")}</select></div>
             </div>
             <label class="field-label" for="course-credit-units">Credit units</label><input class="form-control" id="course-credit-units" name="credit_units" type="number" min="0" max="30" step="1" value="${editingCourse?.credit_units ?? ""}" placeholder="e.g. 3" />
             <label class="field-label" for="course-outline">Course outline and learning outcomes</label><textarea class="form-control textarea" id="course-outline" name="course_outline" rows="5" placeholder="Add topics, course outline or learning outcomes.">${escapeHtml(editingCourse?.course_outline || "")}</textarea>
@@ -1110,7 +1110,7 @@ function courseModal() {
           <div class="modal-actions"><button type="button" class="button button-secondary" data-action="close-modal">Cancel</button><button type="submit" class="button button-primary">${isEditing ? "Save course changes" : "Create course"}</button></div>
         </form>
       </section>
-    </div>\`;
+    </div>`;
 }
 
 function renderApp() {
