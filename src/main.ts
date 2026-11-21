@@ -27,6 +27,7 @@ let loadingData = false;
 let notice = "";
 let noticeType: "success" | "error" | "info" = "info";
 let modal: "course" | null = null;
+let modalCourseTitle = "";
 let selectedDocument: AcademicDocument | null = null;
 let editingDocument = false;
 let generatedDocument: { title: string; content: string; id: string } | null = null;
@@ -418,7 +419,86 @@ function documentRow(document: AcademicDocument) {
     </button>`;
 }
 
+const COURSE_STARTERS: Record<string, string[]> = {
+  "political science": [
+    "Introduction to Political Science", "Political Theory", "Comparative Politics",
+    "International Relations", "Nigerian Government and Politics",
+    "Public Administration", "Public Policy", "Political Economy",
+    "Research Methods in Political Science", "African Politics",
+    "International Organisations", "Constitutional Government"
+  ],
+  economics: [
+    "Principles of Economics", "Microeconomics", "Macroeconomics",
+    "Development Economics", "Public Finance", "International Economics",
+    "Econometrics", "Economic Policy", "Monetary Economics", "Research Methods"
+  ],
+  sociology: [
+    "Introduction to Sociology", "Social Theory", "Research Methods",
+    "Sociology of Development", "Political Sociology", "Social Institutions",
+    "Gender and Society", "Urban Sociology", "Criminology", "Social Policy"
+  ],
+  "business administration": [
+    "Principles of Management", "Business Communication", "Marketing Management",
+    "Human Resource Management", "Organisational Behaviour", "Entrepreneurship",
+    "Strategic Management", "Business Research Methods", "Operations Management"
+  ],
+  accounting: [
+    "Financial Accounting", "Cost and Management Accounting", "Auditing",
+    "Taxation", "Public Sector Accounting", "Financial Reporting",
+    "Management Information Systems", "Corporate Finance"
+  ],
+  education: [
+    "Foundations of Education", "Educational Psychology", "Curriculum Studies",
+    "Educational Technology", "Assessment and Evaluation",
+    "Classroom Management", "Educational Research Methods", "Instructional Design"
+  ],
+  "computer science": [
+    "Introduction to Programming", "Data Structures and Algorithms",
+    "Database Systems", "Computer Networks", "Software Engineering",
+    "Operating Systems", "Web Development", "Artificial Intelligence",
+    "Cybersecurity Fundamentals", "Human-Computer Interaction"
+  ],
+  law: [
+    "Constitutional Law", "Contract Law", "Criminal Law",
+    "Administrative Law", "Public International Law", "Jurisprudence",
+    "Property Law", "Legal Research and Writing", "Law of Evidence"
+  ],
+  history: [
+    "Introduction to History", "African History", "Nigerian History",
+    "Historical Methods", "Modern World History", "Political History",
+    "Historiography", "Social and Economic History"
+  ],
+  psychology: [
+    "Introduction to Psychology", "Developmental Psychology",
+    "Social Psychology", "Cognitive Psychology", "Research Methods",
+    "Psychological Assessment", "Abnormal Psychology", "Learning and Behaviour"
+  ],
+  "mass communication": [
+    "Introduction to Mass Communication", "News Writing and Reporting",
+    "Media Ethics and Law", "Broadcast Journalism", "Public Relations",
+    "Communication Theory", "Digital Media", "Media Research Methods"
+  ],
+};
+
+function suggestedCourses(): string[] {
+  const discipline = (profile?.primary_discipline || "").toLowerCase();
+  const key = Object.keys(COURSE_STARTERS).find((item) => discipline.includes(item));
+  const suggestions = key ? COURSE_STARTERS[key] : [
+    "Introduction to " + (profile?.primary_discipline || "Your Discipline"),
+    "Foundations and Core Concepts",
+    "Research Methods",
+    "Contemporary Issues and Debates",
+    "Theory and Practice",
+    "Applied Studies and Case Analysis",
+    "Advanced Topics",
+    "Seminar and Independent Study",
+  ];
+  const existing = new Set(courses.map((course) => course.title.trim().toLowerCase()));
+  return suggestions.filter((title) => !existing.has(title.toLowerCase())).slice(0, 8);
+}
+
 function coursesView() {
+  const suggestions = suggestedCourses();
   return `
     <section class="page-intro-row"><div><span class="eyebrow">TEACHING ORGANISATION</span><h2>Your courses</h2><p>Keep course information and teaching resources together.</p></div><button class="button button-primary" type="button" data-action="open-course-modal">${icon("plus", 17)} Add a course</button></section>
     ${courses.length ? `<div class="course-grid">${courses.map((course) => `
@@ -430,10 +510,18 @@ function coursesView() {
         <div class="course-meta"><span>${icon("graduation", 15)} ${escapeHtml(course.academic_level || "Academic level not set")}</span></div>
         <div class="course-card-actions">
           <button class="course-open" type="button" data-action="use-course" data-id="${course.id}">Create course material ${icon("arrow", 15)}</button>
-          <button class="course-archive" type="button" data-action="toggle-course" data-id="${course.id}" data-active="${course.is_active ? "true" : "false"}">${course.is_active ? "Archive" : "Restore"}</button>
+          <button class="course-archive" type="button" data-action="toggle-course" data-id="${course.id}">${course.is_active ? "Archive" : "Restore"}</button>
         </div>
-      </article>`).join("")}</div>` : emptyState("book", "Add your first course", "Start with a course you teach. LECTURNEX will use its details to make your teaching materials more relevant.", "create", "Explore AI tools")}
-    `;
+      </article>`).join("")}</div>` : emptyState("book", "Add your first course", "Start with one of your teaching courses or choose a suggested starting point below.", undefined)}
+    ${suggestions.length ? `
+      <section class="section-block course-suggestions">
+        <div class="section-heading"><div><span class="eyebrow">SUGGESTED STARTING POINTS</span><h2>${profile?.primary_discipline ? "Common courses in " + escapeHtml(profile.primary_discipline) : "Popular academic course templates"}</h2><p>Choose a starting point, then edit the title and details before saving.</p></div></div>
+        <div class="suggested-course-grid">${suggestions.map((title) => `
+          <button type="button" class="suggested-course" data-action="suggest-course" data-course-title="${escapeHtml(title)}">
+            <span>${icon("book", 18)}</span><strong>${escapeHtml(title)}</strong><em>Add course ${icon("arrow", 14)}</em>
+          </button>`).join("")}</div>
+      </section>` : ""}
+  `;
 }
 
 const taskOptions: Array<{ value: string; label: string; description: string }> = [
@@ -921,7 +1009,7 @@ function courseModal() {
         </div>
         <form id="course-form" class="form-stack">
           <label class="field-label" for="course-title">Course name</label>
-          <input class="form-control" id="course-title" name="title" required maxlength="180" placeholder="e.g. Introduction to Political Science" />
+          <input class="form-control" id="course-title" name="title" required maxlength="180" value="${escapeHtml(modalCourseTitle)}" placeholder="e.g. Introduction to Political Science" />
           <div class="field-row">
             <div class="field-grow"><label class="field-label" for="course-code">Course code <span class="optional">Optional</span></label><input class="form-control" id="course-code" name="course_code" placeholder="e.g. POL 101" /></div>
             <div class="field-grow"><label class="field-label" for="course-level">Student level</label><select class="form-control" id="course-level" name="academic_level">${ACADEMIC_LEVELS.map((level) => `<option>${escapeHtml(level)}</option>`).join("")}</select></div>
@@ -1280,11 +1368,18 @@ app.addEventListener("click", async (event) => {
     authMode = "signin";
     render();
   } else if (action === "open-course-modal") {
+    modalCourseTitle = "";
     modal = "course";
     render();
+  } else if (action === "suggest-course") {
+    modalCourseTitle = button.dataset.courseTitle || "";
+    modal = "course";
+    render();
+    window.setTimeout(() => document.querySelector<HTMLInputElement>("#course-title")?.focus(), 30);
   } else if (action === "close-modal") {
     if (button.classList.contains("modal-backdrop") && target !== button) return;
     modal = null;
+    modalCourseTitle = "";
     render();
   } else if (action === "quick-create") {
     const task = button.dataset.task;
