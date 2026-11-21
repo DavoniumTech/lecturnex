@@ -604,25 +604,105 @@ function settingsView() {
 
 function privacyView() {
   return `
-    <section class="legal-page"><button class="text-action" data-action="back-from-legal">${icon("arrow", 15)} Back</button><span class="eyebrow">LECTURNEX · PRIVACY</span><h2>Privacy information</h2><p class="legal-updated">Prototype privacy summary · 21 November 2026</p>
-      <h3>Information stored</h3><p>LECTURNEX stores account details and the academic profile information you provide, including your name, institution, department, discipline, courses and saved documents.</p>
-      <h3>Where information is stored</h3><p>Account and academic records are stored in the LECTURNEX Supabase project. Uploaded documents are intended for private Supabase Storage. Access policies are designed to restrict records and files to the signed-in account that owns them.</p>
-      <h3>Use of the AI assistant</h3><p>When you request AI-generated work, the information you enter, together with selected course and profile context, is sent to GroqCloud to produce a response. The generated document is then saved to your LECTURNEX library. Do not submit confidential student records, unpublished examination papers or sensitive research until the relevant provider terms and institutional requirements have been reviewed.</p>
-      <h3>Academic responsibility</h3><p>AI-generated content may contain errors or unsupported claims. Lecturers must verify facts, sources and assessment content before using or distributing it.</p>
-      <h3>Contact</h3><p>For questions about LECTURNEX, visit <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a>.</p>
-      <p class="legal-note">This is the current prototype privacy summary, not a substitute for a lawyer-reviewed privacy notice. It must be reviewed and expanded before public commercial launch.</p>
+    <section class="legal-page legal-page-expanded">
+      <button class="text-action" data-action="back-from-legal">${icon("arrow", 15)} Back</button>
+      <span class="eyebrow">LECTURNEX · PRIVACY NOTICE</span>
+      <h2>How we look after your information</h2>
+      <p class="legal-updated">Last updated: 21 November 2026 · Applies to the LECTURNEX web and installable app</p>
+
+      <p><strong>Who operates the service.</strong> LECTURNEX is operated by Davonium Technologies. For privacy questions or requests about your information, contact <a href="mailto:support@davoniumtech.com">support@davoniumtech.com</a>.</p>
+
+      <h3>1. Information we collect</h3>
+      <p>Depending on how you use the service, we may process account details such as your email address; profile information such as your name, preferred form of address, qualification, academic position, institution, faculty, department, disciplines, teaching levels and language; information about courses and research projects you create; and the academic documents and instructions you choose to save or submit.</p>
+      <p>We also process technical and security information needed to operate the service, such as authentication/session information, request timestamps, service usage, error events and basic device/browser information. We do not ask you to provide student health information, identity documents or other sensitive personal information for ordinary use.</p>
+
+      <h3>2. Why we use information</h3>
+      <ul>
+        <li>To create and protect your account and provide access to your workspace.</li>
+        <li>To remember the academic profile, courses, preferences and documents you choose to save.</li>
+        <li>To prepare requested academic drafts using the instructions and context you provide.</li>
+        <li>To apply service limits, prevent abuse, troubleshoot errors and maintain service security.</li>
+        <li>To respond to support requests and meet applicable legal obligations.</li>
+      </ul>
+      <p>We aim to collect information that is relevant to these purposes and not more than is reasonably needed.</p>
+
+      <h3>3. Academic content and AI-assisted features</h3>
+      <p>When you use an AI-assisted feature, the task instructions and relevant context you submit may be sent to an external AI processing provider so that the requested draft can be produced. The resulting document may be saved in your private LECTURNEX library. The AI provider is a service recipient for the purpose of processing your request; its processing is also subject to its own applicable terms and privacy commitments.</p>
+      <p>Do not submit confidential student records, identifiable student work, unpublished examination papers, institutional secrets or unpublished research unless you have the necessary authority and have confirmed that the relevant institutional and data-protection requirements are met. Review all generated material before using it for teaching, assessment, supervision or publication.</p>
+
+      <h3>4. Service providers and transfers</h3>
+      <p>We use specialist service providers for application hosting, account authentication, database and file infrastructure, security/operational monitoring and AI-assisted processing. These providers may process information on our behalf or as separate recipients when delivering their services. Some infrastructure or service operations may take place outside your country. Where cross-border processing applies, appropriate transfer safeguards and contractual arrangements must be maintained as required by applicable law.</p>
+      <p>We do not sell your personal information. We do not display your private courses or saved documents to other lecturers through the ordinary workspace.</p>
+
+      <h3>5. Storage and retention</h3>
+      <p>Your profile, course information, research records and saved documents are associated with your account and are intended to remain available while your account is active. Information may be retained for a limited period in backups, security logs or records needed to resolve disputes and meet legal obligations. Offline drafts are stored locally in the browser on the device where they were created; they are not automatically synchronised with your account.</p>
+      <p>You can request access, correction or deletion by contacting <a href="mailto:support@davoniumtech.com">support@davoniumtech.com</a>. We may need to verify that a request comes from the account holder and may retain information where the law permits or requires it.</p>
+
+      <h3>6. Your privacy rights</h3>
+      <p>Subject to applicable law, you may have rights to be informed about processing, request access to personal information, correct inaccurate information, request deletion, object to or restrict certain processing, request a portable copy, and withdraw consent where processing relies on consent. You may also lodge a complaint with the relevant data-protection authority, including the Nigeria Data Protection Commission where applicable.</p>
+
+      <h3>7. Security</h3>
+      <p>We use account authentication, access controls and service-provider security measures intended to protect information. No internet service can guarantee absolute security. Keep your password private, sign out on shared devices and avoid placing confidential academic material in offline notes on a shared or unmanaged device.</p>
+
+      <h3>8. Children and student information</h3>
+      <p>LECTURNEX is designed for adult academic staff and educators, not as an account service for children. Lecturers should not upload identifiable student information or student submissions unless they have an appropriate lawful basis, institutional approval where required and suitable safeguards.</p>
+
+      <h3>9. Changes and contact</h3>
+      <p>We may update this notice when the service or its processing arrangements change. The latest version will be shown in the application. For questions or privacy requests, contact <a href="mailto:support@davoniumtech.com">support@davoniumtech.com</a>.</p>
+
+      <p class="legal-note"><strong>Launch-readiness note:</strong> This notice is a product disclosure draft, not a legal opinion or a certification of compliance. Before broad commercial registration, Davonium Technologies must complete a formal data-protection review, confirm lawful bases and retention periods, document processor/subprocessor arrangements and cross-border safeguards, publish verified controller contact details, and assess whether a Data Protection Impact Assessment or other NDPC obligations apply.</p>
     </section>`;
 }
 
 function termsView() {
   return `
-    <section class="legal-page"><button class="text-action" data-action="back-from-legal">${icon("arrow", 15)} Back</button><span class="eyebrow">LECTURNEX · TERMS</span><h2>Terms of use</h2><p class="legal-updated">Prototype terms summary · 21 November 2026</p>
-      <h3>Purpose</h3><p>LECTURNEX is an academic productivity workspace designed to assist lecturers with preparing, organising and reviewing teaching and research materials.</p>
-      <h3>Your responsibility</h3><p>You remain responsible for reviewing, correcting and approving generated content. Do not rely on AI output as the sole authority for academic, legal, medical or other high-stakes decisions.</p>
-      <h3>Permitted material</h3><p>Only upload or submit material you have permission to use. Do not submit confidential student data, unpublished examinations or private institutional information unless you have permission and the applicable privacy safeguards are in place.</p>
-      <h3>AI-generated content</h3><p>Generated content can be incomplete, inaccurate or contain invented details. Verify references and factual claims independently before teaching, assessment or publication.</p>
-      <h3>Availability</h3><p>This is an early prototype. Features, AI availability and usage limits may change while the service is tested.</p>
-      <p class="legal-note">These are prototype terms, not final commercial terms. Obtain legal review before opening registration publicly.</p>
+    <section class="legal-page legal-page-expanded">
+      <button class="text-action" data-action="back-from-legal">${icon("arrow", 15)} Back</button>
+      <span class="eyebrow">LECTURNEX · TERMS OF SERVICE</span>
+      <h2>Terms for using LECTURNEX</h2>
+      <p class="legal-updated">Last updated: 21 November 2026</p>
+
+      <p>These terms explain the conditions for accessing and using LECTURNEX, an academic workspace operated by Davonium Technologies. By creating an account or using the service, you agree to these terms. If you do not agree, do not use the service.</p>
+
+      <h3>1. Eligibility and accounts</h3>
+      <p>LECTURNEX is intended for lecturers, educators, academic researchers and other adult users who are authorised to use the service. You must provide accurate account information, keep your sign-in credentials confidential and promptly report suspected unauthorised access. You are responsible for activity carried out through your account unless caused by our breach of applicable obligations.</p>
+
+      <h3>2. Permitted use</h3>
+      <p>You may use LECTURNEX to organise your academic profile and courses, prepare teaching materials, draft assessments and marking guidance, organise research material and manage documents for legitimate educational and academic work. You must comply with applicable laws, institutional rules, academic integrity policies and any rights belonging to other people.</p>
+
+      <h3>3. Your content and permissions</h3>
+      <p>You retain the rights you have in material you submit and in the documents you create, subject to any third-party rights and institutional policies that apply. You confirm that you have the necessary permission to submit, store and process the material you provide. You grant the service the limited permission needed to host, process, secure and return that content for the purpose of delivering the features you request.</p>
+
+      <h3>4. AI-assisted material</h3>
+      <p>AI-assisted output is a draft, not an authoritative academic source. It may be inaccurate, incomplete, biased, outdated, non-original or contain unsupported references. You must independently verify factual claims, quotations, calculations, references, assessment answers and marking guidance. You remain responsible for deciding whether and how to use, edit, distribute or publish generated material.</p>
+      <p>Do not present generated work as verified research or as work completed without assistance where your institution's rules require disclosure. LECTURNEX does not guarantee originality, acceptance by a journal or institution, examination suitability, or a particular academic outcome.</p>
+
+      <h3>5. Prohibited use and protected information</h3>
+      <p>You must not use the service to violate privacy, intellectual-property or confidentiality rights; upload material you are not authorised to use; attempt to access another person's account or data; interfere with service security; distribute malware; abuse usage limits; or use generated material to facilitate unlawful discrimination, harassment, fraud or other unlawful activity.</p>
+      <p>Do not submit confidential student records, identifiable student assignments, unpublished examination papers, sensitive personal data or institutional secrets unless you have the necessary authority and safeguards. Do not use LECTURNEX as the sole basis for grading, admissions, disciplinary action or other decisions with significant effects on a student.</p>
+
+      <h3>6. Third-party services</h3>
+      <p>Some features rely on external infrastructure and processing services. Their availability and processing are subject to their applicable terms. The LECTURNEX privacy notice explains the categories of information processed and the purposes for which service providers are involved. We may change service providers where needed to operate or improve the service, while updating relevant disclosures.</p>
+
+      <h3>7. Availability, limits and changes</h3>
+      <p>We work to keep LECTURNEX available and reliable, but do not promise uninterrupted access or that every feature will always be available on every device. AI features may have usage limits, cooldowns or temporary restrictions to protect service quality and control operating costs. Limits and plan features may change; any chargeable feature must be presented with its applicable price before purchase.</p>
+
+      <h3>8. Intellectual property</h3>
+      <p>LECTURNEX, its software, visual identity, branding and related service materials are owned by or licensed to Davonium Technologies, except for content supplied by users or third parties. These terms do not transfer ownership of the service to you. You may not copy, resell, reverse engineer or misuse service components except where applicable law permits.</p>
+
+      <h3>9. Suspension and account closure</h3>
+      <p>We may restrict or suspend access where reasonably necessary to protect users, investigate abuse, comply with law, address a security risk or enforce these terms. You may stop using the service at any time and may request account closure or data deletion through the support contact in the privacy notice. Certain records may be retained where required or permitted by law.</p>
+
+      <h3>10. Disclaimers and liability</h3>
+      <p>To the extent permitted by applicable law, the service is provided without a guarantee that AI output will be accurate, suitable for a particular purpose or free from errors. Nothing in these terms excludes a right or liability that cannot lawfully be excluded. Subject to those mandatory rights, Davonium Technologies is not responsible for academic decisions made without independent review of generated material, or for losses caused by unauthorised content supplied by a user.</p>
+
+      <h3>11. Changes to these terms</h3>
+      <p>We may update these terms as the service evolves or legal requirements change. Material updates will be made available in the application. Continued use after an updated version takes effect constitutes acceptance where permitted by applicable law; otherwise we will request any additional acceptance required.</p>
+
+      <h3>12. Governing law and contact</h3>
+      <p>These terms are intended to operate subject to the laws applicable to the service and the user's location. For questions, complaints or support, contact <a href="mailto:support@davoniumtech.com">support@davoniumtech.com</a>.</p>
+
+      <p class="legal-note"><strong>Important:</strong> This is a comprehensive product-terms draft, not lawyer-approved commercial terms. It requires review by qualified counsel before public commercial launch, including review of the final company details, pricing/refunds, governing-law clause, liability provisions and data-protection arrangements.</p>
     </section>`;
 }
 
