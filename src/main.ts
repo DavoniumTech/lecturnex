@@ -589,7 +589,7 @@ function render() {
     page,
     authMode,
     currentUser: currentUser?.id ?? null,
-    stack: new Error().stack?.split("\\n").slice(1, 4).map((line) => line.trim()),
+    stack: new Error().stack ?? "stack unavailable",
   });
   applyTheme();
   if (currentUser && recoveryMode) {
@@ -724,6 +724,21 @@ function showAuthError(error: unknown) {
 app.addEventListener("click", async (event) => {
   const target = event.target instanceof Element ? event.target : null;
   const button = target?.closest<HTMLElement>("[data-page], [data-action], [data-theme]");
+  const debugWindow = window as Window & { __lecturnexTrace?: Array<Record<string, unknown>> };
+  debugWindow.__lecturnexTrace ??= [];
+  debugWindow.__lecturnexTrace.push({
+    event: "app-click",
+    targetTag: target?.tagName ?? null,
+    targetId: target?.id ?? null,
+    matchedControl: button ? {
+      tag: button.tagName,
+      id: button.id,
+      action: button.dataset.action ?? null,
+      page: button.dataset.page ?? null,
+      theme: button.dataset.theme ?? null,
+    } : null,
+    time: Math.round(performance.now()),
+  });
   if (!button) return;
 
   if (button.dataset.page) {
