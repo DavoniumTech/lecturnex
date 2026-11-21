@@ -320,7 +320,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       body: JSON.stringify({ success: false, error: "Test-only AI service unavailable." }),
     });
   });
-  await page.locator('[data-page="create"]').first().click();
+  await page.locator('[data-page="create"]:visible').first().click();
   await page.locator("#topic").fill("The role of institutions in democratic governance");
   await page.getByRole("button", { name: /Generate academic work/ }).click();
   await expect(page.locator(".notice")).toContainText("Test-only AI service unavailable.");
