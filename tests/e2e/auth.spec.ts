@@ -3,6 +3,10 @@ import { expect, test } from "@playwright/test";
 const SUPABASE_HOST = "https://nldydufapvnnajmsbubb.supabase.co";
 
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("lecturnex-launch-seen", "1");
+  });
+
   // Auth calls are deliberately intercepted: these tests must never create
   // a real lecturer account or send email.
   await page.route(`${SUPABASE_HOST}/auth/v1/**`, async (route) => {
