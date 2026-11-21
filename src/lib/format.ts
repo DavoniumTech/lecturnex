@@ -30,6 +30,24 @@ export function timeGreeting(): string {
   return "Good evening";
 }
 
+export function lecturerGreeting(profile: {
+  full_name?: string | null;
+  preferred_name?: string | null;
+  greeting_title?: string | null;
+  academic_rank?: string | null;
+} | null): string {
+  const name = profile?.preferred_name?.trim()
+    || profile?.full_name?.trim()
+    || "there";
+  const selectedTitle = profile?.greeting_title?.trim();
+  const rank = profile?.academic_rank?.trim().toLowerCase() || "";
+  const rankTitle = rank === "professor" ? "Professor"
+    : rank === "associate professor" ? "Associate Professor"
+    : "";
+  const title = selectedTitle || rankTitle;
+  return `${timeGreeting()}, ${title ? title + " " : ""}${name}`;
+}
+
 export function markdownToHtml(markdown: string): string {
   // Escape first; this lightweight renderer intentionally does not allow raw HTML.
   let text = escapeHtml(markdown);
@@ -65,6 +83,8 @@ export function friendlyError(error: unknown): string {
   if (/User already registered/i.test(message)) return "An account with this email already exists. Choose Sign in, or use Forgot password.";
   if (/Email not confirmed/i.test(message)) return "Please confirm your email using the link we sent you.";
   if (/Failed to fetch|NetworkError/i.test(message)) return "Connection problem. Check your internet and try again.";
-  if (/rate limit|429/i.test(message)) return "The AI service is busy. Please wait a moment and try again.";
+  if (/rate limit|429/i.test(message)) return "The academic assistant is busy. Please wait a moment and try again.";
+  if (/cors|preflight|failed to fetch|networkerror/i.test(message)) return "LECTURNEX could not establish a secure connection to the academic assistant. Check your connection and try again. If this continues, contact support and mention AI-CONNECTION.";
+  if (/functionsfetcherror|edge function.*(failed|unavailable)/i.test(message)) return "The academic assistant is temporarily unavailable. Your information has not been lost. Please try again shortly.";
   return message || "Something went wrong. Please try again.";
 }
