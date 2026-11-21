@@ -49,6 +49,33 @@ test("registration fields, floating labels, checkbox and terms navigation are in
   await expect(email).toBeVisible();
   await expect(password).toBeVisible();
 
+  const pointerAudit = await page.evaluate(() => {
+    const input = document.querySelector<HTMLInputElement>("#auth-name");
+    if (!input) return { error: "name input missing" };
+    const rect = input.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const top = document.elementFromPoint(x, y);
+    return {
+      rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+      hitTag: top?.tagName ?? null,
+      hitId: top?.id ?? null,
+      hitClass: typeof top?.className === "string" ? top.className : null,
+      hitPointerEvents: top ? getComputedStyle(top).pointerEvents : null,
+      inputPointerEvents: getComputedStyle(input).pointerEvents,
+      inputPosition: getComputedStyle(input).position,
+      inputZIndex: getComputedStyle(input).zIndex,
+      stack: document.elementsFromPoint(x, y).slice(0, 8).map((element) => ({
+        tag: element.tagName,
+        id: element.id,
+        className: typeof element.className === "string" ? element.className : "",
+        pointerEvents: getComputedStyle(element).pointerEvents,
+        zIndex: getComputedStyle(element).zIndex,
+      })),
+    };
+  });
+  console.log("[LECTURNEX POINTER AUDIT]", JSON.stringify(pointerAudit));
+
   // Real pointer clicks must focus each input; filling alone can hide a hit-test bug.
   await name.click();
   await expect(name).toBeFocused();
