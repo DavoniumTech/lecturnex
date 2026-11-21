@@ -4,10 +4,11 @@ import { createCourse, getDashboardData, getProfile, listCourses, listDocuments,
 import { generateAcademicWork } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, markdownToHtml, timeGreeting } from "./lib/format";
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode } from "./lib/types";
+import { getOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, type OfflineDraft } from "./lib/offline";
 import "./styles.css";
 import "./pwa";
 
-type Page = "home" | "courses" | "create" | "library" | "settings" | "privacy" | "terms";
+type Page = "home" | "courses" | "create" | "library" | "offline" | "settings" | "privacy" | "terms";
 type AuthMode = "signin" | "signup";
 
 const app = document.querySelector<HTMLDivElement>("#app");
@@ -28,6 +29,7 @@ let modal: "course" | null = null;
 let selectedDocument: AcademicDocument | null = null;
 let editingDocument = false;
 let generatedDocument: { title: string; content: string; id: string } | null = null;
+let offlineDrafts: OfflineDraft[] = getOfflineDrafts();
 let installPrompt: BeforeInstallPromptEvent | null = null;
 let themeMode: ThemeMode = (localStorage.getItem("lecturnex-theme") as ThemeMode) || "system";
 
@@ -108,6 +110,7 @@ function navItems(): Array<{ id: Page; label: string; glyph: string }> {
     { id: "courses", label: "My courses", glyph: "book" },
     { id: "create", label: "Create", glyph: "plusCircle" },
     { id: "library", label: "My library", glyph: "library" },
+    { id: "offline", label: "Offline drafts", glyph: "file" },
     { id: "settings", label: "Settings", glyph: "settings" },
   ];
 }
@@ -118,6 +121,7 @@ function titleForPage(): string {
     courses: "My courses",
     create: "Create academic work",
     library: "My library",
+    offline: "Offline drafts",
     settings: "Your account",
     privacy: "Privacy",
     terms: "Terms of use",
@@ -305,7 +309,7 @@ function createView() {
           <div class="conditional-fields" id="research-fields" ${chosen === "research_summary" ? "" : "hidden"}><label class="field-label" for="sourceText">Research text to analyse</label><textarea class="form-control textarea" id="sourceText" name="sourceText" rows="6" placeholder="Paste an abstract, article excerpt or research notes here. Use material you are permitted to share."></textarea><span class="field-help">At least 100 characters. LECTURNEX analyses what you provide; it does not invent citations.</span></div>
           <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
           <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>
-          <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Your work is saved to your private library.</span><button class="button button-primary generate-button" type="submit" ${busy ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div>
+          <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Your work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save for later</button><button class="button button-primary generate-button" type="submit" ${busy ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
           <div class="usage-note">Prototype allowance: up to 8 AI requests per 24 hours, with a short request cooldown.</div>
         </form>
       </div>
@@ -337,6 +341,33 @@ function libraryView() {
     <section class="page-intro-row"><div><span class="eyebrow">YOUR ACADEMIC WORK</span><h2>Everything you've saved</h2><p>Return to a teaching document or continue developing an idea.</p></div><button class="button button-primary" data-page="create">${icon("plus", 17)} Create something</button></section>
     <div class="library-toolbar"><div class="search-box">${icon("search", 17)}<input id="library-search" type="search" placeholder="Search your saved work..." aria-label="Search documents"></div><span class="result-count">${documents.length} ${documents.length === 1 ? "document" : "documents"}</span></div>
     <div id="library-list">${documents.length ? `<div class="document-list library-list">${documents.map(documentRow).join("")}</div>` : emptyState("library", "Your library is empty", "When you create lecture notes, plans or assessments, they will be saved here.", "create", "Create your first document")}</div>`;
+}
+
+function offlineView() {
+  offlineDrafts = getOfflineDrafts();
+  return `
+    <section class="page-intro-row">
+      <div><span class="eyebrow">AVAILABLE ON THIS DEVICE</span><h2>Your offline space</h2><p>Write and keep private notes even when your internet connection is unavailable.</p></div>
+      <span class="offline-status-pill">${navigator.onLine ? "Online" : "Offline"} · Saved on this device</span>
+    </section>
+    <div class="offline-info"><span>${icon("lock", 17)}</span><div><strong>Only stored in this browser</strong><p>Offline notes are saved on this device, not uploaded to your account or sent to the AI. Avoid storing confidential student information or unpublished examination papers here.</p></div></div>
+    <section class="offline-editor-card">
+      <div class="section-heading"><div><span class="eyebrow">QUICK NOTES</span><h2>Capture an idea</h2></div></div>
+      <form id="offline-note-form" class="form-stack">
+        <label class="floating-field"><input name="title" type="text" maxlength="160" placeholder=" " required /><span>Note title</span></label>
+        <label class="floating-field floating-textarea"><textarea name="content" rows="5" maxlength="12000" placeholder=" " required></textarea><span>Write your idea, teaching reminder or plan…</span></label>
+        <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Stays on this device</span><button class="button button-primary" type="submit">${icon("save", 16)} Save offline note</button></div>
+      </form>
+    </section>
+    <section class="section-block">
+      <div class="section-heading"><div><span class="eyebrow">ON THIS DEVICE</span><h2>Saved offline drafts</h2></div><span class="result-count">${offlineDrafts.length} saved</span></div>
+      ${offlineDrafts.length ? `<div class="offline-draft-list">${offlineDrafts.map((draft) => `
+        <article class="offline-draft-card">
+          <div class="offline-draft-icon">${icon(draft.kind === "task" ? "sparkles" : "file", 19)}</div>
+          <div class="offline-draft-main"><strong>${escapeHtml(draft.title)}</strong><small>${draft.kind === "task" ? "Unsent academic task" : "Personal note"} · ${dateLabel(draft.savedAt)}</small><p>${escapeHtml(draft.content.slice(0, 150))}${draft.content.length > 150 ? "…" : ""}</p></div>
+          <div class="offline-draft-actions"><button type="button" class="icon-button small" data-action="download-offline" data-id="${draft.id}" title="Download note">${icon("download", 16)}</button><button type="button" class="icon-button small" data-action="delete-offline" data-id="${draft.id}" title="Delete note">${icon("close", 16)}</button></div>
+        </article>`).join("")}</div>` : emptyState("file", "Nothing saved offline yet", "Use the note box above to keep ideas on this device. You can download them later.", undefined)}
+    </section>`;
 }
 
 function settingsView() {
@@ -652,6 +683,36 @@ app.addEventListener("click", async (event) => {
     render();
   } else if (action === "download-document" && selectedDocument) {
     downloadText(selectedDocument.title.replace(/[^a-z0-9-_ ]/gi, "").replaceAll(" ", "-"), selectedDocument.content_markdown);
+  } else if (action === "save-offline-task") {
+    const form = document.querySelector<HTMLFormElement>("#generate-form");
+    if (!form) return;
+    const data = new FormData(form);
+    const taskTitle = String(data.get("topic") || "Academic task").trim();
+    const taskText = [
+      "Task: " + String(data.get("taskType") || "lecture_notes"),
+      "Topic: " + taskTitle,
+      "Student level: " + String(data.get("academicLevel") || ""),
+      "Audience: " + String(data.get("targetAudience") || ""),
+      "Extra instructions: " + String(data.get("extraContext") || ""),
+      "",
+      "Saved locally to resume when online. Source text is deliberately not included in this offline draft."
+    ].join("\n");
+    try {
+      saveOfflineDraft({ title: taskTitle, content: taskText, kind: "task" });
+      offlineDrafts = getOfflineDrafts();
+      setNotice("Your task details have been saved on this device. Open Offline drafts to find them.", "success");
+    } catch {
+      setNotice("This browser could not save the offline draft. Check available device storage.", "error");
+    }
+  } else if (action === "download-offline") {
+    const draft = getOfflineDrafts().find((item) => item.id === button.dataset.id);
+    if (draft) downloadText(draft.title.replace(/[^a-z0-9-_ ]/gi, "").replaceAll(" ", "-"), draft.content);
+  } else if (action === "delete-offline") {
+    if (button.dataset.id && window.confirm("Delete this offline note from this device?")) {
+      deleteOfflineDraft(button.dataset.id);
+      offlineDrafts = getOfflineDrafts();
+      render();
+    }
   } else if (action === "download-generated" && generatedDocument) {
     downloadText(generatedDocument.title.replace(/[^a-z0-9-_ ]/gi, "").replaceAll(" ", "-"), generatedDocument.content);
   } else if (action === "dismiss-notice") {
@@ -714,6 +775,25 @@ function setFormPending(form: HTMLFormElement, pending: boolean, label = "Please
 app.addEventListener("submit", async (event) => {
   const form = event.target as HTMLFormElement;
   event.preventDefault();
+
+  if (form.id === "offline-note-form") {
+    const data = new FormData(form);
+    try {
+      saveOfflineDraft({
+        title: String(data.get("title") || ""),
+        content: String(data.get("content") || ""),
+        kind: "note",
+      });
+      offlineDrafts = getOfflineDrafts();
+      notice = "Your note is saved on this device.";
+      noticeType = "success";
+      form.reset();
+      render();
+    } catch {
+      const errorBox = document.querySelector("#offline-error");
+      if (errorBox) errorBox.textContent = "Could not save this note. Check your device storage.";
+    }
+  }
 
   if (form.id === "password-reset-form") {
     const data = new FormData(form);
@@ -985,6 +1065,12 @@ window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   installPrompt = event as BeforeInstallPromptEvent;
   render();
+});
+
+window.addEventListener("offline", () => render());
+window.addEventListener("online", () => {
+  render();
+  if (currentUser) void refreshWorkspace();
 });
 
 window.addEventListener("appinstalled", () => {
