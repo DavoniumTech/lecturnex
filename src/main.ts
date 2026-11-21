@@ -1,6 +1,6 @@
 import { supabase } from "./lib/supabase";
 import { GOOGLE_AUTH_ENABLED, COMPANY_URL } from "./lib/config";
-import { createCourse, getDashboardData, getProfile, listCourses, listDocuments, saveProfile } from "./lib/data";
+import { createCourse, getDashboardData, getProfile, listCourses, listDocuments, saveProfile, updateDocument } from "./lib/data";
 import { generateAcademicWork } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, markdownToHtml, timeGreeting } from "./lib/format";
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode } from "./lib/types";
@@ -26,6 +26,7 @@ let notice = "";
 let noticeType: "success" | "error" | "info" = "info";
 let modal: "course" | null = null;
 let selectedDocument: AcademicDocument | null = null;
+let editingDocument = false;
 let generatedDocument: { title: string; content: string; id: string } | null = null;
 let installPrompt: BeforeInstallPromptEvent | null = null;
 let themeMode: ThemeMode = (localStorage.getItem("lecturnex-theme") as ThemeMode) || "system";
@@ -318,7 +319,7 @@ function createView() {
       <section class="generated-panel" id="generated-result">
         <div class="generated-header"><div><span class="eyebrow">YOUR NEW DRAFT</span><h2>${escapeHtml(generatedDocument.title)}</h2><p>Saved to your library · Review before using</p></div><button class="button button-secondary" type="button" data-action="download-generated">${icon("download", 16)} Download</button></div>
         <article class="markdown-content">${markdownToHtml(generatedDocument.content)}</article>
-        <div class="generated-bottom"><span>${icon("check", 16)} Saved successfully</span><button type="button" class="text-action" data-page="library">Open my library ${icon("arrow", 15)}</button></div>
+        <div class="generated-bottom"><span>${icon("check", 16)} Saved successfully</span><div class="generated-actions"><button type="button" class="text-action" data-action="edit-generated">Edit this draft</button><button type="button" class="text-action" data-page="library">Open my library ${icon("arrow", 15)}</button></div></div>
       </section>` : ""}
     `;
 }
@@ -327,9 +328,9 @@ function libraryView() {
   if (selectedDocument) {
     return `
       <section class="document-detail">
-        <div class="detail-toolbar"><button class="text-action" type="button" data-action="back-library">${icon("arrow", 15)} Back to library</button><div><button class="button button-secondary" data-action="download-document">${icon("download", 16)} Download</button></div></div>
+        <div class="detail-toolbar"><button class="text-action" type="button" data-action="back-library">${icon("arrow", 15)} Back to library</button><div class="detail-toolbar-actions"><button class="button button-secondary" data-action="download-document">${icon("download", 16)} Download</button>${editingDocument ? "" : `<button class="button button-primary" data-action="edit-document">${icon("notebook-pen", 16)} Edit draft</button>`}</div></div>
         <div class="document-detail-header"><span class="eyebrow">${escapeHtml(selectedDocument.document_type.replaceAll("_", " "))} · ${dateLabel(selectedDocument.created_at)}</span><h2>${escapeHtml(selectedDocument.title)}</h2><span class="saved-pill">${icon("check", 14)} Saved draft</span></div>
-        <article class="markdown-content document-reading">${markdownToHtml(selectedDocument.content_markdown)}</article>
+        ${editingDocument ? `<form id="document-edit-form" class="document-edit-form"><label class="field-label" for="edit-document-title">Document title</label><input class="form-control" id="edit-document-title" name="title" required maxlength="180" value="${escapeHtml(selectedDocument.title)}"/><label class="field-label" for="edit-document-content">Your document</label><textarea class="form-control textarea document-editor" id="edit-document-content" name="content_markdown" required rows="20">${escapeHtml(selectedDocument.content_markdown)}</textarea><p class="field-help">You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.</p><div class="modal-actions"><button type="button" class="button button-secondary" data-action="cancel-document-edit">Cancel</button><button type="submit" class="button button-primary" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save changes"}</button></div></form>` : `<article class="markdown-content document-reading">${markdownToHtml(selectedDocument.content_markdown)}</article>`}
       </section>`;
   }
   return `
@@ -540,6 +541,7 @@ async function loadProfile() {
 function navigate(next: Page) {
   page = next;
   selectedDocument = null;
+  editingDocument = false;
   notice = "";
   history.replaceState(null, "", next === "home" ? location.pathname : "#" + next);
   if (next === "courses") void loadCourses();
@@ -628,10 +630,25 @@ app.addEventListener("click", async (event) => {
     }, 0);
   } else if (action === "open-document") {
     selectedDocument = documents.find((item) => item.id === button.dataset.id) || null;
+    editingDocument = false;
     page = "library";
+    render();
+  } else if (action === "edit-document") {
+    editingDocument = true;
+    render();
+  } else if (action === "edit-generated") {
+    selectedDocument = documents.find((item) => item.id === generatedDocument?.id) || null;
+    if (selectedDocument) {
+      editingDocument = true;
+      page = "library";
+      render();
+    }
+  } else if (action === "cancel-document-edit") {
+    editingDocument = false;
     render();
   } else if (action === "back-library") {
     selectedDocument = null;
+    editingDocument = false;
     render();
   } else if (action === "download-document" && selectedDocument) {
     downloadText(selectedDocument.title.replace(/[^a-z0-9-_ ]/gi, "").replaceAll(" ", "-"), selectedDocument.content_markdown);
@@ -783,6 +800,29 @@ app.addEventListener("submit", async (event) => {
       noticeType = "success";
     } catch (error) {
       showAuthError(error);
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+
+  if (form.id === "document-edit-form") {
+    const data = new FormData(form);
+    if (!selectedDocument) return;
+    busy = true;
+    render();
+    try {
+      selectedDocument = await updateDocument(selectedDocument.id, {
+        title: String(data.get("title") || "").trim(),
+        content_markdown: String(data.get("content_markdown") || "").trim(),
+      });
+      documents = await listDocuments(100);
+      editingDocument = false;
+      notice = "Your changes have been saved to your library.";
+      noticeType = "success";
+    } catch (error) {
+      notice = friendlyError(error);
+      noticeType = "error";
     } finally {
       busy = false;
       render();
