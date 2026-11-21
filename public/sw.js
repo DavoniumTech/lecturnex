@@ -54,7 +54,7 @@ self.addEventListener("fetch", (event) => {
         cache.put(request, response.clone());
       }
       return response;
-    }).catch(() => cached);
+    }).catch(() => cached || Response.error());
     return cached || network || Response.error();
   })());
 });
