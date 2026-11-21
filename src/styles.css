@@ -438,3 +438,7 @@ a:hover { text-decoration: underline; }
   .generated-actions { flex-wrap: wrap; justify-content: flex-end; gap: 11px; }
   .document-editor { min-height: 320px; }
 }
+
+
+.auth-legal-shell { min-height: 100dvh; display: grid; place-items: center; align-content: center; gap: 18px; padding: 24px; background: var(--bg); }
+.auth-legal-shell .legal-page { width: min(760px, 100%); }
