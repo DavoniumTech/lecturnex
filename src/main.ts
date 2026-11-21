@@ -1465,12 +1465,6 @@ function setOnboardingStep(nextStep: number, validateCurrent = false): void {
 }
 
 window.addEventListener("popstate", (event: PopStateEvent) => {
-  console.log("LECTURNEX popstate received:", JSON.stringify({
-    url: location.href,
-    state: event.state,
-    currentPage: page,
-    currentSettingsSection: settingsSection,
-  }));
   const state = event.state as Partial<LecturnexHistoryState> | null;
   const validPages: Page[] = ["home", "courses", "create", "library", "offline", "settings", "privacy", "terms"];
   const validSections: SettingsSection[] = ["overview", "profile", "appearance", "privacy", "offline", "support"];
@@ -1492,14 +1486,6 @@ window.addEventListener("popstate", (event: PopStateEvent) => {
   if (page === "library") void loadLibrary();
   if (page === "offline") offlineDrafts = getOfflineDrafts();
   render();
-  console.log("LECTURNEX popstate rendered:", JSON.stringify({
-    page,
-    settingsSection,
-    currentUser: Boolean(currentUser),
-    profileComplete: Boolean(profile?.onboarding_completed),
-    loadingData,
-    hasSettingsOverview: Boolean(app?.querySelector(".settings-home")),
-  }));
   if (wasOnLegalPage && page !== "privacy" && page !== "terms") restoreAuthFormDraft();
 });
 
