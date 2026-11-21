@@ -169,7 +169,7 @@ async function persistAppearance(): Promise<void> {
   localStorage.setItem("lecturnex-accent", accentColor);
   localStorage.setItem("lecturnex-font-scale", fontScale);
   applyTheme();
-  if (!currentUser || !profile) return;
+  if (!currentUser || !profile || offlineAccess || !navigator.onLine) return;
   const preferences = {
     ...(profile.preferences || {}),
     theme: themeMode,
@@ -1163,6 +1163,26 @@ function updateMobileKeyboardState(): void {
   document.body.classList.toggle("keyboard-open", keyboardVisible);
 }
 
+const LAST_SIGNED_IN_USER_KEY = "lecturnex-last-signed-in-user";
+
+function rememberSignedInUser(user: { id: string; email?: string }): void {
+  try {
+    localStorage.setItem(LAST_SIGNED_IN_USER_KEY, JSON.stringify({ id: user.id, email: user.email || "" }));
+  } catch {
+    // Supabase session persistence remains the primary sign-in mechanism.
+  }
+}
+
+function readRememberedUser(): { id: string; email?: string } | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(LAST_SIGNED_IN_USER_KEY) || "null") as { id?: unknown; email?: unknown } | null;
+    if (!value || typeof value.id !== "string" || !/^[0-9a-f-]{36}$/i.test(value.id)) return null;
+    return { id: value.id, email: typeof value.email === "string" ? value.email : "" };
+  } catch {
+    return null;
+  }
+}
+
 function profileCacheKey(userId: string): string {
   return `lecturnex-profile-${userId}`;
 }
@@ -1184,9 +1204,48 @@ async function getProfileWithCache(userId: string): Promise<LecturerProfile | nu
   const value = await getProfile(userId);
   if (value) {
     localStorage.setItem(profileCacheKey(userId), JSON.stringify(value));
+    void saveWorkspaceSnapshot(userId, "profile", value).catch(() => undefined);
     hydrateAppearanceFromProfile(value);
   }
   return value;
+}
+
+async function restoreCachedWorkspace(userId: string): Promise<void> {
+  const [cachedProfile, cachedCourses, cachedDocuments] = await Promise.all([
+    readWorkspaceSnapshot<LecturerProfile>(userId, "profile"),
+    readWorkspaceSnapshot<Course[]>(userId, "courses"),
+    readWorkspaceSnapshot<AcademicDocument[]>(userId, "documents"),
+  ]);
+  if (cachedProfile) {
+    profile = cachedProfile;
+    hydrateAppearanceFromProfile(cachedProfile);
+  } else if (!profile) {
+    profile = readCachedProfile(userId);
+  }
+  if (cachedCourses) courses = cachedCourses;
+  else {
+    try {
+      const raw = localStorage.getItem(coursesCacheKey(userId));
+      if (raw) courses = JSON.parse(raw) as Course[];
+    } catch {
+      // Retain in-memory values if the compatibility cache is unavailable.
+    }
+  }
+  if (cachedDocuments) documents = cachedDocuments;
+}
+
+function restoreOfflineAccount(): boolean {
+  const remembered = readRememberedUser();
+  if (!remembered) return false;
+  const cachedProfile = readCachedProfile(remembered.id);
+  if (!cachedProfile?.onboarding_completed) return false;
+  currentUser = remembered;
+  profile = cachedProfile;
+  offlineAccess = true;
+  notice = "Offline mode: showing the last workspace saved on this device. AI generation and cloud changes need a connection.";
+  noticeType = "info";
+  void restoreCachedWorkspace(remembered.id).then(() => render());
+  return true;
 }
 
 async function refreshWorkspace() {
@@ -1194,6 +1253,12 @@ async function refreshWorkspace() {
   loadingData = true;
   render();
   try {
+    if (offlineAccess || !navigator.onLine) {
+      await restoreCachedWorkspace(currentUser.id);
+      notice = "Offline mode: showing your last-synced profile, courses and library. AI and cloud changes need a connection.";
+      noticeType = "info";
+      return;
+    }
     const [profileData, dashboard, allDocs] = await Promise.all([
       getProfileWithCache(currentUser.id),
       getDashboardData(),
@@ -1203,15 +1268,16 @@ async function refreshWorkspace() {
     courses = dashboard.courses;
     localStorage.setItem(coursesCacheKey(currentUser.id), JSON.stringify(courses));
     documents = allDocs;
+    await Promise.allSettled([
+      saveWorkspaceSnapshot(currentUser.id, "profile", profileData),
+      saveWorkspaceSnapshot(currentUser.id, "courses", courses),
+      saveWorkspaceSnapshot(currentUser.id, "documents", documents),
+    ]);
   } catch (error) {
-    if (!navigator.onLine && currentUser) {
-      try {
-        const rawCourses = localStorage.getItem(coursesCacheKey(currentUser.id));
-        courses = rawCourses ? JSON.parse(rawCourses) as Course[] : [];
-      } catch {
-        courses = [];
-      }
-      notice = "You're offline. Your on-device notes are available; live courses and AI need a connection.";
+    if (currentUser) await restoreCachedWorkspace(currentUser.id);
+    if (!navigator.onLine || offlineAccess) {
+      offlineAccess = true;
+      notice = "Offline mode: showing your last-synced academic workspace. AI generation and cloud changes need a connection.";
       noticeType = "info";
     } else {
       notice = friendlyError(error);
@@ -1228,8 +1294,9 @@ async function loadProfile() {
   try {
     profile = await getProfileWithCache(currentUser.id);
   } catch (error) {
-    profile = readCachedProfile(currentUser.id);
+    profile = readCachedProfile(currentUser.id) || await readWorkspaceSnapshot<LecturerProfile>(currentUser.id, "profile");
     if (profile) {
+      offlineAccess = !navigator.onLine;
       hydrateAppearanceFromProfile(profile);
       notice = "You're offline. Your profile is available on this device.";
       noticeType = "info";
@@ -1257,20 +1324,36 @@ function navigate(next: Page) {
 }
 
 async function loadCourses() {
+  if (currentUser && (offlineAccess || !navigator.onLine)) {
+    await restoreCachedWorkspace(currentUser.id);
+    if (page === "courses" || page === "create") render();
+    return;
+  }
   try {
     courses = await listCourses();
-    if (currentUser) localStorage.setItem(coursesCacheKey(currentUser.id), JSON.stringify(courses));
+    if (currentUser) {
+      localStorage.setItem(coursesCacheKey(currentUser.id), JSON.stringify(courses));
+      void saveWorkspaceSnapshot(currentUser.id, "courses", courses).catch(() => undefined);
+    }
     if (page === "courses" || page === "create") render();
   } catch (error) {
+    if (currentUser) await restoreCachedWorkspace(currentUser.id);
     setNotice(friendlyError(error), "error");
   }
 }
 
 async function loadLibrary() {
+  if (currentUser && (offlineAccess || !navigator.onLine)) {
+    await restoreCachedWorkspace(currentUser.id);
+    if (page === "library") render();
+    return;
+  }
   try {
     documents = await listDocuments(100);
+    if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "documents", documents).catch(() => undefined);
     if (page === "library") render();
   } catch (error) {
+    if (currentUser) await restoreCachedWorkspace(currentUser.id);
     setNotice(friendlyError(error), "error");
   }
 }
