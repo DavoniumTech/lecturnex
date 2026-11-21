@@ -1491,11 +1491,16 @@ app.addEventListener("click", async (event) => {
     render();
   } else if (action === "signout") {
     const signedOutId = currentUser?.id;
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
     if (signedOutId) {
       localStorage.removeItem(profileCacheKey(signedOutId));
       localStorage.removeItem(coursesCacheKey(signedOutId));
+      await clearWorkspaceSnapshots(signedOutId);
     }
+    localStorage.removeItem(LAST_SIGNED_IN_USER_KEY);
+    courses = [];
+    documents = [];
+    offlineAccess = false;
     currentUser = null;
     profile = null;
     page = "home";
@@ -1664,6 +1669,11 @@ app.addEventListener("submit", async (event) => {
   const form = event.target as HTMLFormElement;
   event.preventDefault();
 
+  if ((offlineAccess || !navigator.onLine) && form.id !== "offline-note-form") {
+    setNotice("This action needs an internet connection. Your saved library and offline notes remain available.", "info");
+    return;
+  }
+
   if (form.id === "offline-note-form") {
     const data = new FormData(form);
     try {
@@ -1738,6 +1748,8 @@ app.addEventListener("submit", async (event) => {
         if (error) throw error;
         if (result.session) {
           currentUser = { id: result.user!.id, email };
+          offlineAccess = false;
+          rememberSignedInUser(currentUser);
           profile = await getProfileWithCache(currentUser.id);
         } else {
           authMode = "signin";
@@ -1749,6 +1761,8 @@ app.addEventListener("submit", async (event) => {
         const { data: result, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         currentUser = { id: result.user.id, email: result.user.email };
+        offlineAccess = false;
+        rememberSignedInUser(currentUser);
         profile = await getProfileWithCache(currentUser.id);
         authRequestSucceeded = true;
       }
@@ -1855,6 +1869,7 @@ app.addEventListener("submit", async (event) => {
         content_markdown: String(data.get("content_markdown") || "").trim(),
       });
       documents = await listDocuments(100);
+      if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "documents", documents).catch(() => undefined);
       editingDocument = false;
       notice = "Your changes have been saved to your library.";
       noticeType = "success";
@@ -1933,6 +1948,7 @@ app.addEventListener("submit", async (event) => {
         content: result.document!.contentMarkdown,
       };
       documents = await listDocuments(100);
+      if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "documents", documents).catch(() => undefined);
       notice = `Your document is ready. ${result.usage?.dailyRemaining ?? " "} AI requests remain in your daily allowance.`;
       noticeType = "success";
     } catch (error) {
@@ -2013,10 +2029,15 @@ supabase.auth.onAuthStateChange((event, session) => {
   currentUser = session?.user
     ? { id: session.user.id, email: session.user.email }
     : null;
+  if (currentUser) {
+    offlineAccess = false;
+    rememberSignedInUser(currentUser);
+  }
 
   if (event === "INITIAL_SESSION") {
     initialAuthStateResolved = true;
     if (currentUser) queueMicrotask(() => void loadProfile());
+    else if (!navigator.onLine && restoreOfflineAccount()) return;
     // The signed-out auth form is already on screen. Do not replace it
     // while a visitor may be clicking or typing into it.
     return;
@@ -2046,7 +2067,12 @@ void supabase.auth.getSession().then(({ data }) => {
   currentUser = data.session?.user
     ? { id: data.session.user.id, email: data.session.user.email }
     : null;
-  if (currentUser) void loadProfile();
+  if (currentUser) {
+    rememberSignedInUser(currentUser);
+    void loadProfile();
+  } else if (!navigator.onLine) {
+    restoreOfflineAccount();
+  }
 }).catch((error) => {
   console.warn("LECTURNEX could not restore the saved session:", error);
 });
