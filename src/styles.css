@@ -1362,3 +1362,16 @@ button, input, select, textarea { font-size: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .settings-nav-card { transition:none; }
 }
+
+/* Correct visibility for the active Settings subpage. */
+.settings-subpage [data-settings-panel] { display:none !important; }
+.settings-subpage[data-settings-section="profile"] [data-settings-panel="profile"],
+.settings-subpage[data-settings-section="appearance"] [data-settings-panel="appearance"],
+.settings-subpage[data-settings-section="privacy"] [data-settings-panel="privacy"],
+.settings-subpage[data-settings-section="offline"] [data-settings-panel="offline"],
+.settings-subpage[data-settings-section="support"] [data-settings-panel="support"] {
+  display:block !important;
+}
+.settings-subpage[data-settings-section="privacy"] aside[data-settings-panel="privacy"] {
+  display:flex !important;
+}
