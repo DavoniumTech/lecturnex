@@ -625,13 +625,24 @@ function createView() {
     `;
 }
 
+function sourceDocumentsView(doc: AcademicDocument) {
+  const metadata = doc.document_metadata || {};
+  const sources = Array.isArray(metadata.source_documents) ? metadata.source_documents.filter((source): source is { id: string; title: string; document_type: string } =>
+    !!source && typeof source === "object" &&
+    typeof (source as Record<string, unknown>).id === "string" &&
+    typeof (source as Record<string, unknown>).title === "string" &&
+    typeof (source as Record<string, unknown>).document_type === "string") : [];
+  if (!sources.length) return "";
+  return `<section class="document-sources"><h3>Course materials used</h3><p>This draft was prepared using documents selected from the same course:</p><ul>${sources.map((source) => `<li><strong>${escapeHtml(source.title)}</strong><span>${escapeHtml(source.document_type.replaceAll("_", " "))}</span></li>`).join("")}</ul></section>`;
+}
+
 function libraryView() {
   if (selectedDocument) {
     return `
       <section class="document-detail">
         <div class="detail-toolbar"><button class="text-action" type="button" data-action="back-library">${icon("arrow", 15)} Back to library</button><div class="detail-toolbar-actions"><button class="button button-secondary" data-action="download-document">${icon("download", 16)} Download</button>${editingDocument || offlineAccess || !navigator.onLine ? "" : `<button class="button button-primary" data-action="edit-document">${icon("notebook-pen", 16)} Edit draft</button>`}</div></div>
         <div class="document-detail-header"><span class="eyebrow">${escapeHtml(selectedDocument.document_type.replaceAll("_", " "))} · ${dateLabel(selectedDocument.created_at)}</span><h2>${escapeHtml(selectedDocument.title)}</h2><span class="saved-pill">${icon("check", 14)} Saved draft</span></div>
-        ${editingDocument ? `<form id="document-edit-form" class="document-edit-form"><label class="field-label" for="edit-document-title">Document title</label><input class="form-control" id="edit-document-title" name="title" required maxlength="180" value="${escapeHtml(selectedDocument.title)}"/><label class="field-label" for="edit-document-content">Your document</label><textarea class="form-control textarea document-editor" id="edit-document-content" name="content_markdown" required rows="20">${escapeHtml(selectedDocument.content_markdown)}</textarea><p class="field-help">You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.</p><div class="modal-actions"><button type="button" class="button button-secondary" data-action="cancel-document-edit">Cancel</button><button type="submit" class="button button-primary" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save changes"}</button></div></form>` : `<article class="markdown-content document-reading">${markdownToHtml(selectedDocument.content_markdown)}</article>`}
+        ${editingDocument ? `<form id="document-edit-form" class="document-edit-form"><label class="field-label" for="edit-document-title">Document title</label><input class="form-control" id="edit-document-title" name="title" required maxlength="180" value="${escapeHtml(selectedDocument.title)}"/><label class="field-label" for="edit-document-content">Your document</label><textarea class="form-control textarea document-editor" id="edit-document-content" name="content_markdown" required rows="20">${escapeHtml(selectedDocument.content_markdown)}</textarea><p class="field-help">You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.</p><div class="modal-actions"><button type="button" class="button button-secondary" data-action="cancel-document-edit">Cancel</button><button type="submit" class="button button-primary" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save changes"}</button></div></form>` : `<article class="markdown-content document-reading">${markdownToHtml(selectedDocument.content_markdown)}</article>${sourceDocumentsView(selectedDocument)}`}
       </section>`;
   }
   return `
@@ -2162,17 +2173,33 @@ app.addEventListener("submit", async (event) => {
 
 // Update task-specific fields in the AI creation form.
 app.addEventListener("change", (event) => {
-  const target = event.target as HTMLSelectElement;
-  if (target.id !== "taskType") return;
-  const hint = document.querySelector("#task-hint");
-  const chosen = taskOptions.find((item) => item.value === target.value);
-  if (hint && chosen) hint.textContent = chosen.description;
-  const exam = document.querySelector<HTMLElement>("#exam-fields");
-  const lesson = document.querySelector<HTMLElement>("#lesson-fields");
-  const research = document.querySelector<HTMLElement>("#research-fields");
-  if (exam) exam.hidden = target.value !== "exam_questions";
-  if (lesson) lesson.hidden = target.value !== "lesson_plan";
-  if (research) research.hidden = target.value !== "research_summary";
+  const target = event.target as HTMLInputElement | HTMLSelectElement;
+  if (target.id === "taskType" || target.id === "courseId") {
+    const taskType = document.querySelector<HTMLSelectElement>("#taskType")?.value || "lecture_notes";
+    const courseId = document.querySelector<HTMLSelectElement>("#courseId")?.value || "";
+    const hint = document.querySelector("#task-hint");
+    const chosen = taskOptions.find((item) => item.value === taskType);
+    if (hint && chosen) hint.textContent = chosen.description;
+    const exam = document.querySelector<HTMLElement>("#exam-fields");
+    const lesson = document.querySelector<HTMLElement>("#lesson-fields");
+    const research = document.querySelector<HTMLElement>("#research-fields");
+    if (exam) exam.hidden = taskType !== "exam_questions";
+    if (lesson) lesson.hidden = taskType !== "lesson_plan";
+    if (research) research.hidden = taskType !== "research_summary";
+    const sourceSlot = document.querySelector<HTMLElement>("#source-document-panel-slot");
+    if (sourceSlot) sourceSlot.innerHTML = sourceDocumentPicker(courseId, taskType);
+    return;
+  }
+  if (target.name === "sourceDocumentIds" && target instanceof HTMLInputElement && target.checked) {
+    const selected = document.querySelectorAll<HTMLInputElement>('input[name="sourceDocumentIds"]:checked');
+    const count = document.querySelector<HTMLElement>(".source-selection-count");
+    if (selected.length > 5) {
+      target.checked = false;
+      if (count) count.textContent = "You can select up to five documents for one request.";
+    } else if (count) {
+      count.textContent = `${selected.length} selected. Only these documents will be used.`;
+    }
+  }
 });
 
 app.addEventListener("input", (event) => {
