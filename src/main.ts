@@ -2087,16 +2087,31 @@ window.addEventListener("beforeinstallprompt", (event) => {
 
 window.addEventListener("offline", () => {
   if (currentUser) {
-    setNotice("You're offline. Your on-device notes remain available; sign-in, AI generation and cloud sync need a connection.", "info");
+    offlineAccess = true;
+    setNotice("You are offline. Your last-synced library, courses and on-device notes remain available. AI and cloud changes need a connection.", "info");
   }
 });
 window.addEventListener("online", () => {
-  if (currentUser) {
-    setNotice("Connection restored. Refreshing your academic workspace…", "success");
-    void refreshWorkspace();
+  if (!currentUser) return;
+  if (offlineAccess) {
+    void supabase.auth.refreshSession().then(({ data, error }) => {
+      if (!error && data.session && data.session.user.id === currentUser?.id) {
+        currentUser = { id: data.session.user.id, email: data.session.user.email };
+        offlineAccess = false;
+        rememberSignedInUser(currentUser);
+        setNotice("Connection restored. Your workspace is syncing.", "success");
+        void refreshWorkspace();
+      } else {
+        setNotice("Connection restored. Sign in again to sync cloud changes. Your last-synced library remains available on this device.", "info");
+      }
+    }).catch(() => {
+      setNotice("Connection restored, but the account could not be verified. Your offline copy remains available.", "info");
+    });
+    return;
   }
+  setNotice("Connection restored. Refreshing your academic workspace…", "success");
+  void refreshWorkspace();
 });
-
 window.addEventListener("appinstalled", () => {
   installPrompt = null;
   if (currentUser) setNotice("LECTURNEX has been installed on this device.", "success");
