@@ -1068,26 +1068,38 @@ function passwordResetView() {
 
 function courseModal() {
   if (modal !== "course") return "";
-  return `
+  const editingCourse = editingCourseId ? courses.find((course) => course.id === editingCourseId) : null;
+  const isEditing = !!editingCourse;
+  const hasExtraDetails = !!(editingCourse && (editingCourse.academic_year || editingCourse.semester || editingCourse.credit_units !== null || editingCourse.course_outline));
+  return \`
     <div class="modal-backdrop" data-action="close-modal">
-      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="course-modal-title">
+      <section class="modal-card course-modal-card" role="dialog" aria-modal="true" aria-labelledby="course-modal-title">
         <div class="modal-heading">
-          <div><span class="eyebrow">YOUR TEACHING</span><h2 id="course-modal-title">Add a course</h2><p>Start with the basics. You can add more details later.</p></div>
+          <div><span class="eyebrow">YOUR TEACHING</span><h2 id="course-modal-title">${isEditing ? "Edit course" : "Add a course"}</h2><p>${isEditing ? "Update the information that organises this course." : "Start with the course name and student level. More details are optional."}</p></div>
           <button class="icon-button" type="button" data-action="close-modal" aria-label="Close">${icon("close")}</button>
         </div>
         <form id="course-form" class="form-stack">
-          <label class="field-label" for="course-title">Course name</label>
-          <input class="form-control" id="course-title" name="title" required maxlength="180" value="${escapeHtml(modalCourseTitle)}" placeholder="e.g. Introduction to Political Science" />
+          <label class="field-label" for="course-title">Course name <span class="required">Required</span></label>
+          <input class="form-control" id="course-title" name="title" required maxlength="180" value="${escapeHtml(editingCourse?.title || modalCourseTitle)}" placeholder="e.g. Introduction to Political Science" />
           <div class="field-row">
-            <div class="field-grow"><label class="field-label" for="course-code">Course code <span class="optional">Optional</span></label><input class="form-control" id="course-code" name="course_code" placeholder="e.g. POL 101" /></div>
-            <div class="field-grow"><label class="field-label" for="course-level">Student level</label><select class="form-control" id="course-level" name="academic_level">${ACADEMIC_LEVELS.map((level) => `<option>${escapeHtml(level)}</option>`).join("")}</select></div>
+            <div class="field-grow"><label class="field-label" for="course-code">Course code <span class="optional">Optional</span></label><input class="form-control" id="course-code" name="course_code" value="${escapeHtml(editingCourse?.course_code || "")}" placeholder="e.g. POL 101" /></div>
+            <div class="field-grow"><label class="field-label" for="course-level">Student level <span class="required">Required</span></label><select class="form-control" id="course-level" name="academic_level" required><option value="">Choose student level</option>${ACADEMIC_LEVELS.map((level) => \`<option value="${escapeHtml(level)}" ${editingCourse?.academic_level === level ? "selected" : ""}>${escapeHtml(level)}</option>\`).join("")}</select></div>
           </div>
-          <label class="field-label" for="course-description">Short description <span class="optional">Optional</span></label>
-          <textarea class="form-control textarea" id="course-description" name="description" rows="3" placeholder="What is this course about?"></textarea>
-          <div class="modal-actions"><button type="button" class="button button-secondary" data-action="close-modal">Cancel</button><button type="submit" class="button button-primary">Save course</button></div>
+          <label class="field-label" for="course-description">What is this course about? <span class="optional">Optional</span></label>
+          <textarea class="form-control textarea" id="course-description" name="description" rows="3" placeholder="A short description to help organise your teaching work.">${escapeHtml(editingCourse?.description || "")}</textarea>
+          <details class="course-extra-fields" ${hasExtraDetails ? "open" : ""}>
+            <summary>More course details <span class="optional">Optional</span></summary>
+            <div class="field-row">
+              <div class="field-grow"><label class="field-label" for="course-year">Academic year</label><input class="form-control" id="course-year" name="academic_year" value="${escapeHtml(editingCourse?.academic_year || "")}" placeholder="e.g. 2026/2027" /></div>
+              <div class="field-grow"><label class="field-label" for="course-semester">Semester</label><select class="form-control" id="course-semester" name="semester"><option value="">Choose semester</option>${["First Semester", "Second Semester", "Third Semester", "Full Session", "Other"].map((value) => \`<option value="${value}" ${editingCourse?.semester === value ? "selected" : ""}>${value}</option>\`).join("")}</select></div>
+            </div>
+            <label class="field-label" for="course-credit-units">Credit units</label><input class="form-control" id="course-credit-units" name="credit_units" type="number" min="0" max="30" step="1" value="${editingCourse?.credit_units ?? ""}" placeholder="e.g. 3" />
+            <label class="field-label" for="course-outline">Course outline and learning outcomes</label><textarea class="form-control textarea" id="course-outline" name="course_outline" rows="5" placeholder="Add topics, course outline or learning outcomes.">${escapeHtml(editingCourse?.course_outline || "")}</textarea>
+          </details>
+          <div class="modal-actions"><button type="button" class="button button-secondary" data-action="close-modal">Cancel</button><button type="submit" class="button button-primary">${isEditing ? "Save course changes" : "Create course"}</button></div>
         </form>
       </section>
-    </div>`;
+    </div>\`;
 }
 
 function renderApp() {
