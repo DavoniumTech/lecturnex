@@ -405,75 +405,65 @@ function authView() {
     <div class="auth-screen">
       <div class="auth-visual">
         <div class="auth-brand">${brandMark()}<span>LECTURNEX</span></div>
-        <div class="auth-visual-content"><span class="auth-kicker">THE INTELLIGENT ACADEMIC NEXUS</span><h1>Make more room<br/>for <em>great teaching.</em></h1><p>One thoughtful workspace for your courses, teaching materials, assessments and research.</p>
-          <div class="auth-feature-list"><div>${icon("book", 18)} <span>Keep your courses organised</span></div><div>${icon("sparkles", 18)} <span>Prepare academic work with AI</span></div><div>${icon("library", 18)} <span>Find your saved work when you need it</span></div></div>
+        <div class="auth-visual-content">
+          <span class="auth-kicker">THE INTELLIGENT ACADEMIC NEXUS</span>
+          <h1>Make more room<br/>for <em>great teaching.</em></h1>
+          <p>One thoughtful workspace for your courses, teaching materials, assessments and research.</p>
+          <div class="auth-feature-list">
+            <div>${icon("book", 18)} <span>Keep your courses organised</span></div>
+            <div>${icon("sparkles", 18)} <span>Prepare academic work with AI</span></div>
+            <div>${icon("library", 18)} <span>Find your saved work when you need it</span></div>
+          </div>
         </div>
         <div class="auth-visual-footer">A clearer space for academic work.</div>
       </div>
-      <div class="auth-panel"><div class="auth-panel-top">${themeChoices()}</div><div class="auth-form-wrap">
-        <div class="auth-mobile-brand">${brandMark()}<strong>LECTURNEX</strong></div>
-        <div class="auth-mode-switch" role="group" aria-label="Choose sign-in or account creation">
-          <button type="button" data-action="set-auth-mode" data-mode="signin" class="${signup ? "" : "active"}">Sign in</button>
-          <button type="button" data-action="set-auth-mode" data-mode="signup" class="${signup ? "active" : ""}">Create account</button>
-        </div>
-        <span class="eyebrow">${signup ? "CREATE YOUR ACCOUNT" : "WELCOME BACK"}</span>
-        <h2>${signup ? "Create your account" : "Sign in to your workspace"}</h2>
-        <p class="auth-subtitle">${signup ? "Start organising your academic work in one place." : "Your courses and saved work are waiting for you."}</p>
-        ${flashNotice()}
-        <form id="auth-form" class="form-stack">
-          ${signup ? '<label class="field-label" for="auth-name">Full name</label><input class="form-control" id="auth-name" name="name" required autocomplete="name" placeholder="Your full name" />' : ""}
-          <label class="field-label" for="auth-email">Email address</label><input class="form-control" id="auth-email" name="email" type="email" required autocomplete="email" placeholder="you@institution.edu" />
-          <div class="password-label"><label class="field-label" for="auth-password">Password</label>${!signup ? '<button type="button" class="text-action small-text" data-action="forgot-password">Forgot password?</button>' : ""}</div>
-          <input class="form-control" id="auth-password" name="password" type="password" required minlength="8" autocomplete="${signup ? "new-password" : "current-password"}" placeholder="At least 8 characters" />
-          ${signup ? '<label class="check-choice terms-check"><input type="checkbox" name="accept" required /> I agree to the <a href="#terms" data-page="terms">terms of use</a>.</label>' : ""}
-          <button class="button button-primary full-width auth-submit" type="submit" ${busy ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Please wait…' : signup ? "Create account " + icon("arrow", 16) : "Sign in " + icon("arrow", 16)}</button>
-        </form>
-        ${GOOGLE_AUTH_ENABLED ? `<div class="auth-divider"><span>or continue with</span></div><button type="button" class="button button-google full-width" data-action="google-signin"><span class="google-g">G</span> Continue with Google</button>` : '<div class="google-pending"><span class="google-g">G</span><span><strong>Google sign-in</strong><small>Available after Google sign-in is configured.</small></span></div>'}
-        <p class="auth-switch">${signup ? "Already have an account?" : "New to LECTURNEX?"} <button type="button" data-action="toggle-auth">${signup ? "Sign in" : "Create an account"}</button></p>
-        <p class="auth-legal">By continuing, you agree to use AI-generated work responsibly. <a href="#privacy" data-page="privacy">Privacy</a> · <a href="#terms" data-page="terms">Terms</a></p>
-      </div><div class="auth-company">by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></div></div>
-    </div>`;
-}
-
-function courseModal() {
-  if (modal !== "course") return "";
-  return `
-    <div class="modal-backdrop" data-action="close-modal">
-      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="course-modal-title">
-        <div class="modal-heading"><div><span class="eyebrow">YOUR TEACHING</span><h2 id="course-modal-title">Add a course</h2><p>Start with the basics. You can add more details later.</p></div><button class="icon-button" type="button" data-action="close-modal" aria-label="Close">${icon("close")}</button></div>
-        <form id="course-form" class="form-stack">
-          <label class="field-label" for="course-title">Course name</label><input class="form-control" id="course-title" name="title" required maxlength="180" placeholder="e.g. Introduction to Political Science" />
-          <div class="field-row"><div class="field-grow"><label class="field-label" for="course-code">Course code <span class="optional">Optional</span></label><input class="form-control" id="course-code" name="course_code" placeholder="e.g. POL 101" /></div><div class="field-grow"><label class="field-label" for="course-level">Student level</label><select class="form-control" id="course-level" name="academic_level"><option>Undergraduate</option><option>Postgraduate</option><option>Diploma</option><option>Other</option></select></div></div>
-          <label class="field-label" for="course-description">Short description <span class="optional">Optional</span></label><textarea class="form-control textarea" id="course-description" name="description" rows="3" placeholder="What is this course about?"></textarea>
-          <div class="modal-actions"><button type="button" class="button button-secondary" data-action="close-modal">Cancel</button><button type="submit" class="button button-primary" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save course"}</button></div>
-        </form>
-      </section>
-    </div>`;
-}
-
-function renderApp() {
-  const content: Record<Page, () => string> = {
-    home: homeView,
-    courses: coursesView,
-    create: createView,
-    library: libraryView,
-    settings: settingsView,
-    privacy: privacyView,
-    terms: termsView,
-  };
-  app!.innerHTML = `
-    <div class="application-shell">
-      ${sidebar()}
-      <div class="main-column">
-        ${header()}
-        <main class="page-content">
+      <div class="auth-panel">
+        <div class="auth-panel-top">${themeChoices()}</div>
+        <div class="auth-form-wrap">
+          <div class="auth-mobile-brand">${brandMark()}<strong>LECTURNEX</strong></div>
+          <div class="auth-mode-switch" role="group" aria-label="Choose sign-in or account creation">
+            <button type="button" data-action="set-auth-mode" data-mode="signin" class="${signup ? "" : "active"}">Sign in</button>
+            <button type="button" data-action="set-auth-mode" data-mode="signup" class="${signup ? "active" : ""}">Create account</button>
+          </div>
+          <span class="eyebrow">${signup ? "CREATE YOUR ACCOUNT" : "WELCOME BACK"}</span>
+          <h2>${signup ? "Create your account" : "Sign in to your workspace"}</h2>
+          <p class="auth-subtitle">${signup ? "Start organising your academic work in one place." : "Your courses and saved work are waiting for you."}</p>
           ${flashNotice()}
-          ${loadingData ? '<div class="loading-line"><span class="spinner"></span> Loading your workspace…</div>' : content[page]()}
-        </main>
-        <footer class="app-footer"><span>© ${new Date().getFullYear()} LECTURNEX</span><span>by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></span><span><button data-page="privacy">Privacy</button><button data-page="terms">Terms</button></span></footer>
+          <form id="auth-form" class="form-stack auth-form" novalidate>
+            ${signup ? `
+              <label class="floating-field">
+                <input id="auth-name" name="name" type="text" required maxlength="120" autocomplete="name" placeholder=" " />
+                <span>Full name</span>
+              </label>` : ""}
+            <label class="floating-field">
+              <input id="auth-email" name="email" type="email" required autocomplete="email" placeholder=" " />
+              <span>Email address</span>
+            </label>
+            <div class="password-label">
+              <label class="field-label" for="auth-password">Password</label>
+              ${!signup ? '<button type="button" class="text-action small-text" data-action="forgot-password">Forgot password?</button>' : ""}
+            </div>
+            <label class="floating-field">
+              <input id="auth-password" name="password" type="password" required minlength="8" autocomplete="${signup ? "new-password" : "current-password"}" placeholder=" " />
+              <span>${signup ? "Create a password (8+ characters)" : "Password"}</span>
+              <button type="button" class="password-toggle" data-action="toggle-password" aria-label="Show password">${icon("eye", 18)}</button>
+            </label>
+            ${signup ? '<label class="check-choice terms-check"><input type="checkbox" name="accept" required /> <span>I agree to the</span> <a href="#terms" data-page="terms">terms of use</a>.</label>' : ""}
+            <div class="auth-form-error" id="auth-form-error" aria-live="polite"></div>
+            <button class="button button-primary full-width auth-submit" type="submit">
+              ${signup ? "Create account " + icon("arrow", 16) : "Sign in " + icon("arrow", 16)}
+            </button>
+          </form>
+          ${GOOGLE_AUTH_ENABLED
+            ? `<div class="auth-divider"><span>or continue with</span></div><button type="button" class="button button-google full-width" data-action="google-signin"><span class="google-g">G</span> Continue with Google</button>`
+            : '<div class="google-pending"><span class="google-g">G</span><span><strong>Google sign-in</strong><small>Available after Google sign-in is configured.</small></span></div>'}
+          <p class="auth-switch">${signup ? "Already have an account?" : "New to LECTURNEX?"}
+            <button type="button" data-action="toggle-auth">${signup ? "Sign in" : "Create an account"}</button>
+          </p>
+          <p class="auth-legal">By continuing, you agree to use AI-generated work responsibly. <a href="#privacy" data-page="privacy">Privacy</a> · <a href="#terms" data-page="terms">Terms</a></p>
+        </div>
+        <div class="auth-company">by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></div>
       </div>
-      ${mobileNav()}
-      ${courseModal()}
     </div>`;
 }
 
@@ -677,6 +667,13 @@ app.addEventListener("click", async (event) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
     if (error) showAuthError(error);
     else setNotice("Password reset instructions have been sent if this email is registered.", "success");
+  } else if (action === "toggle-password") {
+    const field = document.querySelector<HTMLInputElement>("#auth-password");
+    if (field) {
+      const reveal = field.type === "password";
+      field.type = reveal ? "text" : "password";
+      button.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+    }
   } else if (action === "google-signin") {
     const redirectTo = window.location.origin + window.location.pathname;
     const { error } = await supabase.auth.signInWithOAuth({
@@ -696,6 +693,24 @@ app.addEventListener("click", async (event) => {
   }
 });
 
+
+function setFormPending(form: HTMLFormElement, pending: boolean, label = "Please wait…") {
+  const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+  if (!button) return;
+  if (pending) {
+    button.dataset.originalLabel = button.innerHTML;
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    button.innerHTML = '<span class="spinner"></span> ' + escapeHtml(label);
+    form.setAttribute("aria-busy", "true");
+  } else {
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+    if (button.dataset.originalLabel) button.innerHTML = button.dataset.originalLabel;
+    form.removeAttribute("aria-busy");
+  }
+}
+
 app.addEventListener("submit", async (event) => {
   const form = event.target as HTMLFormElement;
   event.preventDefault();
@@ -709,7 +724,7 @@ app.addEventListener("submit", async (event) => {
       return;
     }
     busy = true;
-    render();
+    setFormPending(form, true);
     try {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
@@ -731,7 +746,7 @@ app.addEventListener("submit", async (event) => {
     const email = String(data.get("email") || "").trim();
     const password = String(data.get("password") || "");
     busy = true;
-    render();
+    setFormPending(form, true);
     try {
       if (authMode === "signup") {
         const fullName = String(data.get("name") || "").trim();
@@ -747,30 +762,31 @@ app.addEventListener("submit", async (event) => {
         if (error) throw error;
         if (result.session) {
           currentUser = { id: result.user!.id, email };
-          await loadProfile();
+          profile = await getProfile(currentUser.id);
         } else {
           authMode = "signin";
-          notice = "Your account has been created. Check your email for the confirmation link, then sign in.";
+          notice = "Your account has been created. You can now sign in.";
           noticeType = "success";
         }
       } else {
         const { data: result, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         currentUser = { id: result.user.id, email: result.user.email };
-        await loadProfile();
+        profile = await getProfile(currentUser.id);
       }
     } catch (error) {
       showAuthError(error);
     } finally {
       busy = false;
       render();
+      if (currentUser && profile?.onboarding_completed) void refreshWorkspace();
     }
   }
 
   if (form.id === "onboarding-form") {
     const data = new FormData(form);
     busy = true;
-    render();
+    setFormPending(form, true);
     try {
       const name = String(data.get("full_name") || "").trim();
       if (!currentUser) throw new Error("Please sign in again.");
@@ -796,7 +812,7 @@ app.addEventListener("submit", async (event) => {
   if (form.id === "course-form") {
     const data = new FormData(form);
     busy = true;
-    render();
+    setFormPending(form, true);
     try {
       await createCourse({
         title: String(data.get("title") || "").trim(),
@@ -820,7 +836,7 @@ app.addEventListener("submit", async (event) => {
     const data = new FormData(form);
     if (!selectedDocument) return;
     busy = true;
-    render();
+    setFormPending(form, true);
     try {
       selectedDocument = await updateDocument(selectedDocument.id, {
         title: String(data.get("title") || "").trim(),
@@ -842,7 +858,7 @@ app.addEventListener("submit", async (event) => {
   if (form.id === "profile-form") {
     const data = new FormData(form);
     busy = true;
-    render();
+    setFormPending(form, true);
     try {
       if (!currentUser) throw new Error("Please sign in again.");
       profile = await saveProfile(currentUser.id, {
