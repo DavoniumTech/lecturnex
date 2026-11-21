@@ -29,3 +29,9 @@ jobs:
 
       - name: Confirm built application exists
         run: test -s dist/index.html
+
+      - name: Install Chromium for real browser tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Test desktop, tablet and phone interactions
+        run: npm run test:e2e
