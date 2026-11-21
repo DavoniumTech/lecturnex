@@ -4,7 +4,7 @@ import { createCourse, getDashboardData, getProfile, listCourses, listDocuments,
 import { generateAcademicWork } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
-import { getOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, type OfflineDraft } from "./lib/offline";
+import { getOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, clearOfflineDrafts, type OfflineDraft } from "./lib/offline";
 import { readWorkspaceSnapshot, saveWorkspaceSnapshot, clearWorkspaceSnapshots } from "./lib/cache";
 import "./styles.css";
 import "./pwa";
@@ -725,7 +725,7 @@ function settingsView() {
           <div class="offline-settings-row"><span class="offline-settings-dot ${navigator.onLine ? "online" : "offline"}"></span><div><strong>${navigator.onLine ? "You are connected" : "You are currently offline"}</strong><small>${offlineAccess ? "Read-only offline access is active. Sign in again when connected to sync changes." : "Your latest successful sync is stored on this device for offline reading."}</small></div></div>
           <div class="offline-settings-stats"><div><strong>${courses.length}</strong><span>Cached courses</span></div><div><strong>${documents.length}</strong><span>Cached library items</span></div><div><strong>${getOfflineDrafts().length}</strong><span>Offline drafts</span></div></div>
           <p class="field-help">Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.</p>
-          <p class="field-help">Your cached profile, courses and library are kept in this browser on this device and are not encrypted by LECTURNEX. Sign out on shared devices; signing out clears those cached workspace items. Your separate offline notes remain until you delete them.</p>
+          <p class="field-help">Your cached profile, courses and library are kept in this browser on this device and are not encrypted by LECTURNEX. Sign out on shared devices; signing out clears those cached workspace items. Signing out also clears the offline drafts stored in this browser, so another person using the device cannot see them.</p>
         </div>
 <div class="settings-section" data-settings-panel="privacy">
           <div class="settings-title"><span class="settings-symbol">${icon("lock", 20)}</span><div><h2>Account and privacy</h2><p>Review how your information is used and how to contact us about your data.</p></div></div>
@@ -1515,6 +1515,7 @@ app.addEventListener("click", async (event) => {
       localStorage.removeItem(coursesCacheKey(signedOutId));
       await clearWorkspaceSnapshots(signedOutId);
     }
+    clearOfflineDrafts();
     localStorage.removeItem(LAST_SIGNED_IN_USER_KEY);
     courses = [];
     documents = [];
