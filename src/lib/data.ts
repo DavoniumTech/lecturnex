@@ -97,3 +97,11 @@ export async function updateDocument(
   if (error) throw error;
   return data as AcademicDocument;
 }
+
+export async function setCourseActive(courseId: string, isActive: boolean): Promise<void> {
+  const { error } = await supabase
+    .from("courses")
+    .update({ is_active: isActive })
+    .eq("id", courseId);
+  if (error) throw error;
+}
