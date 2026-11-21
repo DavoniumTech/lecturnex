@@ -1231,18 +1231,24 @@ void supabase.auth.getSession().then(({ data }) => {
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   installPrompt = event as BeforeInstallPromptEvent;
-  render();
+  // Do not replace the current page when Chrome announces PWA installability.
+  // The event can arrive after the sign-in form is already being used.
 });
 
-window.addEventListener("offline", () => render());
+window.addEventListener("offline", () => {
+  // The signed-out auth form is intentionally left untouched.
+  if (currentUser) render();
+});
 window.addEventListener("online", () => {
-  render();
-  if (currentUser) void refreshWorkspace();
+  if (currentUser) {
+    render();
+    void refreshWorkspace();
+  }
 });
 
 window.addEventListener("appinstalled", () => {
   installPrompt = null;
-  setNotice("LECTURNEX has been installed on this device.", "success");
+  if (currentUser) setNotice("LECTURNEX has been installed on this device.", "success");
 });
 
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
