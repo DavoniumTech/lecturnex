@@ -1989,19 +1989,28 @@ app.addEventListener("submit", async (event) => {
 
   if (form.id === "course-form") {
     const data = new FormData(form);
+    const creditValue = String(data.get("credit_units") || "").trim();
+    const values = {
+      title: String(data.get("title") || "").trim(),
+      course_code: String(data.get("course_code") || "").trim() || null,
+      academic_level: String(data.get("academic_level") || "").trim() || null,
+      description: String(data.get("description") || "").trim() || null,
+      academic_year: String(data.get("academic_year") || "").trim() || null,
+      semester: String(data.get("semester") || "").trim() || null,
+      credit_units: creditValue ? Number(creditValue) : null,
+      course_outline: String(data.get("course_outline") || "").trim() || null,
+    };
     busy = true;
     setFormPending(form, true);
     try {
-      await createCourse({
-        title: String(data.get("title") || "").trim(),
-        course_code: String(data.get("course_code") || "").trim() || undefined,
-        academic_level: String(data.get("academic_level") || "").trim() || undefined,
-        description: String(data.get("description") || "").trim() || undefined,
-      });
+      const wasEditingCourse = !!editingCourseId;
+      if (editingCourseId) await updateCourse(editingCourseId, values);
+      else await createCourse(values);
       modal = null;
+      editingCourseId = null;
       courses = await listCourses();
       if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "courses", courses).catch(() => undefined);
-      notice = "Course added to your workspace.";
+      notice = wasEditingCourse ? "Course details updated." : "Course added to your workspace.";
       noticeType = "success";
     } catch (error) {
       showAuthError(error);
@@ -2095,6 +2104,7 @@ app.addEventListener("submit", async (event) => {
         difficulty: String(data.get("difficulty") || "intermediate") as "introductory" | "intermediate" | "advanced" | "mixed",
         durationMinutes: Number(data.get("durationMinutes") || 60),
         sourceText: String(data.get("sourceText") || ""),
+        sourceDocumentIds: data.getAll("sourceDocumentIds").map(String),
       });
       generatedDocument = {
         id: result.document!.id,
