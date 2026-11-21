@@ -1468,7 +1468,7 @@ function setOnboardingStep(nextStep: number, validateCurrent = false): void {
 }
 
 window.addEventListener("popstate", (event: PopStateEvent) => {
-  console.info("LECTURNEX popstate received:", JSON.stringify({
+  console.log("LECTURNEX popstate received:", JSON.stringify({
     url: location.href,
     state: event.state,
     currentPage: page,
