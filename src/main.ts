@@ -1291,6 +1291,12 @@ async function refreshWorkspace() {
 
 async function loadProfile() {
   if (!currentUser) return;
+  if (offlineAccess || !navigator.onLine) {
+    await restoreCachedWorkspace(currentUser.id);
+    render();
+    if (profile?.onboarding_completed) void refreshWorkspace();
+    return;
+  }
   try {
     profile = await getProfileWithCache(currentUser.id);
   } catch (error) {
@@ -2036,7 +2042,7 @@ supabase.auth.onAuthStateChange((event, session) => {
     ? { id: session.user.id, email: session.user.email }
     : null;
   if (currentUser) {
-    offlineAccess = false;
+    offlineAccess = !navigator.onLine;
     rememberSignedInUser(currentUser);
   }
 
@@ -2074,6 +2080,7 @@ void supabase.auth.getSession().then(({ data }) => {
     ? { id: data.session.user.id, email: data.session.user.email }
     : null;
   if (currentUser) {
+    offlineAccess = !navigator.onLine;
     rememberSignedInUser(currentUser);
     void loadProfile();
   } else if (!navigator.onLine) {
