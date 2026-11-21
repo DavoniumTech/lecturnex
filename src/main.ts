@@ -179,6 +179,7 @@ async function persistAppearance(): Promise<void> {
   try {
     profile = await saveProfile(currentUser.id, { preferences });
     localStorage.setItem(profileCacheKey(currentUser.id), JSON.stringify(profile));
+    void saveWorkspaceSnapshot(currentUser.id, "profile", profile).catch(() => undefined);
   } catch {
     // Device preference remains available locally; notify only if online.
     if (navigator.onLine) setNotice("Your appearance changed on this device, but could not be synced to your account.", "info");
