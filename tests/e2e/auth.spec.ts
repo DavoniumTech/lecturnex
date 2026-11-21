@@ -137,9 +137,6 @@ test("theme controls and privacy navigation respond to clicks", async ({ page })
 
 
 test("four-step lecturer onboarding saves the complete academic profile", async ({ page }) => {
-  page.on("console", (message) => {
-    if (message.text().includes("LECTURNEX popstate")) console.log("BROWSER:", message.text());
-  });
   const userId = "8d5d04d2-1111-4e8c-9e6a-123456789abc";
   let savedProfile: Record<string, unknown> | null = null;
   let savedPayload: Record<string, unknown> | null = null;
@@ -167,7 +164,6 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       if (request.method() === "PATCH") {
         savedPayload = request.postDataJSON() as Record<string, unknown>;
         savedProfile = {
-          ...(savedProfile || {}),
           id: userId,
           secondary_disciplines: [],
           teaching_levels: [],
@@ -175,6 +171,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
           preferences: {},
           preferred_language: "en",
           onboarding_completed: false,
+          ...(savedProfile || {}),
           ...savedPayload,
         };
         await route.fulfill({
@@ -348,20 +345,8 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
 
   // Simulate the phone/browser system Back action: it must stay inside
   // LECTURNEX, first returning to Settings and then to the prior workspace page.
-  const historyBeforeBack = await page.evaluate(() => ({
-    href: location.href,
-    state: history.state,
-    length: history.length,
-  }));
-  console.log("LECTURNEX history before device Back:", JSON.stringify(historyBeforeBack));
   await page.evaluate(() => history.back());
   await expect(page.locator(".settings-home")).toBeVisible();
-  const historyAtSettings = await page.evaluate(() => ({
-    href: location.href,
-    state: history.state,
-    length: history.length,
-  }));
-  console.log("LECTURNEX history after returning to Settings:", JSON.stringify(historyAtSettings));
   await page.evaluate(() => history.back());
   await expect(page.locator(".topbar-brand-copy small")).toContainText("Create academic work");
   await expect(page.locator("#app")).toBeVisible();
