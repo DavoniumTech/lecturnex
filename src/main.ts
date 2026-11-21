@@ -1,5 +1,5 @@
 import { supabase } from "./lib/supabase";
-import { GOOGLE_AUTH_ENABLED, COMPANY_URL, APP_NAME } from "./lib/config";
+import { GOOGLE_AUTH_ENABLED, COMPANY_URL } from "./lib/config";
 import { createCourse, getDashboardData, getProfile, listCourses, listDocuments, saveProfile } from "./lib/data";
 import { generateAcademicWork } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, markdownToHtml, timeGreeting } from "./lib/format";
@@ -19,6 +19,7 @@ let courses: Course[] = [];
 let documents: AcademicDocument[] = [];
 let page: Page = "home";
 let authMode: AuthMode = "signin";
+let recoveryMode = false;
 let busy = false;
 let loadingData = false;
 let notice = "";
@@ -55,6 +56,7 @@ const iconPaths: Record<string, string> = {
   searchFile: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h5M8 17h3"/>',
   logout: '<path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/>',
   lock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/>',
+  shield: '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
   check: '<path d="m5 12 4 4L19 6"/>',
   sparkles: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l1 2.5 2.5 1-2.5 1L19 22l-1-2.5-2.5-1 2.5-1zM5 2l.8 2.2L8 5l-2.2.8L5 8l-.8-2.2L2 5l2.2-.8z"/>',
   calendar: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
@@ -412,6 +414,7 @@ function authView() {
         <span class="eyebrow">${signup ? "CREATE YOUR ACCOUNT" : "WELCOME BACK"}</span>
         <h2>${signup ? "Create your account" : "Sign in to your workspace"}</h2>
         <p class="auth-subtitle">${signup ? "Start organising your academic work in one place." : "Your courses and saved work are waiting for you."}</p>
+        ${flashNotice()}
         <form id="auth-form" class="form-stack">
           ${signup ? '<label class="field-label" for="auth-name">Full name</label><input class="form-control" id="auth-name" name="name" required autocomplete="name" placeholder="Your full name" />' : ""}
           <label class="field-label" for="auth-email">Email address</label><input class="form-control" id="auth-email" name="email" type="email" required autocomplete="email" placeholder="you@institution.edu" />
@@ -469,8 +472,27 @@ function renderApp() {
     </div>`;
 }
 
+function passwordResetView() {
+  return `
+    <div class="auth-screen">
+      <div class="auth-visual">
+        <div class="auth-brand">${brandMark()}<span>LECTURNEX</span></div>
+        <div class="auth-visual-content"><span class="auth-kicker">SECURE ACCOUNT ACCESS</span><h1>Choose a new<br/><em>password.</em></h1><p>Set a strong password to protect your academic workspace.</p></div>
+        <div class="auth-visual-footer">by Davonium Technologies</div>
+      </div>
+      <div class="auth-panel"><div class="auth-form-wrap"><div class="auth-mobile-brand">${brandMark()}<strong>LECTURNEX</strong></div><span class="eyebrow">PASSWORD RECOVERY</span><h2>Set a new password</h2><p class="auth-subtitle">Choose at least 8 characters. Use a password you do not use on another website.</p>
+        ${flashNotice()}
+        <form id="password-reset-form" class="form-stack"><label class="field-label" for="new-password">New password</label><input class="form-control" id="new-password" name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="At least 8 characters"/><label class="field-label" for="confirm-password">Confirm new password</label><input class="form-control" id="confirm-password" name="confirm_password" type="password" minlength="8" required autocomplete="new-password" placeholder="Enter it again"/><button class="button button-primary full-width auth-submit" type="submit" ${busy ? "disabled" : ""}>${busy ? "Updating…" : "Update password"}</button></form>
+      </div><div class="auth-company">by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></div></div>
+    </div>`;
+}
+
 function render() {
   applyTheme();
+  if (currentUser && recoveryMode) {
+    app!.innerHTML = passwordResetView();
+    return;
+  }
   if (!currentUser) {
     app!.innerHTML = authView();
     return;
@@ -650,6 +672,32 @@ app.addEventListener("click", async (event) => {
 app.addEventListener("submit", async (event) => {
   const form = event.target as HTMLFormElement;
   event.preventDefault();
+
+  if (form.id === "password-reset-form") {
+    const data = new FormData(form);
+    const password = String(data.get("password") || "");
+    const confirmation = String(data.get("confirm_password") || "");
+    if (password !== confirmation) {
+      showAuthError(new Error("The passwords do not match."));
+      return;
+    }
+    busy = true;
+    render();
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) throw error;
+      recoveryMode = false;
+      page = "home";
+      notice = "Your password has been updated. You can continue to your workspace.";
+      noticeType = "success";
+      await loadProfile();
+    } catch (error) {
+      showAuthError(error);
+    } finally {
+      busy = false;
+      render();
+    }
+  }
 
   if (form.id === "auth-form") {
     const data = new FormData(form);
@@ -845,7 +893,9 @@ app.addEventListener("input", (event) => {
 // Authentication is enforced by Supabase. Profile loading is deliberately
 // deferred outside the auth callback to avoid blocking Supabase's lock.
 
-supabase.auth.onAuthStateChange((_event, session) => {
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === "PASSWORD_RECOVERY") recoveryMode = true;
+  if (event === "SIGNED_OUT") recoveryMode = false;
   currentUser = session?.user
     ? { id: session.user.id, email: session.user.email }
     : null;
