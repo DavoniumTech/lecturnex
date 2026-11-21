@@ -13,6 +13,13 @@ type Page = "home" | "courses" | "create" | "library" | "offline" | "settings" |
 type AuthMode = "signin" | "signup";
 type SettingsSection = "overview" | "profile" | "appearance" | "privacy" | "offline" | "support";
 
+interface LecturnexHistoryState {
+  app: "lecturnex";
+  page: Page;
+  settingsSection: SettingsSection;
+  legalReturnPage: Page;
+}
+
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("Application root element is missing.");
 
@@ -1318,14 +1325,39 @@ async function loadProfile() {
   if (profile?.onboarding_completed) void refreshWorkspace();
 }
 
+function navigationUrl(targetPage: Page, targetSection: SettingsSection): string {
+  const route = targetPage === "home"
+    ? ""
+    : targetPage === "settings"
+      ? `#settings${targetSection === "overview" ? "" : "/" + targetSection}`
+      : "#" + targetPage;
+  return location.pathname + location.search + route;
+}
+
+function writeNavigationHistory(mode: "push" | "replace" = "push"): void {
+  const state: LecturnexHistoryState = {
+    app: "lecturnex",
+    page,
+    settingsSection,
+    legalReturnPage,
+  };
+  const url = navigationUrl(page, settingsSection);
+  if (mode === "replace") history.replaceState(state, "", url);
+  else history.pushState(state, "", url);
+}
+
 function navigate(next: Page) {
+  if (next === "settings" && page === "settings" && settingsSection !== "overview") {
+    history.back();
+    return;
+  }
   if (next === "privacy" || next === "terms") legalReturnPage = page;
   if (next === "settings") settingsSection = "overview";
   page = next;
   selectedDocument = null;
   editingDocument = false;
   notice = "";
-  history.replaceState(null, "", next === "home" ? location.pathname : "#" + next);
+  writeNavigationHistory("push");
   if (next === "courses") void loadCourses();
   if (next === "library") void loadLibrary();
   if (next === "offline") offlineDrafts = getOfflineDrafts();
@@ -1435,6 +1467,36 @@ function setOnboardingStep(nextStep: number, validateCurrent = false): void {
   }
 }
 
+window.addEventListener("popstate", (event: PopStateEvent) => {
+  const state = event.state as Partial<LecturnexHistoryState> | null;
+  const validPages: Page[] = ["home", "courses", "create", "library", "offline", "settings", "privacy", "terms"];
+  const validSections: SettingsSection[] = ["overview", "profile", "appearance", "privacy", "offline", "support"];
+  if (state?.app !== "lecturnex" || !state.page || !validPages.includes(state.page)) return;
+
+  const wasOnLegalPage = page === "privacy" || page === "terms";
+  page = state.page;
+  settingsSection = state.settingsSection && validSections.includes(state.settingsSection)
+    ? state.settingsSection
+    : "overview";
+  legalReturnPage = state.legalReturnPage && validPages.includes(state.legalReturnPage)
+    ? state.legalReturnPage
+    : "settings";
+  selectedDocument = null;
+  editingDocument = false;
+  notice = "";
+
+  if (page === "courses") void loadCourses();
+  if (page === "library") void loadLibrary();
+  if (page === "offline") offlineDrafts = getOfflineDrafts();
+  render();
+  if (wasOnLegalPage && page !== "privacy" && page !== "terms") restoreAuthFormDraft();
+});
+
+// Register this document as the first LECTURNEX history entry. Subsequent
+// in-app navigation adds entries so Android and browser Back return to the
+// previous workspace screen instead of leaving the app from Settings.
+writeNavigationHistory("replace");
+
 app.addEventListener("click", async (event) => {
   const target = event.target instanceof Element ? event.target : null;
   const button = target?.closest<HTMLElement>("[data-page], [data-settings-page], [data-action], button[data-theme], button[data-accent], button[data-font-scale]");
@@ -1442,7 +1504,16 @@ app.addEventListener("click", async (event) => {
 
   if (button.dataset.settingsPage) {
     event.preventDefault();
-    settingsSection = button.dataset.settingsPage as SettingsSection;
+    const nextSection = button.dataset.settingsPage as SettingsSection;
+    if (nextSection === "overview" && page === "settings" && settingsSection !== "overview") {
+      // Settings subpages are pushed from the overview, so Back returns there.
+      history.back();
+      return;
+    }
+    if (nextSection !== settingsSection) {
+      settingsSection = nextSection;
+      writeNavigationHistory("push");
+    }
     render();
     return;
   }
@@ -1484,18 +1555,15 @@ app.addEventListener("click", async (event) => {
   } else if (action === "onboarding-back") {
     setOnboardingStep(onboardingStep - 1);
   } else if (action === "back-from-legal") {
-    page = legalReturnPage;
-    history.replaceState(null, "", page === "home" ? location.pathname + location.search : "#" + page);
-    notice = "";
-    render();
-    restoreAuthFormDraft();
+    history.back();
   } else if (action === "toggle-auth" || action === "set-auth-mode") {
     authMode = action === "set-auth-mode"
       ? (button.dataset.mode === "signup" ? "signup" : "signin")
       : (authMode === "signin" ? "signup" : "signin");
     authFormDraft = null;
     page = "home";
-    history.replaceState(null, "", location.pathname + location.search);
+    settingsSection = "overview";
+    writeNavigationHistory("replace");
     notice = "";
     render();
   } else if (action === "sign-in-to-sync") {
@@ -1504,7 +1572,9 @@ app.addEventListener("click", async (event) => {
     profile = null;
     offlineAccess = false;
     page = "home";
+    settingsSection = "overview";
     authMode = "signin";
+    writeNavigationHistory("replace");
     notice = "Sign in to verify your account and sync your saved workspace. Your offline copy will remain on this device.";
     noticeType = "info";
     render();
@@ -1524,7 +1594,9 @@ app.addEventListener("click", async (event) => {
     currentUser = null;
     profile = null;
     page = "home";
+    settingsSection = "overview";
     authMode = "signin";
+    writeNavigationHistory("replace");
     render();
   } else if (action === "open-course-modal") {
     modalCourseTitle = "";
