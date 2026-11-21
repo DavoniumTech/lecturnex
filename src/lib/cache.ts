@@ -20,7 +20,7 @@ function openDatabase(): Promise<IDBDatabase> {
     return Promise.reject(new Error("Device storage is not available."));
   }
 
-  databasePromise = new Promise((resolve, reject) => {
+  const pending: Promise<IDBDatabase> = new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
 
     request.onupgradeneeded = () => {
@@ -38,7 +38,8 @@ function openDatabase(): Promise<IDBDatabase> {
     throw error;
   });
 
-  return databasePromise;
+  databasePromise = pending;
+  return pending;
 }
 
 function snapshotKey(userId: string, name: WorkspaceSnapshotName): string {
