@@ -46,6 +46,7 @@ export function lecturerGreeting(profile: {
   preferred_name?: string | null;
   greeting_title?: string | null;
   academic_rank?: string | null;
+  time_zone?: string | null;
 } | null): string {
   const name = profile?.preferred_name?.trim()
     || profile?.full_name?.trim()
