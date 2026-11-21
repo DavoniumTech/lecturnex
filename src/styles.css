@@ -1382,3 +1382,8 @@ button, input, select, textarea { font-size: inherit; }
 @media (max-width: 560px) {
   .topbar { flex-basis: 58px; }
 }
+
+.notice-sync-button { flex:0 0 auto; min-height:32px; padding:0 10px; font-size:.78rem; white-space:nowrap; }
+@media (max-width:560px) {
+  .notice-sync-button { min-height:30px; padding:0 8px; font-size:.72rem; }
+}
