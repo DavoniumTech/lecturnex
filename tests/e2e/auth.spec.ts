@@ -345,9 +345,21 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
 
   // Simulate the phone/browser system Back action: it must stay inside
   // LECTURNEX, first returning to Settings and then to the prior workspace page.
-  await page.goBack();
+  const historyBeforeBack = await page.evaluate(() => ({
+    href: location.href,
+    state: history.state,
+    length: history.length,
+  }));
+  console.log("LECTURNEX history before device Back:", JSON.stringify(historyBeforeBack));
+  await page.evaluate(() => history.back());
   await expect(page.locator(".settings-home")).toBeVisible();
-  await page.goBack();
+  const historyAtSettings = await page.evaluate(() => ({
+    href: location.href,
+    state: history.state,
+    length: history.length,
+  }));
+  console.log("LECTURNEX history after returning to Settings:", JSON.stringify(historyAtSettings));
+  await page.evaluate(() => history.back());
   await expect(page.locator(".topbar-brand-copy small")).toContainText("Create academic work");
   await expect(page.locator("#app")).toBeVisible();
 
