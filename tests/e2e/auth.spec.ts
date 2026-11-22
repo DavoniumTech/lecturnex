@@ -258,12 +258,12 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
 
   await page.locator("#on-name").fill("Dawud Aminu");
   await page.locator("#on-preferred-name").fill("Dawud");
-  await page.locator("#on-greeting-title").selectOption("Dr.");
+  await page.locator("#on-greeting-title").selectOption("");
   await page.getByRole("button", { name: /Continue/ }).click();
 
   await expect(page.locator('[data-onboarding-step="2"]')).toBeVisible();
   await page.locator("#on-qualification").selectOption({ label: "PhD" });
-  await page.locator("#on-rank").selectOption({ label: "Lecturer I" });
+  await page.locator("#on-rank").selectOption({ label: "Associate professor" });
   await page.locator("#on-institution").fill("Kuntau University");
   await page.locator("#on-faculty").fill("Social Sciences");
   await page.locator("#on-dept").fill("Political Science");
@@ -289,9 +289,9 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   expect(savedPayload).toMatchObject({
     full_name: "Dawud Aminu",
     preferred_name: "Dawud",
-    greeting_title: "Dr.",
+    greeting_title: null,
     highest_qualification: "PhD",
-    academic_rank: "Lecturer I",
+    academic_rank: "Associate professor",
     institution_name: "Kuntau University",
     faculty_name: "Social Sciences",
     department_name: "Political Science",
@@ -304,13 +304,13 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     preferred_language: "en",
     onboarding_completed: true,
   });
-  await expect(page.getByText(/Good (morning|afternoon|evening), Dr\. Dawud/)).toBeVisible();
+  await expect(page.getByText(/Good (morning|afternoon|evening|night), Assoc\. Prof\. Dawud/)).toBeVisible();
   const workflowSteps = await page.locator(".action-grid .action-card strong").allTextContents();
   expect(workflowSteps).toEqual([
-    "01 · Understand research",
-    "02 · Plan a lesson",
-    "03 · Prepare lecture notes",
-    "04 · Create exam questions",
+    "Understand research",
+    "Plan a lesson",
+    "Prepare lecture notes",
+    "Create exam questions",
   ]);
 
   // Verify course suggestions are based on the saved primary discipline.
