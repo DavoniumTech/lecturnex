@@ -788,7 +788,7 @@ function privacyView() {
       <button class="text-action" data-action="back-from-legal">${icon("arrow", 15)} Back</button>
       <span class="eyebrow">LECTURENEX · PRIVACY NOTICE</span>
       <h2>How we look after your information</h2>
-      <p class="legal-updated">Last updated: 21 November 2026 · Applies to the LECTURENEX web and installable app</p>
+      <p class="legal-updated">Last updated: 22 November 2026 · Applies to the LECTURENEX web and installable app</p>
 
       <p><strong>Who operates the service.</strong> LECTURENEX is operated by Davonium Technologies. For privacy questions or requests about your information, contact <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a>.</p>
 
@@ -822,7 +822,7 @@ function privacyView() {
       <h3>6. Storage and retention</h3>
       <p>Your profile, course information, research records and saved documents are associated with your account and are intended to remain available while your account is active. Information may be retained for a limited period in backups, security logs or records needed to resolve disputes and meet legal obligations.</p>
       <p>For offline access, LECTURENEX stores a last-synced copy of your profile, courses and saved library documents in browser storage (IndexedDB) on the device you use. This on-device copy is not encrypted by LECTURENEX. Anyone who can use your browser profile or unlock your device may be able to read it. Signing out clears that account's cached profile, courses, library and offline drafts from this browser. Clearing the browser's site data also removes these local copies. Offline drafts are stored locally and are not automatically synchronised to your account.</p>
-      <p>You can request access, correction or deletion by contacting <a href="${COMPANY_URL}">Davonium Technologies website</a>. We may need to verify that a request comes from the account holder and may retain information where the law permits or requires it.</p>
+      <p>You can request access, correction or deletion by emailing <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a>. We may need to verify that a request comes from the account holder and may retain information where the law permits or requires it.</p>
 
       <h3>7. Your privacy rights</h3>
       <p>Subject to applicable law, you may have rights to be informed about processing, request access to personal information, correct inaccurate information, request deletion, object to or restrict certain processing, request a portable copy, and withdraw consent where processing relies on consent. You may also lodge a complaint with the relevant data-protection authority, including the Nigeria Data Protection Commission where applicable.</p>
@@ -834,7 +834,7 @@ function privacyView() {
       <p>LECTURENEX is designed for adult academic staff and educators, not as an account service for children. Lecturers should not upload identifiable student information or student submissions unless they have an appropriate lawful basis, institutional approval where required and suitable safeguards.</p>
 
       <h3>10. Changes and contact</h3>
-      <p>We may update this notice when the service or its processing arrangements change. The latest version will be shown in the application. For questions or privacy requests, contact <a href="${COMPANY_URL}">Davonium Technologies website</a>.</p>
+      <p>We may update this notice when the service or its processing arrangements change. The latest version will be shown in the application. For questions or privacy requests, contact <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a> or visit the <a href="${COMPANY_URL}">Davonium Technologies website</a>.</p>
 
       <p class="legal-note"><strong>Privacy governance:</strong> This notice describes the current product and its disclosed processing. It does not replace rights or remedies available under applicable data-protection law. Before a wider commercial or institutional rollout, Davonium Technologies will review the final controller details, lawful bases, retention periods, processor arrangements, international transfers and any assessment or registration duties with appropriately qualified privacy professionals.</p>
     </section>`;
@@ -846,7 +846,7 @@ function termsView() {
       <button class="text-action" data-action="back-from-legal">${icon("arrow", 15)} Back</button>
       <span class="eyebrow">LECTURENEX · TERMS OF SERVICE</span>
       <h2>Terms for using LECTURENEX</h2>
-      <p class="legal-updated">Last updated: 21 November 2026</p>
+      <p class="legal-updated">Last updated: 22 November 2026</p>
 
       <p>These terms explain the conditions for accessing and using LECTURENEX, an academic workspace operated by Davonium Technologies. By creating an account or using the service, you agree to these terms. If you do not agree, do not use the service.</p>
 
@@ -886,7 +886,7 @@ function termsView() {
       <p>We may update these terms as the service evolves or legal requirements change. Material updates will be made available in the application. Continued use after an updated version takes effect constitutes acceptance where permitted by applicable law; otherwise we will request any additional acceptance required.</p>
 
       <h3>12. Governing law and contact</h3>
-      <p>These terms are intended to operate subject to the laws applicable to the service and the user's location. For questions, complaints or support, contact <a href="${COMPANY_URL}">Davonium Technologies website</a>.</p>
+      <p>These terms are intended to operate subject to the laws applicable to the service and the user's location. For questions, complaints or support, email <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a> or visit the <a href="${COMPANY_URL}">Davonium Technologies website</a>.</p>
 
       <p class="legal-note"><strong>Service and statutory rights:</strong> These terms describe the current LECTURENEX service. They do not remove consumer, education or data-protection rights that cannot lawfully be limited. Before paid subscriptions, enterprise contracts or institutional deployments are offered, the commercial schedule, refund process, governing-law provisions, liability terms and supporting data-processing agreements will be reviewed and finalised for the relevant market.</p>
     </section>`;
