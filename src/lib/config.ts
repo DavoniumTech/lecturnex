@@ -23,7 +23,7 @@ export const SUPABASE_PUBLISHABLE_KEY =
  * These values identify the Firebase project; they are not private credentials.
  */
 export const FIREBASE_CONFIG = {
-  apiKey: env.VITE_FIREBASE_API_KEY || "AIzaSyBIgyw6natSbuhUtDkSYITNYUuUq90mpbc",
+  apiKey: env.VITE_FIREBASE_API_KEY || "AIzaSyBIgyw6natSbuhUtDkSYITNYUuRq90mpbc",
   authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || "lecturenex.firebaseapp.com",
   projectId: env.VITE_FIREBASE_PROJECT_ID || "lecturenex",
   storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || "lecturenex.firebasestorage.app",

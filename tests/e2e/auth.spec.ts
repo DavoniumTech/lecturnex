@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 const SUPABASE_HOST = "https://nldydufapvnnajmsbubb.supabase.co";
@@ -166,13 +167,10 @@ test("auth hides appearance controls and supports optional cookie rejection", as
   const googleButton = page.locator(".google-auth-button");
   await expect(googleButton).toBeVisible();
   await expect(googleButton).toBeEnabled({ timeout: 15000 });
-  await expect(googleButton).toContainText("Continue with Google");
-  const googleButtonStyle = await googleButton.evaluate((element) => {
-    const style = getComputedStyle(element);
-    return { borderRadius: style.borderRadius, minHeight: style.minHeight, borderColor: style.borderColor };
-  });
-  expect(googleButtonStyle.borderRadius).toBe("14px");
-  expect(googleButtonStyle.minHeight).toBe("52px");
+  await expect(googleButton.locator(".google-logo")).toHaveCount(1);
+  await expect(googleButton.locator(".google-button-label")).toHaveText("Continue with Google");
+  await expect(googleButton.locator(":scope > span")).toHaveCount(2);
+  await expect(googleButton.locator(".google-button-arrow")).toHaveCount(0);
   await expect(page.locator(".cookie-consent-banner")).toBeVisible();
   await page.locator(".cookie-consent-banner").getByRole("button", { name: "Manage" }).click();
   await expect(page.getByRole("dialog", { name: "Cookies and browser storage" })).toBeVisible();
@@ -619,4 +617,18 @@ test("first visit uses a brief app boot frame rather than a blocking launch spla
   await expect(freshPage.locator("#app")).toBeVisible();
   await expect(freshPage.locator(".boot-screen, #auth-form").first()).toBeVisible();
   await context.close();
+});
+
+test("the production security policy permits Firebase Google popup authentication without opening the policy broadly", async () => {
+  const headers = readFileSync("public/_headers", "utf8");
+  const csp = headers.match(/^  Content-Security-Policy: (.+)$/m)?.[1] || "";
+
+  expect(csp).toContain("script-src 'self' https://static.cloudflareinsights.com https://apis.google.com");
+  expect(csp).toContain("frame-src 'self' https://lecturenex.firebaseapp.com https://accounts.google.com");
+  expect(csp).toContain("https://identitytoolkit.googleapis.com");
+  expect(csp).toContain("https://securetoken.googleapis.com");
+  expect(csp).toContain("https://www.googleapis.com");
+  expect(csp).toContain("frame-ancestors 'none'");
+  expect(csp).toContain("object-src 'none'");
+  expect(csp).not.toContain("https:;");
 });

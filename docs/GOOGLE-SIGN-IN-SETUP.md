@@ -69,3 +69,16 @@ In Firebase Console:
 Firebase's troubleshooting guide recommends checking that the Google provider's OAuth client ID and secret match the web client and, when the provider client is invalid, disabling and re-enabling Google to refresh the provider configuration.
 
 After Firebase's Google login succeeds, Supabase still needs its Google provider configured with the same Web client ID and matching secret. This repository intentionally does not contain the OAuth client secret.
+
+
+## Hosting security policy and the correct domain values
+
+The production app is served at `https://lecturenex.davoniumtech.com`. Add the hostname `lecturenex.davoniumtech.com` (without the scheme) to Firebase Authentication → Settings → Authorized domains.
+
+Keep the Firebase Web app's `authDomain` as `lecturenex.firebaseapp.com`. This is the Firebase-hosted authentication handler domain; it must not be replaced with the Cloudflare app hostname unless Firebase Hosting is deliberately configured as the auth handler.
+
+The Cloudflare static asset security header in `public/_headers` must allow Firebase Authentication's documented Google API loader at `https://apis.google.com/js/api.js`. LECTURENEX's policy now allows that loader through `script-src`, the Firebase auth helper frame through `frame-src`, and Firebase's Identity Toolkit / Secure Token endpoints through `connect-src`. These are explicit host allowances; the policy does not use a wildcard HTTPS source.
+
+The Firebase Web API key in `src/lib/config.ts` must match the value shown in Project settings → General → Your apps → LECTURENEX Web exactly. It is a public browser configuration value, not the Google OAuth client secret.
+
+The previous browser error `Loading the script https://apis.google.com/js/api.js violates Content Security Policy` was caused by the site's `script-src` allowlist, before Firebase could complete the Google popup flow. It was not evidence that the application URL or Supabase session exchange was wrong.

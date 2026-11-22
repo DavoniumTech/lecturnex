@@ -1026,17 +1026,12 @@ function syncGoogleAuthButton(): void {
   const disabled = !GOOGLE_AUTH_ENABLED || !googleAuthReady || busy;
   button.disabled = disabled;
   button.setAttribute("aria-disabled", String(disabled));
-  button.classList.toggle("is-loading", busy || (!googleAuthReady && !googleAuthSetupFailed));
+  button.setAttribute("aria-busy", String(busy));
+  button.title = googleAuthSetupFailed
+    ? "Google sign-in could not initialize. Refresh LECTURENEX and try again."
+    : "";
   const label = button.querySelector<HTMLElement>(".google-button-label");
-  if (label) {
-    label.textContent = busy
-      ? "Connecting securely…"
-      : googleAuthReady
-        ? "Continue with Google"
-        : googleAuthSetupFailed
-          ? "Google sign-in unavailable"
-          : "Preparing secure sign-in…";
-  }
+  if (label) label.textContent = "Continue with Google";
 }
 
 function googleMark(): string {
@@ -1103,7 +1098,7 @@ function authView() {
           </form>
           <div class="auth-divider"><span>or continue with</span></div>
           ${GOOGLE_AUTH_ENABLED
-            ? `<button type="button" class="button button-google full-width google-auth-button ${googleAuthReady ? "is-ready" : "is-loading"}" data-action="google-signin" ${googleDisabled ? "disabled" : ""} aria-disabled="${googleDisabled}"><span class="google-logo">${googleMark()}</span><span class="google-button-label">${googleAuthReady ? "Continue with Google" : googleAuthSetupFailed ? "Google sign-in unavailable" : "Preparing secure sign-in…"}</span><span class="google-button-arrow" aria-hidden="true">${icon("arrow", 16)}</span></button>`
+            ? `<button type="button" class="button button-google full-width google-auth-button" data-action="google-signin" ${googleDisabled ? "disabled" : ""} aria-disabled="${googleDisabled}" aria-busy="${busy}"><span class="google-logo">${googleMark()}</span><span class="google-button-label">Continue with Google</span></button>`
             : `<button type="button" class="button button-google full-width google-pending-button" disabled aria-disabled="true"><span class="google-logo">${googleMark()}</span> Google sign-in unavailable</button>`}
           <p class="auth-switch">${signup ? "Already have an account?" : "New to LECTURENEX?"}
             <button type="button" data-action="toggle-auth">${signup ? "Sign in" : "Create an account"}</button>
@@ -1594,7 +1589,7 @@ function googleAuthErrorMessage(error: unknown): string {
     return "This website is not yet authorised in Firebase. In Firebase Console, open Authentication → Settings → Authorised domains and add lecturenex.davoniumtech.com.";
   }
   if (code === "auth/internal-error" || code === "auth/invalid-oauth-client-id") {
-    return "Firebase could not complete Google's OAuth handshake. In Firebase Console, open Authentication → Sign-in method → Google. Turn Google off and Save, then turn it on and Save again. Reopen Google and confirm its Web client ID and secret match the Web OAuth client for this Firebase project. Also confirm lecturenex.davoniumtech.com is in Authentication → Settings → Authorized domains. This error occurs before LECTURENEX exchanges the token with Supabase.";
+    return "Google sign-in could not finish. Refresh LECTURENEX and try again. The app's security policy now allows Firebase's required Google API loader. If the error repeats, check the browser Console for any remaining Content Security Policy blocks, then confirm lecturenex.davoniumtech.com is authorised in Firebase and the Google Web client credentials match.";
   }
   if (code === "auth/invalid-api-key") {
     return "Firebase rejected the browser API key. Open Project settings → General → Your apps → LECTURENEX Web, copy the current apiKey value again, and update FIREBASE_CONFIG in src/lib/config.ts. Make sure the key is allowed to use the Firebase Authentication API.";
