@@ -5,8 +5,8 @@
  */
 const env = import.meta.env;
 
-export const APP_NAME = "LECTURNEX";
-export const APP_TAGLINE = "The Intelligent Academic Nexus";
+export const APP_NAME = "LECTURENEX";
+export const APP_TAGLINE = "Academic Workspace";
 export const COMPANY_NAME = "Davonium Technologies";
 export const COMPANY_URL = "https://www.davoniumtech.com";
 export const SUPPORT_URL = COMPANY_URL;
