@@ -5,6 +5,11 @@ const SUPABASE_HOST = "https://nldydufapvnnajmsbubb.supabase.co";
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("lecturnex-launch-seen", "1");
+    if (!sessionStorage.getItem("lecturenex-force-cookie-banner")) {
+      localStorage.setItem("lecturenex-cookie-consent-v1", JSON.stringify({
+        necessary: true, analytics: false, savedAt: new Date().toISOString(),
+      }));
+    }
   });
 
   // Auth calls are deliberately intercepted: these tests must never create
@@ -125,6 +130,11 @@ test("sign-in fields and submit button respond to real clicks", async ({ page })
 });
 
 test("auth hides appearance controls and supports optional cookie rejection", async ({ page }) => {
+  await page.evaluate(() => {
+    sessionStorage.setItem("lecturenex-force-cookie-banner", "1");
+    localStorage.removeItem("lecturenex-cookie-consent-v1");
+  });
+  await page.reload();
   await expect(page.locator(".theme-control")).toHaveCount(0);
   await expect(page.locator(".google-pending-button")).toBeVisible();
   await expect(page.locator(".google-pending-button")).toBeDisabled();
