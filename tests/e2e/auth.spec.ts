@@ -3,7 +3,8 @@ import { expect, test } from "@playwright/test";
 const SUPABASE_HOST = "https://nldydufapvnnajmsbubb.supabase.co";
 
 async function expectFloatingLabel(page: import("@playwright/test").Page, fieldId: string): Promise<void> {
-  const label = page.locator(`label[for="${fieldId}"]`);
+  const label = page.locator(`#${fieldId} + label`);
+  await expect(label).toHaveCount(1);
   await expect.poll(() => label.evaluate((element) => getComputedStyle(element).top)).not.toBe("50%");
   await expect.poll(() => label.evaluate((element) => getComputedStyle(element).transform)).toBe("none");
 }
