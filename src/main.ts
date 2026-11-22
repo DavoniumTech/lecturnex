@@ -1,6 +1,7 @@
 import { supabase } from "./lib/supabase";
 import { GOOGLE_AUTH_ENABLED, COMPANY_URL, PRIVACY_EMAIL } from "./lib/config";
 import { prepareFirebaseGoogleAuth, signInWithFirebaseGoogle } from "./lib/firebase";
+import { isSupabaseGoogleProviderDisabled } from "./lib/googleAuthErrors";
 import { createCourse, getDashboardData, getProfile, listCourses, listDocuments, saveProfile, setCourseActive, updateCourse, updateDocument } from "./lib/data";
 import { generateAcademicWork } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
@@ -1603,8 +1604,8 @@ function googleAuthErrorMessage(error: unknown): string {
   if (code === "auth/popup-closed-by-user") {
     return "The Google sign-in window was closed before sign-in finished. You can try again whenever you are ready.";
   }
-  if (/unsupported provider|provider.{0,30}not enabled|external_google_enabled/.test(combined)) {
-    return "Firebase Google sign-in is working, but the Google provider still needs to be enabled in Supabase. In Supabase, open Authentication → Sign In / Providers → Google and enter the same Firebase Web client ID and Web client secret.";
+  if (isSupabaseGoogleProviderDisabled(error)) {
+    return "Google sign-in reached Supabase, but Supabase Auth has the Google provider switched off or not configured. In the Supabase Dashboard, open Authentication → Sign In / Providers → Google, enable Google, enter the same Web client ID and Web client secret configured in Firebase, and Save. Keep the client secret inside Supabase; never add it to the website or share it in chat.";
   }
   if (/invalid.{0,20}(id )?token|audience|client_id|invalid oauth/.test(combined)) {
     return "Supabase did not accept this Google credential. Check that the Google Web client ID configured in Supabase is the same one shown in Firebase Authentication → Google → Web SDK configuration.";

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { isSupabaseGoogleProviderDisabled } from "../../src/lib/googleAuthErrors";
 
 const SUPABASE_HOST = "https://nldydufapvnnajmsbubb.supabase.co";
 
@@ -9,6 +10,18 @@ async function expectFloatingLabel(page: import("@playwright/test").Page, fieldI
   await expect.poll(() => label.evaluate((element) => getComputedStyle(element).top)).not.toBe("50%");
   await expect.poll(() => label.evaluate((element) => getComputedStyle(element).transform)).toBe("none");
 }
+
+test("the Supabase Google issuer-disabled response is recognised precisely", () => {
+  expect(isSupabaseGoogleProviderDisabled({
+    message: 'Provider (issuer "https://accounts.google.com") is not enabled',
+  })).toBe(true);
+  expect(isSupabaseGoogleProviderDisabled({
+    message: "Unsupported provider: google",
+  })).toBe(true);
+  expect(isSupabaseGoogleProviderDisabled({
+    message: "Invalid Google ID token audience",
+  })).toBe(false);
+});
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
