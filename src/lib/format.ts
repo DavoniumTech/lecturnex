@@ -55,7 +55,7 @@ export function lecturerGreeting(profile: {
   const selectedTitle = profile?.greeting_title?.trim();
   const rank = profile?.academic_rank?.trim().toLowerCase() || "";
   const abbreviateTitle = (value: string): string => {
-    const normalised = value.trim().replace(/\\s+/g, " ").toLowerCase();
+    const normalised = value.trim().replace(/\s+/g, " ").toLowerCase();
     if (normalised === "associate professor" || normalised === "assoc. professor" || normalised === "assoc professor") return "Assoc. Prof.";
     if (normalised === "assistant professor" || normalised === "asst. professor" || normalised === "asst professor") return "Asst. Prof.";
     if (normalised === "professor") return "Prof.";
