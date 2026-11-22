@@ -26,6 +26,7 @@ interface LecturnexHistoryState {
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("Application root element is missing.");
 
+let appBootstrapping = true;
 let currentUser: { id: string; email?: string } | null = null;
 let profile: LecturerProfile | null = null;
 let courses: Course[] = [];
@@ -58,6 +59,10 @@ let fontScale: FontScale = (localStorage.getItem("lecturnex-font-scale") as Font
 let onboardingStep = 1;
 let noticeTimer: number | null = null;
 let noticeTimerKey = "";
+let cookiePreferencesOpen = false;
+const COOKIE_CONSENT_KEY = "lecturenex-cookie-consent-v1";
+type CookieConsentChoice = { necessary: true; analytics: boolean; savedAt: string };
+let cookieConsentChoice: CookieConsentChoice | null = readCookieConsent();
 
 const ACADEMIC_LEVELS = [
   "Foundation / Access", "Certificate", "Diploma", "Higher National Diploma",
@@ -136,6 +141,7 @@ const iconPaths: Record<string, string> = {
   monitor: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>',
   chevron: '<path d="m9 18 6-6-6-6"/>',
   arrow: '<path d="M5 12h14m-7-7 7 7-7 7"/>',
+  "arrow-left": '<path d="M19 12H5m7 7-7-7 7-7"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
   searchFile: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h5M8 17h3"/>',
   logout: '<path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/>',
@@ -237,14 +243,15 @@ function queueNoticeDismissal(): void {
 }
 
 function brandMark() {
-  return `<div class="brand-mark brand-mark-emblem" role="img" aria-label="LECTURNEX calligraphic LN monogram">
-    <svg viewBox="0 0 112 64" aria-hidden="true" focusable="false">
-      <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M42 9 C35 5 26 8 23 15 C20 22 29 26 35 19 C39 14 37 9 34 9 C30 21 20 37 13 48 C10 53 14 56 20 53 C29 49 39 42 48 34" stroke-width="3.7"/>
-        <path d="M45 52 C52 35 60 17 66 10 C70 6 75 9 73 15 C69 29 65 42 65 47 C64 52 69 53 74 47 C82 35 90 18 97 9" stroke-width="3.8"/>
-      </g>
+  return `<span class="brand-mark brand-mark-emblem" role="img" aria-label="LECTURENEX LN logo">
+    <svg viewBox="0 0 128 128" aria-hidden="true" focusable="false">
+      <rect x="3" y="3" width="122" height="122" rx="29" fill="#FFFFFF"/>
+      <path d="M35 29V98H57" fill="none" stroke="#159B69" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M70 98V30" fill="none" stroke="#20B9C6" stroke-width="12" stroke-linecap="round"/>
+      <path d="M70 30L99 98" fill="none" stroke="#357BEA" stroke-width="12" stroke-linecap="round"/>
+      <path d="M99 98V30" fill="none" stroke="#8054D8" stroke-width="12" stroke-linecap="round"/>
     </svg>
-  </div>`;
+  </span>`;
 }
 function themeChoices() {
   return `
@@ -316,7 +323,7 @@ function sidebar() {
     <aside class="sidebar">
       <a class="brand-lockup" href="#" data-page="home">
         ${brandMark()}
-        <span class="brand-copy"><strong>LECTURNEX</strong><small>Academic workspace</small></span>
+        <span class="brand-copy"><strong>LECTURENEX</strong><small>Academic workspace</small></span>
       </a>
       <div class="workspace-label">WORKSPACE</div>
       <nav class="side-nav" aria-label="Main navigation">
@@ -360,7 +367,7 @@ function header() {
     <header class="topbar">
       <div class="topbar-brand">
         ${brandMark()}
-        <span class="topbar-brand-copy"><strong>LECTURNEX</strong><small>Academic Desk</small></span>
+        <span class="topbar-brand-copy"><strong>LECTURENEX</strong><small>Academic Workspace</small></span>
       </div>
       <div class="topbar-heading">
         <span class="eyebrow">THE ACADEMIC NEXUS · ${page.toUpperCase()}</span>
@@ -369,7 +376,7 @@ function header() {
       <div class="topbar-actions">
         <div class="topbar-date">${new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date())}</div>
         <span class="connection-indicator ${navigator.onLine ? "is-online" : "is-offline"}" title="${navigator.onLine ? "Connected" : "Offline"}" aria-label="${navigator.onLine ? "Connected" : "Offline"}"></span>
-        <button type="button" class="icon-button install-button ${installPrompt ? "" : "hidden"}" data-action="install" aria-label="Install app" title="Install LECTURNEX">${icon("download")}</button>
+        <button type="button" class="icon-button install-button ${installPrompt ? "" : "hidden"}" data-action="install" aria-label="Install app" title="Install LECTURENEX">${icon("download")}</button>
         <button type="button" class="profile-chip" data-page="settings" aria-label="Open settings">
           <span class="avatar small-avatar">${initials(name)}</span><span>${escapeHtml(firstName(name))}</span>
         </button>
@@ -417,10 +424,10 @@ function homeView() {
     <section class="section-block">
       <div class="section-heading"><div><span class="eyebrow">YOUR TOOLS</span><h2>What would you like to work on?</h2></div></div>
       <div class="action-grid">
-        <button type="button" class="action-card" data-action="quick-create" data-task="research_summary"><span class="action-icon violet">${icon("microscope",23)}</span><strong>01 · Understand research</strong><span>Review research material and identify key ideas and evidence.</span><em>Understand research ${icon("arrow",15)}</em></button>
-        <button type="button" class="action-card" data-action="quick-create" data-task="lesson_plan"><span class="action-icon amber">${icon("calendar",23)}</span><strong>02 · Plan a lesson</strong><span>Turn your course and research into a practical teaching session.</span><em>Plan a lesson ${icon("arrow",15)}</em></button>
-        <button type="button" class="action-card" data-action="quick-create" data-task="lecture_notes"><span class="action-icon blue">${icon("file",23)}</span><strong>03 · Prepare lecture notes</strong><span>Develop structured notes using the material you select.</span><em>Prepare notes ${icon("arrow",15)}</em></button>
-        <button type="button" class="action-card" data-action="quick-create" data-task="exam_questions"><span class="action-icon green">${icon("clipboard",23)}</span><strong>04 · Create exam questions</strong><span>Build assessments from saved lecture notes for this course.</span><em>Create assessment ${icon("arrow",15)}</em></button>
+        <button type="button" class="action-card" data-action="quick-create" data-task="research_summary"><span class="action-icon violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 18 5-5M14 4l4 4M12 6l6 6M8 20h12M4 20h1"/><path d="M13 3 9 7l8 8 4-4zM17 15a5 5 0 0 1-5 5"/></svg></span><strong>Understand research</strong></button>
+        <button type="button" class="action-card" data-action="quick-create" data-task="lesson_plan"><span class="action-icon amber"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><strong>Plan a lesson</strong></button>
+        <button type="button" class="action-card" data-action="quick-create" data-task="lecture_notes"><span class="action-icon blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg></span><strong>Prepare lecture notes</strong></button>
+        <button type="button" class="action-card" data-action="quick-create" data-task="exam_questions"><span class="action-icon green"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6a1.5 1.5 0 0 0-3-1 1.5 1.5 0 0 0-3 1ZM9 11h6M9 15h6"/></svg></span><strong>Create exam questions</strong></button>
       </div>
     </section>
     <section class="section-block recent-section">
@@ -577,7 +584,7 @@ function createView() {
   return `
     <section class="create-layout">
       <div class="create-main-card">
-        <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add a little context and LECTURNEX will prepare a first draft for you to review.</p></div>
+        <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add a little context and LECTURENEX will prepare a first draft for you to review.</p></div>
         <form id="generate-form" class="form-stack">
           <label class="field-label" for="taskType">I want to create</label>
           <select id="taskType" name="taskType" class="form-control task-select">
@@ -603,7 +610,7 @@ function createView() {
             <label class="field-label">Question formats</label><div class="choice-row"><label class="check-choice"><input type="checkbox" name="questionTypes" value="essay" checked> Essay</label><label class="check-choice"><input type="checkbox" name="questionTypes" value="short_answer" checked> Short answer</label><label class="check-choice"><input type="checkbox" name="questionTypes" value="multiple_choice"> Multiple choice</label></div>
           </div>
           <div class="conditional-fields" id="lesson-fields" ${chosen === "lesson_plan" ? "" : "hidden"}><label class="field-label" for="durationMinutes">Lesson duration</label><select class="form-control" id="durationMinutes" name="durationMinutes"><option value="45">45 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option><option value="120">2 hours</option></select></div>
-          <div class="conditional-fields" id="research-fields" ${chosen === "research_summary" ? "" : "hidden"}><label class="field-label" for="sourceText">Research text to analyse</label><textarea class="form-control textarea" id="sourceText" name="sourceText" rows="6" placeholder="Paste an abstract, article excerpt or research notes here. Use material you are permitted to share."></textarea><span class="field-help">At least 100 characters. LECTURNEX analyses what you provide; it does not invent citations.</span></div>
+          <div class="conditional-fields" id="research-fields" ${chosen === "research_summary" ? "" : "hidden"}><label class="field-label" for="sourceText">Research text to analyse</label><textarea class="form-control textarea" id="sourceText" name="sourceText" rows="6" placeholder="Paste an abstract, article excerpt or research notes here. Use material you are permitted to share."></textarea><span class="field-help">At least 100 characters. LECTURENEX analyses what you provide; it does not invent citations.</span></div>
           <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
           <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>
           <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Your work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save for later</button><button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
@@ -611,16 +618,16 @@ function createView() {
         </form>
       </div>
       <aside class="create-aside">
-        <div class="aside-card"><div class="aside-icon">${icon("graduation", 23)}</div><h3>Built around your discipline</h3><p>LECTURNEX uses your academic profile and selected course context to shape the result.</p></div>
+        <div class="aside-card"><div class="aside-icon">${icon("graduation", 23)}</div><h3>Built around your discipline</h3><p>LECTURENEX uses your academic profile and selected course context to shape the result.</p></div>
         <div class="aside-card"><div class="aside-icon green-aside">${icon("shield", 23)}</div><h3>You stay in control</h3><p>Every result is a draft. Review, edit and approve it before using it with students.</p></div>
         <div class="aside-tip"><strong>A helpful starting point</strong><p>Be specific about your topic, student level and what you want students to understand. Better context leads to more useful drafts.</p></div>
       </aside>
     </section>
     ${generatedDocument ? `
-      <section class="generated-panel" id="generated-result">
-        <div class="generated-header"><div><span class="eyebrow">YOUR NEW DRAFT</span><h2>${escapeHtml(generatedDocument.title)}</h2><p>Saved to your library · Review before using</p></div><button class="button button-secondary" type="button" data-action="download-generated">${icon("download", 16)} Download</button></div>
-        <article class="markdown-content">${markdownToHtml(generatedDocument.content)}</article>
-        <div class="generated-bottom"><span>${icon("check", 16)} Saved successfully</span><div class="generated-actions"><button type="button" class="text-action" data-action="edit-generated">Edit this draft</button><button type="button" class="text-action" data-page="library">Open my library ${icon("arrow", 15)}</button></div></div>
+      <section class="generated-panel generated-compact-card" id="generated-result" aria-live="polite">
+        <span class="generated-saved-icon">${icon("check", 21)}</span>
+        <div class="generated-compact-copy"><span class="eyebrow">SAVED TO MY LIBRARY</span><h2>${escapeHtml(generatedDocument.title)}</h2><p>Your draft is ready. Open it from your library whenever you want to review or edit it.</p></div>
+        <div class="generated-compact-actions"><button class="button button-primary" type="button" data-action="open-generated">Open document</button><button class="button button-secondary" type="button" data-action="download-generated" aria-label="Download generated document">${icon("download", 17)}</button></div>
       </section>` : ""}
     `;
 }
@@ -688,11 +695,11 @@ function settingsView() {
     appearance: { title: "Appearance and accessibility", description: "Choose a comfortable visual style and readable text size." },
     privacy: { title: "Account and privacy", description: "Review your account, privacy information and sign-in controls." },
     offline: { title: "Offline and device storage", description: "Understand what remains available when your connection is interrupted." },
-    support: { title: "Help and support", description: "Get help using LECTURNEX and find product information." },
+    support: { title: "Help and support", description: "Get help using LECTURENEX and find product information." },
   };
   if (settingsSection === "overview") return `
     <section class="settings-home">
-      <div class="settings-overview-intro"><span class="eyebrow">MAKE LECTURNEX YOURS</span><h2>Settings</h2><p>Choose one area to update. Each section opens on its own focused page.</p></div>
+      <div class="settings-overview-intro"><span class="eyebrow">MAKE LECTURENEX YOURS</span><h2>Settings</h2><p>Choose one area to update. Each section opens on its own focused page.</p></div>
       <div class="settings-navigation-grid">
         <button type="button" class="settings-nav-card" data-settings-page="profile"><span class="settings-nav-icon">${icon("user", 21)}</span><span><strong>Academic profile</strong><small>Your name, institution, discipline and teaching context</small></span>${icon("chevron", 17)}</button>
         <button type="button" class="settings-nav-card" data-settings-page="appearance"><span class="settings-nav-icon">${icon("monitor", 21)}</span><span><strong>Appearance and accessibility</strong><small>Theme, ten accent colours and readable text sizes</small></span>${icon("chevron", 17)}</button>
@@ -704,7 +711,7 @@ function settingsView() {
     </section>`;
   const meta = settingsInfo[settingsSection];
   return `
-    <div class="settings-subpage-heading"><button type="button" class="text-action settings-back-link" data-settings-page="overview">${icon("arrow", 15)} All settings</button><span class="eyebrow">SETTINGS / ${settingsSection.toUpperCase()}</span><h2>${meta.title}</h2><p>${meta.description}</p></div>
+    <div class="settings-subpage-heading"><button type="button" class="settings-back-link" data-settings-page="overview" aria-label="Back to all settings"><span class="settings-back-arrow">${icon("arrow-left", 19)}</span><span>All settings</span></button><span class="eyebrow">SETTINGS / ${settingsSection.toUpperCase()}</span><h2>${meta.title}</h2><p>${meta.description}</p></div>
     <section class="settings-layout settings-subpage" data-settings-section="${settingsSection}">
       <div class="settings-main">
         <div class="settings-section" data-settings-panel="profile">
@@ -759,11 +766,11 @@ function settingsView() {
           <div class="offline-settings-row"><span class="offline-settings-dot ${navigator.onLine ? "online" : "offline"}"></span><div><strong>${navigator.onLine ? "You are connected" : "You are currently offline"}</strong><small>${offlineAccess ? "Read-only offline access is active. Sign in again when connected to sync changes." : "Your latest successful sync is stored on this device for offline reading."}</small></div></div>
           <div class="offline-settings-stats"><div><strong>${courses.length}</strong><span>Cached courses</span></div><div><strong>${documents.length}</strong><span>Cached library items</span></div><div><strong>${getOfflineDrafts().length}</strong><span>Offline drafts</span></div></div>
           <p class="field-help">Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.</p>
-          <p class="field-help">Your cached profile, courses and library are kept in this browser on this device and are not encrypted by LECTURNEX. Sign out on shared devices; signing out clears those cached workspace items. Signing out also clears the offline drafts stored in this browser, so another person using the device cannot see them.</p>
+          <p class="field-help">Your cached profile, courses and library are kept in this browser on this device and are not encrypted by LECTURENEX. Sign out on shared devices; signing out clears those cached workspace items. Signing out also clears the offline drafts stored in this browser, so another person using the device cannot see them.</p>
         </div>
 <div class="settings-section" data-settings-panel="privacy">
           <div class="settings-title"><span class="settings-symbol">${icon("lock", 20)}</span><div><h2>Account and privacy</h2><p>Review how your information is used and how to contact us about your data.</p></div></div>
-          <div class="settings-links"><button type="button" data-page="privacy">Read privacy notice ${icon("chevron", 16)}</button><button type="button" data-page="terms">Read terms of service ${icon("chevron", 16)}</button></div>
+          <div class="settings-links"><button type="button" data-page="privacy">Read privacy notice ${icon("chevron", 16)}</button><button type="button" data-page="terms">Read terms of service ${icon("chevron", 16)}</button><button type="button" data-action="manage-cookies">Cookies and browser storage ${icon("chevron", 16)}</button></div>
         </div>
 
         <div class="settings-section" data-settings-panel="support">
@@ -779,11 +786,11 @@ function privacyView() {
   return `
     <section class="legal-page legal-page-expanded">
       <button class="text-action" data-action="back-from-legal">${icon("arrow", 15)} Back</button>
-      <span class="eyebrow">LECTURNEX · PRIVACY NOTICE</span>
+      <span class="eyebrow">LECTURENEX · PRIVACY NOTICE</span>
       <h2>How we look after your information</h2>
-      <p class="legal-updated">Last updated: 21 November 2026 · Applies to the LECTURNEX web and installable app</p>
+      <p class="legal-updated">Last updated: 21 November 2026 · Applies to the LECTURENEX web and installable app</p>
 
-      <p><strong>Who operates the service.</strong> LECTURNEX is operated by Davonium Technologies. For privacy questions or requests about your information, contact <a href="${COMPANY_URL}">Davonium Technologies website</a>.</p>
+      <p><strong>Who operates the service.</strong> LECTURENEX is operated by Davonium Technologies. For privacy questions or requests about your information, contact <a href="mailto:support@davoniumtech.com">support@davoniumtech.com</a>.</p>
 
       <h3>1. Information we collect</h3>
       <p>Depending on how you use the service, we may process account details such as your email address; profile information such as your name, preferred form of address, qualification, academic position, institution, faculty, department, disciplines, teaching levels and language; information about courses and research projects you create; and the academic documents and instructions you choose to save or submit.</p>
@@ -800,31 +807,36 @@ function privacyView() {
       <p>We aim to collect information that is relevant to these purposes and not more than is reasonably needed.</p>
 
       <h3>3. Academic content and AI-assisted features</h3>
-      <p>When you use an AI-assisted feature, the task instructions and relevant context you submit may be sent to an external AI processing provider so that the requested draft can be produced. The resulting document may be saved in your private LECTURNEX library. The AI provider is a service recipient for the purpose of processing your request; its processing is also subject to its own applicable terms and privacy commitments.</p>
+      <p>When you use an AI-assisted feature, the task instructions and relevant context you submit may be sent to an external AI processing provider so that the requested draft can be produced. The resulting document may be saved in your private LECTURENEX library. The AI provider is a service recipient for the purpose of processing your request; its processing is also subject to its own applicable terms and privacy commitments.</p>
       <p>Do not submit confidential student records, identifiable student work, unpublished examination papers, institutional secrets or unpublished research unless you have the necessary authority and have confirmed that the relevant institutional and data-protection requirements are met. Review all generated material before using it for teaching, assessment, supervision or publication.</p>
 
       <h3>4. Service providers and transfers</h3>
       <p>We use specialist service providers for application hosting, account authentication, database and file infrastructure, security/operational monitoring and AI-assisted processing. These providers may process information on our behalf or as separate recipients when delivering their services. Some infrastructure or service operations may take place outside your country. Where cross-border processing applies, appropriate transfer safeguards and contractual arrangements must be maintained as required by applicable law.</p>
       <p>We do not sell your personal information. We do not display your private courses or saved documents to other lecturers through the ordinary workspace.</p>
 
-      <h3>5. Storage and retention</h3>
+      <h3>5. Cookies, essential browser storage and preferences</h3>
+      <p>LECTURENEX uses essential browser storage for sign-in, security, your settings, the installable app shell and your last-synced offline workspace. This includes local storage, IndexedDB and service-worker Cache Storage. These technologies support the core service and are not advertising trackers.</p>
+      <p>This release does not load optional analytics or advertising trackers. The privacy panel lets you record whether you accept or reject optional analytics if that category is introduced later; no analytics script is activated by choosing either option today. You can change or withdraw an optional choice at any time through Settings → Account and privacy → Cookies and browser storage. Essential app storage remains necessary for sign-in, security and offline operation.</p>
+      <p>Where cookie or tracking-tool consent is required by applicable law, optional tools will only be used after a clear, affirmative choice. The banner identifies Davonium Technologies, explains the purposes and provides a way to change your choice.</p>
+
+      <h3>6. Storage and retention</h3>
       <p>Your profile, course information, research records and saved documents are associated with your account and are intended to remain available while your account is active. Information may be retained for a limited period in backups, security logs or records needed to resolve disputes and meet legal obligations.</p>
-      <p>For offline access, LECTURNEX stores a last-synced copy of your profile, courses and saved library documents in browser storage (IndexedDB) on the device you use. This on-device copy is not encrypted by LECTURNEX. Anyone who can use your browser profile or unlock your device may be able to read it. Signing out clears that account's cached profile, courses, library and offline drafts from this browser. Clearing the browser's site data also removes these local copies. Offline drafts are stored locally and are not automatically synchronised to your account.</p>
+      <p>For offline access, LECTURENEX stores a last-synced copy of your profile, courses and saved library documents in browser storage (IndexedDB) on the device you use. This on-device copy is not encrypted by LECTURENEX. Anyone who can use your browser profile or unlock your device may be able to read it. Signing out clears that account's cached profile, courses, library and offline drafts from this browser. Clearing the browser's site data also removes these local copies. Offline drafts are stored locally and are not automatically synchronised to your account.</p>
       <p>You can request access, correction or deletion by contacting <a href="${COMPANY_URL}">Davonium Technologies website</a>. We may need to verify that a request comes from the account holder and may retain information where the law permits or requires it.</p>
 
-      <h3>6. Your privacy rights</h3>
+      <h3>7. Your privacy rights</h3>
       <p>Subject to applicable law, you may have rights to be informed about processing, request access to personal information, correct inaccurate information, request deletion, object to or restrict certain processing, request a portable copy, and withdraw consent where processing relies on consent. You may also lodge a complaint with the relevant data-protection authority, including the Nigeria Data Protection Commission where applicable.</p>
 
-      <h3>7. Security</h3>
+      <h3>8. Security</h3>
       <p>We use account authentication, access controls and service-provider security measures intended to protect information. No internet service can guarantee absolute security. Keep your password private, sign out on shared devices and avoid placing confidential academic material in offline notes on a shared or unmanaged device.</p>
 
-      <h3>8. Children and student information</h3>
-      <p>LECTURNEX is designed for adult academic staff and educators, not as an account service for children. Lecturers should not upload identifiable student information or student submissions unless they have an appropriate lawful basis, institutional approval where required and suitable safeguards.</p>
+      <h3>9. Children and student information</h3>
+      <p>LECTURENEX is designed for adult academic staff and educators, not as an account service for children. Lecturers should not upload identifiable student information or student submissions unless they have an appropriate lawful basis, institutional approval where required and suitable safeguards.</p>
 
-      <h3>9. Changes and contact</h3>
+      <h3>10. Changes and contact</h3>
       <p>We may update this notice when the service or its processing arrangements change. The latest version will be shown in the application. For questions or privacy requests, contact <a href="${COMPANY_URL}">Davonium Technologies website</a>.</p>
 
-      <p class="legal-note"><strong>Launch-readiness note:</strong> This notice is a product disclosure draft, not a legal opinion or a certification of compliance. Before broad commercial registration, Davonium Technologies must complete a formal data-protection review, confirm lawful bases and retention periods, document processor/subprocessor arrangements and cross-border safeguards, publish verified controller contact details, and assess whether a Data Protection Impact Assessment or other NDPC obligations apply.</p>
+      <p class="legal-note"><strong>Privacy governance:</strong> This notice describes the current product and its disclosed processing. It does not replace rights or remedies available under applicable data-protection law. Before a wider commercial or institutional rollout, Davonium Technologies will review the final controller details, lawful bases, retention periods, processor arrangements, international transfers and any assessment or registration duties with appropriately qualified privacy professionals.</p>
     </section>`;
 }
 
@@ -832,37 +844,37 @@ function termsView() {
   return `
     <section class="legal-page legal-page-expanded">
       <button class="text-action" data-action="back-from-legal">${icon("arrow", 15)} Back</button>
-      <span class="eyebrow">LECTURNEX · TERMS OF SERVICE</span>
-      <h2>Terms for using LECTURNEX</h2>
+      <span class="eyebrow">LECTURENEX · TERMS OF SERVICE</span>
+      <h2>Terms for using LECTURENEX</h2>
       <p class="legal-updated">Last updated: 21 November 2026</p>
 
-      <p>These terms explain the conditions for accessing and using LECTURNEX, an academic workspace operated by Davonium Technologies. By creating an account or using the service, you agree to these terms. If you do not agree, do not use the service.</p>
+      <p>These terms explain the conditions for accessing and using LECTURENEX, an academic workspace operated by Davonium Technologies. By creating an account or using the service, you agree to these terms. If you do not agree, do not use the service.</p>
 
       <h3>1. Eligibility and accounts</h3>
-      <p>LECTURNEX is intended for lecturers, educators, academic researchers and other adult users who are authorised to use the service. You must provide accurate account information, keep your sign-in credentials confidential and promptly report suspected unauthorised access. You are responsible for activity carried out through your account unless caused by our breach of applicable obligations.</p>
+      <p>LECTURENEX is intended for lecturers, educators, academic researchers and other adult users who are authorised to use the service. You must provide accurate account information, keep your sign-in credentials confidential and promptly report suspected unauthorised access. You are responsible for activity carried out through your account unless caused by our breach of applicable obligations.</p>
 
       <h3>2. Permitted use</h3>
-      <p>You may use LECTURNEX to organise your academic profile and courses, prepare teaching materials, draft assessments and marking guidance, organise research material and manage documents for legitimate educational and academic work. You must comply with applicable laws, institutional rules, academic integrity policies and any rights belonging to other people.</p>
+      <p>You may use LECTURENEX to organise your academic profile and courses, prepare teaching materials, draft assessments and marking guidance, organise research material and manage documents for legitimate educational and academic work. You must comply with applicable laws, institutional rules, academic integrity policies and any rights belonging to other people.</p>
 
       <h3>3. Your content and permissions</h3>
       <p>You retain the rights you have in material you submit and in the documents you create, subject to any third-party rights and institutional policies that apply. You confirm that you have the necessary permission to submit, store and process the material you provide. You grant the service the limited permission needed to host, process, secure and return that content for the purpose of delivering the features you request.</p>
 
       <h3>4. AI-assisted material</h3>
       <p>AI-assisted output is a draft, not an authoritative academic source. It may be inaccurate, incomplete, biased, outdated, non-original or contain unsupported references. You must independently verify factual claims, quotations, calculations, references, assessment answers and marking guidance. You remain responsible for deciding whether and how to use, edit, distribute or publish generated material.</p>
-      <p>Do not present generated work as verified research or as work completed without assistance where your institution's rules require disclosure. LECTURNEX does not guarantee originality, acceptance by a journal or institution, examination suitability, or a particular academic outcome.</p>
+      <p>Do not present generated work as verified research or as work completed without assistance where your institution's rules require disclosure. LECTURENEX does not guarantee originality, acceptance by a journal or institution, examination suitability, or a particular academic outcome.</p>
 
       <h3>5. Prohibited use and protected information</h3>
       <p>You must not use the service to violate privacy, intellectual-property or confidentiality rights; upload material you are not authorised to use; attempt to access another person's account or data; interfere with service security; distribute malware; abuse usage limits; or use generated material to facilitate unlawful discrimination, harassment, fraud or other unlawful activity.</p>
-      <p>Do not submit confidential student records, identifiable student assignments, unpublished examination papers, sensitive personal data or institutional secrets unless you have the necessary authority and safeguards. Do not use LECTURNEX as the sole basis for grading, admissions, disciplinary action or other decisions with significant effects on a student.</p>
+      <p>Do not submit confidential student records, identifiable student assignments, unpublished examination papers, sensitive personal data or institutional secrets unless you have the necessary authority and safeguards. Do not use LECTURENEX as the sole basis for grading, admissions, disciplinary action or other decisions with significant effects on a student.</p>
 
       <h3>6. Third-party services</h3>
-      <p>Some features rely on external infrastructure and processing services. Their availability and processing are subject to their applicable terms. The LECTURNEX privacy notice explains the categories of information processed and the purposes for which service providers are involved. We may change service providers where needed to operate or improve the service, while updating relevant disclosures.</p>
+      <p>Some features rely on external infrastructure and processing services. Their availability and processing are subject to their applicable terms. The LECTURENEX privacy notice explains the categories of information processed and the purposes for which service providers are involved. We may change service providers where needed to operate or improve the service, while updating relevant disclosures.</p>
 
       <h3>7. Availability, limits and changes</h3>
-      <p>We work to keep LECTURNEX available and reliable, but do not promise uninterrupted access or that every feature will always be available on every device. Reading the last-synced profile, courses and library, and writing offline drafts, may work without an internet connection after the app and relevant data have been cached. AI generation, account verification, cloud edits and synchronisation require a connection. AI features may have usage limits, cooldowns or temporary restrictions to protect service quality and control operating costs. Limits and plan features may change; any chargeable feature must be presented with its applicable price before purchase.</p>
+      <p>We work to keep LECTURENEX available and reliable, but do not promise uninterrupted access or that every feature will always be available on every device. Reading the last-synced profile, courses and library, and writing offline drafts, may work without an internet connection after the app and relevant data have been cached. AI generation, account verification, cloud edits and synchronisation require a connection. AI features may have usage limits, cooldowns or temporary restrictions to protect service quality and control operating costs. Limits and plan features may change; any chargeable feature must be presented with its applicable price before purchase.</p>
 
       <h3>8. Intellectual property</h3>
-      <p>LECTURNEX, its software, visual identity, branding and related service materials are owned by or licensed to Davonium Technologies, except for content supplied by users or third parties. These terms do not transfer ownership of the service to you. You may not copy, resell, reverse engineer or misuse service components except where applicable law permits.</p>
+      <p>LECTURENEX, its software, visual identity, branding and related service materials are owned by or licensed to Davonium Technologies, except for content supplied by users or third parties. These terms do not transfer ownership of the service to you. You may not copy, resell, reverse engineer or misuse service components except where applicable law permits.</p>
 
       <h3>9. Suspension and account closure</h3>
       <p>We may restrict or suspend access where reasonably necessary to protect users, investigate abuse, comply with law, address a security risk or enforce these terms. You may stop using the service at any time and may request account closure or data deletion through the support contact in the privacy notice. Certain records may be retained where required or permitted by law.</p>
@@ -876,7 +888,7 @@ function termsView() {
       <h3>12. Governing law and contact</h3>
       <p>These terms are intended to operate subject to the laws applicable to the service and the user's location. For questions, complaints or support, contact <a href="${COMPANY_URL}">Davonium Technologies website</a>.</p>
 
-      <p class="legal-note"><strong>Important:</strong> This is a comprehensive product-terms draft, not lawyer-approved commercial terms. It requires review by qualified counsel before public commercial launch, including review of the final company details, pricing/refunds, governing-law clause, liability provisions and data-protection arrangements.</p>
+      <p class="legal-note"><strong>Service and statutory rights:</strong> These terms describe the current LECTURENEX service. They do not remove consumer, education or data-protection rights that cannot lawfully be limited. Before paid subscriptions, enterprise contracts or institutional deployments are offered, the commercial schedule, refund process, governing-law provisions, liability terms and supporting data-processing agreements will be reviewed and finalised for the relevant market.</p>
     </section>`;
 }
 
@@ -894,7 +906,7 @@ function onboardingView() {
   return `
     <div class="onboarding-screen">
       <div class="onboarding-card onboarding-wizard">
-        <div class="onboarding-brand-row">${brandMark()}<div><strong>LECTURNEX</strong><small>Academic workspace</small></div></div>
+        <div class="onboarding-brand-row">${brandMark()}<div><strong>LECTURENEX</strong><small>Academic workspace</small></div></div>
         <div class="onboarding-progress" aria-label="Onboarding progress">
           <div class="onboarding-progress-track"><span id="onboarding-progress-fill" style="width:25%"></span></div>
           <div class="onboarding-step-caption"><span id="onboarding-step-label">STEP 1 OF 4</span><strong id="onboarding-step-title">About you</strong></div>
@@ -903,7 +915,7 @@ function onboardingView() {
           <section class="onboarding-step" data-onboarding-step="1">
             <span class="eyebrow">WELCOME TO YOUR ACADEMIC SPACE</span>
             <h1>Let's get to know you.</h1>
-            <p>These details personalise your workspace and the way LECTURNEX addresses you.</p>
+            <p>These details personalise your workspace and the way LECTURENEX addresses you.</p>
             <label class="field-label" for="on-name">Full name</label>
             <input class="form-control" id="on-name" name="full_name" required maxlength="120" autocomplete="name" value="${escapeHtml(profile?.full_name || "")}" placeholder="Your full name" />
             <label class="field-label" for="on-preferred-name">Name you prefer</label>
@@ -951,7 +963,7 @@ function onboardingView() {
               <div class="selection-grid">${ACADEMIC_LEVELS.map((level) => `<label class="selection-chip"><input type="checkbox" name="teaching_levels" value="${escapeHtml(level)}" ${currentLevels.includes(level) ? "checked" : ""}/><span>${escapeHtml(level)}</span></label>`).join("")}</div>
             </fieldset>
             <fieldset class="onboarding-choice-set">
-              <legend>What would you like LECTURNEX to help with?</legend>
+              <legend>What would you like LECTURENEX to help with?</legend>
               <div class="selection-list">${USE_CASE_OPTIONS.map((item) => `<label class="selection-row"><input type="checkbox" name="primary_use_cases" value="${item.value}" ${currentUses.includes(item.value) ? "checked" : ""}/><span>${escapeHtml(item.label)}</span></label>`).join("")}</div>
             </fieldset>
           </section>
@@ -995,9 +1007,9 @@ function authView() {
   return `
     <div class="auth-screen auth-screen-v2">
       <section class="auth-visual">
-        <div class="auth-brand">${brandMark()}<span>LECTURNEX</span></div>
+        <div class="auth-brand">${brandMark()}<span>LECTURENEX</span></div>
         <div class="auth-visual-content">
-          <span class="auth-kicker">THE INTELLIGENT ACADEMIC NEXUS</span>
+          <span class="auth-kicker">YOUR ACADEMIC WORKSPACE</span>
           <h1>Make more room<br/>for <em>great teaching.</em></h1>
           <p>One thoughtful workspace for your courses, teaching materials, assessments and research.</p>
           <div class="auth-feature-list">
@@ -1009,9 +1021,8 @@ function authView() {
         <div class="auth-visual-footer">A clearer space for academic work.</div>
       </section>
       <section class="auth-panel auth-panel-v2">
-        <div class="auth-panel-top">${themeChoices()}</div>
         <div class="auth-form-wrap auth-form-wrap-v2">
-          <div class="auth-mobile-brand">${brandMark()}<strong>LECTURNEX</strong></div>
+          <div class="auth-mobile-brand">${brandMark()}<strong>LECTURENEX</strong></div>
           <div class="auth-mode-switch" role="group" aria-label="Choose sign-in or account creation">
             <button type="button" data-action="set-auth-mode" data-mode="signin" class="${signup ? "" : "active"}">Sign in</button>
             <button type="button" data-action="set-auth-mode" data-mode="signup" class="${signup ? "active" : ""}">Create account</button>
@@ -1049,10 +1060,11 @@ function authView() {
               ${signup ? "Create account " + icon("arrow", 16) : "Sign in " + icon("arrow", 16)}
             </button>
           </form>
+          <div class="auth-divider"><span>or continue with</span></div>
           ${GOOGLE_AUTH_ENABLED
-            ? `<div class="auth-divider"><span>or continue with</span></div><button type="button" class="button button-google full-width" data-action="google-signin"><span class="google-g">G</span> Continue with Google</button>`
-            : '<div class="google-pending"><span class="google-g">G</span><span><strong>Google sign-in</strong><small>Available after Google sign-in is configured.</small></span></div>'}
-          <p class="auth-switch">${signup ? "Already have an account?" : "New to LECTURNEX?"}
+            ? `<button type="button" class="button button-google full-width" data-action="google-signin"><span class="google-logo">${iconG}</span> Continue with Google</button>`
+            : `<button type="button" class="button button-google full-width google-pending-button" disabled aria-disabled="true"><span class="google-logo">${iconG}</span> Continue with Google</button><p class="google-setup-note">Google sign-in will be available after the secure provider connection is completed.</p>`}
+          <p class="auth-switch">${signup ? "Already have an account?" : "New to LECTURENEX?"}
             <button type="button" data-action="toggle-auth">${signup ? "Sign in" : "Create an account"}</button>
           </p>
           <p class="auth-legal">By continuing, you agree to use AI-generated work responsibly. <a href="#privacy" data-page="privacy">Privacy</a> · <a href="#terms" data-page="terms">Terms</a></p>
@@ -1066,11 +1078,11 @@ function passwordResetView() {
   return `
     <div class="auth-screen">
       <div class="auth-visual">
-        <div class="auth-brand">${brandMark()}<span>LECTURNEX</span></div>
+        <div class="auth-brand">${brandMark()}<span>LECTURENEX</span></div>
         <div class="auth-visual-content"><span class="auth-kicker">SECURE ACCOUNT ACCESS</span><h1>Choose a new<br/><em>password.</em></h1><p>Set a strong password to protect your academic workspace.</p></div>
         <div class="auth-visual-footer">by Davonium Technologies</div>
       </div>
-      <div class="auth-panel"><div class="auth-form-wrap"><div class="auth-mobile-brand">${brandMark()}<strong>LECTURNEX</strong></div><span class="eyebrow">PASSWORD RECOVERY</span><h2>Set a new password</h2><p class="auth-subtitle">Choose at least 8 characters. Use a password you do not use on another website.</p>
+      <div class="auth-panel"><div class="auth-form-wrap"><div class="auth-mobile-brand">${brandMark()}<strong>LECTURENEX</strong></div><span class="eyebrow">PASSWORD RECOVERY</span><h2>Set a new password</h2><p class="auth-subtitle">Choose at least 8 characters. Use a password you do not use on another website.</p>
         ${flashNotice()}
         <form id="password-reset-form" class="form-stack"><label class="field-label" for="new-password">New password</label><input class="form-control" id="new-password" name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="At least 8 characters"/><label class="field-label" for="confirm-password">Confirm new password</label><input class="form-control" id="confirm-password" name="confirm_password" type="password" minlength="8" required autocomplete="new-password" placeholder="Enter it again"/><button class="button button-primary full-width auth-submit" type="submit" ${busy ? "disabled" : ""}>${busy ? "Updating…" : "Update password"}</button></form>
       </div><div class="auth-company">by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></div></div>
@@ -1135,7 +1147,7 @@ function renderApp() {
           ${content[page]()}
         </main>
         ${page === "settings" ? `<footer class="app-footer">
-          <span>© ${new Date().getFullYear()} LECTURNEX</span>
+          <span>© ${new Date().getFullYear()} LECTURENEX</span>
           <span>by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></span>
           <span><button type="button" data-page="privacy">Privacy</button><button type="button" data-page="terms">Terms</button></span>
         </footer>` : ""}
@@ -1145,25 +1157,63 @@ function renderApp() {
     </div>`;
 }
 
-function render() {
-  applyTheme();
-  if (currentUser && recoveryMode) {
-    app!.innerHTML = passwordResetView();
-    return;
+function readCookieConsent(): CookieConsentChoice | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(COOKIE_CONSENT_KEY) || "null") as Partial<CookieConsentChoice> | null;
+    if (!value || value.necessary !== true || typeof value.analytics !== "boolean") return null;
+    return { necessary: true, analytics: value.analytics, savedAt: typeof value.savedAt === "string" ? value.savedAt : "" };
+  } catch {
+    return null;
   }
-  if (!currentUser) {
-    app!.innerHTML = page === "privacy" || page === "terms"
-      ? `<div class="auth-legal-shell">${page === "privacy" ? privacyView() : termsView()}<div class="auth-company">by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></div></div>`
-      : authView();
-    return;
-  }
-  if (!profile || !profile.onboarding_completed) {
-    app!.innerHTML = onboardingView();
-    return;
-  }
-  renderApp();
 }
 
+function saveCookieConsent(analytics: boolean): void {
+  cookieConsentChoice = { necessary: true, analytics, savedAt: new Date().toISOString() };
+  try { localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify(cookieConsentChoice)); } catch { /* Keep the choice for this visit if storage is unavailable. */ }
+  cookiePreferencesOpen = false;
+  render();
+}
+
+function cookieConsentView(): string {
+  if (cookiePreferencesOpen) {
+    return `<div class="cookie-consent-overlay" role="presentation">
+      <section class="cookie-preferences-sheet" role="dialog" aria-modal="true" aria-labelledby="cookie-preferences-title">
+        <button type="button" class="cookie-close" data-action="close-cookie-preferences" aria-label="Close privacy preferences">${icon("close", 18)}</button>
+        <span class="eyebrow">PRIVACY CONTROLS</span>
+        <h2 id="cookie-preferences-title">Cookies and browser storage</h2>
+        <p>LECTURENEX uses essential browser storage for sign-in, security, your settings and your saved offline workspace. These functions are required for the app to work.</p>
+        <div class="cookie-category-row"><div><strong>Essential app storage</strong><small>Always active · Authentication, security and offline workspace</small></div><span class="cookie-always-on">Always on</span></div>
+        <label class="cookie-category-row cookie-optional-row"><span><strong>Optional analytics</strong><small>Not currently enabled. This release does not load analytics or advertising trackers.</small></span><input id="analytics-consent" type="checkbox" ${cookieConsentChoice?.analytics ? "checked" : ""}/></label>
+        <p class="cookie-disclosure">Your choice is stored in this browser. You can return here from Settings to change or withdraw optional consent. Davonium Technologies is responsible for these preferences.</p>
+        <div class="cookie-actions"><button type="button" class="button button-secondary" data-action="reject-optional-cookies">Reject optional</button><button type="button" class="button button-primary" data-action="save-cookie-preferences">Save my choices</button></div>
+      </section>
+    </div>`;
+  }
+  if (cookieConsentChoice) return "";
+  return `<aside class="cookie-consent-banner" aria-label="Cookies and browser storage notice">
+    <div class="cookie-consent-copy"><strong>Cookies and browser storage</strong><p>We use essential browser storage for sign-in, security and offline access. Optional analytics are not currently active. You can accept or reject optional analytics.</p><small>Davonium Technologies · <button type="button" data-page="privacy">Privacy notice</button></small></div>
+    <div class="cookie-actions"><button type="button" class="button button-secondary" data-action="reject-optional-cookies">Reject optional</button><button type="button" class="button button-secondary" data-action="manage-cookies">Manage</button><button type="button" class="button button-primary" data-action="accept-optional-cookies">Accept optional</button></div>
+  </aside>`;
+}
+
+function render() {
+  applyTheme();
+  let view: string;
+  if (appBootstrapping) {
+    view = `<div class="boot-screen" role="status" aria-live="polite"><div class="boot-mark">${brandMark()}</div><div class="boot-name">LECTURENEX</div><div class="boot-caption">Restoring your academic workspace…</div></div>`;
+  } else if (currentUser && recoveryMode) {
+    view = passwordResetView();
+  } else if (!currentUser) {
+    view = page === "privacy" || page === "terms"
+      ? `<div class="auth-legal-shell">${page === "privacy" ? privacyView() : termsView()}<div class="auth-company">by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></div></div>`
+      : authView();
+  } else if (!profile || !profile.onboarding_completed) {
+    view = onboardingView();
+  } else {
+    view = renderApp();
+  }
+  app!.innerHTML = view + (appBootstrapping ? "" : cookieConsentView());
+}
 function showLaunchSplashOnce(): void {
   try {
     if (localStorage.getItem("lecturnex-launch-seen") === "1") return;
@@ -1175,12 +1225,12 @@ function showLaunchSplashOnce(): void {
   const overlay = document.createElement("div");
   overlay.className = "launch-splash";
   overlay.setAttribute("role", "dialog");
-  overlay.setAttribute("aria-label", "Welcome to LECTURNEX");
+  overlay.setAttribute("aria-label", "Welcome to LECTURENEX");
   overlay.innerHTML = `
     <div class="launch-splash-content">
       <div class="launch-splash-mark">${brandMark()}</div>
-      <div class="launch-splash-name">LECTURNEX</div>
-      <div class="launch-splash-line">The Intelligent Academic Nexus</div>
+      <div class="launch-splash-name">LECTURENEX</div>
+      <div class="launch-splash-line">Academic Workspace</div>
       <div class="launch-splash-loader"><span></span></div>
       <button type="button" class="launch-splash-skip">Skip intro</button>
     </div>`;
@@ -1212,9 +1262,22 @@ function updateMobileKeyboardState(): void {
 
 const LAST_SIGNED_IN_USER_KEY = "lecturnex-last-signed-in-user";
 
+function requestPersistentWorkspaceStorage(): void {
+  try {
+    if (!navigator.storage?.persist || !navigator.storage?.persisted) return;
+    void navigator.storage.persisted().then((alreadyPersistent) => {
+      if (!alreadyPersistent) return navigator.storage.persist();
+      return true;
+    }).catch(() => undefined);
+  } catch {
+    // Persistent storage is optional; the app remains usable without it.
+  }
+}
+
 function rememberSignedInUser(user: { id: string; email?: string }): void {
   try {
     localStorage.setItem(LAST_SIGNED_IN_USER_KEY, JSON.stringify({ id: user.id, email: user.email || "" }));
+    requestPersistentWorkspaceStorage();
   } catch {
     // Supabase session persistence remains the primary sign-in mechanism.
   }
@@ -1289,7 +1352,8 @@ function restoreOfflineAccount(): boolean {
   currentUser = remembered;
   profile = cachedProfile;
   offlineAccess = true;
-  notice = "Offline mode: showing the last workspace saved on this device. AI generation and cloud changes need a connection.";
+  appBootstrapping = false;
+  notice = "Showing your saved workspace from this device. It is read-only until your account is verified with Supabase.";
   noticeType = "info";
   void restoreCachedWorkspace(remembered.id).then(() => render());
   return true;
@@ -1348,9 +1412,9 @@ async function loadProfile() {
   } catch (error) {
     profile = readCachedProfile(currentUser.id) || await readWorkspaceSnapshot<LecturerProfile>(currentUser.id, "profile");
     if (profile) {
-      offlineAccess = !navigator.onLine;
+      offlineAccess = true;
       hydrateAppearanceFromProfile(profile);
-      notice = "You're offline. Your profile is available on this device.";
+      notice = "Your saved workspace is available on this device. Sign in again to verify the account and sync cloud changes.";
       noticeType = "info";
     } else {
       notice = friendlyError(error);
@@ -1541,7 +1605,7 @@ window.addEventListener("popstate", (event: PopStateEvent) => {
   if (wasOnLegalPage && page !== "privacy" && page !== "terms") restoreAuthFormDraft();
 });
 
-// Register this document as the first LECTURNEX history entry. Subsequent
+// Register this document as the first LECTURENEX history entry. Subsequent
 // in-app navigation adds entries so Android and browser Back return to the
 // previous workspace screen instead of leaving the app from Settings.
 writeNavigationHistory("replace");
@@ -1599,7 +1663,20 @@ app.addEventListener("click", async (event) => {
 
   const action = button.dataset.action;
 
-  if (action === "onboarding-next") {
+  if (action === "accept-optional-cookies") {
+    saveCookieConsent(true);
+  } else if (action === "reject-optional-cookies") {
+    saveCookieConsent(false);
+  } else if (action === "manage-cookies") {
+    cookiePreferencesOpen = true;
+    render();
+  } else if (action === "close-cookie-preferences") {
+    cookiePreferencesOpen = false;
+    render();
+  } else if (action === "save-cookie-preferences") {
+    const analytics = document.querySelector<HTMLInputElement>("#analytics-consent")?.checked || false;
+    saveCookieConsent(analytics);
+  } else if (action === "onboarding-next") {
     setOnboardingStep(onboardingStep + 1, true);
   } else if (action === "onboarding-back") {
     setOnboardingStep(onboardingStep - 1);
@@ -1732,11 +1809,12 @@ app.addEventListener("click", async (event) => {
   } else if (action === "edit-document") {
     editingDocument = true;
     render();
-  } else if (action === "edit-generated") {
+  } else if (action === "open-generated" || action === "edit-generated") {
     selectedDocument = documents.find((item) => item.id === generatedDocument?.id) || null;
     if (selectedDocument) {
-      editingDocument = true;
+      editingDocument = action === "edit-generated";
       page = "library";
+      writeNavigationHistory("push");
       render();
     }
   } else if (action === "cancel-document-edit") {
@@ -2002,7 +2080,7 @@ app.addEventListener("submit", async (event) => {
       onboardingStep = 1;
       page = "home";
       await refreshWorkspace();
-      setNotice("Your academic workspace is ready. Welcome to LECTURNEX.", "success");
+      setNotice("Your academic workspace is ready. Welcome to LECTURENEX.", "success");
     } catch (error) {
       showAuthError(error);
     } finally {
@@ -2224,62 +2302,89 @@ app.addEventListener("input", (event) => {
 
 let initialAuthStateResolved = false;
 
+async function completeInitialBootstrap(sessionUser: { id: string; email?: string } | null): Promise<void> {
+  if (sessionUser) {
+    currentUser = sessionUser;
+    offlineAccess = !navigator.onLine;
+    rememberSignedInUser(currentUser);
+    await restoreCachedWorkspace(sessionUser.id);
+    appBootstrapping = false;
+    render();
+    if (navigator.onLine) void loadProfile();
+    return;
+  }
+
+  const remembered = readRememberedUser();
+  if (remembered && navigator.onLine) {
+    try {
+      const { data, error } = await supabase.auth.refreshSession();
+      const refreshed = data.session?.user;
+      if (!error && refreshed && refreshed.id === remembered.id) {
+        currentUser = { id: refreshed.id, email: refreshed.email };
+        offlineAccess = false;
+        rememberSignedInUser(currentUser);
+        await restoreCachedWorkspace(refreshed.id);
+        appBootstrapping = false;
+        render();
+        void loadProfile();
+        return;
+      }
+    } catch {
+      // Fall through to the local read-only workspace if the session cannot be verified.
+    }
+    if (restoreOfflineAccount()) return;
+  } else if (restoreOfflineAccount()) {
+    return;
+  }
+
+  appBootstrapping = false;
+  render();
+}
+
 supabase.auth.onAuthStateChange((event, session) => {
   const previousUserId = currentUser?.id ?? null;
 
   if (event === "PASSWORD_RECOVERY") recoveryMode = true;
   if (event === "SIGNED_OUT") recoveryMode = false;
 
-  currentUser = session?.user
-    ? { id: session.user.id, email: session.user.email }
-    : null;
+  currentUser = session?.user ? { id: session.user.id, email: session.user.email } : null;
+
+  if (event === "INITIAL_SESSION") {
+    if (initialAuthStateResolved) return;
+    initialAuthStateResolved = true;
+    void completeInitialBootstrap(currentUser);
+    return;
+  }
+
   if (currentUser) {
     offlineAccess = !navigator.onLine;
     rememberSignedInUser(currentUser);
-  }
-
-  if (event === "INITIAL_SESSION") {
-    initialAuthStateResolved = true;
-    if (currentUser) queueMicrotask(() => void loadProfile());
-    else if (!navigator.onLine && restoreOfflineAccount()) return;
-    // The signed-out auth form is already on screen. Do not replace it
-    // while a visitor may be clicking or typing into it.
+    if (!busy) queueMicrotask(() => void loadProfile());
     return;
   }
 
-  if (!currentUser) {
-    profile = null;
-    if (previousUserId || event === "SIGNED_OUT") {
-      page = "home";
-      authMode = "signin";
-      render();
-    }
-    return;
-  }
-
-  if (!busy) {
-    // Defer profile loading out of the Supabase auth callback.
-    queueMicrotask(() => void loadProfile());
+  profile = null;
+  if (previousUserId || event === "SIGNED_OUT") {
+    page = "home";
+    authMode = "signin";
+    appBootstrapping = false;
+    render();
   }
 });
 
-// Fallback for SDK versions/configurations that resolve getSession before
-// emitting INITIAL_SESSION. A signed-out result deliberately does not render.
+// Fallback for SDK versions/configurations that resolve getSession before emitting INITIAL_SESSION.
 void supabase.auth.getSession().then(({ data }) => {
   if (initialAuthStateResolved) return;
   initialAuthStateResolved = true;
-  currentUser = data.session?.user
-    ? { id: data.session.user.id, email: data.session.user.email }
-    : null;
-  if (currentUser) {
-    offlineAccess = !navigator.onLine;
-    rememberSignedInUser(currentUser);
-    void loadProfile();
-  } else if (!navigator.onLine) {
-    restoreOfflineAccount();
+  const user = data.session?.user;
+  void completeInitialBootstrap(user ? { id: user.id, email: user.email } : null);
+}).catch(() => {
+  if (initialAuthStateResolved) return;
+  initialAuthStateResolved = true;
+  if (!restoreOfflineAccount()) {
+    appBootstrapping = false;
+    render();
   }
-}).catch((error) => {
-  console.warn("LECTURNEX could not restore the saved session:", error);
 });
 
 window.addEventListener("beforeinstallprompt", (event) => {
@@ -2319,7 +2424,7 @@ window.addEventListener("online", () => {
 });
 window.addEventListener("appinstalled", () => {
   installPrompt = null;
-  if (currentUser) setNotice("LECTURNEX has been installed on this device.", "success");
+  if (currentUser) setNotice("LECTURENEX has been installed on this device.", "success");
 });
 
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
@@ -2333,7 +2438,7 @@ window.addEventListener("orientationchange", () => window.setTimeout(updateMobil
 
 applyTheme();
 render();
-showLaunchSplashOnce();
+
 
 
 type GenerateInputTask =
