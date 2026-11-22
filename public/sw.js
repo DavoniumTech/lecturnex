@@ -1,10 +1,11 @@
-const CACHE_NAME = "lecturnex-shell-v7";
+const CACHE_NAME = "lecturnex-shell-v8";
 const SHELL_FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./icons/lecturnex-mark.svg",
   "./icons/lecturnex-icon-192.png",
+  "./icons/lecturnex-icon-512.png",
   "./icons/lecturnex-192.png"
 ];
 
