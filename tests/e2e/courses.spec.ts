@@ -35,7 +35,7 @@ function makeSession() {
 test.beforeEach(async ({ page }) => {
   await page.addInitScript((session) => {
     localStorage.setItem("lecturnex-launch-seen", "1");
-    localStorage.setItem("lecturnex-cookie-consent-v1", JSON.stringify({
+    localStorage.setItem("lecturenex-cookie-consent-v1", JSON.stringify({
       necessary: true,
       analytics: false,
       savedAt: new Date().toISOString(),
