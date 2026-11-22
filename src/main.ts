@@ -1046,7 +1046,6 @@ function authView() {
               <label for="auth-email">Email address</label>
             </div>
             <div class="password-label">
-              <label class="field-label" for="auth-password">Password</label>
               ${!signup ? '<button type="button" class="text-action small-text" data-action="forgot-password">Forgot password?</button>' : ""}
             </div>
             <div class="floating-field password-field">
