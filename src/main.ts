@@ -1040,6 +1040,7 @@ function googleMark(): string {
 
 function authView() {
   const signup = authMode === "signup";
+  const googleDisabled = !googleAuthReady || busy;
   return `
     <div class="auth-screen auth-screen-v2">
       <section class="auth-visual">
@@ -1097,7 +1098,7 @@ function authView() {
           </form>
           <div class="auth-divider"><span>or continue with</span></div>
           ${GOOGLE_AUTH_ENABLED
-            ? `<button type="button" class="button button-google full-width google-auth-button ${googleAuthReady ? "is-ready" : "is-loading"}" data-action="google-signin" ${googleAuthReady && !busy ? "" : "disabled aria-disabled=\\"true\\""}><span class="google-logo">${googleMark()}</span><span class="google-button-label">${googleAuthReady ? "Continue with Google" : googleAuthSetupFailed ? "Google sign-in unavailable" : "Preparing secure sign-in…"}</span><span class="google-button-arrow" aria-hidden="true">${icon("arrow", 16)}</span></button>`
+            ? `<button type="button" class="button button-google full-width google-auth-button ${googleAuthReady ? "is-ready" : "is-loading"}" data-action="google-signin" ${googleDisabled ? "disabled" : ""} aria-disabled="${googleDisabled}"><span class="google-logo">${googleMark()}</span><span class="google-button-label">${googleAuthReady ? "Continue with Google" : googleAuthSetupFailed ? "Google sign-in unavailable" : "Preparing secure sign-in…"}</span><span class="google-button-arrow" aria-hidden="true">${icon("arrow", 16)}</span></button>`
             : `<button type="button" class="button button-google full-width google-pending-button" disabled aria-disabled="true"><span class="google-logo">${googleMark()}</span> Google sign-in unavailable</button>`}
           <p class="auth-switch">${signup ? "Already have an account?" : "New to LECTURENEX?"}
             <button type="button" data-action="toggle-auth">${signup ? "Sign in" : "Create an account"}</button>
