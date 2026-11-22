@@ -2,6 +2,12 @@ import { expect, test } from "@playwright/test";
 
 const SUPABASE_HOST = "https://nldydufapvnnajmsbubb.supabase.co";
 
+async function expectFloatingLabel(page: import("@playwright/test").Page, fieldId: string): Promise<void> {
+  const label = page.locator(`label[for="${fieldId}"]`);
+  await expect.poll(() => label.evaluate((element) => getComputedStyle(element).top)).not.toBe("50%");
+  await expect.poll(() => label.evaluate((element) => getComputedStyle(element).transform)).toBe("none");
+}
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("lecturnex-launch-seen", "1");
@@ -75,24 +81,19 @@ test("registration fields, floating labels, checkbox and terms navigation are in
 
   await name.click();
   await expect(name).toBeFocused();
-  const nameLabelState = await page.locator('label[for="auth-name"]').evaluate((label) => ({
-    top: getComputedStyle(label).top,
-    transform: getComputedStyle(label).transform,
-  }));
-  expect(nameLabelState.top).not.toBe("50%");
-  expect(nameLabelState.transform).toBe("none");
+  await expectFloatingLabel(page, "auth-name");
   await name.fill("Test Lecturer");
   await name.blur();
-  expect(await page.locator('label[for="auth-name"]').evaluate((label) => getComputedStyle(label).transform)).toBe("none");
+  await expectFloatingLabel(page, "auth-name");
 
   await email.click();
   await expect(email).toBeFocused();
-  expect(await page.locator('label[for="auth-email"]').evaluate((label) => getComputedStyle(label).transform)).toBe("none");
+  await expectFloatingLabel(page, "auth-email");
   await email.fill("lecturer@example.test");
 
   await password.click();
   await expect(password).toBeFocused();
-  expect(await page.locator('label[for="auth-password"]').evaluate((label) => getComputedStyle(label).transform)).toBe("none");
+  await expectFloatingLabel(page, "auth-password");
   await password.fill("SafeTestPassword123");
 
   await page.getByRole("button", { name: "Show password" }).click();
@@ -137,12 +138,12 @@ test("sign-in fields float their labels and fit a mobile screen", async ({ page 
   await expect(password).toHaveAttribute("placeholder", " ");
   await email.click();
   await expect(email).toBeFocused();
-  expect(await page.locator('label[for="auth-email"]').evaluate((label) => getComputedStyle(label).transform)).toBe("none");
+  await expectFloatingLabel(page, "auth-email");
   await email.fill("lecturer@example.test");
 
   await password.click();
   await expect(password).toBeFocused();
-  expect(await page.locator('label[for="auth-password"]').evaluate((label) => getComputedStyle(label).transform)).toBe("none");
+  await expectFloatingLabel(page, "auth-password");
   await password.fill("SafeTestPassword123");
 
   const responsePromise = page.waitForResponse((response) =>
