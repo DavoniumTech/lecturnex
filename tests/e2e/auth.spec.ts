@@ -69,16 +69,30 @@ test("registration fields, floating labels, checkbox and terms navigation are in
   });
   expect(pointerTarget).toEqual({ tag: "INPUT", id: "auth-name" });
 
+  await expect(name).toHaveAttribute("placeholder", " ");
+  await expect(email).toHaveAttribute("placeholder", " ");
+  await expect(password).toHaveAttribute("placeholder", " ");
+
   await name.click();
   await expect(name).toBeFocused();
+  const nameLabelState = await page.locator('label[for="auth-name"]').evaluate((label) => ({
+    top: getComputedStyle(label).top,
+    transform: getComputedStyle(label).transform,
+  }));
+  expect(nameLabelState.top).not.toBe("50%");
+  expect(nameLabelState.transform).toBe("none");
   await name.fill("Test Lecturer");
+  await name.blur();
+  expect(await page.locator('label[for="auth-name"]').evaluate((label) => getComputedStyle(label).transform)).toBe("none");
 
   await email.click();
   await expect(email).toBeFocused();
+  expect(await page.locator('label[for="auth-email"]').evaluate((label) => getComputedStyle(label).transform)).toBe("none");
   await email.fill("lecturer@example.test");
 
   await password.click();
   await expect(password).toBeFocused();
+  expect(await page.locator('label[for="auth-password"]').evaluate((label) => getComputedStyle(label).transform)).toBe("none");
   await password.fill("SafeTestPassword123");
 
   await page.getByRole("button", { name: "Show password" }).click();
@@ -108,16 +122,27 @@ test("registration fields, floating labels, checkbox and terms navigation are in
   await expect(page.getByLabel("Email address")).toHaveValue("lecturer@example.test");
 });
 
-test("sign-in fields and submit button respond to real clicks", async ({ page }) => {
+test("sign-in fields float their labels and fit a mobile screen", async ({ page }) => {
+  if (page.viewportSize()!.width <= 820) {
+    const pageFits = await page.evaluate(() =>
+      document.documentElement.scrollHeight <= window.innerHeight + 2 &&
+      document.body.scrollHeight <= window.innerHeight + 2
+    );
+    expect(pageFits).toBe(true);
+  }
   const email = page.getByLabel("Email address");
   const password = page.locator("#auth-password");
 
+  await expect(email).toHaveAttribute("placeholder", " ");
+  await expect(password).toHaveAttribute("placeholder", " ");
   await email.click();
   await expect(email).toBeFocused();
+  expect(await page.locator('label[for="auth-email"]').evaluate((label) => getComputedStyle(label).transform)).toBe("none");
   await email.fill("lecturer@example.test");
 
   await password.click();
   await expect(password).toBeFocused();
+  expect(await page.locator('label[for="auth-password"]').evaluate((label) => getComputedStyle(label).transform)).toBe("none");
   await password.fill("SafeTestPassword123");
 
   const responsePromise = page.waitForResponse((response) =>
@@ -139,7 +164,13 @@ test("auth hides appearance controls and supports optional cookie rejection", as
   await expect(page.locator(".google-pending-button")).toBeVisible();
   await expect(page.locator(".google-pending-button")).toBeDisabled();
   await expect(page.locator(".cookie-consent-banner")).toBeVisible();
-  await page.locator(".cookie-consent-banner").getByRole("button", { name: "Reject optional" }).click();
+  await page.locator(".cookie-consent-banner").getByRole("button", { name: "Manage" }).click();
+  await expect(page.getByRole("dialog", { name: "Cookies and browser storage" })).toBeVisible();
+  if (page.viewportSize()!.width <= 760) {
+    const sheetHeight = await page.locator(".cookie-preferences-sheet").evaluate((element) => element.getBoundingClientRect().height);
+    expect(sheetHeight).toBeGreaterThan(page.viewportSize()!.height * 0.5);
+  }
+  await page.locator(".cookie-preferences-sheet").getByRole("button", { name: "Reject optional" }).click();
   await expect(page.locator(".cookie-consent-banner")).toHaveCount(0);
   const choice = await page.evaluate(() => JSON.parse(localStorage.getItem("lecturenex-cookie-consent-v1") || "null"));
   expect(choice).toMatchObject({ necessary: true, analytics: false });
@@ -322,6 +353,17 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     "Prepare lecture notes",
     "Create exam questions",
   ]);
+  const iconStyles = await page.locator(".action-card .action-icon svg").evaluateAll((icons) =>
+    icons.map((element) => ({
+      stroke: getComputedStyle(element).stroke,
+      color: getComputedStyle(element.parentElement as HTMLElement).color,
+    }))
+  );
+  expect(iconStyles).toHaveLength(4);
+  for (const style of iconStyles) {
+    expect(style.stroke).not.toBe("none");
+    expect(style.color).not.toBe("rgb(0, 0, 0)");
+  }
 
   // Verify course suggestions are based on the saved primary discipline.
   await page.getByRole("button", { name: "My courses" }).click();
@@ -522,6 +564,21 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   // Reopen Appearance and verify all ten colours and the larger reading size.
   await page.locator('[data-settings-page="appearance"]').click();
   await expect(page.locator(".accent-swatch")).toHaveCount(10);
+  await page.locator('.theme-choice[data-theme="dark"]').click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const darkPalette = await page.evaluate(() => {
+    const styles = getComputedStyle(document.documentElement);
+    return {
+      surface: styles.getPropertyValue("--surface").trim(),
+      text: styles.getPropertyValue("--text").trim(),
+      muted: styles.getPropertyValue("--muted").trim(),
+    };
+  });
+  expect(darkPalette.surface).toBe("#18263a");
+  expect(darkPalette.text).toBe("#f3f7fd");
+  expect(darkPalette.muted).toBe("#b7c5d7");
+  await page.locator('.theme-choice[data-theme="system"]').click();
+
   await page.getByRole("button", { name: "Teal" }).click();
   await expect.poll(() => page.locator("html").getAttribute("data-accent")).toBe("teal");
   await page.getByRole("button", { name: /Large/ }).click();
