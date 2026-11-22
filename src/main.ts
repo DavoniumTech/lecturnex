@@ -407,12 +407,17 @@ function flashNotice() {
     </div>` : "";
 }
 
-function emptyState(glyph: string, heading: string, text: string, action?: string, label?: string) {
+function emptyState(glyph: string, heading: string, text: string, action?: Page | "open-course-modal", label?: string) {
+  const actionAttribute = action === "open-course-modal"
+    ? `data-action="${action}"`
+    : action
+      ? `data-page="${action}"`
+      : "";
   return `
     <div class="empty-state">
       <div class="empty-icon">${icon(glyph, 28)}</div>
       <h3>${heading}</h3><p>${text}</p>
-      ${action ? `<button class="button button-primary" type="button" data-page="${action}">${icon("plus", 17)} ${label || "Get started"}</button>` : ""}
+      ${action ? `<button class="button button-primary" type="button" ${actionAttribute}>${icon("plus", 17)} ${label || "Get started"}</button>` : ""}
     </div>`;
 }
 
@@ -1173,6 +1178,19 @@ function renderApp(): string {
     terms: termsView,
   };
 
+  // A stale or malformed route must never break the workspace render.
+  if (typeof content[page] !== "function") {
+    page = "home";
+    selectedCourseId = null;
+    createTaskPreset = null;
+    createCoursePresetId = null;
+    selectedDocument = null;
+    editingDocument = false;
+    notice = "We couldn't open that screen, so we returned you to your workspace.";
+    noticeType = "info";
+    writeNavigationHistory("replace");
+  }
+
   return `
     <div class="application-shell">
       ${sidebar()}
@@ -1491,6 +1509,20 @@ function writeNavigationHistory(mode: "push" | "replace" = "push"): void {
 }
 
 function navigate(next: Page) {
+  const validPages: Page[] = ["home", "courses", "create", "library", "offline", "settings", "privacy", "terms"];
+  if (!validPages.includes(next)) {
+    page = "home";
+    selectedCourseId = null;
+    createTaskPreset = null;
+    createCoursePresetId = null;
+    selectedDocument = null;
+    editingDocument = false;
+    notice = "That screen link is not available. Your workspace is still here.";
+    noticeType = "info";
+    writeNavigationHistory("replace");
+    render();
+    return;
+  }
   if (next === "settings" && page === "settings" && settingsSection !== "overview") {
     history.back();
     return;
@@ -1560,6 +1592,15 @@ function googleAuthErrorMessage(error: unknown): string {
 
   if (code === "auth/unauthorized-domain") {
     return "This website is not yet authorised in Firebase. In Firebase Console, open Authentication → Settings → Authorised domains and add lecturenex.davoniumtech.com.";
+  }
+  if (code === "auth/internal-error" || code === "auth/invalid-oauth-client-id") {
+    return "Firebase could not complete Google's OAuth handshake. In Firebase Console, open Authentication → Sign-in method → Google. Turn Google off and Save, then turn it on and Save again. Reopen Google and confirm its Web client ID and secret match the Web OAuth client for this Firebase project. Also confirm lecturenex.davoniumtech.com is in Authentication → Settings → Authorized domains. This error occurs before LECTURENEX exchanges the token with Supabase.";
+  }
+  if (code === "auth/invalid-api-key") {
+    return "Firebase rejected the browser API key. Open Project settings → General → Your apps → LECTURENEX Web, copy the current apiKey value again, and update FIREBASE_CONFIG in src/lib/config.ts. Make sure the key is allowed to use the Firebase Authentication API.";
+  }
+  if (code === "auth/operation-not-allowed") {
+    return "Google sign-in is not enabled for this Firebase project. Open Firebase Console → Authentication → Sign-in method → Google, enable it, and Save.";
   }
   if (code === "auth/popup-blocked") {
     return "Your browser blocked the Google sign-in window. Allow pop-ups for lecturenex.davoniumtech.com, then try again.";

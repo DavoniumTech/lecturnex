@@ -1897,3 +1897,61 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .google-auth-button,.google-auth-button .google-button-arrow {transition:none}
   .google-auth-button:hover:not(:disabled) {transform:none}
 }
+
+
+/* Course creation modal: clear hierarchy, comfortable fields and reliable touch targets. */
+.course-modal-card {
+  width:min(640px,calc(100vw - 32px));
+  max-height:min(88dvh,790px);
+  padding:clamp(20px,3vw,28px);
+  border-radius:20px;
+  border-color:color-mix(in srgb,var(--blue) 16%,var(--line));
+  box-shadow:0 28px 100px rgba(0,0,0,.28),0 4px 16px rgba(0,0,0,.08);
+}
+.course-modal-card .modal-heading {align-items:center;margin-bottom:20px}
+.course-modal-card .modal-heading h2 {font-size:1.45rem}
+.course-modal-card .icon-button {width:40px;height:40px;border-radius:12px;flex:0 0 auto}
+.course-modal-card #course-form {gap:12px}
+.course-modal-card #course-form > .form-control,
+.course-modal-card #course-form .field-row .form-control {
+  min-height:46px;
+  border-radius:11px;
+}
+.course-modal-card #course-form .textarea {min-height:86px;padding:12px 13px}
+.course-modal-card .course-extra-fields {
+  padding:15px;
+  border-radius:13px;
+  background:var(--surface-2);
+}
+.course-modal-card .course-extra-fields summary {
+  min-height:30px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.course-modal-card .modal-actions {
+  position:sticky;
+  bottom:-2px;
+  padding:16px 0 1px;
+  margin-top:6px;
+  background:linear-gradient(180deg,transparent,var(--surface) 20%);
+}
+.course-modal-card .modal-actions .button {min-height:46px;border-radius:12px}
+:root[data-theme="dark"] .course-modal-card {
+  border-color:#45617e;
+  box-shadow:0 30px 100px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.035);
+}
+@media(max-width:560px) {
+  .modal-backdrop {padding:10px}
+  .course-modal-card {
+    width:100%;
+    max-height:calc(100dvh - 20px);
+    padding:19px 16px calc(16px + env(safe-area-inset-bottom));
+    border-radius:18px;
+  }
+  .course-modal-card .modal-heading {gap:10px}
+  .course-modal-card .modal-heading h2 {font-size:1.22rem}
+  .course-modal-card .field-row {gap:10px}
+  .course-modal-card .modal-actions {bottom:-1px}
+}

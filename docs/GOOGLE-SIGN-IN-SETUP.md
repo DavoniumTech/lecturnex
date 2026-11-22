@@ -51,3 +51,21 @@ If LECTURENEX reports that the Google provider is not enabled, return to Supabas
 - The Google OAuth client secret belongs only in the Supabase provider settings.
 - Supabase publishable keys are intended for browser use. Never expose a Supabase secret/service-role key.
 - Google sign-in continues to issue a Supabase user UUID, preserving the existing database ownership model.
+
+
+## Troubleshooting: Firebase shows `auth/internal-error`
+
+This error is raised by Firebase before LECTURENEX sends Google's ID token to Supabase. It is not caused by the course workspace or the Supabase database.
+
+In Firebase Console:
+
+1. Open **Authentication → Sign-in method → Google**.
+2. Switch Google off and Save.
+3. Reopen Google, switch it on and Save again.
+4. Reopen the Google provider and confirm its **Web client ID** and **Web client secret** match the web OAuth client shown under the Google OAuth credentials for this Firebase project.
+5. Open **Authentication → Settings → Authorized domains** and confirm `lecturenex.davoniumtech.com` is listed. Keep `lecturenex.firebaseapp.com` listed too.
+6. In Project settings → General → Your apps → LECTURENEX Web, confirm the API key is the same one in `src/lib/config.ts`. If the API key has API restrictions, Firebase Authentication must be allowed.
+
+Firebase's troubleshooting guide recommends checking that the Google provider's OAuth client ID and secret match the web client and, when the provider client is invalid, disabling and re-enabling Google to refresh the provider configuration.
+
+After Firebase's Google login succeeds, Supabase still needs its Google provider configured with the same Web client ID and matching secret. This repository intentionally does not contain the OAuth client secret.
