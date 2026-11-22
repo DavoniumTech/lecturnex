@@ -14,8 +14,9 @@ Firebase is not replacing Supabase Auth or the database. Email/password sign-in 
 The public Firebase Web App configuration for project `lecturenex` is already included in `src/lib/config.ts`. The Firebase Google provider must be enabled, and the production domain must be authorised:
 
 - Firebase Console → Authentication → Settings → Authorized domains
-- Add `lecturenex.davoniumtech.com`
+- Add `lecturenex.davoniumtech.com` exactly as the hostname only (no `https://`, path, slash, or the misspelled `lecturnex` variant).
 - Keep `lecturenex.firebaseapp.com` in the list
+- The authorised-domain setting is separate from the Google provider toggle. A Firebase `auth/unauthorized-domain` error means this hostname is missing from this list.
 
 Do not enable Firebase Hosting, Firestore or Firebase Storage for this integration.
 

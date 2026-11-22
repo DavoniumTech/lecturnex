@@ -187,6 +187,39 @@ test("sign-in fields float their labels and fit a mobile screen", async ({ page 
   await expect(email).toHaveValue("lecturer@example.test");
 });
 
+test("mobile auth panel scrolls the focused field above the on-screen keyboard", async ({ page }) => {
+  if (page.viewportSize()!.width > 820) test.skip();
+
+  // Simulate the reduced visual viewport produced by an on-screen keyboard.
+  await page.evaluate(() => {
+    Object.defineProperty(window, "visualViewport", {
+      configurable: true,
+      value: {
+        height: 320,
+        offsetTop: 0,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      },
+    });
+  });
+
+  const password = page.locator("#auth-password");
+  await password.focus();
+  await expect.poll(() => page.locator("body").evaluate((element) =>
+    element.classList.contains("keyboard-open")
+  )).toBe(true);
+
+  const panel = page.locator(".auth-panel-v2");
+  await expect.poll(() => panel.evaluate((element) => getComputedStyle(element).overflowY)).toBe("auto");
+  await expect.poll(() => panel.evaluate((element) => element.clientHeight)).toBeLessThanOrEqual(320);
+  await expect.poll(() => password.evaluate((element) => {
+    const field = element.closest(".floating-field")!;
+    const panelRect = element.closest(".auth-panel-v2")!.getBoundingClientRect();
+    const fieldRect = field.getBoundingClientRect();
+    return fieldRect.top >= panelRect.top - 1 && fieldRect.bottom <= panelRect.bottom + 1;
+  })).toBe(true);
+});
+
 test("auth hides appearance controls and supports optional cookie rejection", async ({ page }) => {
   await page.evaluate(() => {
     sessionStorage.setItem("lecturenex-force-cookie-banner", "1");

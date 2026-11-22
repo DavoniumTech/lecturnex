@@ -1314,7 +1314,36 @@ function updateMobileKeyboardState(): void {
   const viewport = window.visualViewport;
   const keyboardVisible = mobile && editable && !!viewport &&
     (window.innerHeight - viewport.height) > 130;
+
   document.body.classList.toggle("keyboard-open", keyboardVisible);
+
+  if (keyboardVisible && viewport) {
+    document.documentElement.style.setProperty(
+      "--lecturnex-keyboard-viewport-height",
+      `${Math.max(240, Math.round(viewport.height))}px`,
+    );
+  } else {
+    document.documentElement.style.removeProperty("--lecturnex-keyboard-viewport-height");
+  }
+
+  // The authentication page intentionally locks the document when idle.
+  // When the mobile keyboard opens, scroll its own panel to keep the focused
+  // field visible without moving or redesigning the surrounding layout.
+  const authPanel = document.querySelector<HTMLElement>(".auth-panel-v2");
+  if (keyboardVisible && authPanel && active instanceof HTMLElement) {
+    const focusedField = active.closest<HTMLElement>(".floating-field") || active;
+    requestAnimationFrame(() => {
+      if (!document.body.classList.contains("keyboard-open") || !focusedField.isConnected) return;
+      const rect = focusedField.getBoundingClientRect();
+      const visibleTop = Math.max(0, viewport?.offsetTop ?? 0) + 12;
+      const visibleBottom = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight) - 16;
+      if (rect.bottom > visibleBottom) {
+        authPanel.scrollBy({ top: rect.bottom - visibleBottom, behavior: "smooth" });
+      } else if (rect.top < visibleTop) {
+        authPanel.scrollBy({ top: rect.top - visibleTop, behavior: "smooth" });
+      }
+    });
+  }
 }
 
 const LAST_SIGNED_IN_USER_KEY = "lecturnex-last-signed-in-user";
