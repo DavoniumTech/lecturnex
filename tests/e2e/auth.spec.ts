@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { isSupabaseGoogleProviderDisabled } from "../../src/lib/googleAuthErrors";
+import { getLegacyHostRedirect } from "../../src/lib/canonicalHost";
 
 const SUPABASE_HOST = "https://nldydufapvnnajmsbubb.supabase.co";
 
@@ -10,6 +11,22 @@ async function expectFloatingLabel(page: import("@playwright/test").Page, fieldI
   await expect.poll(() => label.evaluate((element) => getComputedStyle(element).top)).not.toBe("50%");
   await expect.poll(() => label.evaluate((element) => getComputedStyle(element).transform)).toBe("none");
 }
+
+test("the old misspelled app domain redirects to the official LECTURENEX host", () => {
+  expect(getLegacyHostRedirect(
+    "https://lecturnex.davoniumtech.com/courses?view=active#list",
+    "https://lecturenex.davoniumtech.com/",
+  )).toBe("https://lecturenex.davoniumtech.com/courses?view=active#list");
+
+  expect(getLegacyHostRedirect(
+    "https://lecturenex.davoniumtech.com/courses",
+    "https://lecturenex.davoniumtech.com/",
+  )).toBeNull();
+  expect(getLegacyHostRedirect(
+    "http://localhost:5173/",
+    "https://lecturenex.davoniumtech.com/",
+  )).toBeNull();
+});
 
 test("the Supabase Google issuer-disabled response is recognised precisely", () => {
   expect(isSupabaseGoogleProviderDisabled({

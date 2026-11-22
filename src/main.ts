@@ -1,7 +1,8 @@
 import { supabase } from "./lib/supabase";
-import { GOOGLE_AUTH_ENABLED, COMPANY_URL, PRIVACY_EMAIL } from "./lib/config";
+import { APP_URL, GOOGLE_AUTH_ENABLED, COMPANY_URL, PRIVACY_EMAIL } from "./lib/config";
 import { prepareFirebaseGoogleAuth, signInWithFirebaseGoogle } from "./lib/firebase";
 import { isSupabaseGoogleProviderDisabled } from "./lib/googleAuthErrors";
+import { getLegacyHostRedirect } from "./lib/canonicalHost";
 import { createCourse, getDashboardData, getProfile, listCourses, listDocuments, saveProfile, setCourseActive, updateCourse, updateDocument } from "./lib/data";
 import { generateAcademicWork } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
@@ -24,6 +25,11 @@ interface LecturnexHistoryState {
   createTaskPreset?: string | null;
   createCoursePresetId?: string | null;
 }
+
+// The old misspelled hostname remains attached to the site. Move it to the
+// official host before any sign-in interaction can be started.
+const legacyHostRedirect = getLegacyHostRedirect(window.location.href, APP_URL);
+if (legacyHostRedirect) window.location.replace(legacyHostRedirect);
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("Application root element is missing.");
