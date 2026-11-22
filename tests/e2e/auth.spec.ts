@@ -85,7 +85,7 @@ test("registration fields, floating labels, checkbox and terms navigation are in
   await expect(terms).toBeChecked();
 
   await page.locator(".terms-consent").getByRole("link", { name: "Read terms" }).click();
-  await expect(page.getByRole("heading", { name: "Terms for using LECTURNEX" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Terms for using LECTURENEX" })).toBeVisible();
   await page.getByRole("button", { name: "Back" }).click();
   await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
   await expect(page.getByLabel("Full name")).toHaveValue("Test Lecturer");
@@ -124,11 +124,15 @@ test("sign-in fields and submit button respond to real clicks", async ({ page })
   await expect(email).toHaveValue("lecturer@example.test");
 });
 
-test("theme controls and privacy navigation respond to clicks", async ({ page }) => {
-  await page.getByRole("button", { name: "Dark" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.getByRole("button", { name: "System" }).click();
-
+test("auth hides appearance controls and supports optional cookie rejection", async ({ page }) => {
+  await expect(page.locator(".theme-control")).toHaveCount(0);
+  await expect(page.locator(".google-pending-button")).toBeVisible();
+  await expect(page.locator(".google-pending-button")).toBeDisabled();
+  await expect(page.locator(".cookie-consent-banner")).toBeVisible();
+  await page.locator(".cookie-consent-banner").getByRole("button", { name: "Reject optional" }).click();
+  await expect(page.locator(".cookie-consent-banner")).toHaveCount(0);
+  const choice = await page.evaluate(() => JSON.parse(localStorage.getItem("lecturenex-cookie-consent-v1") || "null"));
+  expect(choice).toMatchObject({ necessary: true, analytics: false });
   await page.getByRole("link", { name: "Privacy" }).click();
   await expect(page.getByRole("heading", { name: "How we look after your information" })).toBeVisible();
   await page.getByRole("button", { name: "Back" }).click();
@@ -464,8 +468,8 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
 
   // Verify the new calligraphic brand is present in the top bar on desktop and phone.
   await expect(page.locator(".topbar-brand")).toBeVisible();
-  await expect(page.locator(".topbar-brand-copy strong")).toHaveText("LECTURNEX");
-  await expect(page.locator(".topbar-brand-copy small")).toHaveText("Academic Desk");
+  await expect(page.locator(".topbar-brand-copy strong")).toHaveText("LECTURENEX");
+  await expect(page.locator(".topbar-brand-copy small")).toHaveText("Academic Workspace");
   await expect(page.locator(".topbar-brand .brand-mark-emblem svg")).toBeVisible();
 
   // Generate a test question set containing a Markdown table. It must display
@@ -518,11 +522,11 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await expect.poll(() => page.locator("html").getAttribute("data-font-scale")).toBe("large");
 
   // Simulate the phone/browser system Back action: it must stay inside
-  // LECTURNEX, first returning to Settings and then to the prior workspace page.
+  // LECTURENEX, first returning to Settings and then to the prior workspace page.
   await page.evaluate(() => history.back());
   await expect(page.locator(".settings-home")).toBeVisible();
   await page.evaluate(() => history.back());
-  await expect(page.locator(".topbar-brand-copy small")).toHaveText("Academic Desk");
+  await expect(page.locator(".topbar-brand-copy small")).toHaveText("Academic Workspace");
   if (page.viewportSize()!.width > 820) {
     await expect(page.locator(".topbar-heading h1")).toHaveText("Create academic work");
   }
