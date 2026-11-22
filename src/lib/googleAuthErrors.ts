@@ -12,8 +12,8 @@ export function isSupabaseGoogleProviderDisabled(error: unknown): boolean {
 
   return (
     /unsupported provider/.test(combined) ||
-    /provider[\\s\\S]{0,160}not enabled/.test(combined) ||
-    /issuer[\\s\\S]{0,160}not enabled/.test(combined) ||
+    /provider.{0,160}not enabled/.test(combined) ||
+    /issuer.{0,160}not enabled/.test(combined) ||
     /external_google_enabled/.test(combined)
   );
 }
