@@ -478,23 +478,19 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.locator("#topic").fill("Scientific Research Methods");
   await expect(page.locator("#exam-fields")).toBeVisible();
   await page.getByRole("button", { name: /Generate academic work/ }).click();
-  const previewTable = page.locator("#generated-result .markdown-table-wrap table");
-  await expect(previewTable).toBeVisible();
-  await expect(previewTable.locator("thead th")).toHaveCount(3);
-  await expect(previewTable.locator("tbody tr")).toHaveCount(2);
-  await expect(previewTable).toContainText("Correlation analysis");
-
-  const libraryNav = page.viewportSize()!.width <= 820
-    ? page.locator(".mobile-nav-item[data-page='library']")
-    : page.locator(".sidebar .nav-item[data-page='library']");
-  await libraryNav.click();
-  const savedRow = page.locator('.document-row[data-id="e1a70000-1111-4abc-8def-123456789abc"]');
-  await expect(savedRow).toBeVisible();
-  await savedRow.click();
+  await expect(page.locator(".generated-compact-card")).toBeVisible();
+  await expect(page.locator(".generated-compact-card .markdown-content")).toHaveCount(0);
+  await page.getByRole("button", { name: "Open document" }).click();
   const libraryTable = page.locator(".document-reading .markdown-table-wrap table");
   await expect(libraryTable).toBeVisible();
   await expect(libraryTable.locator("thead th")).toHaveCount(3);
   await expect(libraryTable.locator("tbody tr")).toHaveCount(2);
+  await page.getByRole("button", { name: /Back to library/ }).click();
+  const savedRow = page.locator('.document-row[data-id="e1a70000-1111-4abc-8def-123456789abc"]');
+  await expect(savedRow).toBeVisible();
+  await savedRow.click();
+  await expect(page.locator(".document-reading .markdown-table-wrap table")).toBeVisible();
+  await page.getByRole("button", { name: /Back to library/ }).click();
 
   // Return to Create so the system-Back regression below checks the route
   // that was open immediately before Settings, rather than the Library view.
@@ -535,14 +531,15 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
 });
 
 
-test("first-visit launch screen can be skipped", async ({ browser }) => {
+test("first visit uses a brief app boot frame rather than a blocking launch splash", async ({ browser }) => {
   const context = await browser.newContext();
   const freshPage = await context.newPage();
+  await freshPage.addInitScript(() => {
+    localStorage.setItem("lecturenex-cookie-consent-v1", JSON.stringify({ necessary: true, analytics: false, savedAt: new Date().toISOString() }));
+  });
   await freshPage.goto("http://127.0.0.1:4173/");
-  const splash = freshPage.locator(".launch-splash");
-  await expect(splash).toBeVisible();
-  await freshPage.getByRole("button", { name: "Skip intro" }).click();
-  await expect(splash).toHaveCount(0);
-  await expect(freshPage.locator("#auth-form")).toBeVisible();
+  await expect(freshPage.locator(".launch-splash")).toHaveCount(0);
+  await expect(freshPage.locator("#app")).toBeVisible();
+  await expect(freshPage.locator(".boot-screen, #auth-form").first()).toBeVisible();
   await context.close();
 });
