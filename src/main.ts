@@ -1,7 +1,5 @@
 import { supabase } from "./lib/supabase";
-import { APP_URL, GOOGLE_AUTH_ENABLED, COMPANY_URL, PRIVACY_EMAIL } from "./lib/config";
-import { prepareFirebaseGoogleAuth, signInWithFirebaseGoogle } from "./lib/firebase";
-import { isSupabaseGoogleProviderDisabled } from "./lib/googleAuthErrors";
+import { APP_URL, COMPANY_URL, PRIVACY_EMAIL } from "./lib/config";
 import { getLegacyHostRedirect } from "./lib/canonicalHost";
 import { createCourse, getDashboardData, getProfile, listCourses, listDocuments, saveProfile, setCourseActive, updateCourse, updateDocument } from "./lib/data";
 import { generateAcademicWork } from "./lib/ai";
@@ -71,19 +69,6 @@ let cookiePreferencesOpen = false;
 const COOKIE_CONSENT_KEY = "lecturenex-cookie-consent-v1";
 type CookieConsentChoice = { necessary: true; analytics: boolean; savedAt: string };
 let cookieConsentChoice: CookieConsentChoice | null = readCookieConsent();
-let googleAuthReady = false;
-let googleAuthSetupFailed = false;
-
-if (GOOGLE_AUTH_ENABLED) {
-  void prepareFirebaseGoogleAuth().then(() => {
-    googleAuthReady = true;
-    syncGoogleAuthButton();
-  }).catch(() => {
-    googleAuthSetupFailed = true;
-    syncGoogleAuthButton();
-  });
-}
-
 const ACADEMIC_LEVELS = [
   "Foundation / Access", "Certificate", "Diploma", "Higher National Diploma",
   "Undergraduate — Year 1", "Undergraduate — Year 2", "Undergraduate — Year 3",
@@ -1027,27 +1012,8 @@ function onboardingView() {
     </div>`;
 }
 
-function syncGoogleAuthButton(): void {
-  const button = document.querySelector<HTMLButtonElement>(".google-auth-button");
-  if (!button) return;
-  const disabled = !GOOGLE_AUTH_ENABLED || !googleAuthReady || busy;
-  button.disabled = disabled;
-  button.setAttribute("aria-disabled", String(disabled));
-  button.setAttribute("aria-busy", String(busy));
-  button.title = googleAuthSetupFailed
-    ? "Google sign-in could not initialize. Refresh LECTURENEX and try again."
-    : "";
-  const label = button.querySelector<HTMLElement>(".google-button-label");
-  if (label) label.textContent = "Continue with Google";
-}
-
-function googleMark(): string {
-  return `<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2l6.6 5.1c3.9-3.6 6.1-8.9 6.1-15Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4l-6.9 5.3C7.1 39.4 15 44 24 44Z"/><path fill="#FBBC05" d="M12.6 27.6a12.1 12.1 0 0 1 0-7.2l-6.9-5.3a20.1 20.1 0 0 0 0 17.8l6.9-5.3Z"/><path fill="#EA4335" d="M24 11.9c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.9 29.5 4 24 4 15 4 7.1 8.6 5.7 15.1l6.9 5.3C14.2 15.5 18.7 11.9 24 11.9Z"/></svg>`;
-}
-
 function authView() {
   const signup = authMode === "signup";
-  const googleDisabled = !googleAuthReady || busy;
   return `
     <div class="auth-screen auth-screen-v2">
       <section class="auth-visual">
@@ -1103,10 +1069,6 @@ function authView() {
               ${signup ? "Create account " + icon("arrow", 16) : "Sign in " + icon("arrow", 16)}
             </button>
           </form>
-          <div class="auth-divider"><span>or continue with</span></div>
-          ${GOOGLE_AUTH_ENABLED
-            ? `<button type="button" class="button button-google full-width google-auth-button" data-action="google-signin" ${googleDisabled ? "disabled" : ""} aria-disabled="${googleDisabled}" aria-busy="${busy}"><span class="google-logo">${googleMark()}</span><span class="google-button-label">Continue with Google</span></button>`
-            : `<button type="button" class="button button-google full-width google-pending-button" disabled aria-disabled="true"><span class="google-logo">${googleMark()}</span> Google sign-in unavailable</button>`}
           <p class="auth-switch">${signup ? "Already have an account?" : "New to LECTURENEX?"}
             <button type="button" data-action="toggle-auth">${signup ? "Sign in" : "Create an account"}</button>
           </p>
@@ -1269,7 +1231,6 @@ function render() {
     view = renderApp();
   }
   app!.innerHTML = view + (appBootstrapping ? "" : cookieConsentView());
-  syncGoogleAuthButton();
 }
 function showLaunchSplashOnce(): void {
   try {
@@ -1611,45 +1572,6 @@ async function loadLibrary() {
 
 function showAuthError(error: unknown) {
   notice = friendlyError(error);
-  noticeType = "error";
-  render();
-}
-
-function googleAuthErrorMessage(error: unknown): string {
-  const candidate = error as { code?: unknown; message?: unknown };
-  const code = typeof candidate?.code === "string" ? candidate.code : "";
-  const message = typeof candidate?.message === "string" ? candidate.message : "";
-  const combined = `${code} ${message}`.toLowerCase();
-
-  if (code === "auth/unauthorized-domain") {
-    return "This website is not yet authorised in Firebase. In Firebase Console, open Authentication → Settings → Authorised domains and add lecturenex.davoniumtech.com.";
-  }
-  if (code === "auth/internal-error" || code === "auth/invalid-oauth-client-id") {
-    return "Google sign-in could not finish. Refresh LECTURENEX and try again. The app's security policy now allows Firebase's required Google API loader. If the error repeats, check the browser Console for any remaining Content Security Policy blocks, then confirm lecturenex.davoniumtech.com is authorised in Firebase and the Google Web client credentials match.";
-  }
-  if (code === "auth/invalid-api-key") {
-    return "Firebase rejected the browser API key. Open Project settings → General → Your apps → LECTURENEX Web, copy the current apiKey value again, and update FIREBASE_CONFIG in src/lib/config.ts. Make sure the key is allowed to use the Firebase Authentication API.";
-  }
-  if (code === "auth/operation-not-allowed") {
-    return "Google sign-in is not enabled for this Firebase project. Open Firebase Console → Authentication → Sign-in method → Google, enable it, and Save.";
-  }
-  if (code === "auth/popup-blocked") {
-    return "Your browser blocked the Google sign-in window. Allow pop-ups for lecturenex.davoniumtech.com, then try again.";
-  }
-  if (code === "auth/popup-closed-by-user") {
-    return "The Google sign-in window was closed before sign-in finished. You can try again whenever you are ready.";
-  }
-  if (isSupabaseGoogleProviderDisabled(error)) {
-    return "Google sign-in reached Supabase, but Supabase Auth has the Google provider switched off or not configured. In the Supabase Dashboard, open Authentication → Sign In / Providers → Google, enable Google, enter the same Web client ID and Web client secret configured in Firebase, and Save. Keep the client secret inside Supabase; never add it to the website or share it in chat.";
-  }
-  if (/invalid.{0,20}(id )?token|audience|client_id|invalid oauth/.test(combined)) {
-    return "Supabase did not accept this Google credential. Check that the Google Web client ID configured in Supabase is the same one shown in Firebase Authentication → Google → Web SDK configuration.";
-  }
-  return friendlyError(error);
-}
-
-function showGoogleAuthError(error: unknown): void {
-  notice = googleAuthErrorMessage(error);
   noticeType = "error";
   render();
 }
@@ -2020,34 +1942,6 @@ app.addEventListener("click", async (event) => {
       const reveal = field.type === "password";
       field.type = reveal ? "text" : "password";
       button.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
-    }
-  } else if (action === "google-signin") {
-    if (busy || !googleAuthReady) return;
-    busy = true;
-    syncGoogleAuthButton();
-    try {
-      const credential = await signInWithFirebaseGoogle();
-      const { data, error } = await supabase.auth.signInWithIdToken({
-        provider: "google",
-        token: credential.idToken,
-        ...(credential.accessToken ? { access_token: credential.accessToken } : {}),
-      });
-      if (error) throw error;
-      if (!data.user) throw new Error("Google sign-in completed without a LECTURENEX account session.");
-
-      currentUser = { id: data.user.id, email: data.user.email };
-      offlineAccess = false;
-      rememberSignedInUser(currentUser);
-      profile = await getProfileWithCache(currentUser.id);
-      notice = "You are signed in. Welcome to your LECTURENEX workspace.";
-      noticeType = "success";
-      render();
-      if (profile?.onboarding_completed) void refreshWorkspace();
-    } catch (error) {
-      showGoogleAuthError(error);
-    } finally {
-      busy = false;
-      syncGoogleAuthButton();
     }
   } else if (action === "install") {
     if (installPrompt) {

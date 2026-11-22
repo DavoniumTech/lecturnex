@@ -344,14 +344,6 @@ a:hover { text-decoration: underline; }
 .password-label { display: flex; justify-content: space-between; align-items: center; }
 .small-text { font-size: calc(max(0.8125rem, 0.5625rem) * var(--text-scale, 1)); }
 .auth-submit { margin-top: 13px; min-height: 45px; }
-.auth-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0 14px; color: var(--muted-2); font-size: calc(max(0.8125rem, 0.5625rem) * var(--text-scale, 1)); }
-.auth-divider::before, .auth-divider::after { content: ""; height: 1px; flex: 1; background: var(--line); }
-.button-google { border-color: var(--line-strong); background: var(--surface); color: var(--text); }
-.google-g { display: grid; place-items: center; width: 21px; height: 21px; background: var(--surface-2); border-radius: 50%; color: #4285f4; font: 800 calc(max(0.8125rem, 0.8125rem) * var(--text-scale, 1)) Arial, sans-serif; }
-.google-pending { display: flex; align-items: center; gap: 11px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 20px; }
-.google-pending > span:last-child { display: flex; flex-direction: column; gap: 2px; }
-.google-pending strong { font-size: calc(max(0.8125rem, 0.625rem) * var(--text-scale, 1)); }
-.google-pending small { color: var(--muted); font-size: calc(max(0.8125rem, 0.5625rem) * var(--text-scale, 1)); }
 .auth-switch { text-align: center; color: var(--muted); font-size: calc(max(0.8125rem, 0.625rem) * var(--text-scale, 1)); margin: 23px 0 12px; }
 .auth-switch button { border: 0; padding: 0 0 0 4px; color: var(--blue); background: transparent; font-weight: 700; }
 .auth-legal { text-align: center; color: var(--muted-2); font-size: calc(max(0.8125rem, 0.5625rem) * var(--text-scale, 1)); line-height: 1.6; }
@@ -1549,11 +1541,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .settings-subpage-heading .settings-back-link {min-height:50px;margin-bottom:16px}
 }
 
-/* Google provider action: recognisable, but unavailable until Supabase setup is complete. */
-.google-logo {display:grid;place-items:center;width:22px;height:22px;flex:0 0 auto}
-.google-logo svg {width:22px;height:22px;display:block}
-.google-pending-button:disabled {opacity:1;color:var(--text);background:var(--surface);border-color:var(--line-strong);cursor:not-allowed}
-.google-setup-note {margin:7px 0 0;text-align:center;color:var(--muted);font-size:.75rem;line-height:1.45}
 .auth-panel-top {display:none}
 
 /* Generated work remains a compact saved-document card after completion. */
@@ -1707,10 +1694,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 :root[data-theme="dark"] .auth-form-v2 .floating-field > input:not(:placeholder-shown) + label {
   color:#9bd7ff;
 }
-:root[data-theme="dark"] .button-google {
-  background:#1d3048; border-color:#47617f; color:#f4f8fd;
-}
-:root[data-theme="dark"] .button-google:hover { background:#263e5a; }
 :root[data-theme="dark"] .cookie-preferences-sheet,
 :root[data-theme="dark"] .cookie-consent-banner {
   background:linear-gradient(155deg,#20344c,#17273b);
@@ -1788,12 +1771,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .auth-form-v2 .password-label { margin:1px 0 -4px; }
   .auth-form-v2 .password-label .field-label { font-size:.75rem; }
   .auth-form-v2 .auth-submit { min-height:45px; height:45px; margin-top:2px; }
-  .auth-divider { margin:11px 0 8px; font-size:.68rem; }
-  .button-google { min-height:45px; height:45px; }
   .auth-switch { margin:12px 0 6px; font-size:.75rem; }
   .auth-legal { margin:0; font-size:.65rem; line-height:1.35; }
   .auth-company { display:none; }
-  .google-setup-note { display:none!important; }
 }
 @media (max-width: 820px) and (max-height: 740px) {
   .auth-form-wrap-v2 { padding:10px 15px; }
@@ -1810,8 +1790,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .auth-form-v2 .floating-field > input:focus + label,
   .auth-form-v2 .floating-field > input:not(:placeholder-shown) + label { top:5px; }
   .auth-form-v2 .password-toggle { top:5px; }
-  .auth-form-v2 .auth-submit,.button-google { min-height:42px; height:42px; }
-  .auth-divider { margin:8px 0 6px; }
+  .auth-form-v2 .auth-submit { min-height:42px; height:42px; }
   .auth-switch { margin:8px 0 4px; }
 }
 

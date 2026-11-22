@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { isSupabaseGoogleProviderDisabled } from "../../src/lib/googleAuthErrors";
 import { getLegacyHostRedirect } from "../../src/lib/canonicalHost";
 
 const SUPABASE_HOST = "https://nldydufapvnnajmsbubb.supabase.co";
@@ -26,18 +25,6 @@ test("the old misspelled app domain redirects to the official LECTURENEX host", 
     "http://localhost:5173/",
     "https://lecturenex.davoniumtech.com/",
   )).toBeNull();
-});
-
-test("the Supabase Google issuer-disabled response is recognised precisely", () => {
-  expect(isSupabaseGoogleProviderDisabled({
-    message: 'Provider (issuer "https://accounts.google.com") is not enabled',
-  })).toBe(true);
-  expect(isSupabaseGoogleProviderDisabled({
-    message: "Unsupported provider: google",
-  })).toBe(true);
-  expect(isSupabaseGoogleProviderDisabled({
-    message: "Invalid Google ID token audience",
-  })).toBe(false);
 });
 
 test.beforeEach(async ({ page }) => {
@@ -220,20 +207,18 @@ test("mobile auth panel scrolls the focused field above the on-screen keyboard",
   })).toBe(true);
 });
 
-test("auth hides appearance controls and supports optional cookie rejection", async ({ page }) => {
+test("Supabase email/password is the only sign-in option and cookie preferences work", async ({ page }) => {
   await page.evaluate(() => {
     sessionStorage.setItem("lecturenex-force-cookie-banner", "1");
     localStorage.removeItem("lecturenex-cookie-consent-v1");
   });
   await page.reload();
   await expect(page.locator(".theme-control")).toHaveCount(0);
-  const googleButton = page.locator(".google-auth-button");
-  await expect(googleButton).toBeVisible();
-  await expect(googleButton).toBeEnabled({ timeout: 15000 });
-  await expect(googleButton.locator(".google-logo")).toHaveCount(1);
-  await expect(googleButton.locator(".google-button-label")).toHaveText("Continue with Google");
-  await expect(googleButton.locator(":scope > span")).toHaveCount(2);
-  await expect(googleButton.locator(".google-button-arrow")).toHaveCount(0);
+  await expect(page.locator(".google-auth-button, .google-pending-button, .google-logo, .auth-divider")).toHaveCount(0);
+  await expect(page.locator("#auth-form")).toBeVisible();
+  await expect(page.getByLabel("Email address")).toBeVisible();
+  await expect(page.locator("#auth-password")).toBeVisible();
+  await expect(page.locator("#auth-form").getByRole("button", { name: "Sign in" })).toBeVisible();
   await expect(page.locator(".cookie-consent-banner")).toBeVisible();
   await page.locator(".cookie-consent-banner").getByRole("button", { name: "Manage" }).click();
   await expect(page.getByRole("dialog", { name: "Cookies and browser storage" })).toBeVisible();
@@ -682,16 +667,19 @@ test("first visit uses a brief app boot frame rather than a blocking launch spla
   await context.close();
 });
 
-test("the production security policy permits Firebase Google popup authentication without opening the policy broadly", async () => {
+test("production security policy keeps auth on Supabase and excludes unused Google/Firebase endpoints", async () => {
   const headers = readFileSync("public/_headers", "utf8");
   const csp = headers.match(/^  Content-Security-Policy: (.+)$/m)?.[1] || "";
 
-  expect(csp).toContain("script-src 'self' https://static.cloudflareinsights.com https://apis.google.com");
-  expect(csp).toContain("frame-src 'self' https://lecturenex.firebaseapp.com https://accounts.google.com");
-  expect(csp).toContain("https://identitytoolkit.googleapis.com");
-  expect(csp).toContain("https://securetoken.googleapis.com");
-  expect(csp).toContain("https://www.googleapis.com");
+  expect(csp).toContain("https://nldydufapvnnajmsbubb.supabase.co");
+  expect(csp).toContain("https://*.supabase.co");
+  expect(csp).toContain("frame-src 'self'");
   expect(csp).toContain("frame-ancestors 'none'");
   expect(csp).toContain("object-src 'none'");
-  expect(csp).not.toContain("https:;");
+  expect(csp.includes("firebaseapp.com")).toBe(false);
+  expect(csp.includes("accounts.google.com")).toBe(false);
+  expect(csp.includes("identitytoolkit.googleapis.com")).toBe(false);
+  expect(csp.includes("securetoken.googleapis.com")).toBe(false);
+  expect(csp.includes("apis.google.com")).toBe(false);
+  expect(csp.includes("www.googleapis.com")).toBe(false);
 });
