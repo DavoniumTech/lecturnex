@@ -1,5 +1,5 @@
 import { supabase } from "./lib/supabase";
-import { GOOGLE_AUTH_ENABLED, COMPANY_URL } from "./lib/config";
+import { GOOGLE_AUTH_ENABLED, COMPANY_URL, PRIVACY_EMAIL } from "./lib/config";
 import { createCourse, getDashboardData, getProfile, listCourses, listDocuments, saveProfile, setCourseActive, updateCourse, updateDocument } from "./lib/data";
 import { generateAcademicWork } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
@@ -790,7 +790,7 @@ function privacyView() {
       <h2>How we look after your information</h2>
       <p class="legal-updated">Last updated: 21 November 2026 · Applies to the LECTURENEX web and installable app</p>
 
-      <p><strong>Who operates the service.</strong> LECTURENEX is operated by Davonium Technologies. For privacy questions or requests about your information, contact <a href="mailto:support@davoniumtech.com">support@davoniumtech.com</a>.</p>
+      <p><strong>Who operates the service.</strong> LECTURENEX is operated by Davonium Technologies. For privacy questions or requests about your information, contact <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a>.</p>
 
       <h3>1. Information we collect</h3>
       <p>Depending on how you use the service, we may process account details such as your email address; profile information such as your name, preferred form of address, qualification, academic position, institution, faculty, department, disciplines, teaching levels and language; information about courses and research projects you create; and the academic documents and instructions you choose to save or submit.</p>
@@ -1002,6 +1002,10 @@ function onboardingView() {
     </div>`;
 }
 
+function googleMark(): string {
+  return `<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2l6.6 5.1c3.9-3.6 6.1-8.9 6.1-15Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4l-6.9 5.3C7.1 39.4 15 44 24 44Z"/><path fill="#FBBC05" d="M12.6 27.6a12.1 12.1 0 0 1 0-7.2l-6.9-5.3a20.1 20.1 0 0 0 0 17.8l6.9-5.3Z"/><path fill="#EA4335" d="M24 11.9c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.9 29.5 4 24 4 15 4 7.1 8.6 5.7 15.1l6.9 5.3C14.2 15.5 18.7 11.9 24 11.9Z"/></svg>`;
+}
+
 function authView() {
   const signup = authMode === "signup";
   return `
@@ -1062,8 +1066,8 @@ function authView() {
           </form>
           <div class="auth-divider"><span>or continue with</span></div>
           ${GOOGLE_AUTH_ENABLED
-            ? `<button type="button" class="button button-google full-width" data-action="google-signin"><span class="google-logo">${iconG}</span> Continue with Google</button>`
-            : `<button type="button" class="button button-google full-width google-pending-button" disabled aria-disabled="true"><span class="google-logo">${iconG}</span> Continue with Google</button><p class="google-setup-note">Google sign-in will be available after the secure provider connection is completed.</p>`}
+            ? `<button type="button" class="button button-google full-width" data-action="google-signin"><span class="google-logo">${googleMark()}</span> Continue with Google</button>`
+            : `<button type="button" class="button button-google full-width google-pending-button" disabled aria-disabled="true"><span class="google-logo">${googleMark()}</span> Continue with Google</button><p class="google-setup-note">Google sign-in will be available after the secure provider connection is completed.</p>`}
           <p class="auth-switch">${signup ? "Already have an account?" : "New to LECTURENEX?"}
             <button type="button" data-action="toggle-auth">${signup ? "Sign in" : "Create an account"}</button>
           </p>
@@ -1125,7 +1129,7 @@ function courseModal() {
     </div>`;
 }
 
-function renderApp() {
+function renderApp(): string {
   const content: Record<Page, () => string> = {
     home: homeView,
     courses: coursesView,
@@ -1137,7 +1141,7 @@ function renderApp() {
     terms: termsView,
   };
 
-  app!.innerHTML = `
+  return `
     <div class="application-shell">
       ${sidebar()}
       <div class="main-column">
