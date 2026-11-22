@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "LECTURNEX — The Intelligent Academic Nexus",
-  "short_name": "LECTURNEX",
-  "description": "Your academic workspace for courses, teaching materials, assessments and research.",
+  "name": "LECTURENEX — Academic Workspace",
+  "short_name": "LECTURENEX",
+  "description": "Academic Workspace for courses, teaching materials, assessments and research.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",
