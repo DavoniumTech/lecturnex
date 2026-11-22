@@ -1847,3 +1847,53 @@ button, a { -webkit-tap-highlight-color: transparent; }
     grid-column:auto; grid-row:auto;
   }
 }
+
+
+/* Polished Firebase-backed Google sign-in action. */
+.google-auth-button {
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  min-height:52px;
+  border:1px solid #d7dfeb;
+  border-radius:14px;
+  background:linear-gradient(180deg,#fff 0%,#f7f9fc 100%);
+  color:#18243a;
+  font-weight:750;
+  letter-spacing:-.012em;
+  box-shadow:0 5px 15px rgba(23,43,77,.055),inset 0 1px 0 rgba(255,255,255,.95);
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.google-auth-button .google-logo {width:23px;height:23px;padding:2px;border-radius:50%;background:#fff}
+.google-auth-button .google-button-label {flex:0 1 auto}
+.google-auth-button .google-button-arrow {display:grid;place-items:center;margin-left:2px;color:#718096;transition:transform .18s ease,color .18s ease}
+.google-auth-button:hover:not(:disabled) {
+  transform:translateY(-1px);
+  border-color:#aebed4;
+  background:#fff;
+  box-shadow:0 9px 22px rgba(23,43,77,.10),inset 0 1px 0 #fff;
+}
+.google-auth-button:hover:not(:disabled) .google-button-arrow {transform:translateX(2px);color:#3976c6}
+.google-auth-button:focus-visible {outline:3px solid rgba(66,133,244,.28);outline-offset:3px}
+.google-auth-button:disabled {opacity:1;cursor:wait;color:#718096;background:var(--surface);border-color:var(--line-strong);box-shadow:none}
+.google-auth-button.is-loading .google-logo {opacity:.72}
+.google-auth-button.is-ready .google-logo {opacity:1}
+.google-auth-button .google-button-label {font-size:.91rem}
+:root[data-theme="dark"] .google-auth-button {
+  color:#f2f6fc;
+  background:linear-gradient(180deg,#263b55 0%,#1c2d43 100%);
+  border-color:#49617d;
+  box-shadow:0 8px 20px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.045);
+}
+:root[data-theme="dark"] .google-auth-button .google-button-arrow {color:#b7c7da}
+:root[data-theme="dark"] .google-auth-button:hover:not(:disabled) {
+  background:linear-gradient(180deg,#304965 0%,#243a54 100%);
+  border-color:#7193b8;
+}
+:root[data-theme="dark"] .google-auth-button:disabled {color:#a9b9cc;background:#1b2a3d;border-color:#3a526f}
+@media (prefers-reduced-motion:reduce) {
+  .google-auth-button,.google-auth-button .google-button-arrow {transition:none}
+  .google-auth-button:hover:not(:disabled) {transform:none}
+}

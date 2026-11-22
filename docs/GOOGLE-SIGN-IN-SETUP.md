@@ -1,0 +1,53 @@
+# LECTURENEX Google sign-in setup
+
+## What the app now does
+
+1. Firebase Authentication opens the Google sign-in window.
+2. Firebase returns Google's verified ID token.
+3. LECTURENEX exchanges that Google token with Supabase Auth using `signInWithIdToken`.
+4. Supabase creates the session used by the existing lecturer profiles, courses, documents and row-level security.
+
+Firebase is not replacing Supabase Auth or the database. Email/password sign-in remains available.
+
+## Firebase project
+
+The public Firebase Web App configuration for project `lecturenex` is already included in `src/lib/config.ts`. The Firebase Google provider must be enabled, and the production domain must be authorised:
+
+- Firebase Console → Authentication → Settings → Authorized domains
+- Add `lecturenex.davoniumtech.com`
+- Keep `lecturenex.firebaseapp.com` in the list
+
+Do not enable Firebase Hosting, Firestore or Firebase Storage for this integration.
+
+## Required Supabase Google provider connection
+
+Firebase project setup and enabling Google in Firebase do not automatically enable Google in Supabase. Supabase must be configured to verify the same Google Web OAuth client that Firebase uses.
+
+1. In Firebase Console, open Authentication → Sign-in method → Google.
+2. Expand **Web SDK configuration** and note the **Web client ID**. The provider configuration also contains the web client secret used by Firebase.
+3. Open the Supabase project `nldydufapvnnajmsbubb`.
+4. Go to Authentication → Sign In / Providers → Google and enable Google.
+5. Enter the Firebase Google **Web client ID** and its matching **Web client secret**, then save.
+6. Keep the secret inside the Supabase dashboard only. Never add it to this repository, a Vite `VITE_*` variable, or a chat message.
+
+Use the same client ID that Firebase uses for this web app. A mismatched client ID will cause Supabase to reject Google's ID token.
+
+## Testing
+
+After Supabase's Google provider is saved:
+
+1. Open `https://lecturenex.davoniumtech.com/` in a normal browser tab.
+2. Choose **Continue with Google** and finish the Google account selection.
+3. Confirm the app returns with a signed-in Supabase session and opens the lecturer setup or workspace.
+4. Sign out and test the existing email/password sign-in to confirm it still works.
+
+If Firebase reports an unauthorized domain, add `lecturenex.davoniumtech.com` in Firebase Authentication → Settings → Authorized domains.
+
+If LECTURENEX reports that the Google provider is not enabled, return to Supabase Authentication → Sign In / Providers → Google and verify the client ID and secret were saved.
+
+## Security notes
+
+- Firebase web API keys and app IDs identify a browser app; they are not substitutes for private credentials.
+- The Google OAuth client secret belongs only in the Supabase provider settings.
+- Supabase publishable keys are intended for browser use. Never expose a Supabase secret/service-role key.
+- Google sign-in continues to issue a Supabase user UUID, preserving the existing database ownership model.

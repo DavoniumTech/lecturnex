@@ -163,8 +163,16 @@ test("auth hides appearance controls and supports optional cookie rejection", as
   });
   await page.reload();
   await expect(page.locator(".theme-control")).toHaveCount(0);
-  await expect(page.locator(".google-pending-button")).toBeVisible();
-  await expect(page.locator(".google-pending-button")).toBeDisabled();
+  const googleButton = page.locator(".google-auth-button");
+  await expect(googleButton).toBeVisible();
+  await expect(googleButton).toBeEnabled({ timeout: 15000 });
+  await expect(googleButton).toContainText("Continue with Google");
+  const googleButtonStyle = await googleButton.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { borderRadius: style.borderRadius, minHeight: style.minHeight, borderColor: style.borderColor };
+  });
+  expect(googleButtonStyle.borderRadius).toBe("14px");
+  expect(googleButtonStyle.minHeight).toBe("52px");
   await expect(page.locator(".cookie-consent-banner")).toBeVisible();
   await page.locator(".cookie-consent-banner").getByRole("button", { name: "Manage" }).click();
   await expect(page.getByRole("dialog", { name: "Cookies and browser storage" })).toBeVisible();
