@@ -36,9 +36,10 @@ export function timeGreeting(timeZone?: string | null): string {
       // Use the device's local time if the saved time zone is invalid.
     }
   }
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
+  if (hour >= 5 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 17) return "Good afternoon";
+  if (hour >= 17 && hour < 21) return "Good evening";
+  return "Good night";
 }
 
 export function lecturerGreeting(profile: {
@@ -53,10 +54,18 @@ export function lecturerGreeting(profile: {
     || "there";
   const selectedTitle = profile?.greeting_title?.trim();
   const rank = profile?.academic_rank?.trim().toLowerCase() || "";
-  const rankTitle = rank === "professor" ? "Professor"
-    : rank === "associate professor" ? "Associate Professor"
+  const abbreviateTitle = (value: string): string => {
+    const normalised = value.trim().replace(/\\s+/g, " ").toLowerCase();
+    if (normalised === "associate professor" || normalised === "assoc. professor" || normalised === "assoc professor") return "Assoc. Prof.";
+    if (normalised === "assistant professor" || normalised === "asst. professor" || normalised === "asst professor") return "Asst. Prof.";
+    if (normalised === "professor") return "Prof.";
+    return value.trim();
+  };
+  const rankTitle = rank === "professor" ? "Prof."
+    : rank === "associate professor" ? "Assoc. Prof."
+    : rank === "assistant professor" ? "Asst. Prof."
     : "";
-  const title = selectedTitle || rankTitle;
+  const title = selectedTitle ? abbreviateTitle(selectedTitle) : rankTitle;
   return `${timeGreeting(profile?.time_zone)}, ${title ? title + " " : ""}${name}`;
 }
 
