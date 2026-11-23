@@ -5,7 +5,7 @@ import { createCourse, getDashboardData, getProfile, listCourses, listDocuments,
 import { generateAcademicWork } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
-import { getOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, clearOfflineDrafts, type OfflineDraft } from "./lib/offline";
+import { getOfflineDrafts, hydrateOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, clearOfflineDrafts, type OfflineDraft, type OfflineTaskPayload } from "./lib/offline";
 import { readWorkspaceSnapshot, saveWorkspaceSnapshot, clearWorkspaceSnapshots } from "./lib/cache";
 import "./styles.css";
 import "./pwa";
@@ -58,6 +58,8 @@ let selectedDocument: AcademicDocument | null = null;
 let editingDocument = false;
 let generatedDocument: { title: string; content: string; id: string } | null = null;
 let offlineDrafts: OfflineDraft[] = getOfflineDrafts();
+let offlineStorageUsageLabel = "Not checked yet";
+let offlineStoragePersistenceLabel = "Not checked yet";
 let installPrompt: BeforeInstallPromptEvent | null = null;
 let themeMode: ThemeMode = (localStorage.getItem("lecturnex-theme") as ThemeMode) || "system";
 let accentColor: AccentColor = (localStorage.getItem("lecturnex-accent") as AccentColor) || "blue";
@@ -673,7 +675,7 @@ function offlineView() {
   return `
     <section class="page-intro-row">
       <div><span class="eyebrow">AVAILABLE ON THIS DEVICE</span><h2>Your offline space</h2><p>Write and keep private notes even when your internet connection is unavailable.</p></div>
-      <span class="offline-status-pill">${navigator.onLine ? "Online" : "Offline"} · Saved on this device</span>
+      <div class="offline-page-actions"><span class="offline-status-pill">${navigator.onLine ? "Online" : "Offline"} · Saved on this device</span><button type="button" class="button button-secondary" data-action="export-offline-backup">${icon("download", 16)} Export backup</button></div>
     </section>
     <div class="offline-info"><span>${icon("lock", 17)}</span><div><strong>Only stored in this browser</strong><p>Offline notes are saved on this device, not uploaded to your account or sent to the AI. Avoid storing confidential student information or unpublished examination papers here.</p></div></div>
     <section class="offline-editor-card">
@@ -690,7 +692,11 @@ function offlineView() {
         <article class="offline-draft-card">
           <div class="offline-draft-icon">${icon(draft.kind === "task" ? "sparkles" : "file", 19)}</div>
           <div class="offline-draft-main"><strong>${escapeHtml(draft.title)}</strong><small>${draft.kind === "task" ? "Unsent academic task" : "Personal note"} · ${dateLabel(draft.savedAt)}</small><p>${escapeHtml(draft.content.slice(0, 150))}${draft.content.length > 150 ? "…" : ""}</p></div>
-          <div class="offline-draft-actions"><button type="button" class="icon-button small" data-action="download-offline" data-id="${draft.id}" title="Download note">${icon("download", 16)}</button><button type="button" class="icon-button small" data-action="delete-offline" data-id="${draft.id}" title="Delete note">${icon("close", 16)}</button></div>
+          <div class="offline-draft-actions">
+            ${draft.kind === "task" && draft.taskPayload ? `<button type="button" class="button button-secondary small" data-action="resume-offline-task" data-id="${draft.id}">Resume task</button>` : ""}
+            <button type="button" class="icon-button small" data-action="download-offline" data-id="${draft.id}" title="Download note">${icon("download", 16)}</button>
+            <button type="button" class="icon-button small" data-action="delete-offline" data-id="${draft.id}" title="Delete note">${icon("close", 16)}</button>
+          </div>
         </article>`).join("")}</div>` : emptyState("file", "Nothing saved offline yet", "Use the note box above to keep ideas on this device. You can download them later.", undefined)}
     </section>`;
 }
@@ -776,6 +782,15 @@ function settingsView() {
           <div class="offline-settings-row"><span class="offline-settings-dot ${navigator.onLine ? "online" : "offline"}"></span><div><strong>${navigator.onLine ? "You are connected" : "You are currently offline"}</strong><small>${offlineAccess ? "Read-only offline access is active. Sign in again when connected to sync changes." : "Your latest successful sync is stored on this device for offline reading."}</small></div></div>
           <div class="offline-settings-stats"><div><strong>${courses.length}</strong><span>Cached courses</span></div><div><strong>${documents.length}</strong><span>Cached library items</span></div><div><strong>${getOfflineDrafts().length}</strong><span>Offline drafts</span></div></div>
           <p class="field-help">Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.</p>
+          <div class="offline-storage-card">
+            <div><strong>Last successful workspace sync</strong><p>${escapeHtml(lastWorkspaceSyncLabel())}</p></div>
+            <div><strong>Device storage</strong><p>${escapeHtml(offlineStorageUsageLabel)}</p><small>${escapeHtml(offlineStoragePersistenceLabel)}</small></div>
+            <div class="offline-storage-actions">
+              <button type="button" class="button button-secondary" data-action="check-offline-storage">Check storage</button>
+              <button type="button" class="button button-primary" data-action="protect-offline-storage">Protect offline data</button>
+            </div>
+            <p class="field-help">Persistent storage can reduce automatic browser cleanup. It does not encrypt your offline data or guarantee that the device will never remove it.</p>
+          </div>
           <p class="field-help">Your cached profile, courses and library are kept in this browser on this device and are not encrypted by LECTURENEX. Sign out on shared devices; signing out clears those cached workspace items. Signing out also clears the offline drafts stored in this browser, so another person using the device cannot see them.</p>
         </div>
 <div class="settings-section" data-settings-panel="privacy">
@@ -1309,22 +1324,55 @@ function updateMobileKeyboardState(): void {
 
 const LAST_SIGNED_IN_USER_KEY = "lecturnex-last-signed-in-user";
 
-function requestPersistentWorkspaceStorage(): void {
-  try {
-    if (!navigator.storage?.persist || !navigator.storage?.persisted) return;
-    void navigator.storage.persisted().then((alreadyPersistent) => {
-      if (!alreadyPersistent) return navigator.storage.persist();
-      return true;
-    }).catch(() => undefined);
-  } catch {
-    // Persistent storage is optional; the app remains usable without it.
+function formatStorageSize(bytes: number): string {
+  if (bytes < 1024) return bytes + " bytes";
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+  if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  return (bytes / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+}
+
+async function inspectOfflineStorage(): Promise<void> {
+  if (!navigator.storage?.estimate) {
+    offlineStorageUsageLabel = "This browser does not report storage estimates.";
+    offlineStoragePersistenceLabel = "Persistent storage status unavailable.";
+    return;
   }
+  try {
+    const persistentPromise = navigator.storage.persisted
+      ? navigator.storage.persisted().catch(() => false)
+      : Promise.resolve(false);
+    const [estimate, isPersistent] = await Promise.all([navigator.storage.estimate(), persistentPromise]);
+    offlineStorageUsageLabel = typeof estimate.usage === "number" && typeof estimate.quota === "number"
+      ? formatStorageSize(estimate.usage) + " used of " + formatStorageSize(estimate.quota) + " available to this browser"
+      : "Storage usage could not be measured.";
+    offlineStoragePersistenceLabel = isPersistent
+      ? "This browser has granted persistent storage."
+      : "Browser-managed storage; it may be cleared when device space is low.";
+  } catch {
+    offlineStorageUsageLabel = "Storage usage could not be measured.";
+    offlineStoragePersistenceLabel = "Persistent storage status could not be checked.";
+  }
+}
+
+async function requestPersistentWorkspaceStorage(): Promise<boolean | null> {
+  if (!navigator.storage?.persist) return null;
+  try { return await navigator.storage.persist(); } catch { return false; }
+}
+
+function lastWorkspaceSyncLabel(): string {
+  if (!currentUser) return "No signed-in account";
+  try {
+    const raw = localStorage.getItem("lecturnex-last-workspace-sync:" + currentUser.id);
+    if (!raw) return "No completed workspace sync recorded on this device";
+    const value = new Date(raw);
+    if (Number.isNaN(value.getTime())) return "Last sync time unavailable";
+    return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(value);
+  } catch { return "Last sync time unavailable"; }
 }
 
 function rememberSignedInUser(user: { id: string; email?: string }): void {
   try {
     localStorage.setItem(LAST_SIGNED_IN_USER_KEY, JSON.stringify({ id: user.id, email: user.email || "" }));
-    requestPersistentWorkspaceStorage();
   } catch {
     // Supabase session persistence remains the primary sign-in mechanism.
   }
@@ -1425,11 +1473,18 @@ async function refreshWorkspace() {
     courses = dashboard.courses;
     localStorage.setItem(coursesCacheKey(currentUser.id), JSON.stringify(courses));
     documents = allDocs;
-    await Promise.allSettled([
+    const snapshotResults = await Promise.allSettled([
       saveWorkspaceSnapshot(currentUser.id, "profile", profileData),
       saveWorkspaceSnapshot(currentUser.id, "courses", courses),
       saveWorkspaceSnapshot(currentUser.id, "documents", documents),
     ]);
+    if (snapshotResults.every((result) => result.status === "fulfilled")) {
+      try {
+        localStorage.setItem("lecturnex-last-workspace-sync:" + currentUser.id, new Date().toISOString());
+      } catch {
+        // Cached workspace records remain available if the timestamp cannot be stored.
+      }
+    }
   } catch (error) {
     if (currentUser) await restoreCachedWorkspace(currentUser.id);
     if (!navigator.onLine || offlineAccess) {
@@ -1531,7 +1586,13 @@ function navigate(next: Page) {
   writeNavigationHistory("push");
   if (next === "courses") { void loadCourses(); void loadLibrary(); }
   if (next === "library") void loadLibrary();
-  if (next === "offline") offlineDrafts = getOfflineDrafts();
+  if (next === "offline") {
+    offlineDrafts = getOfflineDrafts();
+    void hydrateOfflineDrafts().then((drafts) => {
+      offlineDrafts = drafts;
+      if (page === "offline") render();
+    }).catch(() => undefined);
+  }
   render();
 }
 
@@ -1892,28 +1953,122 @@ app.addEventListener("click", async (event) => {
     if (!form) return;
     const data = new FormData(form);
     const taskTitle = String(data.get("topic") || "Academic task").trim();
+    const taskPayload: OfflineTaskPayload = {
+      taskType: String(data.get("taskType") || "lecture_notes"),
+      courseId: String(data.get("courseId") || "") || null,
+      academicLevel: String(data.get("academicLevel") || ""),
+      depth: String(data.get("depth") || "standard"),
+      targetAudience: String(data.get("targetAudience") || ""),
+      questionCount: Number(data.get("questionCount") || 5),
+      questionTypes: data.getAll("questionTypes").map(String),
+      difficulty: String(data.get("difficulty") || "intermediate"),
+      durationMinutes: Number(data.get("durationMinutes") || 60),
+      extraContext: String(data.get("extraContext") || ""),
+      sourceDocumentIds: data.getAll("sourceDocumentIds").map(String).slice(0, 5),
+    };
     const taskText = [
-      "Task: " + String(data.get("taskType") || "lecture_notes"),
+      "Task: " + taskPayload.taskType,
       "Topic: " + taskTitle,
-      "Student level: " + String(data.get("academicLevel") || ""),
-      "Audience: " + String(data.get("targetAudience") || ""),
-      "Extra instructions: " + String(data.get("extraContext") || ""),
+      "Student level: " + taskPayload.academicLevel,
+      "Audience: " + taskPayload.targetAudience,
+      "Extra instructions: " + taskPayload.extraContext,
       "",
-      "Saved locally to resume when online. Source text is deliberately not included in this offline draft."
+      "Saved locally to resume when online. Pasted source text is deliberately not stored in this offline task backup."
     ].join("\n");
     try {
-      saveOfflineDraft({ title: taskTitle, content: taskText, kind: "task" });
+      await saveOfflineDraft({ title: taskTitle, content: taskText, kind: "task", taskPayload });
       offlineDrafts = getOfflineDrafts();
-      setNotice("Your task details have been saved on this device. Open Offline drafts to find them.", "success");
+      setNotice("Your task has been saved on this device and can be resumed later.", "success");
     } catch {
-      setNotice("This browser could not save the offline draft. Check available device storage.", "error");
+      setNotice("This browser could not save the offline task. Check available device storage.", "error");
     }
+  } else if (action === "export-offline-backup") {
+    const backup = {
+      product: "LECTURENEX",
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      drafts: getOfflineDrafts(),
+    };
+    try {
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "lecturenex-offline-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice("Your offline notes and task drafts have been exported. Keep this backup somewhere private.", "success");
+    } catch {
+      setNotice("The offline backup could not be exported on this device.", "error");
+    }
+  } else if (action === "resume-offline-task") {
+    const draft = getOfflineDrafts().find((item) => item.id === button.dataset.id);
+    if (!draft?.taskPayload) {
+      setNotice("This older saved item contains notes only and cannot restore the task form.", "info");
+      return;
+    }
+    const task = draft.taskPayload;
+    page = "create";
+    selectedCourseId = null;
+    createTaskPreset = task.taskType;
+    createCoursePresetId = task.courseId && courses.some((course) => course.id === task.courseId) ? task.courseId : null;
+    selectedDocument = null;
+    editingDocument = false;
+    notice = "Your saved task has been restored. Pasted source text is not included in offline backups.";
+    noticeType = "info";
+    writeNavigationHistory("push");
+    render();
+    window.setTimeout(() => {
+      const form = document.querySelector<HTMLFormElement>("#generate-form");
+      if (!form) return;
+      const taskType = form.querySelector<HTMLSelectElement>("#taskType");
+      const course = form.querySelector<HTMLSelectElement>("#courseId");
+      if (taskType) {
+        taskType.value = task.taskType;
+        taskType.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      if (course) {
+        course.value = createCoursePresetId || "";
+        course.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      const setValue = (selector: string, value: string) => {
+        const field = form.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(selector);
+        if (field) field.value = value;
+      };
+      setValue("#topic", draft.title);
+      setValue("#academicLevel", task.academicLevel);
+      setValue("#depth", task.depth);
+      setValue("#targetAudience", task.targetAudience);
+      setValue("#questionCount", String(task.questionCount));
+      setValue("#difficulty", task.difficulty);
+      setValue("#durationMinutes", String(task.durationMinutes));
+      setValue("#extraContext", task.extraContext);
+      const sourceText = form.querySelector<HTMLTextAreaElement>("#sourceText");
+      if (sourceText) sourceText.value = "";
+      form.querySelectorAll<HTMLInputElement>('input[name="questionTypes"]').forEach((input) => {
+        input.checked = task.questionTypes.includes(input.value);
+      });
+      form.querySelectorAll<HTMLInputElement>('input[name="sourceDocumentIds"]').forEach((input) => {
+        input.checked = task.sourceDocumentIds.includes(input.value);
+      });
+    }, 60);
+  } else if (action === "check-offline-storage") {
+    await inspectOfflineStorage();
+    render();
+  } else if (action === "protect-offline-storage") {
+    const granted = await requestPersistentWorkspaceStorage();
+    await inspectOfflineStorage();
+    setNotice(granted === true
+      ? "Your browser has granted persistent storage for LECTURENEX on this device."
+      : granted === false
+        ? "The browser did not grant persistent storage. LECTURENEX will continue using normal device storage."
+        : "Persistent storage is not supported by this browser.", granted === true ? "success" : "info");
   } else if (action === "download-offline") {
     const draft = getOfflineDrafts().find((item) => item.id === button.dataset.id);
     if (draft) downloadText(draft.title.replace(/[^a-z0-9-_ ]/gi, "").replaceAll(" ", "-"), draft.content);
   } else if (action === "delete-offline") {
     if (button.dataset.id && window.confirm("Delete this offline note from this device?")) {
-      deleteOfflineDraft(button.dataset.id);
+      await deleteOfflineDraft(button.dataset.id);
       offlineDrafts = getOfflineDrafts();
       render();
     }
@@ -1985,7 +2140,7 @@ app.addEventListener("submit", async (event) => {
   if (form.id === "offline-note-form") {
     const data = new FormData(form);
     try {
-      saveOfflineDraft({
+      await saveOfflineDraft({
         title: String(data.get("title") || ""),
         content: String(data.get("content") || ""),
         kind: "note",
@@ -2492,6 +2647,10 @@ window.addEventListener("orientationchange", () => window.setTimeout(updateMobil
 
 applyTheme();
 render();
+void hydrateOfflineDrafts().then((drafts) => {
+  offlineDrafts = drafts;
+  if (page === "offline") render();
+}).catch(() => undefined);
 
 
 

@@ -172,3 +172,45 @@ test("both Add a course buttons can repeatedly open and close the form, then sav
 
   expect(pageErrors).toEqual([]);
 });
+
+
+test("offline task drafts survive reload, can be resumed and exported", async ({ page }) => {
+  await page.locator('[data-page="create"]:visible').first().click();
+  await expect(page.locator("#generate-form")).toBeVisible();
+  await page.locator("#taskType").selectOption("research_summary");
+  await page.locator("#topic").fill("Comparative public policy");
+  await page.locator("#academicLevel").selectOption({ label: "Undergraduate — Year 2" });
+  await page.locator("#depth").selectOption("detailed");
+  await page.locator("#targetAudience").fill("Second-year political science students");
+  await page.locator("#extraContext").fill("Compare two African policy examples.");
+  await page.locator("#sourceText").fill("Confidential pasted material must not be stored in the offline task backup.");
+
+  await page.locator('[data-action="save-offline-task"]').click();
+  await expect(page.locator(".notice")).toContainText("can be resumed later");
+
+  await page.locator('[data-page="offline"]:visible').first().click();
+  const taskCard = page.locator(".offline-draft-card").filter({ hasText: "Comparative public policy" });
+  await expect(taskCard).toBeVisible();
+  await expect(taskCard.getByRole("button", { name: "Resume task" })).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator(".application-shell")).toBeVisible({ timeout: 15000 });
+  await page.locator('[data-page="offline"]:visible').first().click();
+  const persistedTask = page.locator(".offline-draft-card").filter({ hasText: "Comparative public policy" });
+  await expect(persistedTask).toBeVisible();
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export backup" }).click();
+  const backupDownload = await downloadPromise;
+  expect(backupDownload.suggestedFilename()).toMatch(/^lecturenex-offline-backup-.*\\.json$/);
+
+  await persistedTask.getByRole("button", { name: "Resume task" }).click();
+  await expect(page.locator("#generate-form")).toBeVisible();
+  await expect(page.locator("#taskType")).toHaveValue("research_summary");
+  await expect(page.locator("#topic")).toHaveValue("Comparative public policy");
+  await expect(page.locator("#academicLevel")).toHaveValue("Undergraduate — Year 2");
+  await expect(page.locator("#depth")).toHaveValue("detailed");
+  await expect(page.locator("#targetAudience")).toHaveValue("Second-year political science students");
+  await expect(page.locator("#extraContext")).toHaveValue("Compare two African policy examples.");
+  await expect(page.locator("#sourceText")).toHaveValue("");
+});

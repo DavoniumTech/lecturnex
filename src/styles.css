@@ -1925,3 +1925,22 @@ button, a { -webkit-tap-highlight-color: transparent; }
     overflow: visible;
   }
 }
+
+
+/* Offline workspace reliability tools: backup, task resume and storage health. */
+.offline-page-actions { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+.offline-storage-card {
+  display:grid; gap:12px; margin-top:15px; padding:15px;
+  border:1px solid var(--line); border-radius:12px; background:var(--surface-2);
+}
+.offline-storage-card > div:not(.offline-storage-actions) { display:grid; gap:3px; }
+.offline-storage-card strong { font-size:.9rem; }
+.offline-storage-card p { margin:0; color:var(--muted); font-size:.82rem; line-height:1.45; overflow-wrap:anywhere; }
+.offline-storage-card small { color:var(--muted-2); font-size:.75rem; line-height:1.45; }
+.offline-storage-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.offline-draft-actions .button.small { min-height:34px; padding:7px 10px; white-space:nowrap; }
+@media (max-width:560px) {
+  .offline-page-actions { align-items:flex-start; flex-direction:column; }
+  .offline-storage-actions { flex-direction:column; }
+  .offline-storage-actions .button { width:100%; }
+}

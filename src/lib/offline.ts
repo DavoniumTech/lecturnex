@@ -1,59 +1,231 @@
+export interface OfflineTaskPayload {
+  taskType: string;
+  courseId: string | null;
+  academicLevel: string;
+  depth: string;
+  targetAudience: string;
+  questionCount: number;
+  questionTypes: string[];
+  difficulty: string;
+  durationMinutes: number;
+  extraContext: string;
+  sourceDocumentIds: string[];
+}
 export interface OfflineDraft {
   id: string;
   title: string;
   kind: "note" | "task";
   content: string;
   savedAt: string;
+  taskPayload?: OfflineTaskPayload;
 }
 
 const STORAGE_KEY = "lecturnex-offline-drafts-v1";
-const MAX_DRAFTS = 50;
+const DATABASE_NAME = "lecturnex-offline-drafts";
+const DATABASE_VERSION = 1;
+const STORE_NAME = "drafts";
+const MAX_DRAFTS = 100;
 const MAX_CONTENT_LENGTH = 12000;
+let cachedDrafts: OfflineDraft[] | null = null;
+let databasePromise: Promise<IDBDatabase> | null = null;
 
-export function getOfflineDrafts(): OfflineDraft[] {
+function validTaskPayload(value: unknown): value is OfflineTaskPayload {
+  if (!value || typeof value !== "object") return false;
+  const p = value as Record<string, unknown>;
+  return typeof p.taskType === "string" &&
+    (p.courseId === null || typeof p.courseId === "string") &&
+    typeof p.academicLevel === "string" &&
+    typeof p.depth === "string" &&
+    typeof p.targetAudience === "string" &&
+    typeof p.questionCount === "number" &&
+    Array.isArray(p.questionTypes) && p.questionTypes.every((v) => typeof v === "string") &&
+    typeof p.difficulty === "string" &&
+    typeof p.durationMinutes === "number" &&
+    typeof p.extraContext === "string" &&
+    Array.isArray(p.sourceDocumentIds) && p.sourceDocumentIds.every((v) => typeof v === "string");
+}
+
+function normalizeDraft(value: unknown): OfflineDraft | null {
+  if (!value || typeof value !== "object") return null;
+  const item = value as Record<string, unknown>;
+  if (typeof item.id !== "string" || typeof item.title !== "string" ||
+      typeof item.content !== "string" || typeof item.savedAt !== "string" ||
+      (item.kind !== "note" && item.kind !== "task")) return null;
+  return {
+    id: item.id,
+    title: item.title.slice(0, 160),
+    content: item.content.slice(0, MAX_CONTENT_LENGTH),
+    savedAt: item.savedAt,
+    kind: item.kind,
+    ...(validTaskPayload(item.taskPayload) ? { taskPayload: item.taskPayload } : {}),
+  };
+}
+
+function readLegacyDrafts(): OfflineDraft[] {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is OfflineDraft =>
-      !!item &&
-      typeof item.id === "string" &&
-      typeof item.title === "string" &&
-      typeof item.content === "string" &&
-      typeof item.savedAt === "string" &&
-      (item.kind === "note" || item.kind === "task")
-    );
+    const value: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    return Array.isArray(value)
+      ? value.map(normalizeDraft).filter((item): item is OfflineDraft => item !== null).slice(0, MAX_DRAFTS)
+      : [];
   } catch {
     return [];
   }
 }
 
-export function saveOfflineDraft(input: {
+function writeLegacyDrafts(drafts: OfflineDraft[]): boolean {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(drafts));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function openDatabase(): Promise<IDBDatabase> {
+  if (databasePromise) return databasePromise;
+  if (typeof indexedDB === "undefined") return Promise.reject(new Error("IndexedDB is not available."));
+  databasePromise = new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(STORE_NAME)) {
+        request.result.createObjectStore(STORE_NAME, { keyPath: "id" });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Could not open offline storage."));
+    request.onblocked = () => reject(new Error("Offline storage is busy in another tab."));
+  }).catch((error) => {
+    databasePromise = null;
+    throw error;
+  });
+  return databasePromise;
+}
+
+async function readIndexedDrafts(): Promise<OfflineDraft[]> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).getAll();
+    request.onsuccess = () => {
+      const rows = Array.isArray(request.result) ? request.result : [];
+      resolve(rows.map(normalizeDraft).filter((item): item is OfflineDraft => item !== null));
+    };
+    request.onerror = () => reject(request.error || new Error("Could not read offline drafts."));
+  });
+}
+
+async function writeIndexedDrafts(drafts: OfflineDraft[]): Promise<void> {
+  const db = await openDatabase();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    const store = tx.objectStore(STORE_NAME);
+    store.clear();
+    for (const draft of drafts) store.put(draft);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error("Could not save offline drafts."));
+    tx.onabort = () => reject(tx.error || new Error("Offline draft save was cancelled."));
+  });
+}
+
+function mergeDrafts(a: OfflineDraft[], b: OfflineDraft[]): OfflineDraft[] {
+  const map = new Map<string, OfflineDraft>();
+  for (const draft of [...a, ...b]) {
+    const old = map.get(draft.id);
+    if (!old || Date.parse(draft.savedAt) >= Date.parse(old.savedAt)) map.set(draft.id, draft);
+  }
+  return [...map.values()].sort((x, y) => Date.parse(y.savedAt) - Date.parse(x.savedAt)).slice(0, MAX_DRAFTS);
+}
+
+export async function hydrateOfflineDrafts(): Promise<OfflineDraft[]> {
+  const legacy = readLegacyDrafts();
+  let indexed: OfflineDraft[] = [];
+  try { indexed = await readIndexedDrafts(); } catch { /* localStorage fallback */ }
+  cachedDrafts = mergeDrafts(legacy, indexed);
+  writeLegacyDrafts(cachedDrafts);
+  try { await writeIndexedDrafts(cachedDrafts); } catch { /* legacy copy remains */ }
+  return getOfflineDrafts();
+}
+
+export function getOfflineDrafts(): OfflineDraft[] {
+  if (!cachedDrafts) cachedDrafts = readLegacyDrafts();
+  return cachedDrafts.map((draft) => ({
+    ...draft,
+    ...(draft.taskPayload ? {
+      taskPayload: {
+        ...draft.taskPayload,
+        questionTypes: [...draft.taskPayload.questionTypes],
+        sourceDocumentIds: [...draft.taskPayload.sourceDocumentIds],
+      },
+    } : {}),
+  }));
+}
+
+export async function saveOfflineDraft(input: {
   title: string;
   content: string;
   kind: "note" | "task";
   id?: string;
-}): OfflineDraft {
-  const drafts = getOfflineDrafts();
+  taskPayload?: OfflineTaskPayload;
+}): Promise<OfflineDraft> {
+  const previous = getOfflineDrafts();
   const draft: OfflineDraft = {
     id: input.id || crypto.randomUUID(),
     title: input.title.trim().slice(0, 160) || "Untitled note",
     content: input.content.slice(0, MAX_CONTENT_LENGTH),
     kind: input.kind,
     savedAt: new Date().toISOString(),
+    ...(input.kind === "task" && input.taskPayload && validTaskPayload(input.taskPayload)
+      ? { taskPayload: input.taskPayload } : {}),
   };
-  const next = [draft, ...drafts.filter((item) => item.id !== draft.id)]
-    .slice(0, MAX_DRAFTS);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  const next = [draft, ...previous.filter((item) => item.id !== draft.id)].slice(0, MAX_DRAFTS);
+  cachedDrafts = next;
+  const localSaved = writeLegacyDrafts(next);
+  let indexedSaved = false;
+  try { await writeIndexedDrafts(next); indexedSaved = true; } catch { /* localStorage fallback */ }
+  if (!localSaved && !indexedSaved) {
+    cachedDrafts = previous;
+    throw new Error("This browser could not save offline data. Check its storage settings.");
+  }
   return draft;
 }
 
-export function deleteOfflineDraft(id: string): void {
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify(getOfflineDrafts().filter((item) => item.id !== id)),
-  );
+export async function deleteOfflineDraft(id: string): Promise<void> {
+  const previous = getOfflineDrafts();
+  const next = previous.filter((item) => item.id !== id);
+  cachedDrafts = next;
+  const localSaved = writeLegacyDrafts(next);
+  let indexedSaved = false;
+  try {
+    const db = await openDatabase();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      tx.objectStore(STORE_NAME).delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error("Could not delete offline draft."));
+      tx.onabort = () => reject(tx.error || new Error("Offline draft deletion was cancelled."));
+    });
+    indexedSaved = true;
+  } catch { /* localStorage fallback */ }
+  if (!localSaved && !indexedSaved) {
+    cachedDrafts = previous;
+    throw new Error("This browser could not update offline storage.");
+  }
 }
 
-export function clearOfflineDrafts(): void {
-  localStorage.removeItem(STORAGE_KEY);
+export async function clearOfflineDrafts(): Promise<void> {
+  cachedDrafts = [];
+  let localSaved = false;
+  try { localStorage.removeItem(STORAGE_KEY); localSaved = true; } catch { /* try IndexedDB */ }
+  let indexedSaved = false;
+  try {
+    const db = await openDatabase();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      tx.objectStore(STORE_NAME).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error("Could not clear offline drafts."));
+      tx.onabort = () => reject(tx.error || new Error("Offline draft cleanup was cancelled."));
+    });
+    indexedSaved = true;
+  } catch { /* localStorage fallback */ }
+  if (!localSaved && !indexedSaved) throw new Error("This browser could not clear offline drafts.");
 }
