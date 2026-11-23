@@ -1,4 +1,4 @@
-const CACHE_NAME = "lecturnex-shell-v16";
+const CACHE_NAME = "lecturnex-shell-v17";
 const SHELL_FILES = [
   "./",
   "./index.html",

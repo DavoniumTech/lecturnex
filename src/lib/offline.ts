@@ -229,3 +229,37 @@ export async function clearOfflineDrafts(): Promise<void> {
   } catch { /* localStorage fallback */ }
   if (!localSaved && !indexedSaved) throw new Error("This browser could not clear offline drafts.");
 }
+
+/**
+ * Import a LECTURENEX offline-drafts JSON backup into this browser only.
+ * No imported item is written to Supabase.
+ */
+export async function importOfflineDraftBackup(value: unknown): Promise<number> {
+  if (!value || typeof value !== "object") throw new Error("This file is not a LECTURENEX offline backup.");
+  const backup = value as Record<string, unknown>;
+  if (backup.product !== "LECTURENEX" || backup.schemaVersion !== 1 || !Array.isArray(backup.drafts)) {
+    throw new Error("This backup format is not supported.");
+  }
+  const incoming = backup.drafts
+    .map(normalizeDraft)
+    .filter((item): item is OfflineDraft => item !== null)
+    .slice(0, MAX_DRAFTS);
+  if (!incoming.length) throw new Error("This backup does not contain any valid offline drafts.");
+
+  const previous = getOfflineDrafts();
+  const next = mergeDrafts(previous, incoming);
+  cachedDrafts = next;
+  const localSaved = writeLegacyDrafts(next);
+  let indexedSaved = false;
+  try {
+    await writeIndexedDrafts(next);
+    indexedSaved = true;
+  } catch {
+    // Continue using the localStorage compatibility copy where possible.
+  }
+  if (!localSaved && !indexedSaved) {
+    cachedDrafts = previous;
+    throw new Error("This browser could not save the imported offline drafts.");
+  }
+  return incoming.length;
+}

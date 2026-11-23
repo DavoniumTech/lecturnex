@@ -202,9 +202,14 @@ test("offline task drafts survive reload, can be resumed and exported", async ({
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export backup" }).click();
   const backupDownload = await downloadPromise;
-  expect(backupDownload.suggestedFilename()).toMatch(/^lecturenex-offline-backup-.*\.json$/);
+  expect(backupDownload.suggestedFilename()).toMatch(/^lecturenex-offline-drafts-.*\.json$/);
+  const backupPath = await backupDownload.path();
+  expect(backupPath).toBeTruthy();
+  await page.locator("#offline-backup-file").setInputFiles(backupPath!);
+  await expect(page.locator(".notice")).toContainText("imported to this browser");
+  await expect(page.locator(".offline-draft-card").filter({ hasText: "Comparative public policy" })).toHaveCount(1);
 
-  await persistedTask.getByRole("button", { name: "Resume task" }).click();
+  await page.locator(".offline-draft-card").getByRole("button", { name: "Resume task" }).click();
   await expect(page.locator("#generate-form")).toBeVisible();
   await expect(page.locator("#taskType")).toHaveValue("research_summary");
   await expect(page.locator("#topic")).toHaveValue("Comparative public policy");

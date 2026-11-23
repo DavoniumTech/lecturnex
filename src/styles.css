@@ -1944,3 +1944,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .offline-storage-actions { flex-direction:column; }
   .offline-storage-actions .button { width:100%; }
 }
+
+.offline-page-actions .button { min-height:38px; }
+@media (max-width:560px) {
+  .offline-page-actions .button { width:100%; }
+}
