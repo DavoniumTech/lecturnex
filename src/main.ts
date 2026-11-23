@@ -1834,7 +1834,7 @@ app.addEventListener("click", async (event) => {
       localStorage.removeItem(coursesCacheKey(signedOutId));
       await clearWorkspaceSnapshots(signedOutId);
     }
-    clearOfflineDrafts();
+    await clearOfflineDrafts();
     localStorage.removeItem(LAST_SIGNED_IN_USER_KEY);
     courses = [];
     documents = [];

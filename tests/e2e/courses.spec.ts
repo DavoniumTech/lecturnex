@@ -202,7 +202,7 @@ test("offline task drafts survive reload, can be resumed and exported", async ({
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export backup" }).click();
   const backupDownload = await downloadPromise;
-  expect(backupDownload.suggestedFilename()).toMatch(/^lecturenex-offline-backup-.*\\.json$/);
+  expect(backupDownload.suggestedFilename()).toMatch(/^lecturenex-offline-backup-.*\.json$/);
 
   await persistedTask.getByRole("button", { name: "Resume task" }).click();
   await expect(page.locator("#generate-form")).toBeVisible();
