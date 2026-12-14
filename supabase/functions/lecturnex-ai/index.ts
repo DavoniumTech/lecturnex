@@ -569,7 +569,7 @@ function validateAssessmentMarkdown(markdown: string, questionCount: number, tot
       });
       if (missingMappings) return "Every exam question must map to at least one supplied learning outcome using its LO code.";
       if (questionCount >= learningOutcomeCount) {
-        const mappedCodes = new Set(rows.flatMap((row) => (row[outcomeColumn] || "").match(/\\bLO\\d+\\b/gi) || []).map((code) => Number(code.replace(/\\D/g, ""))));
+        const mappedCodes = new Set(rows.flatMap((row) => (row[outcomeColumn] || "").match(/\bLO\d+\b/gi) || []).map((code) => Number(code.replace(/\D/g, ""))));
         for (let outcomeNumber = 1; outcomeNumber <= learningOutcomeCount; outcomeNumber += 1) {
           if (!mappedCodes.has(outcomeNumber)) return `The assessment blueprint does not cover supplied outcome LO${outcomeNumber}.`;
         }
