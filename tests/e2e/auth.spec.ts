@@ -119,8 +119,9 @@ test("light and dark secondary text meet WCAG AA contrast", async ({ page }) => 
   const readContrast = () => page.evaluate(() => {
     const root = getComputedStyle(document.documentElement);
     const parse = (value: string) => {
-      const match = value.match(/\\d+/g)?.map(Number) || [0,0,0];
-      return match.slice(0,3).map((v) => v / 255).map((v) => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+      const hex = value.trim().replace("#", "");
+      const channels = [0,2,4].map((index) => Number.parseInt(hex.slice(index,index+2),16) / 255);
+      return channels.map((v) => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
     };
     const luminance = (value: string) => { const [r,g,b] = parse(value); return .2126*r + .7152*g + .0722*b; };
     const ratio = (a: string,b: string) => { const values = [luminance(a),luminance(b)].sort((x,y)=>y-x); return (values[0]+.05)/(values[1]+.05); };
