@@ -212,12 +212,19 @@ async function refreshAccountUsage(): Promise<void> {
 }
 const uiSourceText = new WeakMap<Text, string>();
 const uiSourceAttributes = new WeakMap<HTMLElement, Record<string,string>>();
+let uiLanguageObserver: MutationObserver | null = null;
 function applyUiLanguage(): void {
   const language = UI_LANGUAGES.some((item) => item.value === uiLanguage) ? uiLanguage : "en";
   document.documentElement.lang = language;
   document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
   document.body.dataset.uiLanguage = language;
   if (!app) return;
+  if (!uiLanguageObserver) {
+    uiLanguageObserver = new MutationObserver(() => {
+      if (uiLanguage !== "en") applyUiLanguage();
+    });
+    uiLanguageObserver.observe(app, { childList: true, subtree: true });
+  }
   const excluded = ".document-reading,.markdown-content,.markdown-table-wrap,.document-editor,.generated-document-content,.offline-draft-content,textarea";
   const walker = document.createTreeWalker(app, NodeFilter.SHOW_TEXT);
   const nodes: Text[] = [];
@@ -229,7 +236,7 @@ function applyUiLanguage(): void {
     const match = original.match(/^(\s*)([\s\S]*?)(\s*)$/);
     if (!match) continue;
     const translated = translateUiText(match[2], language);
-    if (translated !== match[2]) node.nodeValue = match[1] + translated + match[3];
+    node.nodeValue = match[1] + translated + match[3];
   }
   app.querySelectorAll<HTMLElement>("[aria-label],[title],[placeholder]").forEach((element) => {
     if (element.closest(excluded)) return;
@@ -248,19 +255,23 @@ function uiLanguageControl(id: string): string {
 }
 
 const COUNTRY_CODES = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
+function countryFlag(code: string): string {
+  return String.fromCodePoint(...code.toUpperCase().split("").map((letter) => 127397 + letter.charCodeAt(0)));
+}
 function countryOptions(selected: string): string {
   const englishNames = new Intl.DisplayNames(["en"], { type: "region" });
   const localNames = new Intl.DisplayNames([uiLanguage, "en"], { type: "region" });
-  return COUNTRY_CODES.map((code) => ({
-    code,
-    value: englishNames.of(code) || code,
-    label: localNames.of(code) || englishNames.of(code) || code,
-  })).sort((a, b) => a.label.localeCompare(b.label, uiLanguage)).map((item) =>
-    `<option value="${escapeHtml(item.value)}" ${selected === item.value || selected === item.code ? "selected" : ""}>${escapeHtml(item.label)}</option>`
+  return COUNTRY_CODES.map((code) => {
+    const value = englishNames.of(code) || code;
+    const label = localNames.of(code) || value;
+    return { code, value, label, search: `${code} ${value} ${label}`.toLocaleLowerCase() };
+  }).sort((a, b) => a.label.localeCompare(b.label, uiLanguage)).map((item) =>
+    `<option value="${escapeHtml(item.value)}" data-country-search="${escapeHtml(item.search)}" ${selected === item.value || selected === item.code ? "selected" : ""}>${countryFlag(item.code)} ${escapeHtml(item.label)}</option>`
   ).join("");
 }
 function countrySelect(id: string, name: string, selected: string): string {
-  return `<select class="form-control" id="${id}" name="${name}"><option value="">${translateUiText("Choose a country", uiLanguage)}</option>${countryOptions(selected)}</select>`;
+  const searchLabel = translateUiText("Search countries", uiLanguage);
+  return `<div class="country-picker"><input class="form-control country-search" type="search" data-country-filter-for="${id}" aria-label="${searchLabel}" placeholder="${searchLabel}" autocomplete="off" /><select class="form-control" id="${id}" name="${name}" data-country-select><option value="">🌐 ${translateUiText("Choose a country", uiLanguage)}</option>${countryOptions(selected)}</select></div>`;
 }
 const AI_GENERATION_LANGUAGES = [
   ...UI_LANGUAGES,
@@ -1431,8 +1442,11 @@ function render() {
   } else {
     view = renderApp();
   }
+  document.querySelector<HTMLElement>("body > .notice")?.remove();
   app!.innerHTML = view + (appBootstrapping ? "" : cookieConsentView());
   applyUiLanguage();
+  const viewportToast = app!.querySelector<HTMLElement>(".notice");
+  if (viewportToast) document.body.appendChild(viewportToast);
   document.body.classList.toggle("workflow-dialog-open", workflowPromptOpen);
   if (workflowPromptOpen) window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("#workflow-prompt-continue")?.focus());
 }
@@ -3112,6 +3126,18 @@ app.addEventListener("change", async (event) => {
 
 app.addEventListener("input", (event) => {
   const target = event.target as HTMLInputElement;
+  if (target.matches("[data-country-filter-for]")) {
+    const selectId = target.dataset.countryFilterFor;
+    const countrySelectElement = selectId ? document.getElementById(selectId) as HTMLSelectElement | null : null;
+    const query = target.value.trim().toLocaleLowerCase();
+    if (countrySelectElement) {
+      Array.from(countrySelectElement.options).forEach((option, index) => {
+        option.hidden = index > 0 && !!query && !(option.dataset.countrySearch || option.textContent || "").toLocaleLowerCase().includes(query);
+      });
+      if (countrySelectElement.selectedOptions[0]?.hidden) countrySelectElement.value = "";
+    }
+    return;
+  }
   if (target.id !== "library-search") return;
   const query = target.value.toLowerCase();
   const filtered = documents.filter((doc) =>
