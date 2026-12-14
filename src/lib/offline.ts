@@ -5,6 +5,7 @@ export interface OfflineTaskPayload {
   depth: string;
   targetAudience: string;
   questionCount: number;
+  totalMarks?: number;
   questionTypes: string[];
   difficulty: string;
   durationMinutes: number;
@@ -38,6 +39,7 @@ function validTaskPayload(value: unknown): value is OfflineTaskPayload {
     typeof p.depth === "string" &&
     typeof p.targetAudience === "string" &&
     typeof p.questionCount === "number" &&
+    (p.totalMarks === undefined || (typeof p.totalMarks === "number" && p.totalMarks >= 1 && p.totalMarks <= 500)) &&
     Array.isArray(p.questionTypes) && p.questionTypes.every((v) => typeof v === "string") &&
     typeof p.difficulty === "string" &&
     typeof p.durationMinutes === "number" &&
@@ -167,6 +169,7 @@ export function getOfflineDrafts(): OfflineDraft[] {
     ...(draft.taskPayload ? {
       taskPayload: {
         ...draft.taskPayload,
+        totalMarks: Math.max(1, Math.min(500, Number(draft.taskPayload.totalMarks) || 100)),
         questionTypes: [...draft.taskPayload.questionTypes],
         sourceDocumentIds: [...draft.taskPayload.sourceDocumentIds],
       },
