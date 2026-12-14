@@ -274,7 +274,7 @@ function queueNoticeDismissal(): void {
         window.setTimeout(() => toast.remove(), 260);
       }
     }
-  }, 5000);
+  }, noticeType === "error" ? 10000 : noticeType === "info" ? 8000 : 5000);
 }
 
 function brandMark() {
@@ -599,7 +599,7 @@ function coursesView() {
     ];
     return `
       <section class="course-desk">
-        <button class="text-action" data-action="back-to-courses">${icon("chevron",15)} Back to My Courses</button>
+        <button class="text-action" data-action="back-to-courses">${icon("arrow-left",15)} Back to My Courses</button>
         <div class="course-desk-hero"><div><span class="eyebrow">COURSE WORKSPACE · ${escapeHtml(course.course_code || "COURSE")}</span><h2>${escapeHtml(course.title)}</h2><p>${escapeHtml(course.description || "Teaching resources and academic work for this course.")}</p><div class="course-desk-meta"><span>${escapeHtml(course.academic_level || "Academic level not set")}</span>${course.academic_year ? `<span>${escapeHtml(course.academic_year)}</span>` : ""}${course.semester ? `<span>${escapeHtml(course.semester)}</span>` : ""}</div></div><button class="button button-secondary" data-action="edit-course" data-id="${course.id}">Edit course details</button></div>
         ${course.course_outline ? `<details class="course-outline-panel"><summary>Course outline and learning outcomes</summary><div class="markdown-content">${markdownToHtml(course.course_outline)}</div></details>` : ""}
         <div class="course-desk-summary"><strong>${courseDocs.length}</strong><span>saved course documents</span></div>
@@ -882,7 +882,7 @@ function settingsView() {
 function privacyView() {
   return `
     <section class="legal-page legal-page-expanded">
-      <button class="text-action" data-action="back-from-legal">${icon("arrow", 15)} Back</button>
+      <button class="text-action" data-action="back-from-legal">${icon("arrow-left", 15)} Back</button>
       <span class="eyebrow">LECTURENEX · PRIVACY NOTICE</span>
       <h2>How we look after your information</h2>
       <p class="legal-updated">Last updated: 14 December 2026 · Applies to the LECTURENEX web and installable app</p>
@@ -944,7 +944,7 @@ function privacyView() {
 function termsView() {
   return `
     <section class="legal-page legal-page-expanded">
-      <button class="text-action" data-action="back-from-legal">${icon("arrow", 15)} Back</button>
+      <button class="text-action" data-action="back-from-legal">${icon("arrow-left", 15)} Back</button>
       <span class="eyebrow">LECTURENEX · TERMS OF SERVICE</span>
       <h2>Terms for using LECTURENEX</h2>
       <p class="legal-updated">Last updated: 14 December 2026</p>
