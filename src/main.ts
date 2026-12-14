@@ -226,7 +226,7 @@ function applyUiLanguage(): void {
     if (node.parentElement?.closest(excluded)) continue;
     const original = uiSourceText.get(node) ?? node.nodeValue ?? "";
     if (!uiSourceText.has(node)) uiSourceText.set(node, original);
-    const match = original.match(/^(\\s*)([\\s\\S]*?)(\\s*)$/);
+    const match = original.match(/^(\s*)([\s\S]*?)(\s*)$/);
     if (!match) continue;
     const translated = translateUiText(match[2], language);
     if (translated !== match[2]) node.nodeValue = match[1] + translated + match[3];
@@ -647,7 +647,7 @@ function coursesView() {
     ];
     return `
       <section class="course-desk">
-        <button class="icon-button back-icon-button" data-action="back-to-courses" aria-label="Back to courses" title="Back to courses">${icon("arrow-left",18)}</button>
+        <button class="icon-button back-icon-button" data-action="back-to-courses" aria-label="Back to My Courses" title="Back to My Courses">${icon("arrow-left",18)}</button>
         <div class="course-desk-hero"><div><span class="eyebrow">COURSE WORKSPACE · ${escapeHtml(course.course_code || "COURSE")}</span><h2>${escapeHtml(course.title)}</h2><p>${escapeHtml(course.description || "Teaching resources and academic work for this course.")}</p><div class="course-desk-meta"><span>${escapeHtml(course.academic_level || "Academic level not set")}</span>${course.academic_year ? `<span>${escapeHtml(course.academic_year)}</span>` : ""}${course.semester ? `<span>${escapeHtml(course.semester)}</span>` : ""}</div></div><button class="button button-secondary" data-action="edit-course" data-id="${course.id}">Edit course details</button></div>
         ${course.course_outline ? `<details class="course-outline-panel"><summary>Course outline and learning outcomes</summary><div class="markdown-content">${markdownToHtml(course.course_outline)}</div></details>` : ""}
         <div class="course-desk-summary"><strong>${courseDocs.length}</strong><span>saved course documents</span></div>
