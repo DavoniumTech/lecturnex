@@ -279,6 +279,13 @@ test("Supabase email/password is the only sign-in option and cookie preferences 
 });
 
 
+test("the /admin route does not expose feedback to signed-out visitors", async ({ page }) => {
+  await page.goto("/admin");
+  await expect(page.locator(".auth-screen-v2")).toBeVisible();
+  await expect(page.locator(".admin-feedback-list")).toHaveCount(0);
+  await expect(page.getByText("Administrator access required")).toHaveCount(0);
+});
+
 test("four-step lecturer onboarding saves the complete academic profile", async ({ page }) => {
   // The full onboarding + course workflow is heavier on the emulated phone viewport.
   test.setTimeout(60_000);
@@ -471,6 +478,11 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     preferences: expect.objectContaining({ uiLanguage: "en" }),
   });
   await expect(page.getByText(/Good (morning|afternoon|evening|night), Assoc\. Prof\. Dawud/)).toBeVisible();
+  const homeHeadingSizes = await page.evaluate(() => ({
+    greeting: parseFloat(getComputedStyle(document.querySelector(".welcome-greeting strong")!).fontSize),
+    tagline: parseFloat(getComputedStyle(document.querySelector(".welcome-row h2")!).fontSize),
+  }));
+  expect(homeHeadingSizes.greeting).toBeGreaterThan(homeHeadingSizes.tagline);
   const workflowSteps = await page.locator(".action-grid .action-card strong").allTextContents();
   expect(workflowSteps).toEqual([
     "Understand research",
@@ -808,6 +820,15 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   }
   await page.locator('.theme-choice[data-theme="system"]').click();
   await page.getByRole("button", { name: "Teal" }).click();
+  const returnToHome = page.viewportSize()!.width <= 820
+    ? page.locator(".mobile-nav-item[data-page='home']")
+    : page.locator(".sidebar .nav-item[data-page='home']");
+  await returnToHome.click();
+  const homeAccent = await page.evaluate(() => ({
+    selected: getComputedStyle(document.documentElement).getPropertyValue("--blue").trim(),
+    icon: getComputedStyle(document.querySelector(".action-card .action-icon")!).color,
+  }));
+  expect(homeAccent.icon).toBe(homeAccent.selected);
   await expect.poll(() => page.locator("html").getAttribute("data-accent")).toBe("teal");
   await page.getByRole("button", { name: /Large/ }).click();
   await expect.poll(() => page.locator("html").getAttribute("data-font-scale")).toBe("large");
