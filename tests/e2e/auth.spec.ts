@@ -683,3 +683,14 @@ test("production security policy keeps auth on Supabase and excludes unused Goog
   expect(csp.includes("apis.google.com")).toBe(false);
   expect(csp.includes("www.googleapis.com")).toBe(false);
 });
+
+
+test("AI credit balance opens a dedicated account usage page", async ({ page }) => {
+  const creditPill = page.getByRole("button", { name: "View AI credits" });
+  await expect(creditPill).toBeVisible();
+  await creditPill.click();
+  await expect(page.getByRole("heading", { name: "Your AI allowance, clearly explained." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Plans available in LECTURENEX" })).toBeVisible();
+  await expect(page.getByText("Paid plan activation and payments are not enabled yet.", { exact: false })).toBeVisible();
+  await expect(page.locator(".usage-plan-card")).toHaveCount(3);
+});
