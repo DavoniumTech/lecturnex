@@ -1,6 +1,95 @@
+import { supabase } from "./supabase";
+
+export interface AcademicWorkflowSummary {
+  id: string;
+  title: string;
+  workflow_type: "research_to_teaching" | "teaching_to_assessment";
+  current_stage: "research_analysis" | "lesson_plan" | "lecture_notes" | "exam_questions" | "marking_guide" | "completed";
+  status: "active" | "paused" | "completed" | "archived";
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ResumableWorkflow {
+  workflow: AcademicWorkflowSummary;
+  nextTask: "lesson_plan" | "lecture_notes" | "exam_questions" | "marking_guide";
+  sourceDocument: {
+    id: string;
+    title: string;
+    content_markdown: string;
+    document_type: string;
+    created_at: string;
+  };
+}
+
 export interface WorkflowProgressRenderers {
   icon: (name: string, size?: number) => string;
   escapeHtml: (value: unknown) => string;
+}
+
+/** Load only the current lecturer's active and paused workflow records. */
+export async function listAcademicWorkflows(ownerUserId: string): Promise<AcademicWorkflowSummary[]> {
+  const { data, error } = await supabase
+    .from("academic_workflows")
+    .select("id,title,workflow_type,current_stage,status,created_at,updated_at")
+    .eq("owner_user_id", ownerUserId)
+    .in("status", ["active", "paused"])
+    .order("updated_at", { ascending: false })
+    .limit(5);
+  if (error) throw error;
+  return (data || []) as AcademicWorkflowSummary[];
+}
+
+/** Resolve the latest successful output document so a workflow can resume after reload. */
+export async function getResumableWorkflow(
+  workflow: AcademicWorkflowSummary,
+  ownerUserId: string,
+): Promise<ResumableWorkflow> {
+  const nextTaskByStage: Record<string, ResumableWorkflow["nextTask"]> = {
+    research_analysis: "lesson_plan",
+    lesson_plan: "lecture_notes",
+    lecture_notes: "exam_questions",
+    exam_questions: "marking_guide",
+  };
+  const nextTask = nextTaskByStage[workflow.current_stage];
+  if (!nextTask) throw new Error("This workflow has already reached its final stage.");
+
+  const { data: step, error: stepError } = await supabase
+    .from("academic_workflow_steps")
+    .select("output_document_id")
+    .eq("workflow_id", workflow.id)
+    .eq("owner_user_id", ownerUserId)
+    .not("output_document_id", "is", null)
+    .order("step_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (stepError) throw stepError;
+  if (!step?.output_document_id) {
+    throw new Error("This workflow does not have a saved output to continue from.");
+  }
+
+  const { data: sourceDocument, error: documentError } = await supabase
+    .from("generated_documents")
+    .select("id,title,content_markdown,document_type,created_at")
+    .eq("id", step.output_document_id)
+    .eq("owner_user_id", ownerUserId)
+    .single();
+  if (documentError || !sourceDocument) {
+    throw documentError || new Error("The saved source document for this workflow is unavailable.");
+  }
+  return { workflow, nextTask, sourceDocument };
+}
+
+export function workflowStageLabel(stage: string): string {
+  const labels: Record<string, string> = {
+    research_analysis: "Research completed",
+    lesson_plan: "Lesson plan completed",
+    lecture_notes: "Lecture notes completed",
+    exam_questions: "Examination questions completed",
+    marking_guide: "Marking guide completed",
+    completed: "Workflow completed",
+  };
+  return labels[stage] || "Academic workflow";
 }
 
 /** Render the approval-first academic production path for the selected stage. */
