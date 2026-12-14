@@ -650,9 +650,9 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       muted: styles.getPropertyValue("--muted").trim(),
     };
   });
-  expect(darkPalette.surface).toBe("#111b21");
-  expect(darkPalette.text).toBe("#e9edef");
-  expect(darkPalette.muted).toBe("#aebac1");
+  expect(darkPalette.surface).toBe("#0b0b0d");
+  expect(darkPalette.text).toBe("#f4f4f5");
+  expect(darkPalette.muted).toBe("#a1a1aa");
 
   await page.locator('.theme-choice[data-theme="light"]').click();
   const lightPalette = await page.evaluate(() => {
