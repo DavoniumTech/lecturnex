@@ -963,7 +963,13 @@ Produce the best useful work product for this lecturer, in the lecturer's select
     };
 
     // Privileged budget RPCs are called only with the server-side Supabase secret.
-    const adminDb = createAdminClient();
+    let adminDb: ReturnType<typeof createAdminClient>;
+    try {
+      adminDb = createAdminClient();
+    } catch {
+      await markRequest("failed");
+      return respond({ success: false, error: "The academic service is temporarily unavailable. Please try again shortly.", code: "service_configuration_unavailable" }, 503);
+    }
 
     // Reserve one daily credit atomically. The database function serializes
     // concurrent requests so multiple tabs cannot exceed the allowance.
