@@ -2717,3 +2717,14 @@ body.workflow-dialog-open { overflow:hidden; }
   .usage-plan-card { transition: none; }
   .usage-plan-card:hover { transform: none; }
 }
+
+/* Settings profile wizard: one calm, guided section at a time. */
+.profile-step[hidden] { display: none !important; }
+.profile-step-title { margin: 8px 0 16px; font: 750 1rem Manrope, sans-serif; letter-spacing: -.02em; }
+.profile-step-progress { margin: 4px 0 18px; }
+.profile-step-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 14px; margin-top: 8px; border-top: 1px solid var(--line); }
+.profile-step-actions [hidden] { display: none !important; }
+.profile-step-actions button { min-width: 125px; }
+@media (max-width: 560px) {
+  .profile-step-actions button { flex: 1; min-width: 0; }
+}
