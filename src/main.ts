@@ -759,7 +759,7 @@ function libraryView() {
       <section class="document-detail">
         <div class="detail-toolbar"><button class="icon-button back-icon-button" type="button" data-action="back-library" aria-label="Back to library" title="Back to library">${icon("arrow-left", 18)}</button><div class="detail-toolbar-actions"><details class="document-actions-menu"><summary aria-label="More document actions" title="More actions">${icon("more-horizontal", 21)}</summary><div class="document-actions-popover" role="menu" aria-label="Document actions"><button type="button" role="menuitem" data-action="edit-document" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("notebook-pen", 16)} Edit</button><button type="button" role="menuitem" data-action="delete-document" class="danger-menu-item" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("trash-2", 16)} Delete</button><button type="button" role="menuitem" data-action="download-document">${icon("download", 16)} Download</button></div></details></div></div>
         <div class="document-detail-header"><span class="eyebrow">${escapeHtml(selectedDocument.document_type.replaceAll("_", " "))} · ${dateLabel(selectedDocument.created_at)}</span><h2>${escapeHtml(selectedDocument.title)}</h2><span class="saved-pill">${icon("check", 14)} Saved draft</span></div>
-        ${selectedDocument.document_type === "research_summary" && !editingDocument ? `<section class="research-follow-on"><div><strong>Continue your research</strong><p>Use this saved research brief as the source for a structured lesson plan.</p></div><button type="button" class="button button-primary" data-action="workflow-next" data-task="lesson_plan">${icon("sparkles", 16)} Create lesson plan</button></section>` : ""}
+        ${!editingDocument ? (() => { const nextSteps: Record<string,{task:string;heading:string;copy:string;label:string}> = { research_summary:{task:"lesson_plan",heading:"Continue your research",copy:"Turn this saved research into a structured lesson plan.",label:"Create lesson plan"}, course_outline:{task:"lesson_plan",heading:"Build from this course outline",copy:"Use this outline to prepare a structured lesson plan.",label:"Create lesson plan"}, lesson_plan:{task:"lecture_notes",heading:"Continue your teaching workflow",copy:"Expand this lesson plan into detailed lecture notes.",label:"Create lecture notes"}, lecture_notes:{task:"exam_questions",heading:"Prepare an assessment",copy:"Build assessment questions from these lecture notes.",label:"Create exam questions"}, exam_questions:{task:"marking_guide",heading:"Complete the assessment",copy:"Prepare a structured marking guide for this question paper.",label:"Create marking guide"} }; const next = nextSteps[selectedDocument.document_type]; return next ? `<section class="research-follow-on"><div><strong>${next.heading}</strong><p>${next.copy}</p></div><button type="button" class="button button-primary" data-action="workflow-next" data-task="${next.task}">${icon("sparkles",16)} ${next.label}</button></section>` : ""; })() : ""}
         ${editingDocument ? `<form id="document-edit-form" class="document-edit-form"><label class="field-label" for="edit-document-title">Document title</label><input class="form-control" id="edit-document-title" name="title" required maxlength="180" value="${escapeHtml(selectedDocument.title)}"/><label class="field-label" for="edit-document-content">Your document</label><textarea class="form-control textarea document-editor" id="edit-document-content" name="content_markdown" required rows="20">${escapeHtml(selectedDocument.content_markdown)}</textarea><p class="field-help">You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.</p><div class="modal-actions"><button type="button" class="button button-secondary" data-action="cancel-document-edit">Cancel</button><button type="submit" class="button button-primary" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save changes"}</button></div></form>` : `<article class="markdown-content document-reading">${markdownToHtml(selectedDocument.content_markdown)}</article>${sourceDocumentsView(selectedDocument)}`}
       </section>`;
   }
@@ -2205,15 +2205,19 @@ app.addEventListener("click", async (event) => {
   } else if (action === "workflow-next") {
     const nextTask = button.dataset.task || "";
     if (!generatedDocument || !["lesson_plan","lecture_notes","exam_questions","marking_guide"].includes(nextTask)) return;
-    if (!activeWorkflowId && currentUser && generatedTask === "research_summary") {
+    if (!activeWorkflowId && currentUser && ["research_summary","course_outline","lesson_plan","lecture_notes","exam_questions"].includes(generatedTask || "")) {
+      const stageBySource: Record<string,string> = { research_summary:"research_analysis", course_outline:"research_analysis", lesson_plan:"lesson_plan", lecture_notes:"lecture_notes", exam_questions:"exam_questions" };
+      const initialStage = stageBySource[generatedTask || ""] || "research_analysis";
+      const workflowType = ["lecture_notes","exam_questions"].includes(generatedTask || "") ? "teaching_to_assessment" : "research_to_teaching";
+      const initialOrder = ({research_analysis:1,lesson_plan:2,lecture_notes:3,exam_questions:4} as Record<string,number>)[initialStage];
       const { data: workflow, error: workflowError } = await supabase.from("academic_workflows").insert({
         owner_user_id: currentUser.id,
-        workflow_type: "research_to_teaching",
+        workflow_type: workflowType,
         title: generatedDocument.title.slice(0, 180),
         source_document_id: generatedDocument.id,
-        current_stage: "research_analysis",
+        current_stage: initialStage,
         status: "active",
-        workflow_metadata: { source: "LECTURENEX academic workflow", created_from: "continue_action" },
+        workflow_metadata: { source: "LECTURENEX academic workflow", created_from: "saved_document_continue", source_document_type: generatedTask },
       }).select("id").single();
       if (!workflowError && workflow?.id) {
         activeWorkflowId = workflow.id;
@@ -2222,8 +2226,8 @@ app.addEventListener("click", async (event) => {
         const { error: stepError } = await supabase.from("academic_workflow_steps").insert({
           workflow_id: workflow.id,
           owner_user_id: currentUser.id,
-          step_key: "research_analysis",
-          step_order: 1,
+          step_key: initialStage,
+          step_order: initialOrder,
           status: "ready",
           output_document_id: generatedDocument.id,
         });
@@ -2234,12 +2238,12 @@ app.addEventListener("click", async (event) => {
       } else {
         workflowLocalOnly = true;
         console.warn("Research workflow could not be saved; continuing in this session:", workflowError);
-        notice = "Your research brief is ready. Workflow sync is unavailable, but you can still build the lesson plan in this session.";
+        notice = "Your saved document is ready. Workflow sync is unavailable, but you can still continue in this session.";
         noticeType = "info";
       }
     } else if (!currentUser) {
       workflowLocalOnly = true;
-      notice = "Your research brief is ready. Sign in to save workflow progress across devices; you can still continue in this session.";
+      notice = "Your document is ready. Sign in to save workflow progress across devices; you can still continue in this session.";
       noticeType = "info";
     }
     workflowPromptOpen = false;
@@ -2319,9 +2323,9 @@ app.addEventListener("click", async (event) => {
     render();
   } else if (action === "open-document") {
     selectedDocument = documents.find((item) => item.id === button.dataset.id) || null;
-    if (selectedDocument?.document_type === "research_summary") {
+    if (selectedDocument) {
       generatedDocument = { id: selectedDocument.id, title: selectedDocument.title, content: selectedDocument.content_markdown };
-      generatedTask = "research_summary";
+      generatedTask = selectedDocument.document_type;
     } else {
       generatedDocument = null;
       generatedTask = null;
