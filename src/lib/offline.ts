@@ -1,5 +1,6 @@
 export interface OfflineTaskPayload {
   taskType: string;
+  preferredLanguage?: string;
   courseId: string | null;
   academicLevel: string;
   depth: string;
@@ -36,6 +37,7 @@ function validTaskPayload(value: unknown): value is OfflineTaskPayload {
   if (!value || typeof value !== "object") return false;
   const p = value as Record<string, unknown>;
   return typeof p.taskType === "string" &&
+    (p.preferredLanguage === undefined || typeof p.preferredLanguage === "string") &&
     (p.courseId === null || typeof p.courseId === "string") &&
     typeof p.academicLevel === "string" &&
     typeof p.depth === "string" &&
