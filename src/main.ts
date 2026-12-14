@@ -667,6 +667,23 @@ const taskOptions: Array<{ value: string; label: string; description: string }> 
   { value: "course_outline", label: "Course outline", description: "Organise course aims, outcomes and weekly topics." },
 ];
 
+function academicWorkflowProgress(activeTask: string): string {
+  const stages = [
+    { key: "research_summary", label: "Research" },
+    { key: "lesson_plan", label: "Lesson plan" },
+    { key: "lecture_notes", label: "Lecture notes" },
+    { key: "exam_questions", label: "Exam questions" },
+    { key: "marking_guide", label: "Marking guide" },
+  ];
+  const activeIndex = Math.max(0, stages.findIndex((stage) => stage.key === activeTask));
+  return `
+    <section class="academic-workflow-progress" aria-label="Academic workflow progress">
+      <div class="workflow-progress-heading"><div><span class="eyebrow">APPROVAL-BASED WORKFLOW</span><strong>Build your teaching materials step by step</strong></div><span>Step ${activeIndex + 1} of 5</span></div>
+      <ol>${stages.map((stage, index) => `<li class="${index < activeIndex ? "is-complete" : index === activeIndex ? "is-current" : "is-upcoming"}"><span class="workflow-step-index">${index < activeIndex ? icon("check",13) : index + 1}</span><span>${stage.label}</span></li>`).join("")}</ol>
+      ${workflowSourceTitle ? `<p class="workflow-source-context">Using your approved previous document: <strong>${escapeHtml(workflowSourceTitle)}</strong></p>` : ""}
+      <p class="workflow-approval-note">${icon("shield-check",14)} Each stage is generated only after you choose to continue. You can review, edit or stop at any point.</p>
+    </section>`;
+}
 function createView() {
   const query = new URLSearchParams(location.hash.split("?")[1] || "");
   const preselected = query.get("task") || createTaskPreset;
@@ -675,6 +692,7 @@ function createView() {
   return `
     <section class="create-layout">
       <div class="create-main-card">
+        ${workflowSourceText ? academicWorkflowProgress(chosen) : ""}
         <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add a little context and LECTURENEX will prepare a first draft for you to review.</p></div>
         <form id="generate-form" class="form-stack">
           ${workflowSourceText ? `<input type="hidden" name="sourceText" value="${escapeHtml(workflowSourceText)}"/>` : ""}
