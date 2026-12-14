@@ -115,7 +115,7 @@ test.beforeEach(async ({ page }) => {
       return;
     }
 
-    if (resource === "ai_generation_events" && request.method() === "GET") {
+    if (resource === "ai_generation_events" && ["GET", "HEAD"].includes(request.method())) {
       await route.fulfill({ status: 200, headers: { "content-range": "0-0/2" }, body: "" });
       return;
     }
