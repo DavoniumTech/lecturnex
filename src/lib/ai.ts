@@ -52,7 +52,7 @@ export async function generateAcademicWork(
   let data: unknown;
   let error: unknown;
   try {
-    const response = await supabase.functions.invoke(AI_FUNCTION_NAME, { body: input });
+    const response = await supabase.functions.invoke(AI_FUNCTION_NAME, { body: { ...input, requestId: crypto.randomUUID() } });
     data = response.data;
     error = response.error;
   } catch (cause) {
