@@ -3073,7 +3073,7 @@ html[dir=rtl] .document-reading,html[dir=rtl] .generated-compact-card .markdown-
   color:#fff !important;
 }
 :root[data-theme="dark"] .form-control,
-:root[data-theme="dark"] input,
+:root[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 :root[data-theme="dark"] select,
 :root[data-theme="dark"] textarea {
   background-color:#1d3048;
