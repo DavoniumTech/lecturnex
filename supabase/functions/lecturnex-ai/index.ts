@@ -1014,6 +1014,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
         maxTokens: MAX_OUTPUT_TOKENS,
         timeoutMs: PROVIDER_TIMEOUT_MS,
         onAttempt: async (provider: ProviderName) => {
+          const providerUsageDate = new Date().toISOString().slice(0, 10);
           const { data, error } = await adminDb.rpc("reserve_ai_provider_budget", {
             p_provider: provider,
             p_daily_request_limit: Number(Deno.env.get("AI_PROVIDER_DAILY_REQUEST_LIMIT") ?? "250"),
@@ -1024,7 +1025,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
             console.error("Provider budget reservation failed:", provider, error.message);
             return false; // fail closed: never call a provider without budget protection
           }
-          if (data === true) providerReservationDates.set(provider, new Date().toISOString().slice(0, 10));
+          if (data === true) providerReservationDates.set(provider, providerUsageDate);
           return data === true;
         },
         onAttemptSettled: async (provider: ProviderName, succeeded: boolean, actualTokens = 0) => {
