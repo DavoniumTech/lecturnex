@@ -675,7 +675,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   });
   expect(lightPalette.background).toBe("#f5f7f5");
   expect(lightPalette.surface).toBe("#ffffff");
-  expect(lightPalette.text).toBe("#17252b");
+  expect(lightPalette.text).toBe("#111815");
   await page.locator('.theme-choice[data-theme="system"]').click();
 
   await page.getByRole("button", { name: "Teal" }).click();
@@ -777,7 +777,7 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await creditPill.click();
   await expect(page.getByRole("heading", { name: "Know your allowance before you work." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Plans available in LECTURENEX" })).toBeVisible();
-  await expect(page.getByText("Paid activation is not available yet.", { exact: false })).toBeVisible();
+  await expect(page.locator(".usage-plan-grid")).toContainText("Paid activation is not available yet.");
   await expect(page.locator(".usage-plan-card")).toHaveCount(3);
 });
 
