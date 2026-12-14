@@ -106,8 +106,8 @@ function estimateCostUsd(
 ): number | null {
   if (inputTokens === null || outputTokens === null) return null;
   const prefix = provider.toUpperCase();
-  const inputRate = Number(Deno.env.get(`AI_PRICE_${prefix}_INPUT_USD_PER_MILLION"));
-  const outputRate = Number(Deno.env.get(`AI_PRICE_${prefix}_OUTPUT_USD_PER_MILLION"));
+  const inputRate = Number(Deno.env.get(`AI_PRICE_${prefix}_INPUT_USD_PER_MILLION`));
+  const outputRate = Number(Deno.env.get(`AI_PRICE_${prefix}_OUTPUT_USD_PER_MILLION`));
   if (!Number.isFinite(inputRate) || !Number.isFinite(outputRate) || inputRate < 0 || outputRate < 0) return null;
   return Number(((inputTokens * inputRate + outputTokens * outputRate) / 1_000_000).toFixed(8));
 }
