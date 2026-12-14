@@ -204,8 +204,6 @@ test("offline task drafts survive reload, can be resumed and exported", async ({
   await page.locator("#depth").selectOption("detailed");
   await page.locator("#targetAudience").fill("Second-year political science students");
   await page.locator("#extraContext").fill("Compare two African policy examples.");
-  await page.locator("#learningOutcomes").fill("LO1: Explain the main public policy cycle.\nLO2: Analyse how institutions affect policy outcomes.");
-  await page.locator("#bloomFocus").selectOption("apply_analyse");
   await page.locator("#sourceText").fill("Confidential pasted material must not be stored in the offline task backup.");
 
   await page.locator('[data-action="save-offline-task"]').click();
@@ -240,9 +238,27 @@ test("offline task drafts survive reload, can be resumed and exported", async ({
   await expect(page.locator("#depth")).toHaveValue("detailed");
   await expect(page.locator("#targetAudience")).toHaveValue("Second-year political science students");
   await expect(page.locator("#extraContext")).toHaveValue("Compare two African policy examples.");
-  await expect(page.locator("#learningOutcomes")).toHaveValue("LO1: Explain the main public policy cycle.\nLO2: Analyse how institutions affect policy outcomes.");
-  await expect(page.locator("#bloomFocus")).toHaveValue("apply_analyse");
   await expect(page.locator("#sourceText")).toHaveValue("");
+});
+
+test("exam learning outcomes and cognitive focus survive offline save and resume", async ({ page }) => {
+  await page.locator('[data-page="create"]:visible').first().click();
+  await page.locator("#taskType").selectOption("exam_questions");
+  await expect(page.locator("#exam-fields")).toBeVisible();
+  await page.locator("#topic").fill("Introduction to public policy");
+  await page.locator("#academicLevel").selectOption({ label: "Undergraduate — Year 2" });
+  await page.locator("#learningOutcomes").fill("LO1: Explain the main public policy cycle.\\nLO2: Analyse how institutions affect policy outcomes.");
+  await page.locator("#bloomFocus").selectOption("apply_analyse");
+  await page.locator('[data-action="save-offline-task"]').click();
+  await expect(page.locator(".notice")).toContainText("can be resumed later");
+  await page.locator('[data-page="offline"]:visible').first().click();
+  const task = page.locator(".offline-draft-card").filter({ hasText: "Introduction to public policy" });
+  await expect(task).toBeVisible();
+  await task.getByRole("button", { name: "Resume task" }).click();
+  await expect(page.locator("#generate-form")).toBeVisible();
+  await expect(page.locator("#taskType")).toHaveValue("exam_questions");
+  await expect(page.locator("#learningOutcomes")).toHaveValue("LO1: Explain the main public policy cycle.\\nLO2: Analyse how institutions affect policy outcomes.");
+  await expect(page.locator("#bloomFocus")).toHaveValue("apply_analyse");
 });
 
 test("exam setup respects the plan question cap and lets the lecturer set total marks", async ({ page }) => {
