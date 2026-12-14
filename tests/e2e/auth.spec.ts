@@ -820,6 +820,8 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   }
   await page.locator('.theme-choice[data-theme="system"]').click();
   await page.getByRole("button", { name: "Teal" }).click();
+  await page.getByRole("button", { name: /Large/ }).click();
+  await expect.poll(() => page.locator("html").getAttribute("data-font-scale")).toBe("large");
   const returnToHome = page.viewportSize()!.width <= 820
     ? page.locator(".mobile-nav-item[data-page='home']")
     : page.locator(".sidebar .nav-item[data-page='home']");
@@ -830,8 +832,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   }));
   expect(homeAccent.icon).toBe(homeAccent.selected);
   await expect.poll(() => page.locator("html").getAttribute("data-accent")).toBe("teal");
-  await page.getByRole("button", { name: /Large/ }).click();
-  await expect.poll(() => page.locator("html").getAttribute("data-font-scale")).toBe("large");
+
 
   // Simulate the phone/browser system Back action: it must stay inside
   // LECTURENEX, first returning to Settings and then to the prior workspace page.
