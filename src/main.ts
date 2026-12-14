@@ -10,6 +10,7 @@ import { readWorkspaceSnapshot, saveWorkspaceSnapshot, clearWorkspaceSnapshots }
 import { DEFAULT_ACCOUNT_USAGE, loadAccountUsage } from "./lib/usage";
 import { submitLecturerFeedback } from "./lib/feedback";
 import { renderAcademicWorkflowProgress } from "./lib/workflow";
+import { renderUsageCard, renderUsagePage } from "./pages/usage";
 import "./styles.css";
 import "./pwa";
 
@@ -188,20 +189,6 @@ function setNotice(message: string, type: "success" | "error" | "info" = "info")
   render();
 }
 
-function usageCard(compact = false): string {
-  const planLabels: Record<string, string> = { free: "Free", pro: "Pro", extended_pro: "Extended Pro" };
-  const percent = Math.min(100, Math.round((accountUsage.used / Math.max(1, accountUsage.dailyLimit)) * 100));
-  return `
-    <section class="usage-card ${compact ? "usage-card-compact" : ""}" aria-label="AI credit usage">
-      <div class="usage-card-main">
-        <div class="usage-card-heading"><span class="usage-card-icon">${icon("sparkles", 18)}</span><div><span class="eyebrow">YOUR AI ALLOWANCE</span><strong>${planLabels[accountUsage.planKey] || "Free"} plan</strong></div></div>
-        <div class="usage-balance"><strong>${accountUsage.remaining}</strong><span>credits remaining</span><small>of ${accountUsage.dailyLimit} daily credits</small></div>
-        <div class="usage-progress" role="progressbar" aria-label="AI credits used" aria-valuemin="0" aria-valuemax="${accountUsage.dailyLimit}" aria-valuenow="${accountUsage.used}"><span style="width:${percent}%"></span></div>
-        <div class="usage-card-foot"><span>${accountUsage.used} used in the last 24 hours</span><span>Rolling 24-hour reset</span></div>
-      </div>
-      <div class="usage-card-detail"><div><span>Exam questions</span><strong>Up to ${accountUsage.maxExamQuestions}</strong></div><div><span>Allowance status</span><strong>${accountUsage.available ? "Synced" : "Awaiting sync"}</strong></div></div>
-    </section>`;
-}
 
 async function refreshAccountUsage(): Promise<void> {
   if (!currentUser || offlineAccess || !navigator.onLine) return;
@@ -453,49 +440,6 @@ function emptyState(glyph: string, heading: string, text: string, action?: Page 
     </div>`;
 }
 
-function usageView(): string {
-  const plans = [
-    { key: "free", name: "Free", credits: 5, exams: 10, notes: "A practical starting point", features: ["Academic research and drafting", "Private academic library", "Offline notes and drafts", "Core lecturer workflow"] },
-    { key: "pro", name: "Pro", credits: 30, exams: 50, notes: "For regular teaching workflows", features: ["Everything in Free", "Higher daily AI allowance", "Larger examination sets", "Priority workflow capacity"] },
-    { key: "extended_pro", name: "Extended Pro", credits: 100, exams: 100, notes: "For intensive academic preparation", features: ["Everything in Pro", "Highest current AI allowance", "Largest examination sets", "Designed for frequent academic work"] },
-  ];
-  const planLabel = plans.find((plan) => plan.key === accountUsage.planKey)?.name || "Free";
-  return `
-    <section class="usage-page">
-      <div class="usage-page-intro">
-        <span class="eyebrow">ACCOUNT / AI USAGE</span>
-        <h2>Your AI allowance, clearly explained.</h2>
-        <p>See what is available to your account, how much you have used and the limits attached to your current plan.</p>
-      </div>
-      ${usageCard()}
-      <section class="usage-history-panel">
-        <div class="usage-panel-heading"><div><span class="eyebrow">CURRENT ACCOUNT</span><h3>Allowance details</h3></div><span class="usage-sync-state ${accountUsage.available ? "is-synced" : ""}">${accountUsage.available ? "Live account data" : "Usage not synced"}</span></div>
-        <div class="usage-detail-grid">
-          <article><span>Current plan</span><strong>${planLabel}</strong><small>Plan assigned to your account</small></article>
-          <article><span>AI credits remaining</span><strong>${accountUsage.available ? accountUsage.remaining : "—"} / ${accountUsage.dailyLimit}</strong><small>Successful generations in a rolling 24-hour window</small></article>
-          <article><span>Examination questions</span><strong>Up to ${accountUsage.maxExamQuestions}</strong><small>Maximum questions per generation</small></article>
-          <article><span>Usage period</span><strong>Rolling 24 hours</strong><small>Allowance refreshes as earlier requests leave the window</small></article>
-        </div>
-        <p class="usage-disclaimer">A credit represents one successful AI generation request. Failed requests should not consume a completed-generation credit. Actual provider availability may vary.</p>
-        <button type="button" class="button button-secondary" data-action="refresh-usage">${icon("refresh-cw",16)} Refresh usage</button>
-      </section>
-      <section class="usage-plans-section">
-        <div class="section-heading"><div><span class="eyebrow">PLAN STRUCTURE</span><h3>Plans available in LECTURENEX</h3><p>Paid plan activation and payments are not enabled yet. No charge will be made from this screen.</p></div></div>
-        <div class="usage-plan-grid">
-          ${plans.map((plan) => `
-            <article class="usage-plan-card ${plan.key === accountUsage.planKey ? "is-current" : ""}">
-              <div class="usage-plan-top"><span>${plan.name}</span>${plan.key === accountUsage.planKey ? '<span class="current-plan-tag">Current plan</span>' : ""}</div>
-              <strong class="usage-plan-credits">${plan.credits}<small> credits / 24h</small></strong>
-              <p>${plan.notes}</p>
-              <div class="usage-plan-exams">Up to ${plan.exams} exam questions per generation</div>
-              <ul>${plan.features.map((feature) => `<li>${icon("check",15)}<span>${feature}</span></li>`).join("")}</ul>
-              <span class="usage-plan-status">${plan.key === "free" ? "Available" : "Coming later · no payment enabled"}</span>
-            </article>`).join("")}
-        </div>
-      </section>
-      <section class="usage-help-note"><span>${icon("shield-check",19)}</span><div><strong>Your allowance is account-controlled</strong><p>Credit limits are enforced by the academic service, not by the number shown in this interface. If the displayed balance looks wrong, refresh it and contact support.</p></div></section>
-    </section>`;
-}
 
 function homeView() {
   const name = profile?.preferred_name || profile?.full_name || "Lecturer";
@@ -515,7 +459,7 @@ function homeView() {
       <article class="stat-card"><div class="stat-top"><span>Saved documents</span><span class="stat-icon violet">${icon("file", 18)}</span></div><strong>${documents.length}</strong><small>Your growing academic library</small></article>
       <article class="stat-card"><div class="stat-top"><span>Academic discipline</span><span class="stat-icon mint">${icon("graduation", 18)}</span></div><strong class="stat-discipline">${escapeHtml(profile?.primary_discipline || "Not set")}</strong><small>Your workspace context</small></article>
     </section>
-    ${usageCard()}
+    ${renderUsageCard(accountUsage, icon)}
     <section class="section-block">
       <div class="section-heading"><div><span class="eyebrow">YOUR TOOLS</span><h2>What would you like to work on?</h2></div></div>
       <div class="action-grid">
@@ -824,7 +768,7 @@ function settingsView() {
         <button type="button" class="settings-nav-card" data-settings-page="offline"><span class="settings-nav-icon">${icon("wifi-off", 21)}</span><span><strong>Offline and device storage</strong><small>Last-synced profile, courses, library and offline notes</small></span>${icon("chevron", 17)}</button>
         <button type="button" class="settings-nav-card" data-settings-page="support"><span class="settings-nav-icon">${icon("mail", 21)}</span><span><strong>Help and support</strong><small>Product information and support contact</small></span>${icon("chevron", 17)}</button>
       </div>
-      <div class="settings-plan-usage">${usageCard()}</div>
+      <div class="settings-plan-usage">${renderUsageCard(accountUsage, icon)}</div>
       <div class="settings-account-summary"><div class="avatar">${initials(name || "Lecturer")}</div><div><strong>${escapeHtml(name || "Lecturer")}</strong><small>${escapeHtml(currentUser?.email || "")}</small></div><span class="account-tag">${offlineAccess ? "Offline access" : "Account active"}</span></div>
     </section>`;
   const meta = settingsInfo[settingsSection];
@@ -1264,7 +1208,7 @@ function renderApp(): string {
     create: createView,
     library: libraryView,
     offline: offlineView,
-    usage: usageView,
+    usage: () => renderUsagePage(accountUsage, icon),
     settings: settingsView,
     privacy: privacyView,
     terms: termsView,
