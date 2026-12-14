@@ -208,6 +208,37 @@ function createUserClient(authorization: string) {
   });
 }
 
+function getSecretKey(): string {
+  const secretKeys = Deno.env.get("SUPABASE_SECRET_KEYS");
+  if (secretKeys) {
+    try {
+      const parsed = JSON.parse(secretKeys) as Record<string, unknown>;
+      const candidate = parsed.default ?? Object.values(parsed)[0];
+      if (typeof candidate === "string" && candidate.length > 10) return candidate;
+    } catch {
+      // Try single and legacy server-only secret variables.
+    }
+  }
+  const singleSecret = Deno.env.get("SUPABASE_SECRET_KEY");
+  if (singleSecret) return singleSecret;
+  const legacyServiceRole = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (legacyServiceRole) return legacyServiceRole;
+  throw new Error("supabase_server_secret_not_configured");
+}
+
+function createAdminClient() {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  if (!supabaseUrl) throw new Error("supabase_url_not_configured");
+  return createClient(supabaseUrl, getSecretKey(), {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}
+
+
 function getTaskInstructions(
   task: TaskType,
   options: {
@@ -973,6 +1004,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
     // Provider-level request/token budgets are global across all signed-in users.
     let providerResult: Awaited<ReturnType<typeof runProviderChain>>;
     try {
+      const adminDb = createAdminClient();
       providerResult = await runProviderChain({
         task,
         systemPrompt,
@@ -980,7 +1012,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
         maxTokens: MAX_OUTPUT_TOKENS,
         timeoutMs: PROVIDER_TIMEOUT_MS,
         onAttempt: async (provider: ProviderName) => {
-          const { data, error } = await db.rpc("reserve_ai_provider_budget", {
+          const { data, error } = await adminDb.rpc("reserve_ai_provider_budget", {
             p_provider: provider,
             p_daily_request_limit: Number(Deno.env.get("AI_PROVIDER_DAILY_REQUEST_LIMIT") ?? "250"),
             p_daily_token_limit: Number(Deno.env.get("AI_PROVIDER_DAILY_TOKEN_LIMIT") ?? "2000000"),
@@ -993,7 +1025,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
           return data === true;
         },
         onAttemptSettled: async (provider: ProviderName, succeeded: boolean, actualTokens = 0) => {
-          const { error } = await db.rpc("settle_ai_provider_budget", {
+          const { error } = await adminDb.rpc("settle_ai_provider_budget", {
             p_provider: provider,
             p_succeeded: succeeded,
             p_reserved_tokens: MAX_OUTPUT_TOKENS,
