@@ -1011,7 +1011,7 @@ function settingsView() {
           <a class="button button-secondary align-start" href="${COMPANY_URL}">Visit Davonium Technologies ${icon("arrow", 15)}</a>
         </div>
       </div>
-      <aside class="account-card" data-settings-panel="privacy"><div class="avatar account-avatar">${initials(name)}</div><h3>${escapeHtml(lecturerGreeting(profile).replace(/^Good (morning|afternoon|evening), /, ""))}</h3><p>${escapeHtml(currentUser?.email || "")}</p><span class="account-tag">${escapeHtml(profile?.academic_rank || "Lecturer account")}</span><button type="button" class="button button-secondary full-width" data-action="signout">${icon("logout", 16)} Sign out</button></aside>
+      <aside class="account-card" data-settings-panel="privacy"><div class="avatar account-avatar">${initials(name)}</div><h3>${escapeHtml(name || "Lecturer")}</h3><p>${escapeHtml(currentUser?.email || "")}</p><span class="account-tag">${escapeHtml(profile?.academic_rank || "Lecturer account")}</span><button type="button" class="button button-secondary full-width" data-action="signout">${icon("logout", 16)} Sign out</button></aside>
     </section>`;
 }
 
