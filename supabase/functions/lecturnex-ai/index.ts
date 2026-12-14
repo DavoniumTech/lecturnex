@@ -205,6 +205,7 @@ function getTaskInstructions(
   task: TaskType,
   options: {
     questionCount: number;
+    totalMarks: number;
     questionTypes: string[];
     difficulty: string;
     duration: number;
@@ -254,7 +255,7 @@ Ensure the time allocations add up sensibly to the requested duration.
       return `
 CREATE A UNIVERSITY ASSESSMENT PAPER.
 
-Generate exactly ${options.questionCount} questions.
+Generate exactly ${options.questionCount} questions with a combined total of exactly ${options.totalMarks} marks.
 
 Requested formats:
 ${options.questionTypes.join(", ") || "A balanced suitable mixture"}.
@@ -263,10 +264,10 @@ Difficulty: ${options.difficulty}.
 
 Required document structure and presentation:
 1. Start with the assessment title, course/topic, academic level, duration, total marks and clear candidate instructions. Do not invent an institution name or course code.
-2. Present the questions in a real Markdown table with these columns: Question, Format, Cognitive level, Question, Marks. Keep each question self-contained and unambiguous; do not put multiple questions into one row.
+2. Present the questions in a real Markdown table with these columns: No., Format, Cognitive level, Question, Marks. Keep each question self-contained and unambiguous; do not put multiple questions into one row.
 3. Generate exactly ${options.questionCount} questions, using the requested formats: ${options.questionTypes.join(", ") || "A balanced suitable mixture"}.
 4. After the question paper, create a separate "Suggested Answers and Marking Guide" section. Use a second Markdown table with columns: Question, Expected answer / key points, Marks, Partial-credit guidance.
-5. Finish with a mark allocation summary and confirm that the sum of all question marks equals the stated total. If the paper contains sections, show each section subtotal and the overall total.
+5. Finish with a mark allocation summary and confirm that the sum of all question marks equals exactly ${options.totalMarks} marks. If the paper contains sections, show each section subtotal and the overall total.
 6. Test knowledge, understanding, application and analysis at the requested difficulty. Avoid repetitive, ambiguous or trick questions.
 7. For multiple-choice questions, list all options clearly and identify the correct answer only in the separate marking section.
 8. Never invent citations, source authors or references. The lecturer must review the paper before issuing it.
@@ -626,6 +627,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     }
 
     const questionCount = boundedInteger(body.questionCount, 5, 3, 100);
+    const totalMarks = boundedInteger(body.totalMarks, 100, 1, 500);
     const durationMinutes = boundedInteger(body.durationMinutes, 60, 15, 240);
 
     const requestedDifficulty = cleanText(body.difficulty, 30).toLowerCase();
@@ -879,6 +881,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
           "Students at the selected academic level",
         difficulty,
         questionCount,
+        totalMarks,
         questionTypes,
         durationMinutes,
         additionalInstructions: extraContext,
@@ -890,6 +893,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     // 11. Build the task-specific academic prompt.
     const taskGuidance = getTaskInstructions(task, {
       questionCount,
+      totalMarks,
       questionTypes,
       difficulty,
       duration: durationMinutes,
