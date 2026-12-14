@@ -2773,6 +2773,7 @@ app.addEventListener("submit", async (event) => {
         theme: themeMode,
         accentColor,
         fontScale,
+        uiLanguage,
       };
       profile = await saveProfile(currentUser.id, {
         full_name: fullName,
