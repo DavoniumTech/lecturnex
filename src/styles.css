@@ -2597,3 +2597,51 @@ body.workflow-dialog-open { overflow:hidden; }
 
 /* Course dialogs must stack above the fixed phone navigation. */
 .modal-backdrop { z-index:2500; }
+
+ 
+/* Focused library and account controls: sticky document actions, accessible danger action, full-size avatar. */
+.small-avatar {
+  width: 50px;
+  height: 50px;
+  min-width: 50px;
+  font-size: calc(max(0.8125rem, 0.875rem) * var(--text-scale, 1));
+}
+.avatar { overflow: hidden; }
+.avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.detail-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -10px 0 20px;
+  padding: 12px 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 8px 18px rgba(15, 35, 55, .045);
+}
+.detail-toolbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.button-danger {
+  color: var(--danger);
+  border: 1px solid color-mix(in srgb, var(--danger) 28%, var(--line));
+  background: color-mix(in srgb, var(--danger) 7%, var(--surface));
+}
+.button-danger:hover { background: color-mix(in srgb, var(--danger) 13%, var(--surface)); }
+@media (max-width: 560px) {
+  .detail-toolbar { align-items: flex-start; flex-direction: column; }
+  .detail-toolbar-actions { width: 100%; justify-content: flex-start; }
+}
