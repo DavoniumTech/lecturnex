@@ -1896,19 +1896,25 @@ window.addEventListener("popstate", (event: PopStateEvent) => {
 writeNavigationHistory("replace");
 
 document.addEventListener("keydown", (event) => {
-  const menu = document.querySelector<HTMLDetailsElement>(".document-actions-menu[open]");
+  const focusedMenu = document.activeElement instanceof Element
+    ? document.activeElement.closest<HTMLDetailsElement>(".document-actions-menu")
+    : null;
+  const menu = document.querySelector<HTMLDetailsElement>(".document-actions-menu[open]") ||
+    (focusedMenu?.querySelector("summary") === document.activeElement ? focusedMenu : null);
   if (!menu) return;
   const summary = menu.querySelector<HTMLElement>("summary");
-  const items = Array.from(menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'));
   if (event.key === "Escape") {
+    if (!menu.open) return;
     event.preventDefault();
     menu.removeAttribute("open");
     summary?.focus();
     return;
   }
   if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Home" && event.key !== "End") return;
+  const items = Array.from(menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'));
   if (!items.length) return;
   event.preventDefault();
+  if (!menu.open) menu.open = true;
   const current = items.indexOf(document.activeElement as HTMLButtonElement);
   const next = event.key === "Home" ? 0
     : event.key === "End" ? items.length - 1
