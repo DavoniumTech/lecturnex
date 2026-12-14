@@ -10,7 +10,7 @@ import { readWorkspaceSnapshot, saveWorkspaceSnapshot, clearWorkspaceSnapshots }
 import { DEFAULT_ACCOUNT_USAGE, loadAccountUsage } from "./lib/usage";
 import { submitLecturerFeedback } from "./lib/feedback";
 import { renderAcademicWorkflowProgress } from "./lib/workflow";
-import { renderUsagePage } from "./pages/usage";
+import { renderUsageCard, renderUsagePage } from "./pages/usage";
 import "./styles.css";
 import "./pwa";
 
