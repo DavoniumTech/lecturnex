@@ -25,6 +25,13 @@ const MINUTE_LIMIT = 2;
 const MAX_REQUEST_SIZE = 32_000;
 const MAX_OUTPUT_TOKENS = 3_500;
 const MAX_PROVIDER_RESERVED_TOKENS = 16_000;
+const PROVIDER_BUDGET_DEFAULTS: Record<ProviderName, { requests: number; tokens: number }> = {
+  groq: { requests: 100, tokens: 800_000 },
+  gemini: { requests: 50, tokens: 1_000_000 },
+  openrouter: { requests: 50, tokens: 1_000_000 },
+  nvidia: { requests: 50, tokens: 1_000_000 },
+  cloudflare: { requests: 5, tokens: 100_000 },
+};
 const PROVIDER_TIMEOUT_MS = 45_000;
 
 const TASKS = [
@@ -1024,10 +1031,11 @@ Produce the best useful work product for this lecturer, in the lecturer's select
         timeoutMs: PROVIDER_TIMEOUT_MS,
         onAttempt: async (provider: ProviderName) => {
           const providerUsageDate = new Date().toISOString().slice(0, 10);
+          const budgetDefaults = PROVIDER_BUDGET_DEFAULTS[provider];
           const { data, error } = await adminDb.rpc("reserve_ai_provider_budget", {
             p_provider: provider,
-            p_daily_request_limit: Number(Deno.env.get("AI_PROVIDER_DAILY_REQUEST_LIMIT") ?? "250"),
-            p_daily_token_limit: Number(Deno.env.get("AI_PROVIDER_DAILY_TOKEN_LIMIT") ?? "2000000"),
+            p_daily_request_limit: Number(Deno.env.get(`AI_${provider.toUpperCase()}_DAILY_REQUEST_LIMIT`) ?? budgetDefaults.requests),
+            p_daily_token_limit: Number(Deno.env.get(`AI_${provider.toUpperCase()}_DAILY_TOKEN_LIMIT`) ?? budgetDefaults.tokens),
             p_reserved_tokens: MAX_PROVIDER_RESERVED_TOKENS,
           });
           if (error) {
