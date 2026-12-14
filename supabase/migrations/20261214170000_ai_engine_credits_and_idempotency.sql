@@ -190,6 +190,7 @@ $$;
 
 create or replace function public.settle_ai_provider_budget(
   p_provider text,
+  p_usage_date date,
   p_succeeded boolean,
   p_reserved_tokens integer default 3500,
   p_actual_tokens integer default 0
@@ -200,9 +201,9 @@ security definer
 set search_path = pg_catalog, public
 as $$
 declare
-  v_date date := (timezone('utc', now()))::date;
 begin
   if p_provider not in ('groq','gemini','openrouter','nvidia','cloudflare')
+     or p_usage_date is null or p_usage_date > (timezone('utc', now()))::date
      or p_reserved_tokens < 1 or p_actual_tokens < 0 then
     raise exception 'invalid_provider_settlement' using errcode = '22023';
   end if;
@@ -213,7 +214,7 @@ begin
       tokens_reserved = greatest(0, tokens_reserved - p_reserved_tokens),
       tokens_used = tokens_used + case when p_succeeded then p_actual_tokens else 0 end,
       updated_at = now()
-  where provider_name = p_provider and usage_date = v_date
+  where provider_name = p_provider and usage_date = p_usage_date
     and requests_reserved > 0;
 
   if not found then raise exception 'provider_reservation_not_found' using errcode = 'P0002'; end if;
