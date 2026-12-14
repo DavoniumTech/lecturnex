@@ -283,7 +283,7 @@ const AI_GENERATION_LANGUAGES = [
   { value: "ig", label: "Igbo", nativeLabel: "Asụsụ Igbo" },
 ] as Array<{ value: string; label: string; nativeLabel: string }>;
 function aiLanguageSelect(id: string, name: string, selected: string): string {
-  return `<select class="form-control" id="${id}" name="${name}">${AI_GENERATION_LANGUAGES.map((item) => `<option value="${item.value}" ${selected === item.value ? "selected" : ""}>${item.shortLabel}</option>`).join("")}</select>`;
+  return `<select class="form-control" id="${id}" name="${name}">${AI_GENERATION_LANGUAGES.map((item) => `<option value="${item.value}" ${selected === item.value ? "selected" : ""}>${item.nativeLabel}</option>`).join("")}</select>`;
 }
 function topbarLanguageControl(): string {
   return `<label class="topbar-language-picker"><span class="sr-only">Application language</span><select id="topbar-ui-language" aria-label="Application language">${UI_LANGUAGES.map((item) => `<option value="${item.value}" ${uiLanguage === item.value ? "selected" : ""}>${item.shortLabel}</option>`).join("")}</select></label>`;
