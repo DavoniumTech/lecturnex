@@ -3009,7 +3009,7 @@ app.addEventListener("change", async (event) => {
     if (!UI_LANGUAGES.some((item) => item.value === selected)) return;
     uiLanguage = selected;
     localStorage.setItem("lecturnex-ui-language", uiLanguage);
-    applyUiLanguage();
+    render();
     if (currentUser && profile && navigator.onLine && !offlineAccess) {
       try {
         const preferences = { ...(profile.preferences || {}), uiLanguage };
