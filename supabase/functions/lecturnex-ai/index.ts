@@ -24,6 +24,7 @@ const DAILY_LIMIT = 5;
 const MINUTE_LIMIT = 2;
 const MAX_REQUEST_SIZE = 32_000;
 const MAX_OUTPUT_TOKENS = 3_500;
+const MAX_PROVIDER_RESERVED_TOKENS = 16_000;
 const PROVIDER_TIMEOUT_MS = 45_000;
 
 const TASKS = [
@@ -1005,6 +1006,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
     let providerResult: Awaited<ReturnType<typeof runProviderChain>>;
     try {
       const adminDb = createAdminClient();
+      const providerReservationDates = new Map<ProviderName, string>();
       providerResult = await runProviderChain({
         task,
         systemPrompt,
@@ -1016,21 +1018,24 @@ Produce the best useful work product for this lecturer, in the lecturer's select
             p_provider: provider,
             p_daily_request_limit: Number(Deno.env.get("AI_PROVIDER_DAILY_REQUEST_LIMIT") ?? "250"),
             p_daily_token_limit: Number(Deno.env.get("AI_PROVIDER_DAILY_TOKEN_LIMIT") ?? "2000000"),
-            p_reserved_tokens: MAX_OUTPUT_TOKENS,
+            p_reserved_tokens: MAX_PROVIDER_RESERVED_TOKENS,
           });
           if (error) {
             console.error("Provider budget reservation failed:", provider, error.message);
             return false; // fail closed: never call a provider without budget protection
           }
+          if (data === true) providerReservationDates.set(provider, new Date().toISOString().slice(0, 10));
           return data === true;
         },
         onAttemptSettled: async (provider: ProviderName, succeeded: boolean, actualTokens = 0) => {
           const { error } = await adminDb.rpc("settle_ai_provider_budget", {
             p_provider: provider,
+            p_usage_date: providerReservationDates.get(provider) ?? new Date().toISOString().slice(0, 10),
             p_succeeded: succeeded,
-            p_reserved_tokens: MAX_OUTPUT_TOKENS,
+            p_reserved_tokens: MAX_PROVIDER_RESERVED_TOKENS,
             p_actual_tokens: Math.max(0, Math.floor(actualTokens)),
           });
+          providerReservationDates.delete(provider);
           if (error) console.error("Provider budget settlement failed:", provider, error.message);
         },
       });
