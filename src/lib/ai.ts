@@ -2,6 +2,19 @@ import { supabase } from "./supabase";
 import { AI_FUNCTION_NAME } from "./config";
 import type { AcademicTask, GeneratedResult } from "./types";
 
+const DEVICE_ID_STORAGE_KEY = "lecturnex-ai-device-id-v1";
+function getStableDeviceId(): string {
+  try {
+    const existing = localStorage.getItem(DEVICE_ID_STORAGE_KEY);
+    if (existing && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(existing)) return existing;
+    const created = crypto.randomUUID();
+    localStorage.setItem(DEVICE_ID_STORAGE_KEY, created);
+    return created;
+  } catch {
+    throw new Error("Enable browser storage to protect your LECTURENEX AI access on this device. Your device identity must remain saved when you sign out.");
+  }
+}
+
 export interface GenerateInput {
   taskType: AcademicTask;
   topic: string;
@@ -55,7 +68,7 @@ export async function generateAcademicWork(
   let data: unknown;
   let error: unknown;
   try {
-    const response = await supabase.functions.invoke(AI_FUNCTION_NAME, { body: { ...input, requestId: crypto.randomUUID() } });
+    const response = await supabase.functions.invoke(AI_FUNCTION_NAME, { body: { ...input, requestId: crypto.randomUUID(), deviceId: getStableDeviceId() } });
     data = response.data;
     error = response.error;
   } catch (cause) {

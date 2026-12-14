@@ -773,6 +773,24 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
     const user = authData.user;
 
+    // Bind this persistent browser installation to its first LECTURENEX account.
+    // This check is enforced in Postgres, not by client-side UI state.
+    const deviceId = cleanText(body.deviceId, 64);
+    if (!validUuid(deviceId)) {
+      return respond({ success: false, error: "We could not verify this device. Refresh LECTURENEX and try again.", code: "device_identity_required" }, 400);
+    }
+    const deviceDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(deviceId));
+    const deviceHash = Array.from(new Uint8Array(deviceDigest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    const { data: deviceClaim, error: deviceClaimError } = await db.rpc("claim_lecturnex_device", { p_device_hash: deviceHash });
+    if (deviceClaimError || !deviceClaim) {
+      console.error("AI device account check failed:", deviceClaimError?.message ?? "empty device claim");
+      return respond({ success: false, error: "We could not verify the AI access for this device. Please try again shortly.", code: "device_check_unavailable" }, 503);
+    }
+    const deviceClaimData = asObject(deviceClaim);
+    if (deviceClaimData?.allowed !== true) {
+      return respond({ success: false, error: "This device is already linked to another LECTURENEX account. To protect shared AI resources, sign in with the original account or contact LECTURENEX support to request a device review.", code: "device_account_mismatch" }, 403);
+    }
+
     // Read the user's server-controlled plan entitlement. Missing entitlements
     // fail safely to the Free plan; client-supplied plan names are never trusted.
     let userDailyLimit = DAILY_LIMIT;
