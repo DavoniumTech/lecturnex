@@ -689,10 +689,10 @@ function createView() {
           <div class="usage-note">Your ${accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to ${accountUsage.dailyLimit} AI generations in a rolling 24-hour window. A short cooldown also applies between requests.</div>
         </form>
       </div>
-      <aside class="create-aside">
-        <div class="aside-card"><div class="aside-icon">${icon("graduation", 23)}</div><h3>Built around your discipline</h3><p>LECTURENEX uses your academic profile and selected course context to shape the result.</p></div>
-        <div class="aside-card"><div class="aside-icon green-aside">${icon("shield", 23)}</div><h3>You stay in control</h3><p>Every result is a draft. Review, edit and approve it before using it with students.</p></div>
-        <div class="aside-tip"><strong>A helpful starting point</strong><p>Be specific about your topic, student level and what you want students to understand. Better context leads to more useful drafts.</p></div>
+      <aside class="create-aside" aria-label="Academic work principles">
+        <div class="aside-card"><h3>Built around your discipline</h3></div>
+        <div class="aside-card"><h3>Stay in control</h3></div>
+        <div class="aside-tip"><strong>Starting point</strong></div>
       </aside>
     </section>
     ${generatedDocument ? `
