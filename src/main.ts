@@ -1934,6 +1934,10 @@ app.addEventListener("click", async (event) => {
     notice = "Sign in to verify your account and sync your saved workspace. Your offline copy will remain on this device.";
     noticeType = "info";
     render();
+  } else if (action === "refresh-usage") {
+    await refreshAccountUsage();
+    render();
+    setNotice(accountUsage.available ? "Your AI allowance has been refreshed." : "We could not refresh your AI allowance. Check your connection and try again.", accountUsage.available ? "success" : "error");
   } else if (action === "signout") {
     const signedOutId = currentUser?.id;
     await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
