@@ -909,7 +909,8 @@ Produce the best useful work product for this lecturer, in the lecturer's select
     // 13. Extract and validate the normalized provider output.
     const output = parseModelJson(rawOutput);
     if (!output) {
-      console.error("Groq returned content that was not a valid JSON object.");
+      await settleCredit(false).catch(() => undefined);
+      console.error("Provider returned content that was not valid JSON:", providerResult.provider);
       await recordEvent(db, {
         userId: user.id,
         task,
@@ -929,6 +930,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
     const contentMarkdown = cleanText(output.content_markdown, 30_000);
 
     if (!title || contentMarkdown.length < 100) {
+      await settleCredit(false).catch(() => undefined);
       await recordEvent(db, {
         userId: user.id,
         task,
@@ -986,6 +988,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
       .single();
 
     if (saveError || !saved) {
+      await settleCredit(false).catch(() => undefined);
       console.error("Document save failed:", saveError?.message ?? "No row returned");
 
       await recordEvent(db, {
@@ -1005,12 +1008,6 @@ Produce the best useful work product for this lecturer, in the lecturer's select
       }, 500);
     }
 
-    // 15. Commit the reserved daily credit only after the document is safely saved.
-    try { await settleCredit(true); } catch {
-      await db.from("generated_documents").delete().eq("id", saved.id);
-      return respond({ success: false, error: "We could not securely finalize your AI credits. Please retry.", code: "credit_settlement_failed" }, 503);
-    }
-
     // 16. Record the successful generation and token usage.
     const durationMs = Date.now() - startedAt;
     const eventRecorded = await recordEvent(db, {
@@ -1026,6 +1023,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
     });
 
     if (!eventRecorded) {
+      await settleCredit(false).catch(() => undefined);
       // Avoid leaving a generated document without its usage record.
       const { error: cleanupError } = await db
         .from("generated_documents")
@@ -1041,6 +1039,12 @@ Produce the best useful work product for this lecturer, in the lecturer's select
         error: "We could not securely record AI usage. Please retry later.",
         code: "usage_record_failed",
       }, 500);
+    }
+
+    // Commit the reserved daily credit after both document and usage event are persisted.
+    try { await settleCredit(true); } catch {
+      console.error("Could not settle daily AI credit after successful persistence.");
+      return respond({ success: false, error: "Your document was saved, but we could not finalize its usage record. Please contact support.", code: "credit_settlement_failed" }, 503);
     }
 
     // 16. Return the saved document in the response shape used by the frontend.
