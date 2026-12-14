@@ -72,4 +72,68 @@ zh: {
 }
 };
 for (const language of Object.keys(greetingAndPageTranslations) as Array<Exclude<UiLanguage,"en">>) Object.assign(dictionaries[language], greetingAndPageTranslations[language]);
+
+const feedbackAndAdminTranslations: Record<Exclude<UiLanguage,"en">,Record<string,string>> = {
+ha: {
+"Thank you for your feedback.":"Mun gode da ka ba da ra'ayinka.",
+"Verifying administrator access…":"Ana tabbatar da izinin mai gudanarwa…",
+"Administrator access required":"Ana buƙatar izinin mai gudanarwa",
+"This account is not authorised to view lecturer feedback.":"Ba a ba wannan asusu izinin duba ra'ayoyin malamai ba.",
+"We couldn't load feedback":"Ba mu iya loda ra'ayoyin ba",
+"Lecturer feedback submitted through the application.":"Ra'ayoyin malamai da aka aika ta manhajar.",
+"No feedback yet":"Babu ra'ayi tukuna",
+"New submissions will appear here after lecturers send feedback.":"Sabbin ra'ayoyi za su bayyana a nan bayan malamai sun aika su.",
+"Private administrator area · Feedback content is visible only to authorised administrators.":"Wurin sirri na masu gudanarwa · Masu izini ne kawai za su iya ganin ra'ayoyin.",
+"Product feedback":"Ra'ayi game da manhaja","Plans or billing question":"Tambaya game da tsare-tsare ko biyan kuɗi","Other":"Wani abu","Choose a rating":"Zaɓi ƙima","1 — Not useful yet":"1 — Bai yi amfani sosai ba","2 — Needs improvement":"2 — Yana buƙatar gyara","3 — Fair":"3 — Matsakaici","4 — Very useful":"4 — Yana da amfani sosai","5 — Excellent":"5 — Madalla","Subject":"Take"
+},
+ar: {
+"Thank you for your feedback.":"شكرًا لك على ملاحظاتك.",
+"Verifying administrator access…":"جارٍ التحقق من صلاحية المسؤول…",
+"Administrator access required":"يلزم الحصول على صلاحية المسؤول",
+"This account is not authorised to view lecturer feedback.":"هذا الحساب غير مخوّل لعرض ملاحظات المحاضرين.",
+"We couldn't load feedback":"تعذر تحميل الملاحظات",
+"Lecturer feedback submitted through the application.":"ملاحظات المحاضرين المرسلة عبر التطبيق.",
+"No feedback yet":"لا توجد ملاحظات بعد",
+"New submissions will appear here after lecturers send feedback.":"ستظهر المشاركات الجديدة هنا بعد إرسال المحاضرين لملاحظاتهم.",
+"Private administrator area · Feedback content is visible only to authorised administrators.":"منطقة خاصة بالمسؤولين · لا يمكن الاطلاع على الملاحظات إلا للمسؤولين المخوّلين.",
+"Product feedback":"ملاحظات حول المنتج","Plans or billing question":"سؤال حول الخطط أو الفوترة","Other":"أخرى","Choose a rating":"اختر تقييمًا","1 — Not useful yet":"1 — غير مفيد بعد","2 — Needs improvement":"2 — يحتاج إلى تحسين","3 — Fair":"3 — مقبول","4 — Very useful":"4 — مفيد جدًا","5 — Excellent":"5 — ممتاز","Subject":"الموضوع"
+},
+es: {
+"Thank you for your feedback.":"Gracias por tus comentarios.",
+"Verifying administrator access…":"Verificando el acceso de administrador…",
+"Administrator access required":"Se requiere acceso de administrador",
+"This account is not authorised to view lecturer feedback.":"Esta cuenta no está autorizada para ver los comentarios del profesorado.",
+"We couldn't load feedback":"No se pudieron cargar los comentarios",
+"Lecturer feedback submitted through the application.":"Comentarios del profesorado enviados desde la aplicación.",
+"No feedback yet":"Aún no hay comentarios",
+"New submissions will appear here after lecturers send feedback.":"Las nuevas respuestas aparecerán aquí cuando el profesorado envíe sus comentarios.",
+"Private administrator area · Feedback content is visible only to authorised administrators.":"Área privada de administración · Solo los administradores autorizados pueden ver los comentarios.",
+"Product feedback":"Comentarios sobre el producto","Plans or billing question":"Pregunta sobre planes o facturación","Other":"Otro","Choose a rating":"Elige una valoración","1 — Not useful yet":"1 — Aún no es útil","2 — Needs improvement":"2 — Necesita mejoras","3 — Fair":"3 — Aceptable","4 — Very useful":"4 — Muy útil","5 — Excellent":"5 — Excelente","Subject":"Asunto"
+},
+fr: {
+"Thank you for your feedback.":"Merci pour votre commentaire.",
+"Verifying administrator access…":"Vérification de l’accès administrateur…",
+"Administrator access required":"Accès administrateur requis",
+"This account is not authorised to view lecturer feedback.":"Ce compte n’est pas autorisé à consulter les commentaires des enseignants.",
+"We couldn't load feedback":"Impossible de charger les commentaires",
+"Lecturer feedback submitted through the application.":"Commentaires des enseignants envoyés depuis l’application.",
+"No feedback yet":"Aucun commentaire pour le moment",
+"New submissions will appear here after lecturers send feedback.":"Les nouveaux envois apparaîtront ici lorsque les enseignants transmettront leurs commentaires.",
+"Private administrator area · Feedback content is visible only to authorised administrators.":"Espace privé d’administration · Seuls les administrateurs autorisés peuvent consulter les commentaires.",
+"Product feedback":"Commentaire sur le produit","Plans or billing question":"Question sur les offres ou la facturation","Other":"Autre","Choose a rating":"Choisir une note","1 — Not useful yet":"1 — Pas encore utile","2 — Needs improvement":"2 — À améliorer","3 — Fair":"3 — Correct","4 — Very useful":"4 — Très utile","5 — Excellent":"5 — Excellent","Subject":"Objet"
+},
+zh: {
+"Thank you for your feedback.":"感谢您提供反馈。",
+"Verifying administrator access…":"正在验证管理员权限…",
+"Administrator access required":"需要管理员权限",
+"This account is not authorised to view lecturer feedback.":"此账户无权查看讲师反馈。",
+"We couldn't load feedback":"无法加载反馈",
+"Lecturer feedback submitted through the application.":"通过应用提交的讲师反馈。",
+"No feedback yet":"暂时没有反馈",
+"New submissions will appear here after lecturers send feedback.":"讲师提交反馈后，新内容将显示在这里。",
+"Private administrator area · Feedback content is visible only to authorised administrators.":"管理员专属区域 · 只有获授权的管理员可以查看反馈内容。",
+"Product feedback":"产品反馈","Plans or billing question":"方案或账单问题","Other":"其他","Choose a rating":"选择评分","1 — Not useful yet":"1 — 暂时没有帮助","2 — Needs improvement":"2 — 需要改进","3 — Fair":"3 — 一般","4 — Very useful":"4 — 很有帮助","5 — Excellent":"5 — 非常好","Subject":"主题"
+}
+};
+for (const language of Object.keys(feedbackAndAdminTranslations) as Array<Exclude<UiLanguage,"en">>) Object.assign(dictionaries[language], feedbackAndAdminTranslations[language]);
 export function translateUiText(value:string,language:UiLanguage):string { return language === "en" ? value : dictionaries[language][value] ?? value; }
