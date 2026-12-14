@@ -923,7 +923,7 @@ function privacyView() {
 
       <h3>6. Storage and retention</h3>
       <p>Your profile, course information, research records and saved documents are associated with your account and are intended to remain available while your account is active. Information may be retained for a limited period in backups, security logs or records needed to resolve disputes and meet legal obligations.</p>
-      <p>For offline access, LECTURENEX stores a last-synced copy of your profile, courses and saved library documents in browser storage (IndexedDB) on the device you use. This on-device copy is not encrypted by LECTURENEX. Anyone who can use your browser profile or unlock your device may be able to read it. Signing out clears that account's cached profile, courses, library and offline drafts from this browser. Clearing the browser's site data also removes these local copies. Offline drafts are stored locally and are not automatically synchronised to your account.</p>
+      <p>For offline access, LECTURENEX stores a last-synced copy of your profile, courses, saved library documents and active workflow summaries in browser storage on the device you use. This on-device copy is not encrypted by LECTURENEX. Anyone who can use your browser profile or unlock your device may be able to read it. Signing out clears that account's cached profile, courses, library and offline drafts from this browser. Clearing the browser's site data also removes these local copies. Offline drafts are stored locally and are not automatically synchronised to your account.</p>
       <p>You can request access, correction or deletion by emailing <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a>. We may need to verify that a request comes from the account holder and may retain information where the law permits or requires it.</p>
 
       <h3>7. Your privacy rights</h3>
@@ -1554,6 +1554,7 @@ function restoreOfflineAccount(): boolean {
   currentUser = remembered;
   profile = cachedProfile;
   offlineAccess = true;
+  activeWorkflows = readCachedWorkflows(remembered.id);
   appBootstrapping = false;
   notice = "Showing your saved workspace from this device. It is read-only until your account is verified with Supabase.";
   noticeType = "info";
@@ -1996,6 +1997,7 @@ app.addEventListener("click", async (event) => {
       await clearWorkspaceSnapshots(signedOutId);
     }
     await clearOfflineDrafts();
+    if (signedOutId) localStorage.removeItem("lecturnex-workflows:" + signedOutId);
     localStorage.removeItem(LAST_SIGNED_IN_USER_KEY);
     courses = [];
     documents = [];
