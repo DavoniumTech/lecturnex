@@ -2163,23 +2163,21 @@ app.addEventListener("click", async (event) => {
     noticeType = "info";
     writeNavigationHistory("push");
     render();
-    window.setTimeout(() => {
+    // The selected task and course are already rendered from their presets.
+    // Wait for two paint frames so the form is mounted before restoring its values.
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
       const form = document.querySelector<HTMLFormElement>("#generate-form");
       if (!form) return;
-      const taskType = form.querySelector<HTMLSelectElement>("#taskType");
-      const course = form.querySelector<HTMLSelectElement>("#courseId");
-      if (taskType) {
-        taskType.value = task.taskType;
-        taskType.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-      if (course) {
-        course.value = createCoursePresetId || "";
-        course.dispatchEvent(new Event("change", { bubbles: true }));
-      }
       const setValue = (selector: string, value: string) => {
         const field = form.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(selector);
-        if (field) field.value = value;
+        if (!field) return;
+        if (field instanceof HTMLSelectElement && !Array.from(field.options).some((option) => option.value === value)) return;
+        field.value = value;
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+        field.dispatchEvent(new Event("change", { bubbles: true }));
       };
+      setValue("#taskType", task.taskType);
+      setValue("#courseId", createCoursePresetId || "");
       setValue("#topic", draft.title);
       setValue("#academicLevel", task.academicLevel);
       setValue("#depth", task.depth);
@@ -2196,7 +2194,7 @@ app.addEventListener("click", async (event) => {
       form.querySelectorAll<HTMLInputElement>('input[name="sourceDocumentIds"]').forEach((input) => {
         input.checked = task.sourceDocumentIds.includes(input.value);
       });
-    }, 60);
+    }));
   } else if (action === "check-offline-storage") {
     await inspectOfflineStorage();
     render();
