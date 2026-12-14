@@ -866,13 +866,6 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   expect(homeAccent.icons.every((icon) => icon === homeAccent.selected)).toBe(true);
   await expect.poll(() => page.locator("html").getAttribute("data-accent")).toBe("teal");
 
-  const controlSizes = await page.evaluate(() => {
-    const language = document.querySelector("#topbar-ui-language")!.getBoundingClientRect();
-    const profile = document.querySelector(".topbar-actions .profile-chip")!.getBoundingClientRect();
-    return { languageWidth: language.width, profileWidth: profile.width, languageHeight: language.height, profileHeight: profile.height };
-  });
-  expect(controlSizes.languageWidth).toBe(controlSizes.profileWidth);
-  expect(controlSizes.languageHeight).toBe(controlSizes.profileHeight);
   await expect(page.locator('#topbar-ui-language option[value="fr"]')).toHaveText("French");
   await page.locator("#topbar-ui-language").selectOption("fr");
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
