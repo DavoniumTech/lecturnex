@@ -1,62 +1,124 @@
-import type { AccountUsage } from "../lib/usage";
+import type { AccountUsage, PlanSummary } from "../lib/usage";
 
 export type IconRenderer = (name: string, size?: number) => string;
 
+const planDescriptions: Record<PlanSummary["planKey"], string> = {
+  free: "Explore the academic workspace and build a consistent teaching workflow.",
+  pro: "For lecturers who prepare academic material regularly throughout the week.",
+  extended_pro: "For intensive academic preparation with a higher generation allowance.",
+};
+
 export function renderUsageCard(accountUsage: AccountUsage, icon: IconRenderer, compact = false): string {
-  const planLabels: Record<string, string> = { free: "Free", pro: "Pro", extended_pro: "Extended Pro" };
-  const percent = Math.min(100, Math.round((accountUsage.used / Math.max(1, accountUsage.dailyLimit)) * 100));
+  const plan = accountUsage.plans.find((item) => item.planKey === accountUsage.planKey);
+  const percent = accountUsage.available
+    ? Math.min(100, Math.round((accountUsage.used / Math.max(1, accountUsage.dailyLimit)) * 100))
+    : 0;
   return `
     <section class="usage-card ${compact ? "usage-card-compact" : ""}" aria-label="AI credit usage">
       <div class="usage-card-main">
-        <div class="usage-card-heading"><span class="usage-card-icon">${icon("sparkles", 18)}</span><div><span class="eyebrow">YOUR AI ALLOWANCE</span><strong>${planLabels[accountUsage.planKey] || "Free"} plan</strong></div></div>
-        <div class="usage-balance"><strong>${accountUsage.available ? accountUsage.remaining : "—"}</strong><span>credits remaining</span><small>of ${accountUsage.dailyLimit} daily credits</small></div>
-        <div class="usage-progress" role="progressbar" aria-label="AI credits used" aria-valuemin="0" aria-valuemax="${accountUsage.dailyLimit}" aria-valuenow="${accountUsage.used}"><span style="width:${percent}%"></span></div>
-        <div class="usage-card-foot"><span>${accountUsage.used} used in the last 24 hours</span><span>Rolling 24-hour reset</span></div>
+        <div class="usage-card-heading">
+          <span class="usage-card-icon">${icon("sparkles", 18)}</span>
+          <div><span class="eyebrow">YOUR AI ALLOWANCE</span><strong>${plan?.displayName || "Free"} plan</strong></div>
+        </div>
+        <div class="usage-balance">
+          <strong>${accountUsage.available ? accountUsage.remaining : "—"}</strong>
+          <span>credits remaining</span>
+          <small>of ${accountUsage.dailyLimit} per rolling 24 hours</small>
+        </div>
+        <div class="usage-progress" role="progressbar" aria-label="AI credits used" aria-valuemin="0" aria-valuemax="${accountUsage.dailyLimit}" aria-valuenow="${accountUsage.used}">
+          <span style="width:${percent}%"></span>
+        </div>
+        <div class="usage-card-foot">
+          <span>${accountUsage.available ? accountUsage.used + " successful generations used" : "Usage has not synced"}</span>
+          <span>Rolling 24-hour allowance</span>
+        </div>
       </div>
-      <div class="usage-card-detail"><div><span>Exam questions</span><strong>Up to ${accountUsage.maxExamQuestions}</strong></div><div><span>Allowance status</span><strong>${accountUsage.available ? "Synced" : "Awaiting sync"}</strong></div></div>
+      <div class="usage-card-detail">
+        <div><span>Exam questions</span><strong>Up to ${accountUsage.maxExamQuestions}</strong></div>
+        <div><span>Account status</span><strong>${accountUsage.available ? "Synced" : "Awaiting sync"}</strong></div>
+      </div>
     </section>`;
 }
 
+function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer): string {
+  const isCurrent = plan.planKey === currentPlan;
+  return `
+    <article class="usage-plan-card ${isCurrent ? "is-current" : ""}">
+      <div class="usage-plan-top">
+        <span>${plan.displayName}</span>
+        ${isCurrent ? '<span class="current-plan-tag">Your current plan</span>' : ""}
+      </div>
+      <strong class="usage-plan-credits">${plan.dailyCredits}<small> successful AI generations / 24h</small></strong>
+      <p>${planDescriptions[plan.planKey]}</p>
+      <div class="usage-plan-exams">Up to ${plan.maxExamQuestions} examination questions per generation</div>
+      <ul>
+        <li>${icon("check", 15)}<span>Course-aware academic workspace</span></li>
+        <li>${icon("check", 15)}<span>Research, lesson plans and lecture notes</span></li>
+        <li>${icon("check", 15)}<span>Assessment and marking-guide workflow</span></li>
+        <li>${icon("check", 15)}<span>Private library and offline drafts</span></li>
+      </ul>
+      <div class="usage-plan-price-state">
+        <strong>Launch pricing to be announced</strong>
+        <small>${plan.planKey === "free" ? "Free access is available now." : "Paid activation is not available yet."}</small>
+      </div>
+    </article>`;
+}
+
 export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer): string {
-  const plans = [
-    { key: "free", name: "Free", credits: 5, exams: 10, notes: "A practical starting point", features: ["Academic research and drafting", "Private academic library", "Offline notes and drafts", "Core lecturer workflow"] },
-    { key: "pro", name: "Pro", credits: 30, exams: 50, notes: "For regular teaching workflows", features: ["Everything in Free", "Higher daily AI allowance", "Larger examination sets", "Priority workflow capacity"] },
-    { key: "extended_pro", name: "Extended Pro", credits: 100, exams: 100, notes: "For intensive academic preparation", features: ["Everything in Pro", "Highest current AI allowance", "Largest examination sets", "Designed for frequent academic work"] },
-  ];
-  const planLabel = plans.find((plan) => plan.key === accountUsage.planKey)?.name || "Free";
+  const currentPlan = accountUsage.plans.find((plan) => plan.planKey === accountUsage.planKey);
+  const plans = [...accountUsage.plans].sort((a, b) => a.dailyCredits - b.dailyCredits);
   return `
     <section class="usage-page">
-      <div class="usage-page-intro">
-        <span class="eyebrow">ACCOUNT / AI USAGE</span>
-        <h2>Your AI allowance, clearly explained.</h2>
-        <p>See what is available to your account, how much you have used and the limits attached to your current plan.</p>
-      </div>
+      <header class="usage-page-intro">
+        <span class="eyebrow">ACCOUNT / PLANS & USAGE</span>
+        <h2>Know your allowance before you work.</h2>
+        <p>Your AI balance, usage period and plan limits are visible here. There are no hidden credit deductions or paid upgrades active in this release.</p>
+      </header>
+
       ${renderUsageCard(accountUsage, icon)}
+
       <section class="usage-history-panel">
-        <div class="usage-panel-heading"><div><span class="eyebrow">CURRENT ACCOUNT</span><h3>Allowance details</h3></div><span class="usage-sync-state ${accountUsage.available ? "is-synced" : ""}">${accountUsage.available ? "Live account data" : "Usage not synced"}</span></div>
+        <div class="usage-panel-heading">
+          <div><span class="eyebrow">YOUR ACCOUNT</span><h3>Allowance details</h3></div>
+          <span class="usage-sync-state ${accountUsage.available ? "is-synced" : ""}">${accountUsage.available ? "Live account data" : "Usage not synced"}</span>
+        </div>
         <div class="usage-detail-grid">
-          <article><span>Current plan</span><strong>${planLabel}</strong><small>Plan assigned to your account</small></article>
-          <article><span>AI credits remaining</span><strong>${accountUsage.available ? accountUsage.remaining : "—"} / ${accountUsage.dailyLimit}</strong><small>Successful generations in a rolling 24-hour window</small></article>
-          <article><span>Examination questions</span><strong>Up to ${accountUsage.maxExamQuestions}</strong><small>Maximum questions per generation</small></article>
-          <article><span>Usage period</span><strong>Rolling 24 hours</strong><small>Allowance refreshes as earlier requests leave the window</small></article>
+          <article><span>Current plan</span><strong>${currentPlan?.displayName || "Free"}</strong><small>Plan assigned to your account</small></article>
+          <article><span>Credits remaining</span><strong>${accountUsage.available ? accountUsage.remaining : "—"} / ${accountUsage.dailyLimit}</strong><small>Successful AI generations in the last 24 hours</small></article>
+          <article><span>Exam question limit</span><strong>${accountUsage.maxExamQuestions}</strong><small>Maximum questions in one generation</small></article>
+          <article><span>Allowance period</span><strong>Rolling 24 hours</strong><small>Earlier generations leave the window as time passes</small></article>
         </div>
-        <p class="usage-disclaimer">A credit represents one successful AI generation request. Failed requests should not consume a completed-generation credit. Actual provider availability may vary.</p>
-        <button type="button" class="button button-secondary" data-action="refresh-usage">${icon("refresh-cw",16)} Refresh usage</button>
+        <p class="usage-disclaimer">One credit is one successful AI generation request. The server enforces the allowance. Failed requests are not counted as successful generations. Provider availability can vary.</p>
+        <button type="button" class="button button-secondary" data-action="refresh-usage">${icon("refresh-cw", 16)} Refresh usage</button>
       </section>
+
       <section class="usage-plans-section">
-        <div class="section-heading"><div><span class="eyebrow">PLAN STRUCTURE</span><h3>Plans available in LECTURENEX</h3><p>Paid plan activation and payments are not enabled yet. No charge will be made from this screen.</p></div></div>
-        <div class="usage-plan-grid">
-          ${plans.map((plan) => `
-            <article class="usage-plan-card ${plan.key === accountUsage.planKey ? "is-current" : ""}">
-              <div class="usage-plan-top"><span>${plan.name}</span>${plan.key === accountUsage.planKey ? '<span class="current-plan-tag">Current plan</span>' : ""}</div>
-              <strong class="usage-plan-credits">${plan.credits}<small> credits / 24h</small></strong>
-              <p>${plan.notes}</p>
-              <div class="usage-plan-exams">Up to ${plan.exams} exam questions per generation</div>
-              <ul>${plan.features.map((feature) => `<li>${icon("check",15)}<span>${feature}</span></li>`).join("")}</ul>
-              <span class="usage-plan-status">${plan.key === "free" ? "Available" : "Coming later · no payment enabled"}</span>
-            </article>`).join("")}
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">PLANS & PRICING</span>
+            <h3>Plans available in LECTURENEX</h3>
+            <p>Compare the limits currently configured for each plan. Paid pricing and checkout will be published before Pro or Extended Pro can be activated.</p>
+          </div>
+        </div>
+        <div class="usage-plan-grid">${plans.map((plan) => planCard(plan, accountUsage.planKey, icon)).join("")}</div>
+        <div class="usage-pricing-note">
+          <span>${icon("info", 17)}</span>
+          <p><strong>No paid subscription is being sold from this page.</strong> Pro and Extended Pro are plan foundations only. We will show the exact price, billing period, payment method, renewal and cancellation terms before enabling checkout.</p>
         </div>
       </section>
-      <section class="usage-help-note"><span>${icon("shield-check",19)}</span><div><strong>Your allowance is account-controlled</strong><p>Credit limits are enforced by the academic service, not by the number shown in this interface. If the displayed balance looks wrong, refresh it and contact support.</p></div></section>
+
+      <section class="usage-faq">
+        <div class="section-heading"><div><span class="eyebrow">CLEAR ANSWERS</span><h3>AI credits and plan questions</h3></div></div>
+        <details><summary>What counts as one AI credit?</summary><p>One successful generation request—for example, one research summary, lesson plan, lecture-notes draft, examination paper or marking guide. Editing a saved document does not itself generate a new AI draft.</p></details>
+        <details><summary>When do my credits refresh?</summary><p>The current allowance uses a rolling 24-hour window. It is not a midnight reset. As earlier successful generations age out of that window, available credits return.</p></details>
+        <details><summary>Can I upgrade to Pro or Extended Pro now?</summary><p>Not yet. The plan limits are configured, but payment checkout and paid-plan activation have not been launched. You will not be charged by viewing this page.</p></details>
+        <details><summary>What happens if an AI provider is unavailable?</summary><p>The academic service can try configured alternative providers. If the service still cannot complete a request, LECTURENEX should show an actionable error instead of pretending that a draft was created.</p></details>
+        <details><summary>Does a larger plan guarantee more accurate academic work?</summary><p>No. A larger allowance provides more generation capacity, not guaranteed accuracy. Always review research, references, questions and marking guidance before using them.</p></details>
+      </section>
+
+      <section class="usage-help-note">
+        <span>${icon("shield-check", 19)}</span>
+        <div><strong>Your allowance is enforced by the academic service</strong><p>The balance shown here is a readable account view. If it does not match your actual generation history, refresh it and contact support. The server-side limit remains authoritative.</p></div>
+      </section>
     </section>`;
 }
