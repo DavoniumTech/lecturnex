@@ -123,3 +123,110 @@ comment on table public.ai_daily_credit_usage is
   'UTC-day AI credit ledger. Credits are reserved atomically before provider calls and settled only after a document is saved.';
 comment on table public.ai_generation_requests is
   'Per-user idempotency claims for safe retry handling; never stores raw prompts or API credentials.';
+
+
+-- Global provider guardrails shared across all LECTURENEX users.
+create table if not exists public.ai_provider_daily_usage (
+  provider_name text not null check (provider_name in ('groq','gemini','openrouter','nvidia','cloudflare')),
+  usage_date date not null default (timezone('utc', now()))::date,
+  requests_used integer not null default 0 check (requests_used >= 0),
+  requests_reserved integer not null default 0 check (requests_reserved >= 0),
+  tokens_used bigint not null default 0 check (tokens_used >= 0),
+  tokens_reserved bigint not null default 0 check (tokens_reserved >= 0),
+  updated_at timestamptz not null default now(),
+  primary key (provider_name, usage_date)
+);
+alter table public.ai_provider_daily_usage enable row level security;
+revoke all on public.ai_provider_daily_usage from public, anon, authenticated;
+
+create or replace function public.reserve_ai_provider_budget(
+  p_provider text,
+  p_daily_request_limit integer default 250,
+  p_daily_token_limit bigint default 2000000,
+  p_reserved_tokens integer default 3500
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_date date := (timezone('utc', now()))::date;
+  v_requests integer;
+  v_reserved integer;
+  v_tokens bigint;
+  v_tokens_reserved bigint;
+begin
+  if v_uid is null then raise exception 'authentication_required' using errcode = '42501'; end if;
+  if p_provider not in ('groq','gemini','openrouter','nvidia','cloudflare')
+     or p_daily_request_limit < 1 or p_daily_request_limit > 100000
+     or p_daily_token_limit < 1 or p_reserved_tokens < 1 or p_reserved_tokens > 100000 then
+    raise exception 'invalid_provider_budget' using errcode = '22023';
+  end if;
+
+  insert into public.ai_provider_daily_usage(provider_name, usage_date)
+  values (p_provider, v_date)
+  on conflict (provider_name, usage_date) do nothing;
+
+  select requests_used, requests_reserved, tokens_used, tokens_reserved
+    into v_requests, v_reserved, v_tokens, v_tokens_reserved
+  from public.ai_provider_daily_usage
+  where provider_name = p_provider and usage_date = v_date
+  for update;
+
+  if v_requests + v_reserved >= p_daily_request_limit
+     or v_tokens + v_tokens_reserved + p_reserved_tokens > p_daily_token_limit then
+    return false;
+  end if;
+
+  update public.ai_provider_daily_usage
+  set requests_reserved = requests_reserved + 1,
+      tokens_reserved = tokens_reserved + p_reserved_tokens,
+      updated_at = now()
+  where provider_name = p_provider and usage_date = v_date;
+
+  return true;
+end;
+$$;
+
+create or replace function public.settle_ai_provider_budget(
+  p_provider text,
+  p_succeeded boolean,
+  p_reserved_tokens integer default 3500,
+  p_actual_tokens integer default 0
+)
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_date date := (timezone('utc', now()))::date;
+begin
+  if v_uid is null then raise exception 'authentication_required' using errcode = '42501'; end if;
+  if p_provider not in ('groq','gemini','openrouter','nvidia','cloudflare')
+     or p_reserved_tokens < 1 or p_actual_tokens < 0 then
+    raise exception 'invalid_provider_settlement' using errcode = '22023';
+  end if;
+
+  update public.ai_provider_daily_usage
+  set requests_reserved = greatest(0, requests_reserved - 1),
+      requests_used = requests_used + 1,
+      tokens_reserved = greatest(0, tokens_reserved - p_reserved_tokens),
+      tokens_used = tokens_used + case when p_succeeded then p_actual_tokens else 0 end,
+      updated_at = now()
+  where provider_name = p_provider and usage_date = v_date
+    and requests_reserved > 0;
+
+  if not found then raise exception 'provider_reservation_not_found' using errcode = 'P0002'; end if;
+end;
+$$;
+
+revoke all on function public.reserve_ai_provider_budget(text,integer,bigint,integer) from public, anon;
+revoke all on function public.settle_ai_provider_budget(text,boolean,integer,integer) from public, anon;
+grant execute on function public.reserve_ai_provider_budget(text,integer,bigint,integer) to authenticated;
+grant execute on function public.settle_ai_provider_budget(text,boolean,integer,integer) to authenticated;
+comment on table public.ai_provider_daily_usage is
+  'Global UTC-day provider request and token budgets shared across all LECTURENEX users.';
