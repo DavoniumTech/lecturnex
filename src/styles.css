@@ -2154,3 +2154,16 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .usage-help-note p { margin:5px 0 0; color:var(--muted); font-size:.8rem; line-height:1.6; }
 @media(max-width:800px) { .usage-plan-grid { grid-template-columns:1fr; } .usage-plan-card p { min-height:0; } }
 @media(max-width:520px) { .usage-detail-grid { grid-template-columns:1fr; } .usage-panel-heading { align-items:flex-start; flex-direction:column; } }
+
+@media print {
+  html,body,#app { min-height:0 !important; background:#fff !important; color:#111 !important; }
+  .sidebar,.topbar,.mobile-nav,.notice,.detail-toolbar,.app-footer,.cookie-consent-overlay,.course-modal { display:none !important; }
+  .application-shell,.main-column,.page-content { display:block !important; min-height:0 !important; width:100% !important; margin:0 !important; padding:0 !important; overflow:visible !important; background:#fff !important; color:#111 !important; }
+  .document-detail { width:100% !important; max-width:none !important; margin:0 !important; }
+  .document-detail-header { padding:0 0 18px !important; border-bottom:1px solid #ddd !important; }
+  .document-reading { max-width:none !important; border:0 !important; box-shadow:none !important; padding:20px 0 !important; background:#fff !important; color:#111 !important; font-size:11pt !important; line-height:1.65 !important; }
+  .document-reading h1,.document-reading h2,.document-reading h3 { color:#111 !important; break-after:avoid; }
+  .document-reading p,.document-reading li { orphans:3; widows:3; }
+  .document-reading pre,.document-reading table,.document-reading blockquote { break-inside:avoid; }
+  a { color:#111 !important; text-decoration:none !important; }
+}
