@@ -21,6 +21,8 @@ export interface GenerateInput {
   sourceDocumentIds?: string[];
 }
 
+const inFlightGenerations = new Map<string, Promise<GeneratedResult>>();
+
 async function readFunctionError(error: unknown): Promise<string> {
   if (!(error instanceof Error)) return String(error || "The request could not be completed.");
   const context = (error as Error & { context?: unknown }).context;
@@ -40,9 +42,22 @@ async function readFunctionError(error: unknown): Promise<string> {
   return error.message || "The academic assistant could not complete this request.";
 }
 
-export async function generateAcademicWork(
+export function generateAcademicWork(
   input: GenerateInput,
 ): Promise<GeneratedResult> {
+  const fingerprint = JSON.stringify(input);
+  const existing = inFlightGenerations.get(fingerprint);
+  if (existing) return existing;
+
+  const request = performAcademicGeneration(input);
+  inFlightGenerations.set(fingerprint, request);
+  void request.finally(() => {
+    if (inFlightGenerations.get(fingerprint) === request) inFlightGenerations.delete(fingerprint);
+  }).catch(() => undefined);
+  return request;
+}
+
+async function performAcademicGeneration(input: GenerateInput): Promise<GeneratedResult> {
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) throw new Error("We could not verify your sign-in session. Please sign in again.");
   if (!sessionData.session) {
@@ -52,7 +67,12 @@ export async function generateAcademicWork(
   let data: unknown;
   let error: unknown;
   try {
-    const response = await supabase.functions.invoke(AI_FUNCTION_NAME, { body: input });
+    const idempotencyKey = globalThis.crypto?.randomUUID?.();
+    if (!idempotencyKey) throw new Error("This browser cannot create a secure request identifier. Please update your browser and try again.");
+    const response = await supabase.functions.invoke(AI_FUNCTION_NAME, {
+      body: { ...input, idempotencyKey },
+      headers: { "x-idempotency-key": idempotencyKey },
+    });
     data = response.data;
     error = response.error;
   } catch (cause) {
