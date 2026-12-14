@@ -15,7 +15,7 @@ import { UI_LANGUAGES, translateUiText, type UiLanguage } from "./lib/i18n";
 import "./styles.css";
 import "./pwa";
 
-type Page = "home" | "courses" | "create" | "library" | "offline" | "usage" | "settings" | "privacy" | "terms";
+type Page = "home" | "courses" | "create" | "library" | "offline" | "usage" | "settings" | "privacy" | "terms" | "admin";
 type AuthMode = "signin" | "signup";
 type SettingsSection = "overview" | "profile" | "appearance" | "privacy" | "offline" | "support";
 
@@ -42,7 +42,11 @@ let currentUser: { id: string; email?: string } | null = null;
 let profile: LecturerProfile | null = null;
 let courses: Course[] = [];
 let documents: AcademicDocument[] = [];
-let page: Page = "home";
+let page: Page = window.location.pathname.replace(/\\/+$/, "") === "/admin" ? "admin" : "home";
+type AdminFeedbackRow = { id:string; feedback_type:string; rating:number|null; subject:string; message:string; page_key:string; status:string; created_at:string };
+let adminAccessStatus: "idle" | "loading" | "allowed" | "denied" | "error" = "idle";
+let adminFeedbackRows: AdminFeedbackRow[] = [];
+let adminFeedbackError = "";
 let selectedCourseId: string | null = null;
 let editingCourseId: string | null = null;
 let createTaskPreset: string | null = null;
@@ -435,6 +439,7 @@ function titleForPage(): string {
     settings: settingsSection === "overview" ? "Settings" : ({ profile: "Academic profile", appearance: "Appearance", privacy: "Account and privacy", offline: "Offline and storage", support: "Help and support" } as Record<Exclude<SettingsSection, "overview">, string>)[settingsSection],
     privacy: "Privacy",
     terms: "Terms of use",
+    admin: "Feedback inbox",
   };
   if (page === "courses" && selectedCourseId) return courses.find((course) => course.id === selectedCourseId)?.title || "Course workspace";
   return titles[page];
@@ -532,6 +537,38 @@ function emptyState(glyph: string, heading: string, text: string, action?: Page 
     </div>`;
 }
 
+
+async function loadAdminFeedback(): Promise<void> {
+  if (adminAccessStatus === "loading") return;
+  adminAccessStatus = "loading";
+  adminFeedbackError = "";
+  render();
+  try {
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError || !authData.user || authData.user.app_metadata?.role !== "admin") {
+      adminAccessStatus = "denied";
+      adminFeedbackRows = [];
+      return;
+    }
+    const { data, error } = await supabase.from("lecturer_feedback")
+      .select("id,feedback_type,rating,subject,message,page_key,status,created_at")
+      .order("created_at", { ascending: false }).limit(250);
+    if (error) throw error;
+    adminFeedbackRows = (data || []) as AdminFeedbackRow[];
+    adminAccessStatus = "allowed";
+  } catch (error) {
+    adminAccessStatus = "error";
+    adminFeedbackError = friendlyError(error);
+    adminFeedbackRows = [];
+  } finally { render(); }
+}
+function adminView(): string {
+  if (adminAccessStatus === "idle") void loadAdminFeedback();
+  if (adminAccessStatus === "loading" || adminAccessStatus === "idle") return `<main class="admin-screen"><div class="admin-loading"><span class="spinner"></span><p>Verifying administrator access…</p></div></main>`;
+  if (adminAccessStatus === "denied") return `<main class="admin-screen"><section class="admin-access-card"><span class="eyebrow">LECTURENEX · RESTRICTED</span><h1>Administrator access required</h1><p>This account is not authorised to view lecturer feedback.</p><button class="button button-secondary" data-action="signout">Sign out</button></section></main>`;
+  if (adminAccessStatus === "error") return `<main class="admin-screen"><section class="admin-access-card"><span class="eyebrow">FEEDBACK INBOX</span><h1>We couldn't load feedback</h1><p>${escapeHtml(adminFeedbackError || "Please try again.")}</p><button class="button button-primary" data-action="admin-refresh">Try again</button></section></main>`;
+  return `<main class="admin-screen"><header class="admin-header"><div><span class="eyebrow">LECTURENEX · DAVONIUM TECHNOLOGIES</span><h1>Feedback inbox</h1><p>Lecturer feedback submitted through the application.</p></div><div class="admin-header-actions"><span class="admin-count">${adminFeedbackRows.length} recent ${adminFeedbackRows.length === 1 ? "submission" : "submissions"}</span><button class="button button-secondary" data-action="admin-refresh">Refresh</button><button class="button button-secondary" data-action="signout">Sign out</button></div></header><section class="admin-feedback-list" aria-label="Submitted feedback">${adminFeedbackRows.length ? adminFeedbackRows.map((item) => `<article class="admin-feedback-card"><div class="admin-feedback-top"><span class="admin-feedback-type">${escapeHtml(item.feedback_type.replaceAll("_"," "))}</span><time datetime="${escapeHtml(item.created_at)}">${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.created_at)))}</time></div><h2>${escapeHtml(item.subject)}</h2><p class="admin-feedback-message">${escapeHtml(item.message)}</p><div class="admin-feedback-meta"><span>${item.rating === null ? "No rating" : `Rating: ${item.rating}/5`}</span><span>Screen: ${escapeHtml(item.page_key)}</span><span>Status: ${escapeHtml(item.status)}</span></div></article>`).join("") : `<div class="admin-empty"><span>${icon("inbox",30)}</span><h2>No feedback yet</h2><p>New submissions will appear here after lecturers send feedback.</p></div>`}</section><footer class="admin-footer">Private administrator area · Feedback content is visible only to authorised administrators.</footer></main>`;
+}
 
 function homeView() {
   const name = profile?.preferred_name || profile?.full_name || "Lecturer";
@@ -1351,6 +1388,7 @@ function renderApp(): string {
     settings: settingsView,
     privacy: privacyView,
     terms: termsView,
+    admin: adminView,
   };
 
   // A stale or malformed route must never break the workspace render.
@@ -1433,6 +1471,8 @@ function render() {
     view = `<div class="boot-screen" role="status" aria-live="polite"><div class="boot-mark">${brandMark()}</div><div class="boot-name">LECTURENEX</div><div class="boot-caption">Restoring your academic workspace…</div></div>`;
   } else if (currentUser && recoveryMode) {
     view = passwordResetView();
+  } else if (page === "admin") {
+    view = currentUser ? adminView() : authView();
   } else if (!currentUser) {
     view = page === "privacy" || page === "terms"
       ? `<div class="auth-legal-shell">${page === "privacy" ? privacyView() : termsView()}<div class="auth-company">by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></div></div>`
@@ -1769,7 +1809,7 @@ function navigationUrl(targetPage: Page, targetSection: SettingsSection): string
         : targetPage === "create" && (createTaskPreset || createCoursePresetId)
           ? `#create?${new URLSearchParams({ ...(createTaskPreset ? { task: createTaskPreset } : {}), ...(createCoursePresetId ? { course: createCoursePresetId } : {}) }).toString()}`
           : "#" + targetPage;
-  return location.pathname + location.search + route;
+  return targetPage === "admin" ? "/admin" : location.pathname + location.search + route;
 }
 
 function writeNavigationHistory(mode: "push" | "replace" = "push"): void {
@@ -1788,7 +1828,7 @@ function writeNavigationHistory(mode: "push" | "replace" = "push"): void {
 }
 
 function navigate(next: Page) {
-  const validPages: Page[] = ["home", "courses", "create", "library", "offline", "usage", "settings", "privacy", "terms"];
+  const validPages: Page[] = ["home", "courses", "create", "library", "offline", "usage", "settings", "privacy", "terms", "admin"];
   if (!validPages.includes(next)) {
     page = "home";
     selectedCourseId = null;
@@ -1960,7 +2000,7 @@ function setOnboardingStep(nextStep: number, validateCurrent = false): void {
 
 window.addEventListener("popstate", (event: PopStateEvent) => {
   const state = event.state as Partial<LecturnexHistoryState> | null;
-  const validPages: Page[] = ["home", "courses", "create", "library", "offline", "usage", "settings", "privacy", "terms"];
+  const validPages: Page[] = ["home", "courses", "create", "library", "offline", "usage", "settings", "privacy", "terms", "admin"];
   const validSections: SettingsSection[] = ["overview", "profile", "appearance", "privacy", "offline", "support"];
   if (state?.app !== "lecturnex" || !state.page || !validPages.includes(state.page)) return;
 
@@ -1979,6 +2019,7 @@ window.addEventListener("popstate", (event: PopStateEvent) => {
   editingDocument = false;
   notice = "";
 
+  if (page === "admin") { adminAccessStatus = "idle"; adminFeedbackRows = []; }
   if (page === "courses") { void loadCourses(); void loadLibrary(); }
   if (page === "library") void loadLibrary();
   if (page === "offline") offlineDrafts = getOfflineDrafts();
@@ -2150,6 +2191,10 @@ app.addEventListener("click", async (event) => {
     notice = "Sign in to verify your account and sync your saved workspace. Your offline copy will remain on this device.";
     noticeType = "info";
     render();
+  } else if (action === "admin-refresh") {
+    adminAccessStatus = "idle";
+    void loadAdminFeedback();
+    return;
   } else if (action === "refresh-usage") {
     await refreshAccountUsage();
     render();
@@ -2678,7 +2723,7 @@ app.addEventListener("submit", async (event) => {
         message: String(data.get("message") || ""),
         pageKey: page === "settings" ? "settings_support" : page,
       });
-      notice = "Thank you. Your feedback has been sent to the LECTURENEX team.";
+      notice = "Thank you for your feedback.";
       noticeType = "success";
       form.reset();
     } catch (error) {
