@@ -95,17 +95,17 @@ test("application language selector switches the interface and Arabic direction"
   await expect(selector).toBeVisible();
   await selector.selectOption("es");
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
-  await expect(page.getByRole("button", { name: "Iniciar sesión" })).toBeVisible();
+  await expect(page.locator(".auth-mode-switch").getByRole("button", { name: "Iniciar sesión" })).toBeVisible();
   await selector.selectOption("ar");
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.getByRole("button", { name: "تسجيل الدخول" })).toBeVisible();
+  await expect(page.locator(".auth-mode-switch").getByRole("button", { name: "تسجيل الدخول" })).toBeVisible();
   await selector.selectOption("ha");
   await expect(page.locator("html")).toHaveAttribute("lang", "ha");
-  await expect(page.getByRole("button", { name: "Shiga" })).toBeVisible();
+  await expect(page.locator(".auth-mode-switch").getByRole("button", { name: "Shiga" })).toBeVisible();
   await selector.selectOption("zh");
   await expect(page.locator("html")).toHaveAttribute("lang", "zh");
-  await expect(page.getByRole("button", { name: "登录" })).toBeVisible();
+  await expect(page.locator(".auth-mode-switch").getByRole("button", { name: "登录" })).toBeVisible();
   await selector.selectOption("en");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
@@ -919,4 +919,16 @@ test("academic Markdown tables render as semantic accessible tables", () => {
   expect(html).not.toContain("<script>");
   expect(html).toContain("&lt;script&gt;");
 });
-\ntest("AI device account binding is server-enforced and private", () => {\n  const client = readFileSync("src/lib/ai.ts", "utf8");\n  const edge = readFileSync("supabase/functions/lecturnex-ai/index.ts", "utf8");\n  const migration = readFileSync("supabase/migrations/20261214202452_bind_ai_access_to_device_account.sql", "utf8");\n  expect(client).toContain("lecturnex-ai-device-id-v1");\n  expect(client).toContain("deviceId: getStableDeviceId()");\n  expect(edge).toContain("claim_lecturnex_device");\n  expect(edge).toContain("device_account_mismatch");\n  expect(migration).toContain("alter table private.ai_device_bindings enable row level security");\n  expect(migration).toContain("revoke all on table private.ai_device_bindings from public, anon, authenticated");\n});\n
+
+
+test("AI device account binding is server-enforced and private", () => {
+  const client = readFileSync("src/lib/ai.ts", "utf8");
+  const edge = readFileSync("supabase/functions/lecturnex-ai/index.ts", "utf8");
+  const migration = readFileSync("supabase/migrations/20261214202452_bind_ai_access_to_device_account.sql", "utf8");
+  expect(client).toContain("lecturnex-ai-device-id-v1");
+  expect(client).toContain("deviceId: getStableDeviceId()");
+  expect(edge).toContain("claim_lecturnex_device");
+  expect(edge).toContain("device_account_mismatch");
+  expect(migration).toContain("alter table private.ai_device_bindings enable row level security");
+  expect(migration).toContain("revoke all on table private.ai_device_bindings from public, anon, authenticated");
+});
