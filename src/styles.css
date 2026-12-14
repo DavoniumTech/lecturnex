@@ -3006,3 +3006,97 @@ html[dir=rtl] .document-reading,html[dir=rtl] .generated-compact-card .markdown-
 .notice button{pointer-events:auto;}
 /* Medium avatar and initials in the global profile chip. */
 .profile-chip .small-avatar{width:40px;height:40px;min-width:40px;font-size:1rem;line-height:1;font-weight:750;}
+
+
+/* LECTURENEX country picker: searchable, flag-labelled and keyboard accessible. */
+.country-picker { display:grid; gap:8px; min-width:0; }
+.country-picker .country-search { margin:0; }
+.country-picker select { margin:0; }
+
+/* Toasts are portalled to body so transformed app panels cannot offset them. */
+.notice {
+  position:fixed !important;
+  z-index:5000 !important;
+  top:50% !important;
+  left:50% !important;
+  right:auto !important;
+  bottom:auto !important;
+  translate:0 0 !important;
+  transform:translate(-50%,-50%) !important;
+  width:min(560px,calc(100vw - 32px)) !important;
+  max-width:calc(100vw - 32px) !important;
+  min-height:76px !important;
+  max-height:40vh !important;
+  overflow:auto !important;
+  margin:0 !important;
+  padding:18px 20px !important;
+  gap:14px !important;
+  border-radius:18px !important;
+  border:1px solid var(--line-strong) !important;
+  box-shadow:0 24px 70px rgba(0,0,0,.34),0 4px 16px rgba(0,0,0,.12) !important;
+  font-size:15px !important;
+  line-height:1.55 !important;
+  pointer-events:none;
+  animation:lecturnex-toast-center-in .2s ease-out both !important;
+}
+.notice > span:first-child { width:36px !important;height:36px !important;flex:0 0 36px !important;border-radius:11px !important; }
+.notice > span:nth-child(2) { flex:1 1 auto !important;min-width:0 !important;font-size:15px !important;line-height:1.55 !important;padding:0 !important; }
+.notice .icon-button,.notice .button { pointer-events:auto; }
+.notice .icon-button { width:36px !important;height:36px !important;flex:0 0 36px !important;border:1px solid var(--line-strong) !important;background:var(--surface-2) !important;color:var(--text) !important; }
+@keyframes lecturnex-toast-center-in {
+  from { opacity:0; transform:translate(-50%,-50%) scale(.96); }
+  to { opacity:1; transform:translate(-50%,-50%) scale(1); }
+}
+@media(max-width:560px) {
+  .notice { width:calc(100vw - 28px) !important;max-width:calc(100vw - 28px) !important;padding:16px !important;gap:11px !important; }
+  .notice > span:nth-child(2) { font-size:14px !important; }
+}
+
+/* Preserve the dark palette while making controls and focus states easier to see. */
+:root[data-theme="dark"] .button-secondary {
+  background:#263b56 !important;
+  border-color:#607b9a !important;
+  color:#f4f8ff !important;
+}
+:root[data-theme="dark"] .button-secondary:hover:not(:disabled) {
+  background:#304a68 !important;
+  border-color:#83b8e8 !important;
+}
+:root[data-theme="dark"] .icon-button {
+  background:#263b56 !important;
+  border-color:#607b9a !important;
+  color:#edf5ff !important;
+}
+:root[data-theme="dark"] .icon-button:hover {
+  background:#304a68 !important;
+  border-color:#83b8e8 !important;
+  color:#fff !important;
+}
+:root[data-theme="dark"] .form-control,
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  background-color:#1d3048;
+  border-color:#526d8b;
+  color:#f3f7fd;
+}
+:root[data-theme="dark"] .form-control::placeholder,
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder { color:#b2c2d6; opacity:1; }
+:root[data-theme="dark"] .button-primary {
+  background:#247fc4 !important;
+  border-color:#5db6ef !important;
+  color:#fff !important;
+}
+:root[data-theme="dark"] .button-primary:hover:not(:disabled) {
+  background:#3293d9 !important;
+  border-color:#8bd0ff !important;
+}
+:root[data-theme="dark"] button:focus-visible,
+:root[data-theme="dark"] a:focus-visible,
+:root[data-theme="dark"] input:focus-visible,
+:root[data-theme="dark"] select:focus-visible,
+:root[data-theme="dark"] textarea:focus-visible {
+  outline:3px solid #83c8ff !important;
+  outline-offset:3px !important;
+}
