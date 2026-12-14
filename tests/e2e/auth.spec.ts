@@ -654,6 +654,19 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   expect(darkPalette.surface).toBe("#111b21");
   expect(darkPalette.text).toBe("#e9edef");
   expect(darkPalette.muted).toBe("#aebac1");
+
+  await page.locator('.theme-choice[data-theme="light"]').click();
+  const lightPalette = await page.evaluate(() => {
+    const styles = getComputedStyle(document.documentElement);
+    return {
+      background: styles.getPropertyValue("--bg").trim(),
+      surface: styles.getPropertyValue("--surface").trim(),
+      text: styles.getPropertyValue("--text").trim(),
+    };
+  });
+  expect(lightPalette.background).toBe("#f5f7f8");
+  expect(lightPalette.surface).toBe("#ffffff");
+  expect(lightPalette.text).toBe("#17252b");
   await page.locator('.theme-choice[data-theme="system"]').click();
 
   await page.getByRole("button", { name: "Teal" }).click();
