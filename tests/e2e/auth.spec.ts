@@ -83,6 +83,16 @@ test.beforeEach(async ({ page }) => {
       });
       return;
     }
+    if (["academic_workflows", "academic_workflow_steps"].includes(resource || "") && request.method() === "GET") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+      return;
+    }
+
+    if (resource === "lecturer_feedback" && request.method() === "POST") {
+      await route.fulfill({ status: 201, contentType: "application/json", body: "[]" });
+      return;
+    }
+
     await route.continue();
   });
 
@@ -334,6 +344,16 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
         contentType: "application/json",
         body: JSON.stringify(savedDocument ? [savedDocument] : []),
       });
+      return;
+    }
+
+    if (["academic_workflows", "academic_workflow_steps"].includes(resource || "") && request.method() === "GET") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+      return;
+    }
+
+    if (resource === "lecturer_feedback" && request.method() === "POST") {
+      await route.fulfill({ status: 201, contentType: "application/json", body: "[]" });
       return;
     }
 
