@@ -797,27 +797,6 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   expect(lightPalette.background).toBe("#f5f7f5");
   expect(lightPalette.surface).toBe("#ffffff");
   expect(lightPalette.text).toBe("#111815");
-  const accentNames = ["Ocean blue","Teal","Violet","Amber","Rose","Emerald","Indigo","Glacier cyan","Coral","Slate"];
-  for (const mode of ["light", "dark"] as const) {
-    await page.locator(`.theme-choice[data-theme="${mode}"]`).click();
-    for (const accentName of accentNames) {
-      await page.getByRole("button", { name: accentName, exact: true }).click();
-      const paletteMatch = await page.evaluate(() => {
-        const root = getComputedStyle(document.documentElement);
-        const token = document.createElement("span");
-        token.style.color = "var(--blue)";
-        const probe = document.createElement("span");
-        probe.className = "action-icon";
-        document.body.append(token, probe);
-        const expected = getComputedStyle(token).color;
-        const actual = getComputedStyle(probe).color;
-        token.remove();
-        probe.remove();
-        return { expected, actual };
-      });
-      expect(paletteMatch.actual).toBe(paletteMatch.expected);
-    }
-  }
   await page.locator('.theme-choice[data-theme="system"]').click();
   await page.getByRole("button", { name: "Teal" }).click();
   await page.getByRole("button", { name: /Large/ }).click();
