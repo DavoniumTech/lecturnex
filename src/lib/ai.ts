@@ -15,6 +15,8 @@ export interface GenerateInput {
   extraContext?: string;
   questionCount?: number;
   totalMarks?: number;
+  learningOutcomes?: string[];
+  bloomFocus?: "balanced" | "remember_understand" | "apply_analyse" | "evaluate_create" | "higher_order";
   questionTypes?: string[];
   durationMinutes?: number;
   sourceText?: string;
