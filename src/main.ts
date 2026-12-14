@@ -61,6 +61,7 @@ let generatedTask: string | null = null;
 let activeWorkflowId: string | null = null;
 let workflowPreviousDocumentId: string | null = null;
 let workflowSourceText = "";
+let workflowSourceTitle = "";
 let offlineDrafts: OfflineDraft[] = getOfflineDrafts();
 let offlineStorageUsageLabel = "Not checked yet";
 let offlineStoragePersistenceLabel = "Not checked yet";
@@ -614,7 +615,7 @@ function createView() {
           </div>
           <div id="source-document-panel-slot">${sourceDocumentPicker(preselectedCourseId,chosen)}</div>
           <label class="field-label" for="topic">Topic or subject</label>
-          <input id="topic" name="topic" class="form-control" required maxlength="250" placeholder="e.g. The Social Contract Theory" />
+          <input id="topic" name="topic" class="form-control" required maxlength="250" value="${escapeHtml(workflowSourceTitle)}" placeholder="e.g. The Social Contract Theory" />
           <div class="field-row">
             <div class="field-grow"><label class="field-label" for="depth">Level of detail</label><select id="depth" name="depth" class="form-control"><option value="standard">Standard</option><option value="detailed">Detailed</option><option value="concise">Concise</option></select></div>
             <div class="field-grow"><label class="field-label" for="targetAudience">Who is it for?</label><input id="targetAudience" name="targetAudience" class="form-control" placeholder="e.g. Year 2 students" /></div>
@@ -1914,6 +1915,7 @@ app.addEventListener("click", async (event) => {
     const nextTask = button.dataset.task || "";
     if (!generatedDocument || !["lesson_plan","lecture_notes","exam_questions","marking_guide"].includes(nextTask)) return;
     workflowSourceText = generatedDocument.content;
+    workflowSourceTitle = generatedDocument.title;
     workflowPreviousDocumentId = generatedDocument.id;
     createTaskPreset = nextTask;
     createCoursePresetId = null;
@@ -1924,6 +1926,7 @@ app.addEventListener("click", async (event) => {
     render();
   } else if (action === "cancel-workflow") {
     workflowSourceText = "";
+    workflowSourceTitle = "";
     if (activeWorkflowId) void supabase.from("academic_workflows").update({ status: "paused" }).eq("id", activeWorkflowId);
     activeWorkflowId = null;
     workflowPreviousDocumentId = null;
