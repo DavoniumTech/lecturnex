@@ -122,12 +122,22 @@ test.beforeEach(async ({ page }) => {
 
     if (resource === "lecturnex_plan_catalog" && request.method() === "GET") {
       const plans = [
-        { plan_key: "free", daily_ai_credits: 5, max_exam_questions: 10, enabled: true },
-        { plan_key: "pro", daily_ai_credits: 30, max_exam_questions: 50, enabled: true },
-        { plan_key: "extended_pro", daily_ai_credits: 100, max_exam_questions: 100, enabled: true },
+        { plan_key: "free", display_name: "Free", daily_ai_credits: 5, max_exam_questions: 10, enabled: true },
+        { plan_key: "pro", display_name: "Pro", daily_ai_credits: 30, max_exam_questions: 50, enabled: true },
+        { plan_key: "extended_pro", display_name: "Extended Pro", daily_ai_credits: 100, max_exam_questions: 100, enabled: true },
       ];
       const selectedPlan = url.searchParams.get("plan_key")?.replace("eq.", "") || "free";
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(plans.filter((plan) => plan.plan_key === selectedPlan)) });
+      return;
+    }
+
+    if (["academic_workflows", "academic_workflow_steps"].includes(resource || "") && request.method() === "GET") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+      return;
+    }
+
+    if (resource === "lecturer_feedback" && request.method() === "POST") {
+      await route.fulfill({ status: 201, contentType: "application/json", body: "[]" });
       return;
     }
 
