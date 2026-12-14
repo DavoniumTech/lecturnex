@@ -10,7 +10,7 @@ import { readWorkspaceSnapshot, saveWorkspaceSnapshot, clearWorkspaceSnapshots }
 import { DEFAULT_ACCOUNT_USAGE, loadAccountUsage } from "./lib/usage";
 import { submitLecturerFeedback } from "./lib/feedback";
 import { renderAcademicWorkflowProgress } from "./lib/workflow";
-import { renderUsageCard, renderUsagePage } from "./pages/usage";
+import { renderUsagePage } from "./pages/usage";
 import "./styles.css";
 import "./pwa";
 
@@ -150,6 +150,8 @@ const iconPaths: Record<string, string> = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.5.9L16 21h-8l-.3-2.1a8 8 0 0 1-1.5-.9l-1.7.6-1.4-2.4 1.4-1.1A8 8 0 0 1 4.5 13l-1.4-1 1.4-2.5 1.7.6a8 8 0 0 1 1.5-.9L8 7h8l.3 2.2a8 8 0 0 1 1.5.9l1.7-.6 1.4 2.5-1.4 1a8 8 0 0 1-.1 2Z"/>',
   file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
+  "file-check": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 14l2.2 2.2L16 10.5"/>',
+  "shield-check": '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
   clipboard: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6a1.5 1.5 0 0 0-3-1 1.5 1.5 0 0 0-3 1ZM9 11h6M9 15h6"/>',
   graduation: '<path d="m2 10 10-6 10 6-10 6z"/><path d="M6 12v5c4 3 8 3 12 0v-5M22 10v6"/>',
   microscope: '<path d="m6 18 5-5M14 4l4 4M12 6l6 6M8 20h12M4 20h1"/><path d="M13 3 9 7l8 8 4-4zM17 15a5 5 0 0 1-5 5"/>',
@@ -341,7 +343,7 @@ function titleForPage(): string {
     create: "Create academic work",
     library: "My library",
     offline: "Offline drafts",
-    usage: "AI credits and plan",
+    usage: "Plans and AI usage",
     settings: settingsSection === "overview" ? "Settings" : ({ profile: "Academic profile", appearance: "Appearance", privacy: "Account and privacy", offline: "Offline and storage", support: "Help and support" } as Record<Exclude<SettingsSection, "overview">, string>)[settingsSection],
     privacy: "Privacy",
     terms: "Terms of use",
@@ -863,7 +865,7 @@ function privacyView() {
       <button class="text-action" data-action="back-from-legal">${icon("arrow", 15)} Back</button>
       <span class="eyebrow">LECTURENEX · PRIVACY NOTICE</span>
       <h2>How we look after your information</h2>
-      <p class="legal-updated">Last updated: 22 November 2026 · Applies to the LECTURENEX web and installable app</p>
+      <p class="legal-updated">Last updated: 14 December 2026 · Applies to the LECTURENEX web and installable app</p>
 
       <p><strong>Who operates the service.</strong> LECTURENEX is operated by Davonium Technologies. For privacy questions or requests about your information, contact <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a>.</p>
 
@@ -881,9 +883,13 @@ function privacyView() {
       </ul>
       <p>We aim to collect information that is relevant to these purposes and not more than is reasonably needed.</p>
 
+      <h3>3. Lawful bases for processing</h3>
+      <p>Depending on the purpose and the applicable law, core account and workspace processing is used to provide the service you request and perform our service agreement; security, abuse prevention and service reliability may rely on legitimate interests where permitted; legal and regulatory records may be processed to meet legal obligations; and optional non-essential communications or technologies will rely on consent where required. You may withdraw consent for processing that relies on consent, without affecting processing carried out before withdrawal or on another lawful basis.</p>
+
       <h3>3. Academic content and AI-assisted features</h3>
       <p>When you use an AI-assisted feature, the task instructions and relevant context you submit may be sent to an external AI processing provider so that the requested draft can be produced. The resulting document may be saved in your private LECTURENEX library. The AI provider is a service recipient for the purpose of processing your request; its processing is also subject to its own applicable terms and privacy commitments.</p>
       <p>Do not submit confidential student records, identifiable student work, unpublished examination papers, institutional secrets or unpublished research unless you have the necessary authority and have confirmed that the relevant institutional and data-protection requirements are met. Review all generated material before using it for teaching, assessment, supervision or publication.</p>
+      <p>The academic service may route an individual request to a configured model provider, which can include Groq, Google, OpenRouter, NVIDIA or Cloudflare. Provider choice depends on server-side availability and fallback. The provider receiving a request processes the prompt and context needed for that generation under its own applicable service terms. We do not send your entire library to a provider merely because you use the AI feature; only the context selected for the request should be included.</p>
 
       <h3>4. Service providers and transfers</h3>
       <p>We use specialist service providers for application hosting, account authentication, database and file infrastructure, security/operational monitoring and AI-assisted processing. These providers may process information on our behalf or as separate recipients when delivering their services. Some infrastructure or service operations may take place outside your country. Where cross-border processing applies, appropriate transfer safeguards and contractual arrangements must be maintained as required by applicable law.</p>
@@ -921,7 +927,7 @@ function termsView() {
       <button class="text-action" data-action="back-from-legal">${icon("arrow", 15)} Back</button>
       <span class="eyebrow">LECTURENEX · TERMS OF SERVICE</span>
       <h2>Terms for using LECTURENEX</h2>
-      <p class="legal-updated">Last updated: 22 November 2026</p>
+      <p class="legal-updated">Last updated: 14 December 2026</p>
 
       <p>These terms explain the conditions for accessing and using LECTURENEX, an academic workspace operated by Davonium Technologies. By creating an account or using the service, you agree to these terms. If you do not agree, do not use the service.</p>
 
@@ -1213,7 +1219,7 @@ function workflowDecisionSheet(): string {
         <p id="workflow-prompt-description">${escapeHtml(next.detail)}</p>
         <div class="workflow-prompt-source"><span>${icon("file-check",16)}</span><div><small>APPROVED SOURCE</small><strong>${escapeHtml(generatedDocument.title)}</strong></div></div>
         <div class="workflow-prompt-actions">
-          <button type="button" class="button button-primary" data-action="workflow-next" data-task="${next.task}">Continue to ${next.label} ${icon("arrow",16)}</button>
+          <button type="button" class="button button-primary" data-action="workflow-next" data-task="${next.task}" id="workflow-prompt-continue">Continue to ${next.label} ${icon("arrow",16)}</button>
           <button type="button" class="workflow-prompt-later" data-action="dismiss-workflow-prompt">Not now, review my document first</button>
         </div>
         <p class="workflow-prompt-foot">${icon("shield-check",14)} Nothing else is generated until you approve the next step.</p>
@@ -1324,6 +1330,8 @@ function render() {
     view = renderApp();
   }
   app!.innerHTML = view + (appBootstrapping ? "" : cookieConsentView());
+  document.body.classList.toggle("workflow-dialog-open", workflowPromptOpen);
+  if (workflowPromptOpen) window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("#workflow-prompt-continue")?.focus());
 }
 function showLaunchSplashOnce(): void {
   try {
@@ -1811,6 +1819,30 @@ window.addEventListener("popstate", (event: PopStateEvent) => {
 // previous workspace screen instead of leaving the app from Settings.
 writeNavigationHistory("replace");
 
+document.addEventListener("keydown", (event) => {
+  if (!workflowPromptOpen) return;
+  const dialog = document.querySelector<HTMLElement>(".workflow-prompt");
+  if (!dialog) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    workflowPromptOpen = false;
+    render();
+    return;
+  }
+  if (event.key !== "Tab") return;
+  const focusable = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+  if (!focusable.length) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+});
+
 app.addEventListener("click", async (event) => {
   const target = event.target instanceof Element ? event.target : null;
   const button = target?.closest<HTMLElement>("[data-page], [data-settings-page], [data-action], button[data-theme], button[data-accent], button[data-font-scale]");
@@ -1863,6 +1895,7 @@ app.addEventListener("click", async (event) => {
   }
 
   const action = button.dataset.action;
+  if (action === "dismiss-workflow-prompt" && button.classList.contains("workflow-prompt-backdrop") && target !== button) return;
 
   if (action === "accept-optional-cookies") {
     saveCookieConsent(true);
