@@ -877,6 +877,23 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.locator("#topbar-ui-language").selectOption("fr");
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await expect(page.getByText("Reprenez là où vous en étiez ou commencez quelque chose de nouveau.")).toBeVisible();
+  await expect(page.locator(".welcome-row h2")).toHaveText("Votre travail académique, au même endroit.");
+  await expect(page.locator(".welcome-greeting strong")).toContainText(/Bonjour|Bon après-midi|Bonsoir|Bonne nuit/);
+  const navTo = (target: string) => page.viewportSize()!.width <= 820
+    ? page.locator(`.mobile-nav-item[data-page="${target}"]`)
+    : page.locator(`.sidebar .nav-item[data-page="${target}"]`);
+  await navTo("courses").click();
+  await expect(page.getByText("Vos cours", { exact: true })).toBeVisible();
+  await navTo("create").click();
+  await expect(page.getByText("Sujet ou matière", { exact: true })).toBeVisible();
+  await navTo("library").click();
+  await expect(page.getByText("Tout ce que vous avez enregistré", { exact: true })).toBeVisible();
+  await navTo("offline").click();
+  await expect(page.getByText("Votre espace hors ligne", { exact: true })).toBeVisible();
+  await navTo("settings").click();
+  await expect(page.getByText("Choisissez un domaine à modifier. Chaque section s’ouvre sur une page dédiée.", { exact: true })).toBeVisible();
+  await page.locator(".topbar-credit-pill").click();
+  await expect(page.getByText("Offre actuelle", { exact: true })).toBeVisible();
   await page.locator("#topbar-ui-language").selectOption("en");
 });
 
