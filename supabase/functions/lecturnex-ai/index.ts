@@ -1079,6 +1079,12 @@ Produce the best useful work product for this lecturer, in the lecturer's select
       model: providerModel,
           task_type: task,
           depth,
+          assessment: task === "exam_questions" ? {
+            question_count: questionCount,
+            total_marks: totalMarks,
+            question_types: questionTypes,
+            difficulty,
+          } : null,
           source_documents: sourceDocumentReferences,
         },
       })
