@@ -1596,7 +1596,10 @@ async function refreshWorkspace() {
       getProfileWithCache(currentUser.id),
       getDashboardData(),
       listDocuments(100),
-      listAcademicWorkflows(currentUser.id),
+      listAcademicWorkflows(currentUser.id).catch((error) => {
+        console.warn("Academic workflow history could not be refreshed:", error);
+        return currentUser ? readCachedWorkflows(currentUser.id) : [];
+      }),
     ]);
     profile = profileData;
     courses = dashboard.courses;
@@ -2102,16 +2105,35 @@ app.addEventListener("click", async (event) => {
     editingDocument = false;
     writeNavigationHistory("push");
     render();
-  } else if (action === "cancel-workflow") {
+  } else if (action === "pause-workflow") {
     workflowPromptOpen = false;
-    workflowSourceText = "";
-    workflowSourceTitle = "";
-    if (activeWorkflowId) void supabase.from("academic_workflows").update({ status: "paused" }).eq("id", activeWorkflowId);
-    if (currentUser) void listAcademicWorkflows(currentUser.id).then((items) => { activeWorkflows = items; cacheWorkflows(currentUser!.id, items); if (page === "home") render(); }).catch(() => undefined);
+    if (!currentUser || !activeWorkflowId) {
+      setNotice("This workflow cannot be paused until its saved record is available.", "error");
+      return;
+    }
+    const workflowId = activeWorkflowId;
+    const { error: pauseError } = await supabase
+      .from("academic_workflows")
+      .update({ status: "paused" })
+      .eq("id", workflowId)
+      .eq("owner_user_id", currentUser.id);
+    if (pauseError) {
+      setNotice(friendlyError(pauseError), "error");
+      return;
+    }
     activeWorkflowId = null;
     workflowPreviousDocumentId = null;
+    workflowSourceText = "";
+    workflowSourceTitle = "";
     generatedTask = null;
+    selectedDocument = null;
+    editingDocument = false;
+    page = "home";
+    writeNavigationHistory("push");
+    activeWorkflows = await listAcademicWorkflows(currentUser.id).catch(() => readCachedWorkflows(currentUser!.id));
+    cacheWorkflows(currentUser.id, activeWorkflows);
     render();
+    setNotice("Your academic workflow is paused. You can resume it from Home whenever you are ready.", "success");
   } else if (action === "quick-create") {
     const task = button.dataset.task || "research_summary";
     page = "create";

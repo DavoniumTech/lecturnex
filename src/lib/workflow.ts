@@ -112,6 +112,6 @@ export function renderAcademicWorkflowProgress(
       <div class="workflow-progress-heading"><div><span class="eyebrow">APPROVAL-BASED WORKFLOW</span><strong>Build your teaching materials step by step</strong></div><span>Step ${activeIndex + 1} of 5</span></div>
       <ol>${stages.map((stage, index) => `<li class="${index < activeIndex ? "is-complete" : index === activeIndex ? "is-current" : "is-upcoming"}"><span class="workflow-step-index">${index < activeIndex ? icon("check",13) : index + 1}</span><span>${stage.label}</span></li>`).join("")}</ol>
       ${approvedSourceTitle ? `<p class="workflow-source-context">Using your approved previous document: <strong>${escapeHtml(approvedSourceTitle)}</strong></p>` : ""}
-      <p class="workflow-approval-note">${icon("shield-check",14)} Each stage is generated only after you choose to continue. You can review, edit or stop at any point.</p>
+      <div class="workflow-progress-footer"><p class="workflow-approval-note">${icon("shield-check",14)} Each stage is generated only after you choose to continue. You can review, edit or stop at any point.</p><button type="button" class="workflow-pause-action" data-action="pause-workflow">Pause workflow</button></div>
     </section>`;
 }

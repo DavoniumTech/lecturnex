@@ -2579,3 +2579,18 @@ body.workflow-dialog-open { overflow:hidden; }
 .workflow-prompt-backdrop { overscroll-behavior:contain; }
 .workflow-prompt { overscroll-behavior:contain; }
 .workflow-dialog-open .mobile-nav { pointer-events:none; }
+
+.workflow-progress-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:8px; }
+.workflow-progress-footer .workflow-approval-note { margin:0; }
+.workflow-pause-action {
+  border:0; border-radius:9px; padding:7px 9px; background:transparent;
+  color:var(--muted); font-size:.72rem; font-weight:750; white-space:nowrap;
+}
+.workflow-pause-action:hover { color:var(--green); background:var(--green-soft); }
+:root[data-theme="dark"] .workflow-pause-action { color:#a1a1aa; }
+:root[data-theme="dark"] .workflow-pause-action:hover { color:#00c78a; background:#082d22; }
+:root[data-theme="light"] .workflow-pause-action:hover { color:#07845d; background:#e8f5ee; }
+@media(max-width:560px) {
+  .workflow-progress-footer { align-items:flex-start; }
+  .workflow-pause-action { padding:7px 0; }
+}
