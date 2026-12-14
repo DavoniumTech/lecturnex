@@ -1949,3 +1949,27 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (max-width:560px) {
   .offline-page-actions .button { width:100%; }
 }
+
+
+/* Focused next-step card for the lecturer-approved academic workflow. */
+.workflow-next-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin: 1rem 0 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border, #dce5e2);
+  border-radius: 1.1rem;
+  background: var(--surface, #fff);
+  box-shadow: 0 8px 28px rgba(20, 45, 38, .06);
+}
+.workflow-next-card h3 { margin: .35rem 0; font-size: 1.08rem; }
+.workflow-next-card p { margin: 0; color: var(--muted, #718078); max-width: 52rem; }
+.workflow-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.feedback-form { margin: 1.25rem 0; padding: 1.1rem; border: 1px solid var(--border, #dce5e2); border-radius: 1rem; background: var(--surface, #fff); }
+@media (max-width: 760px) {
+  .workflow-next-card { align-items: stretch; flex-direction: column; }
+  .workflow-actions { flex-direction: column; align-items: stretch; }
+  .workflow-actions .button { width: 100%; }
+}
