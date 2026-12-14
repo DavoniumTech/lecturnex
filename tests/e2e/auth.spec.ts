@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { getLegacyHostRedirect } from "../../src/lib/canonicalHost";
+import { markdownToHtml } from "../../src/lib/format";
 
 const SUPABASE_HOST = "https://nldydufapvnnajmsbubb.supabase.co";
 
@@ -736,4 +737,24 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await expect(page.getByRole("heading", { name: "Plans available in LECTURENEX" })).toBeVisible();
   await expect(page.getByText("Paid plan activation and payments are not enabled yet.", { exact: false })).toBeVisible();
   await expect(page.locator(".usage-plan-card")).toHaveCount(3);
+});
+
+
+test("academic Markdown tables render as semantic accessible tables", () => {
+  const html = markdownToHtml([
+    "# Examination paper",
+    "",
+    "| Question | Marks |",
+    "| --- | ---: |",
+    "| Explain data processing | 10 |",
+    "| Compare batch and real-time processing | 15 |",
+    "",
+    "<script>alert('x')</script>",
+  ].join("\n"));
+  expect(html).toContain('<table class="markdown-table">');
+  expect(html).toContain("<th scope=\"col\"");
+  expect(html).toContain("<td");
+  expect(html).toContain("Explain data processing");
+  expect(html).not.toContain("<script>");
+  expect(html).toContain("&lt;script&gt;");
 });
