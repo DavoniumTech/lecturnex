@@ -9,7 +9,7 @@ export function renderUsageCard(accountUsage: AccountUsage, icon: IconRenderer, 
     <section class="usage-card ${compact ? "usage-card-compact" : ""}" aria-label="AI credit usage">
       <div class="usage-card-main">
         <div class="usage-card-heading"><span class="usage-card-icon">${icon("sparkles", 18)}</span><div><span class="eyebrow">YOUR AI ALLOWANCE</span><strong>${planLabels[accountUsage.planKey] || "Free"} plan</strong></div></div>
-        <div class="usage-balance"><strong>${accountUsage.remaining}</strong><span>credits remaining</span><small>of ${accountUsage.dailyLimit} daily credits</small></div>
+        <div class="usage-balance"><strong>${accountUsage.available ? accountUsage.remaining : "—"}</strong><span>credits remaining</span><small>of ${accountUsage.dailyLimit} daily credits</small></div>
         <div class="usage-progress" role="progressbar" aria-label="AI credits used" aria-valuemin="0" aria-valuemax="${accountUsage.dailyLimit}" aria-valuenow="${accountUsage.used}"><span style="width:${percent}%"></span></div>
         <div class="usage-card-foot"><span>${accountUsage.used} used in the last 24 hours</span><span>Rolling 24-hour reset</span></div>
       </div>
