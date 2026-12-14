@@ -18,6 +18,7 @@ function getStableDeviceId(): string {
 export interface GenerateInput {
   taskType: AcademicTask;
   topic: string;
+  preferredLanguage?: string;
   courseId?: string;
   courseTitle?: string;
   courseDescription?: string;

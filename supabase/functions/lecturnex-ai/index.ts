@@ -59,6 +59,8 @@ const LANGUAGE_LABELS: Record<string, string> = {
   yo: "Yoruba",
   ig: "Igbo",
   fr: "French",
+  es: "Spanish",
+  zh: "Simplified Chinese",
   ar: "Arabic",
   other: "the lecturer's selected language",
 };

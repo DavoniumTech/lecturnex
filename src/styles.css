@@ -2980,3 +2980,18 @@ html[dir=rtl] .profile-chip,html[dir=rtl] .user-mini{direction:rtl;}
 html[dir=rtl] .field-row{direction:rtl;}
 html[dir=rtl] .document-actions-popover button{flex-direction:row-reverse;text-align:right;}
 html[dir=rtl] .document-reading,html[dir=rtl] .generated-compact-card .markdown-content{text-align:start;}
+
+/* Compact, accessible language switcher in the global application bar. */
+.topbar-language-picker{display:inline-flex;align-items:center;flex:0 0 auto;margin:0;}
+.topbar-language-picker select{width:auto;max-width:118px;min-width:76px;height:36px;padding:0 25px 0 9px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--text);font:600 .78rem/1.2 inherit;}
+.topbar-brand-copy small{display:none;}
+.help-guide{margin:4px 0 24px;padding:18px 18px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface-2);}
+.help-guide-heading{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.help-guide-heading h3{margin:0;font-size:1.04rem;}
+.help-guide-heading p{margin:3px 0 0;color:var(--muted);font-size:.86rem;}
+.help-guide-steps{display:grid;gap:13px;margin:0;padding:0;list-style:none;counter-reset:guide;}
+.help-guide-steps li{display:grid;grid-template-columns:28px 1fr;column-gap:10px;counter-increment:guide;}
+.help-guide-steps li:before{content:counter(guide);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--blue-soft);color:var(--blue);font-size:.78rem;font-weight:800;grid-row:span 2;}
+.help-guide-steps strong{font-size:.9rem;color:var(--text);}
+.help-guide-steps span{margin-top:3px;color:var(--muted);font-size:.84rem;line-height:1.55;}
+@media(max-width:760px){.topbar-language-picker select{max-width:90px;min-width:68px;height:34px;font-size:.74rem}.topbar-date{display:none;}}

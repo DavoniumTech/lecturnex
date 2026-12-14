@@ -247,6 +247,33 @@ function uiLanguageControl(id: string): string {
   return '<label class="ui-language-control" for="' + id + '"><span>' + translateUiText("Application language", uiLanguage) + '</span><select class="form-control" id="' + id + '" name="ui_language">' + UI_LANGUAGES.map((item) => '<option value="' + item.value + '" ' + (uiLanguage === item.value ? 'selected' : '') + '>' + item.nativeLabel + '</option>').join('') + '</select></label>';
 }
 
+const COUNTRY_CODES = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
+function countryOptions(selected: string): string {
+  const englishNames = new Intl.DisplayNames(["en"], { type: "region" });
+  const localNames = new Intl.DisplayNames([uiLanguage, "en"], { type: "region" });
+  return COUNTRY_CODES.map((code) => ({
+    code,
+    value: englishNames.of(code) || code,
+    label: localNames.of(code) || englishNames.of(code) || code,
+  })).sort((a, b) => a.label.localeCompare(b.label, uiLanguage)).map((item) =>
+    `<option value="${escapeHtml(item.value)}" ${selected === item.value || selected === item.code ? "selected" : ""}>${escapeHtml(item.label)}</option>`
+  ).join("");
+}
+function countrySelect(id: string, name: string, selected: string): string {
+  return `<select class="form-control" id="${id}" name="${name}"><option value="">${translateUiText("Choose a country", uiLanguage)}</option>${countryOptions(selected)}</select>`;
+}
+const AI_GENERATION_LANGUAGES = [
+  ...UI_LANGUAGES,
+  { value: "yo", label: "Yoruba", nativeLabel: "Yorùbá" },
+  { value: "ig", label: "Igbo", nativeLabel: "Asụsụ Igbo" },
+] as Array<{ value: string; label: string; nativeLabel: string }>;
+function aiLanguageSelect(id: string, name: string, selected: string): string {
+  return `<select class="form-control" id="${id}" name="${name}">${AI_GENERATION_LANGUAGES.map((item) => `<option value="${item.value}" ${selected === item.value ? "selected" : ""}>${item.nativeLabel}</option>`).join("")}</select>`;
+}
+function topbarLanguageControl(): string {
+  return `<label class="topbar-language-picker"><span class="sr-only">Application language</span><select id="topbar-ui-language" aria-label="Application language">${UI_LANGUAGES.map((item) => `<option value="${item.value}" ${uiLanguage === item.value ? "selected" : ""}>${item.nativeLabel}</option>`).join("")}</select></label>`;
+}
+
 function applyTheme() {
   const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   const effective = themeMode === "system" ? (systemDark ? "dark" : "light") : themeMode;
@@ -451,7 +478,7 @@ function header() {
     <header class="topbar">
       <div class="topbar-brand">
         ${brandMark()}
-        <span class="topbar-brand-copy"><strong>LECTURENEX</strong><small>Academic Workspace</small></span>
+        <span class="topbar-brand-copy"><strong>LECTURENEX</strong></span>
       </div>
       <div class="topbar-heading">
         <span class="eyebrow">THE ACADEMIC NEXUS · ${page.toUpperCase()}</span>
@@ -460,6 +487,7 @@ function header() {
       <div class="topbar-actions">
         <div class="topbar-date">${new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date())}</div>
         <button type="button" class="topbar-credit-pill" data-page="usage" aria-label="View AI credits"><span>${icon("sparkles", 14)}</span><strong>${accountUsage.available ? accountUsage.remaining : "—"}</strong><small>credits</small></button>
+        ${topbarLanguageControl()}
         <span class="connection-indicator ${navigator.onLine ? "is-online" : "is-offline"}" title="${navigator.onLine ? "Connected" : "Offline"}" aria-label="${navigator.onLine ? "Connected" : "Offline"}"></span>
         <button type="button" class="icon-button install-button ${installPrompt ? "" : "hidden"}" data-action="install" aria-label="Install app" title="Install LECTURENEX">${icon("download")}</button>
         <button type="button" class="profile-chip" data-page="settings" aria-label="Open settings">
@@ -712,6 +740,7 @@ function createView() {
           <label class="field-label" for="topic">Topic or subject</label>
           <input id="topic" name="topic" class="form-control" required maxlength="250" value="${escapeHtml(workflowSourceTitle)}" placeholder="e.g. The Social Contract Theory" />
           <div class="field-row">
+            <div class="field-grow"><label class="field-label" for="preferredLanguage">Language of generated content</label>${aiLanguageSelect("preferredLanguage", "preferredLanguage", profile?.preferred_language || "en")}<span class="field-help">Choose the language for this document. This does not change your application language.</span></div>
             <div class="field-grow"><label class="field-label" for="depth">Level of detail</label><select id="depth" name="depth" class="form-control"><option value="standard">Standard</option><option value="detailed">Detailed</option><option value="concise">Concise</option></select></div>
             <div class="field-grow"><label class="field-label" for="targetAudience">Who is it for?</label><input id="targetAudience" name="targetAudience" class="form-control" placeholder="e.g. Year 2 students" /></div>
           </div>
@@ -867,8 +896,8 @@ function settingsView() {
               <div class="selection-list">${USE_CASE_OPTIONS.map((item) => `<label class="selection-row"><input type="checkbox" name="primary_use_cases" value="${item.value}" ${uses.includes(item.value) ? "checked" : ""}/><span>${escapeHtml(item.label)}</span></label>`).join("")}</div>
             </fieldset>
             </section><section class="profile-step" data-profile-step="4" hidden><h3 class="profile-step-title">Regional preferences</h3><div class="field-row">
-              <div class="field-grow"><label class="field-label" for="country">Country</label><input class="form-control" id="country" name="country" value="${escapeHtml(profile?.country || "")}" /></div>
-              <div class="field-grow"><label class="field-label" for="preferred_language">AI generation language</label><select class="form-control" id="preferred_language" name="preferred_language"><option value="en" ${(profile?.preferred_language || "en") === "en" ? "selected" : ""}>English</option><option value="ha" ${profile?.preferred_language === "ha" ? "selected" : ""}>Hausa</option><option value="yo" ${profile?.preferred_language === "yo" ? "selected" : ""}>Yoruba</option><option value="ig" ${profile?.preferred_language === "ig" ? "selected" : ""}>Igbo</option><option value="fr" ${profile?.preferred_language === "fr" ? "selected" : ""}>French</option><option value="ar" ${profile?.preferred_language === "ar" ? "selected" : ""}>Arabic</option></select></div>
+              <div class="field-grow"><label class="field-label" for="country">Country</label>${countrySelect("country", "country", profile?.country || "")}</div>
+              <div class="field-grow"><label class="field-label" for="preferred_language">AI generation language</label>${aiLanguageSelect("preferred_language", "preferred_language", profile?.preferred_language || "en")}</div>
             </div>
             <label class="field-label" for="time_zone">Time zone</label><input class="form-control" id="time_zone" name="time_zone" value="${escapeHtml(profile?.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone)}" placeholder="e.g. Africa/Lagos" />
             <label class="field-label" for="biography">About your academic work <span class="optional">Optional</span></label><textarea class="form-control textarea" id="biography" name="biography" rows="3" maxlength="1200" placeholder="Your teaching interests and academic focus">${escapeHtml(profile?.biography || "")}</textarea>
@@ -908,6 +937,19 @@ function settingsView() {
 
         <div class="settings-section" data-settings-panel="support">
           <div class="settings-title"><span class="settings-symbol">${icon("mail", 20)}</span><div><h2>Help, support and feedback</h2><p>Tell us what is working, what is frustrating, and what would make LECTURENEX more valuable to your academic work.</p></div></div>
+          <div class="help-guide">
+            <div class="help-guide-heading"><span class="settings-symbol">${icon("graduation", 20)}</span><div><h3>How to use LECTURENEX</h3><p>A simple guide to your academic workspace.</p></div></div>
+            <ol class="help-guide-steps">
+              <li><strong>Complete your academic profile.</strong><span>Add your institution, discipline, teaching levels and preferred AI output language. You can update these details in Settings → Academic profile.</span></li>
+              <li><strong>Create or open a course.</strong><span>Courses keep research, lesson plans, lecture notes and assessments organised in one place.</span></li>
+              <li><strong>Choose a task in Create.</strong><span>Select research analysis, lesson plan, lecture notes, exam questions, marking guide or course outline. Add a topic and the context needed.</span></li>
+              <li><strong>Select your generation language.</strong><span>This is independent of the language used by the application interface.</span></li>
+              <li><strong>Review every AI draft.</strong><span>Check accuracy, references, learning outcomes and assessment marks before using or sharing academic material.</span></li>
+              <li><strong>Continue an academic workflow.</strong><span>After a research brief, use the suggested next step to turn it into a lesson plan, then lecture notes and assessments. Approve each step before continuing.</span></li>
+              <li><strong>Manage your library.</strong><span>Open saved documents to edit, download or delete them. Your documents remain private to your account.</span></li>
+              <li><strong>Work offline when needed.</strong><span>Previously synced materials and offline drafts can be read on this device. AI generation and cloud changes require an internet connection.</span></li>
+            </ol>
+          </div>
           <form id="feedback-form" class="form-stack feedback-form">
             <div class="field-row">
               <div class="field-grow"><label class="field-label" for="feedback-type">Feedback type</label><select class="form-control" id="feedback-type" name="feedback_type" required><option value="suggestion">Product feedback</option><option value="problem">Report a problem</option><option value="experience">Share your experience</option><option value="billing">Plans or billing question</option><option value="other">Other</option></select></div>
@@ -1121,17 +1163,9 @@ function onboardingView() {
             <h1>Almost ready.</h1>
             <p>Set your language and regional preferences. You can change appearance and accessibility any time in Settings.</p>
             <label class="field-label" for="on-language">Preferred language</label>
-            <select class="form-control" id="on-language" name="preferred_language">
-              <option value="en" ${(profile?.preferred_language || "en") === "en" ? "selected" : ""}>English</option>
-              <option value="ha" ${profile?.preferred_language === "ha" ? "selected" : ""}>Hausa</option>
-              <option value="yo" ${profile?.preferred_language === "yo" ? "selected" : ""}>Yoruba</option>
-              <option value="ig" ${profile?.preferred_language === "ig" ? "selected" : ""}>Igbo</option>
-              <option value="fr" ${profile?.preferred_language === "fr" ? "selected" : ""}>French</option>
-              <option value="ar" ${profile?.preferred_language === "ar" ? "selected" : ""}>Arabic</option>
-              <option value="other" ${profile?.preferred_language === "other" ? "selected" : ""}>Other</option>
-            </select>
+            ${aiLanguageSelect("on-language", "preferred_language", profile?.preferred_language || "en")}
             <label class="field-label" for="on-country">Country</label>
-            <input class="form-control" id="on-country" name="country" value="${escapeHtml(profile?.country || "")}" placeholder="Country or region" />
+            ${countrySelect("on-country", "country", profile?.country || "")}
             <label class="field-label" for="on-time-zone">Time zone</label>
             <input class="form-control" id="on-time-zone" name="time_zone" value="${escapeHtml(profile?.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Lagos")}" placeholder="e.g. Africa/Lagos" />
             <label class="field-label" for="on-biography">A little about your teaching <span class="optional">Optional</span></label>
@@ -2880,6 +2914,7 @@ app.addEventListener("submit", async (event) => {
     try {
       const result = await generateAcademicWork({
         taskType: String(data.get("taskType")) as GenerateInputTask,
+        preferredLanguage: String(data.get("preferredLanguage") || profile?.preferred_language || "en"),
         courseId: String(data.get("courseId") || "") || undefined,
         topic: String(data.get("topic") || "").trim(),
         academicLevel: String(data.get("academicLevel") || ""),
@@ -3011,7 +3046,7 @@ app.addEventListener("submit", async (event) => {
 // Update task-specific fields in the AI creation form.
 app.addEventListener("change", async (event) => {
   const target = event.target as HTMLInputElement | HTMLSelectElement;
-  if (["auth-ui-language", "onboarding-ui-language", "settings-ui-language"].includes(target.id)) {
+  if (["auth-ui-language", "onboarding-ui-language", "settings-ui-language", "topbar-ui-language"].includes(target.id)) {
     const selected = target.value as UiLanguage;
     if (!UI_LANGUAGES.some((item) => item.value === selected)) return;
     uiLanguage = selected;
