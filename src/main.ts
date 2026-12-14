@@ -2189,6 +2189,8 @@ app.addEventListener("click", async (event) => {
       durationMinutes: Number(data.get("durationMinutes") || 60),
       extraContext: String(data.get("extraContext") || ""),
       sourceDocumentIds: data.getAll("sourceDocumentIds").map(String).slice(0, 5),
+      learningOutcomes: String(data.get("learningOutcomes") || "").split("\n").map((item) => item.trim()).filter(Boolean).slice(0, 8),
+      bloomFocus: String(data.get("bloomFocus") || "balanced"),
     };
     const taskText = [
       "Task: " + taskPayload.taskType,
