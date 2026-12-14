@@ -1198,6 +1198,8 @@ Produce the best useful work product for this lecturer, in the lecturer's select
             question_count: questionCount,
             total_marks: totalMarks,
             question_types: questionTypes,
+            learning_outcomes: learningOutcomes,
+            bloom_focus: bloomFocus,
             difficulty,
           } : null,
           source_documents: sourceDocumentReferences,
