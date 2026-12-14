@@ -8,6 +8,7 @@ import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor,
 import { getOfflineDrafts, hydrateOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, clearOfflineDrafts, importOfflineDraftBackup, type OfflineDraft, type OfflineTaskPayload } from "./lib/offline";
 import { readWorkspaceSnapshot, saveWorkspaceSnapshot, clearWorkspaceSnapshots } from "./lib/cache";
 import { DEFAULT_ACCOUNT_USAGE, loadAccountUsage } from "./lib/usage";
+import { submitLecturerFeedback } from "./lib/feedback";
 import "./styles.css";
 import "./pwa";
 
@@ -2271,26 +2272,17 @@ app.addEventListener("submit", async (event) => {
     }
     const data = new FormData(form);
     const ratingValue = String(data.get("rating") || "");
-    const rating = ratingValue ? Number(ratingValue) : null;
-    const subject = String(data.get("subject") || "").trim().slice(0, 160);
-    const message = String(data.get("message") || "").trim().slice(0, 4000);
-    if (message.length < 20) {
-      setNotice("Please add a little more detail so our team can understand your feedback.", "info");
-      return;
-    }
     busy = true;
     setFormPending(form, true, "Sending feedback…");
     try {
-      const { error } = await supabase.from("lecturer_feedback").insert({
-        owner_user_id: currentUser.id,
-        feedback_type: String(data.get("feedback_type") || "other"),
-        rating,
-        subject,
-        message,
-        page_key: page === "settings" ? "settings_support" : page,
-        app_version: "0.1.0",
+      await submitLecturerFeedback({
+        ownerUserId: currentUser.id,
+        feedbackType: String(data.get("feedback_type") || "other") as "suggestion" | "problem" | "experience" | "billing" | "other",
+        rating: ratingValue ? Number(ratingValue) : null,
+        subject: String(data.get("subject") || ""),
+        message: String(data.get("message") || ""),
+        pageKey: page === "settings" ? "settings_support" : page,
       });
-      if (error) throw error;
       notice = "Thank you. Your feedback has been sent to the LECTURENEX team.";
       noticeType = "success";
       form.reset();
