@@ -54,7 +54,7 @@ function configFor(name: ProviderName): ProviderConfig | null {
     const key = env("OPENROUTER_API_KEY");
     return key ? {
       name, key, kind: "openai",
-      model: env("OPENROUTER_MODEL") || "openai/gpt-oss-120b",
+      model: env("OPENROUTER_MODEL") || "openrouter/free",
       url: "https://openrouter.ai/api/v1/chat/completions",
       headers: { "HTTP-Referer": "https://lecturenex.davoniumtech.com", "X-Title": "LECTURENEX" },
     } : null;
