@@ -282,5 +282,5 @@ test("workspace navigation uses separate app screens without document-level scro
   await page.locator('[data-page="library"]:visible').first().click();
   await expect(page.getByRole("heading", { name: "Everything you've saved" })).toBeVisible();
   await page.locator('[data-page="settings"]:visible').first().click();
-  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(page.locator(".settings-home")).toBeVisible();
 });
