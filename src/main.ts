@@ -1,7 +1,7 @@
 import { supabase } from "./lib/supabase";
 import { APP_URL, COMPANY_URL, PRIVACY_EMAIL } from "./lib/config";
 import { getLegacyHostRedirect } from "./lib/canonicalHost";
-import { createCourse, getDashboardData, getProfile, listCourses, listDocuments, saveProfile, setCourseActive, updateCourse, updateDocument } from "./lib/data";
+import { createCourse, deleteDocument, getDashboardData, getProfile, listCourses, listDocuments, saveProfile, setCourseActive, updateCourse, updateDocument } from "./lib/data";
 import { generateAcademicWork } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
@@ -77,6 +77,7 @@ let themeMode: ThemeMode = (localStorage.getItem("lecturnex-theme") as ThemeMode
 let accentColor: AccentColor = (localStorage.getItem("lecturnex-accent") as AccentColor) || "blue";
 let fontScale: FontScale = (localStorage.getItem("lecturnex-font-scale") as FontScale) || "comfortable";
 let onboardingStep = 1;
+let profileSettingsStep = 1;
 let noticeTimer: number | null = null;
 let noticeTimerKey = "";
 let cookiePreferencesOpen = false;
@@ -274,7 +275,7 @@ function queueNoticeDismissal(): void {
         window.setTimeout(() => toast.remove(), 260);
       }
     }
-  }, 5000);
+  }, noticeType === "error" ? 30000 : noticeType === "info" ? 10000 : 5000);
 }
 
 function brandMark() {
@@ -599,7 +600,7 @@ function coursesView() {
     ];
     return `
       <section class="course-desk">
-        <button class="text-action" data-action="back-to-courses">${icon("chevron",15)} Back to My Courses</button>
+        <button class="text-action" data-action="back-to-courses">${icon("arrow-left",15)} Back to My Courses</button>
         <div class="course-desk-hero"><div><span class="eyebrow">COURSE WORKSPACE · ${escapeHtml(course.course_code || "COURSE")}</span><h2>${escapeHtml(course.title)}</h2><p>${escapeHtml(course.description || "Teaching resources and academic work for this course.")}</p><div class="course-desk-meta"><span>${escapeHtml(course.academic_level || "Academic level not set")}</span>${course.academic_year ? `<span>${escapeHtml(course.academic_year)}</span>` : ""}${course.semester ? `<span>${escapeHtml(course.semester)}</span>` : ""}</div></div><button class="button button-secondary" data-action="edit-course" data-id="${course.id}">Edit course details</button></div>
         ${course.course_outline ? `<details class="course-outline-panel"><summary>Course outline and learning outcomes</summary><div class="markdown-content">${markdownToHtml(course.course_outline)}</div></details>` : ""}
         <div class="course-desk-summary"><strong>${courseDocs.length}</strong><span>saved course documents</span></div>
@@ -689,10 +690,10 @@ function createView() {
           <div class="usage-note">Your ${accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to ${accountUsage.dailyLimit} AI generations in a rolling 24-hour window. A short cooldown also applies between requests.</div>
         </form>
       </div>
-      <aside class="create-aside">
-        <div class="aside-card"><div class="aside-icon">${icon("graduation", 23)}</div><h3>Built around your discipline</h3><p>LECTURENEX uses your academic profile and selected course context to shape the result.</p></div>
-        <div class="aside-card"><div class="aside-icon green-aside">${icon("shield", 23)}</div><h3>You stay in control</h3><p>Every result is a draft. Review, edit and approve it before using it with students.</p></div>
-        <div class="aside-tip"><strong>A helpful starting point</strong><p>Be specific about your topic, student level and what you want students to understand. Better context leads to more useful drafts.</p></div>
+      <aside class="create-aside" aria-label="Academic work principles">
+        <div class="aside-card"><h3>Built around your discipline</h3></div>
+        <div class="aside-card"><h3>Stay in control</h3></div>
+        <div class="aside-tip"><strong>Starting point</strong></div>
       </aside>
     </section>
     ${generatedDocument ? `
@@ -720,7 +721,7 @@ function libraryView() {
   if (selectedDocument) {
     return `
       <section class="document-detail">
-        <div class="detail-toolbar"><button class="text-action" type="button" data-action="back-library">${icon("arrow", 15)} Back to library</button><div class="detail-toolbar-actions"><button class="button button-secondary" data-action="print-document">${icon("printer", 16)} Print</button><button class="button button-secondary" data-action="download-document">${icon("download", 16)} Download</button>${editingDocument || offlineAccess || !navigator.onLine ? "" : `<button class="button button-primary" data-action="edit-document">${icon("notebook-pen", 16)} Edit draft</button>`}</div></div>
+        <div class="detail-toolbar"><button class="text-action" type="button" data-action="back-library">${icon("arrow-left", 15)} Back to library</button><div class="detail-toolbar-actions"><button class="button button-secondary" data-action="print-document">${icon("printer", 16)} Print</button><button class="button button-secondary" data-action="download-document">${icon("download", 16)} Download</button>${editingDocument || offlineAccess || !navigator.onLine ? "" : `<button class="button button-primary" data-action="edit-document">${icon("notebook-pen", 16)} Edit draft</button><button class="button button-danger" data-action="delete-document" aria-label="Delete this library document">${icon("trash-2", 16)} Delete</button>`}</div></div>
         <div class="document-detail-header"><span class="eyebrow">${escapeHtml(selectedDocument.document_type.replaceAll("_", " "))} · ${dateLabel(selectedDocument.created_at)}</span><h2>${escapeHtml(selectedDocument.title)}</h2><span class="saved-pill">${icon("check", 14)} Saved draft</span></div>
         ${editingDocument ? `<form id="document-edit-form" class="document-edit-form"><label class="field-label" for="edit-document-title">Document title</label><input class="form-control" id="edit-document-title" name="title" required maxlength="180" value="${escapeHtml(selectedDocument.title)}"/><label class="field-label" for="edit-document-content">Your document</label><textarea class="form-control textarea document-editor" id="edit-document-content" name="content_markdown" required rows="20">${escapeHtml(selectedDocument.content_markdown)}</textarea><p class="field-help">You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.</p><div class="modal-actions"><button type="button" class="button button-secondary" data-action="cancel-document-edit">Cancel</button><button type="submit" class="button button-primary" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save changes"}</button></div></form>` : `<article class="markdown-content document-reading">${markdownToHtml(selectedDocument.content_markdown)}</article>${sourceDocumentsView(selectedDocument)}`}
       </section>`;
@@ -795,7 +796,7 @@ function settingsView() {
         <div class="settings-section" data-settings-panel="profile">
           <div class="settings-title"><span class="settings-symbol">${icon("user", 20)}</span><div><h2>Academic profile</h2><p>Your role, qualifications and teaching context help personalise your workspace.</p></div></div>
           <form id="profile-form" class="form-stack">
-            <div class="field-row">
+            <div class="profile-step-progress"><div class="onboarding-progress-track"><span id="profile-step-progress-fill" style="width:25%"></span></div><div class="onboarding-step-caption"><span id="profile-step-label">STEP 1 OF 4</span><strong id="profile-step-title">About you</strong></div></div><section class="profile-step" data-profile-step="1"><div class="field-row">
               <div class="field-grow"><label class="field-label" for="full_name">Full name</label><input class="form-control" name="full_name" id="full_name" required value="${escapeHtml(profile?.full_name || "")}" /></div>
               <div class="field-grow"><label class="field-label" for="preferred_name">Preferred name</label><input class="form-control" name="preferred_name" id="preferred_name" value="${escapeHtml(profile?.preferred_name || "")}" /></div>
             </div>
@@ -807,13 +808,13 @@ function settingsView() {
               <div class="field-grow"><label class="field-label" for="academic_rank">Academic position / rank</label><select class="form-control" id="academic_rank" name="academic_rank"><option value="">Choose position</option>${ACADEMIC_RANKS.map((item) => `<option ${profile?.academic_rank === item ? "selected" : ""}>${escapeHtml(item)}</option>`).join("")}</select></div>
               <div class="field-grow"><label class="field-label" for="primary_discipline">Main discipline</label><input class="form-control" name="primary_discipline" id="primary_discipline" list="settings-disciplines" value="${escapeHtml(profile?.primary_discipline || "")}" placeholder="Your main academic field" /><datalist id="settings-disciplines">${DISCIPLINES.map((item) => `<option value="${escapeHtml(item)}"></option>`).join("")}</datalist></div>
             </div>
-            <label class="field-label" for="institution_name">Institution</label><input class="form-control" name="institution_name" id="institution_name" value="${escapeHtml(profile?.institution_name || "")}" placeholder="University or college" />
+            </section><section class="profile-step" data-profile-step="2" hidden><h3 class="profile-step-title">Institution and department</h3><label class="field-label" for="institution_name">Institution</label><input class="form-control" name="institution_name" id="institution_name" value="${escapeHtml(profile?.institution_name || "")}" placeholder="University or college" />
             <div class="field-row">
               <div class="field-grow"><label class="field-label" for="faculty_name">Faculty / school</label><input class="form-control" name="faculty_name" id="faculty_name" value="${escapeHtml(profile?.faculty_name || "")}" placeholder="Faculty or school" /></div>
               <div class="field-grow"><label class="field-label" for="department_name">Department</label><input class="form-control" name="department_name" id="department_name" value="${escapeHtml(profile?.department_name || "")}" placeholder="Department" /></div>
             </div>
             <label class="field-label" for="secondary_disciplines">Other disciplines <span class="optional">Optional, comma separated</span></label><input class="form-control" id="secondary_disciplines" name="secondary_disciplines" value="${escapeHtml(secondary)}" placeholder="e.g. Public Policy, International Relations" />
-            <fieldset class="onboarding-choice-set">
+            </section><section class="profile-step" data-profile-step="3" hidden><h3 class="profile-step-title">Teaching context</h3><fieldset class="onboarding-choice-set">
               <legend>Student levels you teach</legend>
               <div class="selection-grid">${ACADEMIC_LEVELS.map((level) => `<label class="selection-chip"><input type="checkbox" name="teaching_levels" value="${escapeHtml(level)}" ${levels.includes(level) ? "checked" : ""}/><span>${escapeHtml(level)}</span></label>`).join("")}</div>
             </fieldset>
@@ -821,13 +822,13 @@ function settingsView() {
               <legend>Academic work you want help with</legend>
               <div class="selection-list">${USE_CASE_OPTIONS.map((item) => `<label class="selection-row"><input type="checkbox" name="primary_use_cases" value="${item.value}" ${uses.includes(item.value) ? "checked" : ""}/><span>${escapeHtml(item.label)}</span></label>`).join("")}</div>
             </fieldset>
-            <div class="field-row">
+            </section><section class="profile-step" data-profile-step="4" hidden><h3 class="profile-step-title">Regional preferences</h3><div class="field-row">
               <div class="field-grow"><label class="field-label" for="country">Country</label><input class="form-control" id="country" name="country" value="${escapeHtml(profile?.country || "")}" /></div>
               <div class="field-grow"><label class="field-label" for="preferred_language">Preferred language</label><select class="form-control" id="preferred_language" name="preferred_language"><option value="en" ${(profile?.preferred_language || "en") === "en" ? "selected" : ""}>English</option><option value="ha" ${profile?.preferred_language === "ha" ? "selected" : ""}>Hausa</option><option value="yo" ${profile?.preferred_language === "yo" ? "selected" : ""}>Yoruba</option><option value="ig" ${profile?.preferred_language === "ig" ? "selected" : ""}>Igbo</option><option value="fr" ${profile?.preferred_language === "fr" ? "selected" : ""}>French</option><option value="ar" ${profile?.preferred_language === "ar" ? "selected" : ""}>Arabic</option></select></div>
             </div>
             <label class="field-label" for="time_zone">Time zone</label><input class="form-control" id="time_zone" name="time_zone" value="${escapeHtml(profile?.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone)}" placeholder="e.g. Africa/Lagos" />
             <label class="field-label" for="biography">About your academic work <span class="optional">Optional</span></label><textarea class="form-control textarea" id="biography" name="biography" rows="3" maxlength="1200" placeholder="Your teaching interests and academic focus">${escapeHtml(profile?.biography || "")}</textarea>
-            <button class="button button-primary align-start" type="submit">Save academic profile</button>
+            </section><div class="profile-step-actions"><button class="button button-secondary" type="button" id="profile-step-back" data-action="profile-step-back" hidden>Previous</button><button class="button button-primary" type="button" id="profile-step-next" data-action="profile-step-next">Continue</button><button class="button button-primary align-start" type="submit" id="profile-step-save" hidden>Save academic profile</button></div>
           </form>
         </div>
 
@@ -882,7 +883,7 @@ function settingsView() {
 function privacyView() {
   return `
     <section class="legal-page legal-page-expanded">
-      <button class="text-action" data-action="back-from-legal">${icon("arrow", 15)} Back</button>
+      <button class="text-action" data-action="back-from-legal">${icon("arrow-left", 15)} Back</button>
       <span class="eyebrow">LECTURENEX · PRIVACY NOTICE</span>
       <h2>How we look after your information</h2>
       <p class="legal-updated">Last updated: 14 December 2026 · Applies to the LECTURENEX web and installable app</p>
@@ -944,7 +945,7 @@ function privacyView() {
 function termsView() {
   return `
     <section class="legal-page legal-page-expanded">
-      <button class="text-action" data-action="back-from-legal">${icon("arrow", 15)} Back</button>
+      <button class="text-action" data-action="back-from-legal">${icon("arrow-left", 15)} Back</button>
       <span class="eyebrow">LECTURENEX · TERMS OF SERVICE</span>
       <h2>Terms for using LECTURENEX</h2>
       <p class="legal-updated">Last updated: 14 December 2026</p>
@@ -1801,6 +1802,33 @@ function restoreAuthFormDraft(): void {
   authFormDraft = null;
 }
 
+function setProfileSettingsStep(nextStep: number, validateCurrent = false): void {
+  const form = document.querySelector<HTMLFormElement>("#profile-form");
+  const current = form?.querySelector<HTMLElement>(`[data-profile-step="${profileSettingsStep}"]`);
+  if (validateCurrent && current) {
+    const required = Array.from(current.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input,select,textarea"))
+      .filter((field) => field.required);
+    for (const field of required) if (!field.reportValidity()) return;
+  }
+  profileSettingsStep = Math.max(1, Math.min(4, nextStep));
+  form?.querySelectorAll<HTMLElement>("[data-profile-step]").forEach((section) => {
+    section.hidden = Number(section.dataset.profileStep) !== profileSettingsStep;
+  });
+  const titles = ["About you", "Institution and department", "Teaching context", "Regional preferences"];
+  const fill = document.querySelector<HTMLElement>("#profile-step-progress-fill");
+  const label = document.querySelector<HTMLElement>("#profile-step-label");
+  const title = document.querySelector<HTMLElement>("#profile-step-title");
+  const back = document.querySelector<HTMLButtonElement>("#profile-step-back");
+  const next = document.querySelector<HTMLButtonElement>("#profile-step-next");
+  const save = document.querySelector<HTMLButtonElement>("#profile-step-save");
+  if (fill) fill.style.width = (profileSettingsStep * 25) + "%";
+  if (label) label.textContent = `STEP ${profileSettingsStep} OF 4`;
+  if (title) title.textContent = titles[profileSettingsStep - 1];
+  if (back) back.hidden = profileSettingsStep === 1;
+  if (next) next.hidden = profileSettingsStep === 4;
+  if (save) save.hidden = profileSettingsStep !== 4;
+}
+
 function setOnboardingStep(nextStep: number, validateCurrent = false): void {
   const form = document.querySelector<HTMLFormElement>("#onboarding-form");
   const current = form?.querySelector<HTMLElement>(`[data-onboarding-step="${onboardingStep}"]`);
@@ -1958,6 +1986,10 @@ app.addEventListener("click", async (event) => {
   } else if (action === "save-cookie-preferences") {
     const analytics = document.querySelector<HTMLInputElement>("#analytics-consent")?.checked || false;
     saveCookieConsent(analytics);
+  } else if (action === "profile-step-next") {
+    setProfileSettingsStep(profileSettingsStep + 1, true);
+  } else if (action === "profile-step-back") {
+    setProfileSettingsStep(profileSettingsStep - 1);
   } else if (action === "onboarding-next") {
     setOnboardingStep(onboardingStep + 1, true);
   } else if (action === "onboarding-back") {
@@ -2190,6 +2222,29 @@ app.addEventListener("click", async (event) => {
     selectedDocument = null;
     editingDocument = false;
     render();
+  } else if (action === "delete-document" && selectedDocument) {
+    if (offlineAccess || !navigator.onLine) {
+      setNotice("Deleting a library document requires an internet connection and an active account.", "info");
+      return;
+    }
+    const documentToDelete = selectedDocument;
+    const confirmed = window.confirm(`Delete "${documentToDelete.title}" from your library? This cannot be undone.`);
+    if (!confirmed) return;
+    busy = true;
+    render();
+    try {
+      await deleteDocument(documentToDelete.id);
+      documents = documents.filter((item) => item.id !== documentToDelete.id);
+      selectedDocument = null;
+      editingDocument = false;
+      if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "documents", documents).catch(() => undefined);
+      setNotice("Document deleted from your library.", "success");
+    } catch (error) {
+      setNotice(friendlyError(error), "error");
+    } finally {
+      busy = false;
+      render();
+    }
   } else if (action === "print-document" && selectedDocument) {
     window.print();
   } else if (action === "download-document" && selectedDocument) {

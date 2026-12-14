@@ -63,6 +63,15 @@ export async function listDocuments(limit = 100): Promise<AcademicDocument[]> {
   return (data ?? []) as AcademicDocument[];
 }
 
+/** Delete one saved academic document. Supabase row-level security enforces ownership. */
+export async function deleteDocument(documentId: string): Promise<void> {
+  const { error } = await supabase
+    .from("generated_documents")
+    .delete()
+    .eq("id", documentId);
+  if (error) throw error;
+}
+
 export async function getDashboardData() {
   const [courses, documents] = await Promise.all([
     listCourses(),

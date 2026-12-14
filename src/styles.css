@@ -2597,3 +2597,186 @@ body.workflow-dialog-open { overflow:hidden; }
 
 /* Course dialogs must stack above the fixed phone navigation. */
 .modal-backdrop { z-index:2500; }
+
+ 
+/* Focused library and account controls: sticky document actions, accessible danger action, full-size avatar. */
+.small-avatar {
+  width: 50px;
+  height: 50px;
+  min-width: 50px;
+  font-size: calc(max(0.8125rem, 0.875rem) * var(--text-scale, 1));
+}
+.avatar { overflow: hidden; }
+.avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.detail-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -10px 0 20px;
+  padding: 12px 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 8px 18px rgba(15, 35, 55, .045);
+}
+.detail-toolbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.button-danger {
+  color: var(--danger);
+  border: 1px solid color-mix(in srgb, var(--danger) 28%, var(--line));
+  background: color-mix(in srgb, var(--danger) 7%, var(--surface));
+}
+.button-danger:hover { background: color-mix(in srgb, var(--danger) 13%, var(--surface)); }
+@media (max-width: 560px) {
+  .detail-toolbar { align-items: flex-start; flex-direction: column; }
+  .detail-toolbar-actions { width: 100%; justify-content: flex-start; }
+}
+
+/* Compact, tactile feedback and uncluttered creation guidance. */
+.notice {
+  width: min(430px, calc(100vw - 32px));
+  padding: 10px 12px;
+  border-radius: 14px;
+  box-shadow: 0 18px 42px rgba(8, 22, 38, .2), 0 3px 8px rgba(8, 22, 38, .08);
+  transform: translateZ(0);
+}
+.notice > span:nth-child(2) { flex: 1; min-width: 0; line-height: 1.45; }
+.notice .icon-button { flex: 0 0 auto; }
+.create-aside { display: grid; align-content: start; gap: 10px; }
+.create-aside .aside-card,
+.create-aside .aside-tip {
+  display: flex;
+  align-items: center;
+  min-height: 58px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: 0 7px 18px rgba(12, 28, 45, .045);
+}
+.create-aside .aside-card h3,
+.create-aside .aside-tip strong {
+  margin: 0;
+  color: var(--text);
+  font-size: .9rem;
+  font-weight: 750;
+  line-height: 1.4;
+}
+.create-aside .aside-icon,
+.create-aside .aside-card p,
+.create-aside .aside-tip p { display: none; }
+
+/* Pricing cards use restrained depth and clearer comparison hierarchy. */
+.usage-plan-grid { align-items: stretch; gap: 16px; }
+.usage-plan-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 100%;
+  padding: 22px;
+  border-radius: 19px;
+  background: linear-gradient(155deg, var(--surface), var(--surface-2));
+  box-shadow: 0 12px 28px rgba(15, 35, 55, .075), inset 0 1px 0 rgba(255,255,255,.55);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.usage-plan-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 34px rgba(15, 35, 55, .11), inset 0 1px 0 rgba(255,255,255,.55);
+}
+.usage-plan-card.is-current {
+  border-width: 2px;
+  padding: 21px;
+  box-shadow: 0 15px 34px rgba(20, 130, 90, .12), inset 0 1px 0 rgba(255,255,255,.55);
+}
+.usage-plan-credits { display: block; margin: 12px 0 3px; font-size: clamp(1.65rem, 2.5vw, 2.15rem); letter-spacing: -.045em; }
+.usage-plan-credits small { display: block; margin-top: 3px; font-size: .72rem; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+.usage-plan-price-state { margin-top: auto; padding-top: 15px; border-top: 1px solid var(--line); }
+.usage-plan-price-state strong { display: block; font-size: .86rem; }
+.usage-plan-price-state small { display: block; margin-top: 4px; color: var(--muted); line-height: 1.45; }
+:root[data-theme="dark"] .usage-plan-card {
+  background: linear-gradient(155deg, #111b21, #0c0c0e);
+  box-shadow: 0 15px 32px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.035);
+}
+@media (prefers-reduced-motion: reduce) {
+  .usage-plan-card { transition: none; }
+  .usage-plan-card:hover { transform: none; }
+}
+
+/* Settings profile wizard: one calm, guided section at a time. */
+.profile-step[hidden] { display: none !important; }
+.profile-step-title { margin: 8px 0 16px; font: 750 1rem Manrope, sans-serif; letter-spacing: -.02em; }
+.profile-step-progress { margin: 4px 0 18px; }
+.profile-step-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 14px; margin-top: 8px; border-top: 1px solid var(--line); }
+.profile-step-actions [hidden] { display: none !important; }
+.profile-step-actions button { min-width: 125px; }
+@media (max-width: 560px) {
+  .profile-step-actions button { flex: 1; min-width: 0; }
+}
+
+/* Consistent auth/onboarding surfaces across light and dark themes. */
+.auth-panel-v2 { background: var(--surface); }
+.auth-form-wrap-v2 {
+  max-width: 440px;
+  padding: clamp(22px, 3vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 18px 48px rgba(15, 35, 55, .075);
+}
+.auth-form-wrap-v2 h2 { line-height: 1.16; }
+.auth-form-v2 { gap: 13px; }
+.auth-form-v2 .floating-field {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+.auth-form-v2 .floating-field:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 16%, transparent);
+}
+.onboarding-screen { background: var(--bg); color: var(--text); }
+.onboarding-card {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 20px 55px rgba(10, 25, 40, .09);
+}
+:root[data-theme="dark"] .auth-form-wrap-v2,
+:root[data-theme="dark"] .onboarding-card {
+  background: #111b21;
+  border-color: #2a3944;
+  box-shadow: 0 22px 60px rgba(0,0,0,.28);
+}
+:root[data-theme="dark"] .auth-form-v2 .floating-field {
+  background: #0b141a;
+  border-color: #35434d;
+}
+:root[data-theme="dark"] .auth-mode-switch {
+  background: #0b141a;
+  border-color: #2a3944;
+}
+:root[data-theme="dark"] .auth-mode-switch button.active {
+  background: #1b2b35;
+  color: #f3f7fa;
+  box-shadow: 0 2px 8px rgba(0,0,0,.25);
+}
+
+/* Visible keyboard focus and comfortable interactive targets. */
+:where(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}

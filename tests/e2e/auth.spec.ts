@@ -258,6 +258,8 @@ test("Supabase email/password is the only sign-in option and cookie preferences 
 
 
 test("four-step lecturer onboarding saves the complete academic profile", async ({ page }) => {
+  // The full onboarding + course workflow is heavier on the emulated phone viewport.
+  test.setTimeout(60_000);
   const userId = "8d5d04d2-1111-4e8c-9e6a-123456789abc";
   let savedProfile: Record<string, unknown> | null = null;
   let savedPayload: Record<string, unknown> | null = null;
