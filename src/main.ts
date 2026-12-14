@@ -415,7 +415,7 @@ function header() {
         <span class="connection-indicator ${navigator.onLine ? "is-online" : "is-offline"}" title="${navigator.onLine ? "Connected" : "Offline"}" aria-label="${navigator.onLine ? "Connected" : "Offline"}"></span>
         <button type="button" class="icon-button install-button ${installPrompt ? "" : "hidden"}" data-action="install" aria-label="Install app" title="Install LECTURENEX">${icon("download")}</button>
         <button type="button" class="profile-chip" data-page="settings" aria-label="Open settings">
-          <span class="avatar small-avatar">${currentUser?.user_metadata?.avatar_url ? `<img src="${escapeHtml(String(currentUser.user_metadata.avatar_url))}" alt="" />` : initials(name)}</span><span>${escapeHtml(firstName(name))}</span>
+          <span class="avatar small-avatar">${initials(name)}</span><span>${escapeHtml(firstName(name))}</span>
         </button>
       </div>
     </header>`;
@@ -2205,7 +2205,7 @@ app.addEventListener("click", async (event) => {
       documents = documents.filter((item) => item.id !== documentToDelete.id);
       selectedDocument = null;
       editingDocument = false;
-      if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "library", documents).catch(() => undefined);
+      if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "documents", documents).catch(() => undefined);
       setNotice("Document deleted from your library.", "success");
     } catch (error) {
       setNotice(friendlyError(error), "error");
