@@ -3248,42 +3248,6 @@ html[dir=rtl] .document-reading,html[dir=rtl] .generated-compact-card .markdown-
   .admin-header-actions .button { flex:1; }
 }
 
-/* The global language picker and profile chip use the same control dimensions. */
-.topbar-language-picker select,
-.topbar-actions .profile-chip {
-  box-sizing:border-box !important;
-  width:148px !important; min-width:148px !important;
-  height:50px !important; min-height:50px !important;
-  border-radius:25px !important;
-}
-.topbar-language-picker select {
-  padding:0 26px 0 14px !important;
-  border:1px solid var(--line) !important;
-  background:var(--surface) !important;
-  color:var(--text) !important;
-  font:700 .82rem/1.2 inherit !important;
-}
-.topbar-actions .profile-chip {
-  display:flex !important; align-items:center !important; justify-content:flex-start !important;
-  gap:8px !important; padding:4px 10px 4px 5px !important; overflow:hidden !important;
-}
-.topbar-actions .profile-chip > .small-avatar {
-  flex:0 0 40px !important; width:40px !important; height:40px !important; min-width:40px !important;
-}
-.topbar-actions .profile-chip > span:last-child {
-  display:block !important; min-width:0 !important; overflow:hidden !important;
-  text-overflow:ellipsis !important; white-space:nowrap !important;
-}
-@media(max-width:760px) {
-  .topbar-language-picker select,.topbar-actions .profile-chip {
-    width:116px !important; min-width:116px !important; height:50px !important; min-height:50px !important;
-  }
-}
-@media(max-width:420px) {
-  .topbar-language-picker select,.topbar-actions .profile-chip { width:108px !important; min-width:108px !important; }
-  .topbar-actions { gap:6px !important; }
-}
-
 /* WCAG AA text contrast: secondary and tertiary labels must remain readable. */
 :root[data-theme="light"] {
   --muted:#5f6b7a;
