@@ -10,7 +10,7 @@ import { readWorkspaceSnapshot, saveWorkspaceSnapshot, clearWorkspaceSnapshots }
 import { DEFAULT_ACCOUNT_USAGE, loadAccountUsage } from "./lib/usage";
 import { submitLecturerFeedback } from "./lib/feedback";
 import { getResumableWorkflow, listAcademicWorkflows, renderAcademicWorkflowProgress, workflowStageLabel, type AcademicWorkflowSummary } from "./lib/workflow";
-import { renderUsageCard, renderUsagePage } from "./pages/usage";
+import { renderUsagePage } from "./pages/usage";
 import "./styles.css";
 import "./pwa";
 
@@ -779,12 +779,12 @@ function settingsView() {
       <div class="settings-overview-intro"><span class="eyebrow">MAKE LECTURENEX YOURS</span><h2>Settings</h2><p>Choose one area to update. Each section opens on its own focused page.</p></div>
       <div class="settings-navigation-grid">
         <button type="button" class="settings-nav-card" data-settings-page="profile"><span class="settings-nav-icon">${icon("user", 21)}</span><span><strong>Academic profile</strong><small>Your name, institution, discipline and teaching context</small></span>${icon("chevron", 17)}</button>
+        <button type="button" class="settings-nav-card" data-page="usage"><span class="settings-nav-icon">${icon("sparkles", 21)}</span><span><strong>Plans and AI usage</strong><small>Credit balance, current plan and feature limits</small></span>${icon("chevron", 17)}</button>
         <button type="button" class="settings-nav-card" data-settings-page="appearance"><span class="settings-nav-icon">${icon("monitor", 21)}</span><span><strong>Appearance and accessibility</strong><small>Theme, ten accent colours and readable text sizes</small></span>${icon("chevron", 17)}</button>
         <button type="button" class="settings-nav-card" data-settings-page="privacy"><span class="settings-nav-icon">${icon("shield", 21)}</span><span><strong>Account and privacy</strong><small>Privacy notice, terms and account access</small></span>${icon("chevron", 17)}</button>
         <button type="button" class="settings-nav-card" data-settings-page="offline"><span class="settings-nav-icon">${icon("wifi-off", 21)}</span><span><strong>Offline and device storage</strong><small>Last-synced profile, courses, library and offline notes</small></span>${icon("chevron", 17)}</button>
         <button type="button" class="settings-nav-card" data-settings-page="support"><span class="settings-nav-icon">${icon("mail", 21)}</span><span><strong>Help and support</strong><small>Product information and support contact</small></span>${icon("chevron", 17)}</button>
       </div>
-      <div class="settings-plan-usage">${renderUsageCard(accountUsage, icon)}</div>
       <div class="settings-account-summary"><div class="avatar">${initials(name || "Lecturer")}</div><div><strong>${escapeHtml(name || "Lecturer")}</strong><small>${escapeHtml(currentUser?.email || "")}</small></div><span class="account-tag">${offlineAccess ? "Offline access" : "Account active"}</span></div>
     </section>`;
   const meta = settingsInfo[settingsSection];
@@ -906,35 +906,35 @@ function privacyView() {
       <h3>3. Lawful bases for processing</h3>
       <p>Depending on the purpose and the applicable law, core account and workspace processing is used to provide the service you request and perform our service agreement; security, abuse prevention and service reliability may rely on legitimate interests where permitted; legal and regulatory records may be processed to meet legal obligations; and optional non-essential communications or technologies will rely on consent where required. You may withdraw consent for processing that relies on consent, without affecting processing carried out before withdrawal or on another lawful basis.</p>
 
-      <h3>3. Academic content and AI-assisted features</h3>
+      <h3>4. Academic content and AI-assisted features</h3>
       <p>When you use an AI-assisted feature, the task instructions and relevant context you submit may be sent to an external AI processing provider so that the requested draft can be produced. The resulting document may be saved in your private LECTURENEX library. The AI provider is a service recipient for the purpose of processing your request; its processing is also subject to its own applicable terms and privacy commitments.</p>
       <p>Do not submit confidential student records, identifiable student work, unpublished examination papers, institutional secrets or unpublished research unless you have the necessary authority and have confirmed that the relevant institutional and data-protection requirements are met. Review all generated material before using it for teaching, assessment, supervision or publication.</p>
       <p>The academic service may route an individual request to a configured model provider, which can include Groq, Google, OpenRouter, NVIDIA or Cloudflare. Provider choice depends on server-side availability and fallback. The provider receiving a request processes the prompt and context needed for that generation under its own applicable service terms. We do not send your entire library to a provider merely because you use the AI feature; only the context selected for the request should be included.</p>
 
-      <h3>4. Service providers and transfers</h3>
+      <h3>5. Service providers and transfers</h3>
       <p>We use specialist service providers for application hosting, account authentication, database and file infrastructure, security/operational monitoring and AI-assisted processing. These providers may process information on our behalf or as separate recipients when delivering their services. Some infrastructure or service operations may take place outside your country. Where cross-border processing applies, appropriate transfer safeguards and contractual arrangements must be maintained as required by applicable law.</p>
       <p>We do not sell your personal information. We do not display your private courses or saved documents to other lecturers through the ordinary workspace.</p>
 
-      <h3>5. Cookies, essential browser storage and preferences</h3>
+      <h3>6. Cookies, essential browser storage and preferences</h3>
       <p>LECTURENEX uses essential browser storage for sign-in, security, your settings, the installable app shell and your last-synced offline workspace. This includes local storage, IndexedDB and service-worker Cache Storage. These technologies support the core service and are not advertising trackers.</p>
       <p>This release does not load optional analytics or advertising trackers. The privacy panel lets you record whether you accept or reject optional analytics if that category is introduced later; no analytics script is activated by choosing either option today. You can change or withdraw an optional choice at any time through Settings → Account and privacy → Cookies and browser storage. Essential app storage remains necessary for sign-in, security and offline operation.</p>
       <p>Where cookie or tracking-tool consent is required by applicable law, optional tools will only be used after a clear, affirmative choice. The banner identifies Davonium Technologies, explains the purposes and provides a way to change your choice.</p>
 
-      <h3>6. Storage and retention</h3>
+      <h3>7. Storage and retention</h3>
       <p>Your profile, course information, research records and saved documents are associated with your account and are intended to remain available while your account is active. Information may be retained for a limited period in backups, security logs or records needed to resolve disputes and meet legal obligations.</p>
       <p>For offline access, LECTURENEX stores a last-synced copy of your profile, courses, saved library documents and active workflow summaries in browser storage on the device you use. This on-device copy is not encrypted by LECTURENEX. Anyone who can use your browser profile or unlock your device may be able to read it. Signing out clears that account's cached profile, courses, library and offline drafts from this browser. Clearing the browser's site data also removes these local copies. Offline drafts are stored locally and are not automatically synchronised to your account.</p>
       <p>You can request access, correction or deletion by emailing <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a>. We may need to verify that a request comes from the account holder and may retain information where the law permits or requires it.</p>
 
-      <h3>7. Your privacy rights</h3>
+      <h3>8. Your privacy rights</h3>
       <p>Subject to applicable law, you may have rights to be informed about processing, request access to personal information, correct inaccurate information, request deletion, object to or restrict certain processing, request a portable copy, and withdraw consent where processing relies on consent. You may also lodge a complaint with the relevant data-protection authority, including the Nigeria Data Protection Commission where applicable.</p>
 
-      <h3>8. Security</h3>
+      <h3>9. Security</h3>
       <p>We use account authentication, access controls and service-provider security measures intended to protect information. No internet service can guarantee absolute security. Keep your password private, sign out on shared devices and avoid placing confidential academic material in offline notes on a shared or unmanaged device.</p>
 
-      <h3>9. Children and student information</h3>
+      <h3>10. Children and student information</h3>
       <p>LECTURENEX is designed for adult academic staff and educators, not as an account service for children. Lecturers should not upload identifiable student information or student submissions unless they have an appropriate lawful basis, institutional approval where required and suitable safeguards.</p>
 
-      <h3>10. Changes and contact</h3>
+      <h3>11. Changes and contact</h3>
       <p>We may update this notice when the service or its processing arrangements change. The latest version will be shown in the application. For questions or privacy requests, contact <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a> or visit the <a href="${COMPANY_URL}">Davonium Technologies website</a>.</p>
 
       <p class="legal-note"><strong>Privacy governance:</strong> This notice describes the current product and its disclosed processing. It does not replace rights or remedies available under applicable data-protection law. Before a wider commercial or institutional rollout, Davonium Technologies will review the final controller details, lawful bases, retention periods, processor arrangements, international transfers and any assessment or registration duties with appropriately qualified privacy professionals.</p>
