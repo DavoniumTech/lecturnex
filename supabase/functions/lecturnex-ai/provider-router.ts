@@ -140,7 +140,7 @@ async function callOpenAICompatible(
   const usage = object(data?.usage);
   return {
     provider: config.name,
-    model: config.model,
+    model: typeof data?.model === "string" ? data.model : config.model,
     content,
     inputTokens: tokenCount(usage?.prompt_tokens ?? usage?.input_tokens),
     outputTokens: tokenCount(usage?.completion_tokens ?? usage?.output_tokens),
