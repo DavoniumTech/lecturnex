@@ -2995,3 +2995,6 @@ html[dir=rtl] .document-reading,html[dir=rtl] .generated-compact-card .markdown-
 .help-guide-steps strong{font-size:.9rem;color:var(--text);}
 .help-guide-steps span{margin-top:3px;color:var(--muted);font-size:.84rem;line-height:1.55;}
 @media(max-width:760px){.topbar-language-picker select{max-width:90px;min-width:68px;height:34px;font-size:.74rem}.topbar-date{display:none;}}
+
+/* Visually-hidden labels remain available to screen readers. */
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;}
