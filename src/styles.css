@@ -2306,3 +2306,211 @@ html, body, #app { height:100%; min-height:100%; }
 :root[data-theme="light"] .welcome-row h2 span { color:#087f62; }
 :root[data-theme="light"] .topbar-credit-pill { color:#155b49; background:#e5f5ef; }
 :root[data-theme="light"] .mobile-nav-item.active { color:#087f62; }
+
+
+/* LECTURENEX visual system v2 — black-first, quiet, readable and consistent. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg:#050505;
+  --surface:#0b0b0d;
+  --surface-2:#111114;
+  --surface-3:#19191d;
+  --text:#f4f4f5;
+  --muted:#a1a1aa;
+  --muted-2:#71717a;
+  --line:#242428;
+  --line-strong:#34343a;
+  --navy:#030303;
+  --navy-2:#09090b;
+  --blue:#b4b4bc;
+  --blue-strong:#dedee2;
+  --blue-soft:#18181c;
+  --green:#00c78a;
+  --green-soft:#082d22;
+  --violet:#c4b5fd;
+  --violet-soft:#24202e;
+  --amber:#e7c27d;
+  --amber-soft:#282117;
+  --danger:#ff8585;
+  --shadow:0 18px 54px rgba(0,0,0,.48);
+  --shadow-small:0 5px 18px rgba(0,0,0,.28);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg:#f5f7f5;
+  --surface:#ffffff;
+  --surface-2:#fafcfa;
+  --surface-3:#edf1ee;
+  --text:#111815;
+  --muted:#68736c;
+  --muted-2:#909b94;
+  --line:#e2e8e3;
+  --line-strong:#d1dbd3;
+  --navy:#111815;
+  --navy-2:#19251f;
+  --blue:#3d6658;
+  --blue-strong:#245b48;
+  --blue-soft:#edf4ef;
+  --green:#07845d;
+  --green-soft:#e8f5ee;
+  --violet:#7057a2;
+  --violet-soft:#f1edf8;
+  --amber:#9a6a22;
+  --amber-soft:#fbf3e5;
+  --danger:#b63d3d;
+  --shadow:0 18px 52px rgba(20,38,26,.075);
+  --shadow-small:0 5px 18px rgba(20,38,26,.045);
+}
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] #app { background:#050505; color:#f4f4f5; }
+:root[data-theme="dark"] .application-shell { background:#050505; }
+:root[data-theme="dark"] .sidebar,
+:root[data-theme="dark"] .topbar { background:#09090b; border-color:#202024; }
+:root[data-theme="dark"] .mobile-nav {
+  background:rgba(8,8,10,.96); border-color:#222226;
+  box-shadow:0 -8px 30px rgba(0,0,0,.35);
+}
+:root[data-theme="dark"] .page-content { background:#050505; }
+:root[data-theme="dark"] .stat-card,
+:root[data-theme="dark"] .action-card,
+:root[data-theme="dark"] .document-row,
+:root[data-theme="dark"] .settings-nav-card,
+:root[data-theme="dark"] .usage-history-panel,
+:root[data-theme="dark"] .usage-plans-section {
+  background:#0c0c0e; border-color:#242428; box-shadow:none;
+}
+:root[data-theme="dark"] .stat-icon,
+:root[data-theme="dark"] .action-icon {
+  color:#d4d4d8 !important; background:#17171a !important; border-color:#29292e !important;
+}
+:root[data-theme="dark"] .action-icon.green,
+:root[data-theme="dark"] .stat-icon.mint {
+  color:#7be7bd !important; background:#092a20 !important; border-color:#174936 !important;
+}
+:root[data-theme="dark"] .button-primary {
+  color:#04170f; background:#00c78a;
+  box-shadow:0 5px 17px rgba(0,199,138,.13);
+}
+:root[data-theme="dark"] .button-primary:hover:not(:disabled) { background:#18d49a; }
+:root[data-theme="dark"] .welcome-row h2 span { color:#00c78a; }
+:root[data-theme="dark"] .document-reading {
+  background:#0b0b0d; border-color:#26262a; box-shadow:none;
+}
+:root[data-theme="dark"] .topbar-credit-pill {
+  background:#0d241b; border-color:#1e513d; color:#d9fff0;
+}
+:root[data-theme="dark"] .topbar-credit-pill span { color:#00c78a; }
+:root[data-theme="dark"] .mobile-nav-item { color:#9b9ba3; }
+:root[data-theme="dark"] .mobile-nav-item.active { color:#00c78a; }
+:root[data-theme="dark"] .usage-card {
+  background:linear-gradient(130deg,#0c0c0e,#0a1d16);
+  border-color:#1e4938; box-shadow:none;
+}
+:root[data-theme="dark"] .usage-card-icon,
+:root[data-theme="dark"] .usage-plan-card.is-current { background:#092a20; }
+:root[data-theme="dark"] .usage-plan-card { background:#0c0c0e; border-color:#252529; }
+:root[data-theme="dark"] .usage-help-note { background:#10181a; border-color:#2a3635; }
+:root[data-theme="dark"] .workflow-next-card { background:#0c0c0e; border-color:#29292e; box-shadow:none; }
+:root[data-theme="dark"] .academic-workflow-progress { background:#0c1712; border-color:#204635; }
+:root[data-theme="dark"] .workflow-step-index { background:#101012; border-color:#303035; }
+:root[data-theme="light"] .application-shell,
+:root[data-theme="light"] .page-content { background:var(--bg); }
+:root[data-theme="light"] .sidebar,
+:root[data-theme="light"] .topbar,
+:root[data-theme="light"] .mobile-nav { background:#fff; border-color:var(--line); }
+:root[data-theme="light"] .button-primary { color:#fff; background:#07845d; box-shadow:0 5px 15px rgba(7,132,93,.14); }
+:root[data-theme="light"] .button-primary:hover:not(:disabled) { background:#056c4b; }
+:root[data-theme="light"] .welcome-row h2 span { color:#07845d; }
+:root[data-theme="light"] .mobile-nav-item.active { color:#07845d; }
+:root[data-theme="light"] .topbar-credit-pill { background:#e8f5ee; color:#15523c; border-color:#cae7d7; }
+:root[data-theme="light"] .usage-card { background:linear-gradient(130deg,#fff,#eff8f2); border-color:#d0e8d9; }
+:root[data-theme="light"] .workflow-next-card { background:#fff; border-color:#dfe8e1; }
+:root[data-theme="light"] .academic-workflow-progress { background:#eff7f1; border-color:#d1e7d7; }
+
+/* Compact feedback toast: visible, brief and never a giant content card. */
+.notice {
+  position:fixed !important; z-index:2400 !important;
+  top:calc(14px + env(safe-area-inset-top)) !important;
+  left:50% !important; right:auto !important; translate:-50% 0 !important;
+  width:min(410px,calc(100vw - 28px)) !important; min-height:48px !important;
+  margin:0 !important; padding:10px 12px !important; gap:9px !important;
+  border-radius:13px !important; border:1px solid var(--line) !important;
+  box-shadow:0 14px 38px rgba(0,0,0,.24) !important;
+  backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+  font-size:13px !important; line-height:1.42 !important;
+  animation:lecturnex-toast-in .18s ease-out both;
+}
+.notice > span:first-child { width:27px !important;height:27px !important;flex:0 0 27px !important;border-radius:8px !important; }
+.notice > span:nth-child(2) { font-size:13px !important;line-height:1.42 !important;padding-top:3px !important; }
+.notice .icon-button { width:30px !important;height:30px !important;flex:0 0 30px !important; }
+:root[data-theme="dark"] .notice-success { background:#0c1e17 !important; border-color:#20513c !important; color:#f1fff8 !important; }
+:root[data-theme="dark"] .notice-info { background:#111316 !important; border-color:#303238 !important; color:#ededf0 !important; }
+:root[data-theme="dark"] .notice-error { background:#241111 !important; border-color:#633333 !important; color:#fff2f2 !important; }
+:root[data-theme="light"] .notice-success { background:#f1faf4 !important; border-color:#cce8d4 !important; color:#142a1d !important; }
+:root[data-theme="light"] .notice-info { background:#fff !important; border-color:#dfe6e1 !important; color:#19231d !important; }
+:root[data-theme="light"] .notice-error { background:#fff5f5 !important; border-color:#f0d2d2 !important; color:#351919 !important; }
+@media(max-width:760px) {
+  .notice { top:calc(10px + env(safe-area-inset-top)) !important; left:50% !important; right:auto !important; translate:-50% 0 !important; width:calc(100vw - 28px) !important; }
+}
+
+/* A decision sheet is different from a toast: centered, focused and explicit. */
+.workflow-prompt-backdrop {
+  position:fixed; inset:0; z-index:2600; display:grid; place-items:center;
+  padding:18px; background:rgba(0,0,0,.72);
+  backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px);
+  animation:workflow-overlay-in .18s ease-out both;
+}
+.workflow-prompt {
+  width:min(438px,100%); max-height:min(86dvh,620px); overflow:auto;
+  padding:26px 24px 21px; border-radius:25px;
+  background:#f8faf8; color:#171c19;
+  border:1px solid rgba(255,255,255,.72);
+  box-shadow:0 26px 100px rgba(0,0,0,.42);
+  text-align:center;
+  animation:workflow-sheet-in .22s cubic-bezier(.2,.8,.2,1) both;
+}
+.workflow-prompt-mark {
+  display:grid; place-items:center; width:48px;height:48px; margin:0 auto 16px;
+  border-radius:15px; color:#087f5b; background:#e4f4ea;
+}
+.workflow-prompt > .eyebrow { color:#477060; font-size:10px; letter-spacing:.16em; }
+.workflow-prompt h2 {
+  margin:9px auto 8px; max-width:340px; font-size:22px; line-height:1.22;
+  letter-spacing:-.04em; color:#151b17;
+}
+.workflow-prompt > p:not(.workflow-prompt-foot) {
+  max-width:350px; margin:0 auto 17px; color:#606d64; font-size:13px; line-height:1.55;
+}
+.workflow-prompt-source {
+  display:flex; align-items:center; gap:11px; text-align:left;
+  margin:0 0 17px; padding:11px 12px; border:1px solid #e2e9e3;
+  border-radius:13px; background:#fff;
+}
+.workflow-prompt-source > span {
+  flex:0 0 31px; width:31px;height:31px;display:grid;place-items:center;
+  border-radius:9px;background:#edf5ef;color:#087f5b;
+}
+.workflow-prompt-source > div { min-width:0; display:grid; gap:3px; }
+.workflow-prompt-source small { color:#77847b; font-size:9px; font-weight:800; letter-spacing:.13em; }
+.workflow-prompt-source strong { color:#19211c; font-size:12px; line-height:1.4; overflow-wrap:anywhere; }
+.workflow-prompt-actions { display:grid; gap:7px; }
+.workflow-prompt-actions .button { min-height:46px; width:100%; border-radius:13px; white-space:normal; background:#07845d; color:#fff; box-shadow:0 6px 16px rgba(7,132,93,.16); }
+.workflow-prompt-later {
+  min-height:40px; border:0; background:transparent; color:#637066;
+  font-size:12px; font-weight:650; border-radius:10px;
+}
+.workflow-prompt-later:hover { background:#edf2ed; color:#1c3325; }
+.workflow-prompt-foot {
+  display:flex; justify-content:center; align-items:center; gap:6px;
+  margin:13px 0 0; color:#758078; font-size:10px; line-height:1.4;
+}
+.workflow-prompt-foot svg { flex:0 0 auto; color:#07845d; }
+@keyframes workflow-overlay-in { from { opacity:0 } to { opacity:1 } }
+@keyframes workflow-sheet-in { from { opacity:0; transform:translateY(10px) scale(.985) } to { opacity:1; transform:translateY(0) scale(1) } }
+@media(max-width:480px) {
+  .workflow-prompt { padding:23px 18px 17px; border-radius:23px; }
+  .workflow-prompt h2 { font-size:20px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .workflow-prompt-backdrop,.workflow-prompt { animation:none !important; }
+}
