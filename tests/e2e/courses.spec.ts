@@ -110,6 +110,37 @@ test.beforeEach(async ({ page }) => {
       return;
     }
 
+    if (resource === "user_plan_entitlements" && request.method() === "GET") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ owner_user_id: USER_ID, plan_key: "free", status: "active", ends_at: null }) });
+      return;
+    }
+
+    if (resource === "ai_generation_events" && ["GET", "HEAD"].includes(request.method())) {
+      await route.fulfill({ status: 200, headers: { "content-range": "0-0/2" }, body: "" });
+      return;
+    }
+
+    if (resource === "lecturnex_plan_catalog" && request.method() === "GET") {
+      const plans = [
+        { plan_key: "free", display_name: "Free", daily_ai_credits: 5, max_exam_questions: 10, enabled: true },
+        { plan_key: "pro", display_name: "Pro", daily_ai_credits: 30, max_exam_questions: 50, enabled: true },
+        { plan_key: "extended_pro", display_name: "Extended Pro", daily_ai_credits: 100, max_exam_questions: 100, enabled: true },
+      ];
+      const selectedPlan = url.searchParams.get("plan_key")?.replace("eq.", "") || "free";
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(plans.filter((plan) => plan.plan_key === selectedPlan)) });
+      return;
+    }
+
+    if (["academic_workflows", "academic_workflow_steps"].includes(resource || "") && request.method() === "GET") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+      return;
+    }
+
+    if (resource === "lecturer_feedback" && request.method() === "POST") {
+      await route.fulfill({ status: 201, contentType: "application/json", body: "[]" });
+      return;
+    }
+
     await route.continue();
   });
 
@@ -218,4 +249,68 @@ test("offline task drafts survive reload, can be resumed and exported", async ({
   await expect(page.locator("#targetAudience")).toHaveValue("Second-year political science students");
   await expect(page.locator("#extraContext")).toHaveValue("Compare two African policy examples.");
   await expect(page.locator("#sourceText")).toHaveValue("");
+});
+
+test("exam learning outcomes and cognitive focus survive offline save and resume", async ({ page }) => {
+  await page.locator('[data-page="create"]:visible').first().click();
+  await page.locator("#taskType").selectOption("exam_questions");
+  await expect(page.locator("#exam-fields")).toBeVisible();
+  await page.locator("#topic").fill("Introduction to public policy");
+  await page.locator("#academicLevel").selectOption({ label: "Undergraduate — Year 2" });
+  await page.locator("#learningOutcomes").fill("LO1: Explain the main public policy cycle.\\nLO2: Analyse how institutions affect policy outcomes.");
+  await page.locator("#bloomFocus").selectOption("apply_analyse");
+  await page.locator('[data-action="save-offline-task"]').click();
+  await expect(page.locator(".notice")).toContainText("can be resumed later");
+  await page.locator('[data-page="offline"]:visible').first().click();
+  const task = page.locator(".offline-draft-card").filter({ hasText: "Introduction to public policy" });
+  await expect(task).toBeVisible();
+  await task.getByRole("button", { name: "Resume task" }).click();
+  await expect(page.locator("#generate-form")).toBeVisible();
+  await expect(page.locator("#taskType")).toHaveValue("exam_questions");
+  await expect(page.locator("#learningOutcomes")).toHaveValue("LO1: Explain the main public policy cycle.\\nLO2: Analyse how institutions affect policy outcomes.");
+  await expect(page.locator("#bloomFocus")).toHaveValue("apply_analyse");
+});
+
+test("exam setup respects the plan question cap and lets the lecturer set total marks", async ({ page }) => {
+  await page.locator('[data-page="home"]:visible').first().click();
+  await expect(page.getByRole("button", { name: "View AI credits" })).toBeVisible();
+  await page.locator('[data-page="create"]:visible').first().click();
+  await page.locator("#taskType").selectOption("exam_questions");
+  await expect(page.locator("#exam-fields")).toBeVisible();
+  await expect(page.locator("#questionCount option").last()).toHaveAttribute("value", "10");
+  await expect(page.locator("#questionCount option").filter({ hasText: "20" })).toHaveCount(0);
+  await expect(page.locator("#totalMarks")).toHaveValue("100");
+  await page.locator("#totalMarks").fill("80");
+  await expect(page.locator("#totalMarks")).toHaveValue("80");
+});
+
+test("workspace navigation uses separate app screens without document-level scrolling", async ({ page }) => {
+  const layout = await page.evaluate(() => {
+    const shell = document.querySelector(".application-shell");
+    const column = document.querySelector(".main-column");
+    const content = document.querySelector(".page-content");
+    const nav = document.querySelector(".mobile-nav");
+    return {
+      viewportHeight: window.innerHeight,
+      shellHeight: shell?.getBoundingClientRect().height ?? 0,
+      columnHeight: column?.getBoundingClientRect().height ?? 0,
+      contentOverflowY: content ? getComputedStyle(content).overflowY : "",
+      documentHeight: document.documentElement.scrollHeight,
+      mobileNavPosition: nav ? getComputedStyle(nav).position : "",
+    };
+  });
+  expect(Math.abs(layout.shellHeight - layout.viewportHeight)).toBeLessThanOrEqual(2);
+  expect(Math.abs(layout.columnHeight - layout.viewportHeight)).toBeLessThanOrEqual(2);
+  expect(layout.contentOverflowY).toBe("auto");
+  expect(layout.documentHeight).toBeLessThanOrEqual(layout.viewportHeight + 2);
+  if (page.viewportSize()!.width <= 820) expect(layout.mobileNavPosition).toBe("fixed");
+
+  await page.locator('[data-page="home"]:visible').first().click();
+  await expect(page.getByRole("heading", { name: /Your academic work/ })).toBeVisible();
+  await page.locator('[data-page="create"]:visible').first().click();
+  await expect(page.getByRole("heading", { name: "What are you working on?" })).toBeVisible();
+  await page.locator('[data-page="library"]:visible').first().click();
+  await expect(page.getByRole("heading", { name: "Everything you've saved" })).toBeVisible();
+  await page.locator('[data-page="settings"]:visible').first().click();
+  await expect(page.locator(".settings-home")).toBeVisible();
 });

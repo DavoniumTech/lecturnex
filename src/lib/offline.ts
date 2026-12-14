@@ -5,11 +5,14 @@ export interface OfflineTaskPayload {
   depth: string;
   targetAudience: string;
   questionCount: number;
+  totalMarks?: number;
   questionTypes: string[];
   difficulty: string;
   durationMinutes: number;
   extraContext: string;
   sourceDocumentIds: string[];
+  learningOutcomes?: string[];
+  bloomFocus?: string;
 }
 export interface OfflineDraft {
   id: string;
@@ -38,6 +41,7 @@ function validTaskPayload(value: unknown): value is OfflineTaskPayload {
     typeof p.depth === "string" &&
     typeof p.targetAudience === "string" &&
     typeof p.questionCount === "number" &&
+    (p.totalMarks === undefined || (typeof p.totalMarks === "number" && p.totalMarks >= 1 && p.totalMarks <= 500)) &&
     Array.isArray(p.questionTypes) && p.questionTypes.every((v) => typeof v === "string") &&
     typeof p.difficulty === "string" &&
     typeof p.durationMinutes === "number" &&
@@ -135,14 +139,29 @@ function mergeDrafts(a: OfflineDraft[], b: OfflineDraft[]): OfflineDraft[] {
   return [...map.values()].sort((x, y) => Date.parse(y.savedAt) - Date.parse(x.savedAt)).slice(0, MAX_DRAFTS);
 }
 
+let hydrationPromise: Promise<OfflineDraft[]> | null = null;
+
+/**
+ * Reconcile the compatibility copy with IndexedDB exactly once at a time.
+ * Concurrent page navigation and save operations must not overwrite a newer
+ * draft with an older snapshot read during startup.
+ */
 export async function hydrateOfflineDrafts(): Promise<OfflineDraft[]> {
-  const legacy = readLegacyDrafts();
-  let indexed: OfflineDraft[] = [];
-  try { indexed = await readIndexedDrafts(); } catch { /* localStorage fallback */ }
-  cachedDrafts = mergeDrafts(legacy, indexed);
-  writeLegacyDrafts(cachedDrafts);
-  try { await writeIndexedDrafts(cachedDrafts); } catch { /* legacy copy remains */ }
-  return getOfflineDrafts();
+  if (hydrationPromise) return hydrationPromise;
+  hydrationPromise = (async () => {
+    const legacy = readLegacyDrafts();
+    let indexed: OfflineDraft[] = [];
+    try { indexed = await readIndexedDrafts(); } catch { /* localStorage fallback */ }
+    cachedDrafts = mergeDrafts(legacy, indexed);
+    writeLegacyDrafts(cachedDrafts);
+    try { await writeIndexedDrafts(cachedDrafts); } catch { /* legacy copy remains */ }
+    return getOfflineDrafts();
+  })();
+  try {
+    return await hydrationPromise;
+  } finally {
+    hydrationPromise = null;
+  }
 }
 
 export function getOfflineDrafts(): OfflineDraft[] {
@@ -152,8 +171,10 @@ export function getOfflineDrafts(): OfflineDraft[] {
     ...(draft.taskPayload ? {
       taskPayload: {
         ...draft.taskPayload,
+        totalMarks: Math.max(1, Math.min(500, Number(draft.taskPayload.totalMarks) || 100)),
         questionTypes: [...draft.taskPayload.questionTypes],
         sourceDocumentIds: [...draft.taskPayload.sourceDocumentIds],
+        ...(draft.taskPayload.learningOutcomes ? { learningOutcomes: [...draft.taskPayload.learningOutcomes] } : {}),
       },
     } : {}),
   }));
@@ -166,6 +187,7 @@ export async function saveOfflineDraft(input: {
   id?: string;
   taskPayload?: OfflineTaskPayload;
 }): Promise<OfflineDraft> {
+  await hydrateOfflineDrafts();
   const previous = getOfflineDrafts();
   const draft: OfflineDraft = {
     id: input.id || crypto.randomUUID(),

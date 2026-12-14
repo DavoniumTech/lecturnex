@@ -1,6 +1,26 @@
+
+
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { getLegacyHostRedirect } from "../../src/lib/canonicalHost";
+import { markdownToHtml } from "../../src/lib/format";
+
+test("academic document renderer creates real tables and escapes unsafe markup", () => {
+  const html = markdownToHtml([
+    "| No. | Question | Marks |",
+    "| --- | --- | ---: |",
+    "| 1 | Explain data processing. | 10 |",
+    "| 2 | Compare batch and real-time processing. | 20 |",
+    "",
+    "<img src=x onerror=alert(1)>",
+  ].join("\n"));
+
+  expect(html).toContain('<table class="markdown-table">');
+  expect(html).toContain(">No.</th>");
+  expect(html).toContain("<td class=\"table-align-right\">20</td>");
+  expect(html).toContain("&lt;img");
+  expect(html).not.toContain("<img");
+});
 
 const SUPABASE_HOST = "https://nldydufapvnnajmsbubb.supabase.co";
 
@@ -317,6 +337,16 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       return;
     }
 
+    if (["academic_workflows", "academic_workflow_steps"].includes(resource || "") && request.method() === "GET") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+      return;
+    }
+
+    if (resource === "lecturer_feedback" && request.method() === "POST") {
+      await route.fulfill({ status: 201, contentType: "application/json", body: "[]" });
+      return;
+    }
+
     await route.continue();
   });
 
@@ -630,9 +660,22 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       muted: styles.getPropertyValue("--muted").trim(),
     };
   });
-  expect(darkPalette.surface).toBe("#18263a");
-  expect(darkPalette.text).toBe("#f3f7fd");
-  expect(darkPalette.muted).toBe("#b7c5d7");
+  expect(darkPalette.surface).toBe("#0b0b0d");
+  expect(darkPalette.text).toBe("#f4f4f5");
+  expect(darkPalette.muted).toBe("#a1a1aa");
+
+  await page.locator('.theme-choice[data-theme="light"]').click();
+  const lightPalette = await page.evaluate(() => {
+    const styles = getComputedStyle(document.documentElement);
+    return {
+      background: styles.getPropertyValue("--bg").trim(),
+      surface: styles.getPropertyValue("--surface").trim(),
+      text: styles.getPropertyValue("--text").trim(),
+    };
+  });
+  expect(lightPalette.background).toBe("#f5f7f5");
+  expect(lightPalette.surface).toBe("#ffffff");
+  expect(lightPalette.text).toBe("#111815");
   await page.locator('.theme-choice[data-theme="system"]').click();
 
   await page.getByRole("button", { name: "Teal" }).click();
@@ -682,4 +725,78 @@ test("production security policy keeps auth on Supabase and excludes unused Goog
   expect(csp.includes("securetoken.googleapis.com")).toBe(false);
   expect(csp.includes("apis.google.com")).toBe(false);
   expect(csp.includes("www.googleapis.com")).toBe(false);
+});
+
+
+test("AI credit balance opens a dedicated account usage page", async ({ page }) => {
+  const userId = "8d5d04d2-1111-4e8c-9e6a-123456789abc";
+  const now = Math.floor(Date.now() / 1000);
+  const payload = btoa(JSON.stringify({ sub: userId, aud: "authenticated", role: "authenticated", exp: now + 3600, iat: now, email: "usage@example.test" }))
+    .replaceAll("=", "").replaceAll("+", "-").replaceAll("/", "_");
+  const session = {
+    access_token: `eyJhbGciOiJIUzI1NiJ9.${payload}.browser-test-signature`,
+    token_type: "bearer", expires_in: 3600, expires_at: now + 3600, refresh_token: "test-refresh",
+    user: { id: userId, aud: "authenticated", role: "authenticated", email: "usage@example.test", app_metadata: { provider: "email", providers: ["email"] }, user_metadata: {}, created_at: new Date().toISOString() },
+  };
+  await page.addInitScript((value) => {
+    localStorage.setItem("sb-nldydufapvnnajmsbubb-auth-token", JSON.stringify(value));
+    localStorage.setItem("lecturnex-launch-seen", "1");
+    localStorage.setItem("lecturnex-cookie-consent-v1", JSON.stringify({ necessary: true, analytics: false, savedAt: new Date().toISOString() }));
+  }, session);
+  const profile = { id:userId,full_name:"Test Lecturer",preferred_name:"Lecturer",greeting_title:null,highest_qualification:"PhD",institution_name:"Test University",faculty_name:"Faculty",department_name:"Department",academic_rank:"Lecturer",primary_discipline:"Education",secondary_disciplines:[],teaching_levels:[],primary_use_cases:[],biography:null,country:"Nigeria",time_zone:"Africa/Lagos",preferred_language:"en",onboarding_completed:true,preferences:{} };
+  await page.route(`${SUPABASE_HOST}/rest/v1/**`, async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const resource = url.pathname.split("/").pop();
+    if (resource === "profiles") {
+      await route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify(request.headers()["accept"]?.includes("application/vnd.pgrst.object+json") ? profile : [profile]) });
+      return;
+    }
+    if (resource === "courses" || resource === "generated_documents") {
+      await route.fulfill({ status:200, contentType:"application/json", body:"[]" });
+      return;
+    }
+    if (resource === "user_plan_entitlements") {
+      await route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify({ owner_user_id:userId,plan_key:"free",status:"active",ends_at:null }) });
+      return;
+    }
+    if (resource === "ai_generation_events") {
+      await route.fulfill({ status:200, headers:{ "content-range":"0-0/2" }, body:"" });
+      return;
+    }
+    if (resource === "lecturnex_plan_catalog") {
+      await route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify([{plan_key:"free",display_name:"Free",daily_ai_credits:5,max_exam_questions:10,enabled:true},{plan_key:"pro",display_name:"Pro",daily_ai_credits:30,max_exam_questions:50,enabled:true},{plan_key:"extended_pro",display_name:"Extended Pro",daily_ai_credits:100,max_exam_questions:100,enabled:true}]) });
+      return;
+    }
+    await route.fulfill({ status:200, contentType:"application/json", body:"[]" });
+  });
+  await page.goto("/");
+  await expect(page.locator(".application-shell")).toBeVisible({ timeout:15000 });
+  const creditPill = page.getByRole("button", { name: "View AI credits" });
+  await expect(creditPill).toBeVisible();
+  await creditPill.click();
+  await expect(page.getByRole("heading", { name: "Know your allowance before you work." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Plans available in LECTURENEX" })).toBeVisible();
+  await expect(page.locator(".usage-plan-grid")).toContainText("Paid activation is not available yet.");
+  await expect(page.locator(".usage-plan-card")).toHaveCount(3);
+});
+
+
+test("academic Markdown tables render as semantic accessible tables", () => {
+  const html = markdownToHtml([
+    "# Examination paper",
+    "",
+    "| Question | Marks |",
+    "| --- | ---: |",
+    "| Explain data processing | 10 |",
+    "| Compare batch and real-time processing | 15 |",
+    "",
+    "<script>alert('x')</script>",
+  ].join("\n"));
+  expect(html).toContain('<table class="markdown-table">');
+  expect(html).toContain("<th scope=\"col\"");
+  expect(html).toContain("<td");
+  expect(html).toContain("Explain data processing");
+  expect(html).not.toContain("<script>");
+  expect(html).toContain("&lt;script&gt;");
 });

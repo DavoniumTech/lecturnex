@@ -14,6 +14,9 @@ export interface GenerateInput {
   targetAudience?: string;
   extraContext?: string;
   questionCount?: number;
+  totalMarks?: number;
+  learningOutcomes?: string[];
+  bloomFocus?: "balanced" | "remember_understand" | "apply_analyse" | "evaluate_create" | "higher_order";
   questionTypes?: string[];
   durationMinutes?: number;
   sourceText?: string;
@@ -52,7 +55,7 @@ export async function generateAcademicWork(
   let data: unknown;
   let error: unknown;
   try {
-    const response = await supabase.functions.invoke(AI_FUNCTION_NAME, { body: input });
+    const response = await supabase.functions.invoke(AI_FUNCTION_NAME, { body: { ...input, requestId: crypto.randomUUID() } });
     data = response.data;
     error = response.error;
   } catch (cause) {

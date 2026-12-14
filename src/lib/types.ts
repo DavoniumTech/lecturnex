@@ -78,7 +78,8 @@ export interface GeneratedResult {
     dailyLimit: number;
     dailyUsed: number;
     dailyRemaining: number;
-    minuteLimit: number;
+    perMinuteLimit: number;
+    outputTokenLimit: number;
     inputTokens: number | null;
     outputTokens: number | null;
   };

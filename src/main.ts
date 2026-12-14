@@ -7,10 +7,14 @@ import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
 import { getOfflineDrafts, hydrateOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, clearOfflineDrafts, importOfflineDraftBackup, type OfflineDraft, type OfflineTaskPayload } from "./lib/offline";
 import { readWorkspaceSnapshot, saveWorkspaceSnapshot, clearWorkspaceSnapshots } from "./lib/cache";
+import { DEFAULT_ACCOUNT_USAGE, loadAccountUsage } from "./lib/usage";
+import { submitLecturerFeedback } from "./lib/feedback";
+import { getResumableWorkflow, listAcademicWorkflows, renderAcademicWorkflowProgress, workflowStageLabel, type AcademicWorkflowSummary } from "./lib/workflow";
+import { renderUsagePage } from "./pages/usage";
 import "./styles.css";
 import "./pwa";
 
-type Page = "home" | "courses" | "create" | "library" | "offline" | "settings" | "privacy" | "terms";
+type Page = "home" | "courses" | "create" | "library" | "offline" | "usage" | "settings" | "privacy" | "terms";
 type AuthMode = "signin" | "signup";
 type SettingsSection = "overview" | "profile" | "appearance" | "privacy" | "offline" | "support";
 
@@ -52,16 +56,24 @@ let busy = false;
 let loadingData = false;
 let notice = "";
 let noticeType: "success" | "error" | "info" = "info";
+let accountUsage = { ...DEFAULT_ACCOUNT_USAGE };
 let modal: "course" | null = null;
 let modalCourseTitle = "";
 let selectedDocument: AcademicDocument | null = null;
 let editingDocument = false;
 let generatedDocument: { title: string; content: string; id: string } | null = null;
+let generatedTask: string | null = null;
+let activeWorkflowId: string | null = null;
+let activeWorkflows: AcademicWorkflowSummary[] = [];
+let workflowPreviousDocumentId: string | null = null;
+let workflowSourceText = "";
+let workflowSourceTitle = "";
+let workflowPromptOpen = false;
 let offlineDrafts: OfflineDraft[] = getOfflineDrafts();
 let offlineStorageUsageLabel = "Not checked yet";
 let offlineStoragePersistenceLabel = "Not checked yet";
 let installPrompt: BeforeInstallPromptEvent | null = null;
-let themeMode: ThemeMode = (localStorage.getItem("lecturnex-theme") as ThemeMode) || "system";
+let themeMode: ThemeMode = (localStorage.getItem("lecturnex-theme") as ThemeMode) || "dark";
 let accentColor: AccentColor = (localStorage.getItem("lecturnex-accent") as AccentColor) || "blue";
 let fontScale: FontScale = (localStorage.getItem("lecturnex-font-scale") as FontScale) || "comfortable";
 let onboardingStep = 1;
@@ -139,6 +151,9 @@ const iconPaths: Record<string, string> = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.5.9L16 21h-8l-.3-2.1a8 8 0 0 1-1.5-.9l-1.7.6-1.4-2.4 1.4-1.1A8 8 0 0 1 4.5 13l-1.4-1 1.4-2.5 1.7.6a8 8 0 0 1 1.5-.9L8 7h8l.3 2.2a8 8 0 0 1 1.5.9l1.7-.6 1.4 2.5-1.4 1a8 8 0 0 1-.1 2Z"/>',
   file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
+  workflow: '<rect x="3" y="4" width="7" height="6" rx="1"/><rect x="14" y="14" width="7" height="6" rx="1"/><path d="M10 7h4a2 2 0 0 1 2 2v5M14 17h-4a2 2 0 0 1-2-2V10"/>',
+  "file-check": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 14l2.2 2.2L16 10.5"/>',
+  "shield-check": '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
   clipboard: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6a1.5 1.5 0 0 0-3-1 1.5 1.5 0 0 0-3 1ZM9 11h6M9 15h6"/>',
   graduation: '<path d="m2 10 10-6 10 6-10 6z"/><path d="M6 12v5c4 3 8 3 12 0v-5M22 10v6"/>',
   microscope: '<path d="m6 18 5-5M14 4l4 4M12 6l6 6M8 20h12M4 20h1"/><path d="M13 3 9 7l8 8 4-4zM17 15a5 5 0 0 1-5 5"/>',
@@ -155,6 +170,9 @@ const iconPaths: Record<string, string> = {
   lock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/>',
   shield: '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
   check: '<path d="m5 12 4 4L19 6"/>',
+  "check-circle": '<circle cx="12" cy="12" r="10"/><path d="m8 12 2.5 2.5L16 9"/>',
+  "alert-circle": '<circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/>',
   sparkles: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l1 2.5 2.5 1-2.5 1L19 22l-1-2.5-2.5-1 2.5-1zM5 2l.8 2.2L8 5l-2.2.8L5 8l-.8-2.2L2 5l2.2-.8z"/>',
   calendar: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
@@ -176,6 +194,16 @@ function setNotice(message: string, type: "success" | "error" | "info" = "info")
   render();
 }
 
+
+async function refreshAccountUsage(): Promise<void> {
+  if (!currentUser || offlineAccess || !navigator.onLine) return;
+  try {
+    accountUsage = await loadAccountUsage(currentUser.id);
+  } catch (error) {
+    console.warn("Could not refresh LECTURENEX AI allowance:", error);
+    accountUsage = { ...DEFAULT_ACCOUNT_USAGE };
+  }
+}
 function applyTheme() {
   const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   const effective = themeMode === "system" ? (systemDark ? "dark" : "light") : themeMode;
@@ -187,7 +215,7 @@ function applyTheme() {
   document.documentElement.style.setProperty("--text-scale", scales[fontScale] || "1.08");
   document.querySelector('meta[name="theme-color"]')?.setAttribute(
     "content",
-    effective === "dark" ? "#0d1b2a" : "#f6f8fc",
+    effective === "dark" ? "#050505" : "#f6f8f6",
   );
 }
 
@@ -317,6 +345,7 @@ function titleForPage(): string {
     create: "Create academic work",
     library: "My library",
     offline: "Offline drafts",
+    usage: "Plans and AI usage",
     settings: settingsSection === "overview" ? "Settings" : ({ profile: "Academic profile", appearance: "Appearance", privacy: "Account and privacy", offline: "Offline and storage", support: "Help and support" } as Record<Exclude<SettingsSection, "overview">, string>)[settingsSection],
     privacy: "Privacy",
     terms: "Terms of use",
@@ -382,6 +411,7 @@ function header() {
       </div>
       <div class="topbar-actions">
         <div class="topbar-date">${new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date())}</div>
+        <button type="button" class="topbar-credit-pill" data-page="usage" aria-label="View AI credits"><span>${icon("sparkles", 14)}</span><strong>${accountUsage.available ? accountUsage.remaining : "—"}</strong><small>credits</small></button>
         <span class="connection-indicator ${navigator.onLine ? "is-online" : "is-offline"}" title="${navigator.onLine ? "Connected" : "Offline"}" aria-label="${navigator.onLine ? "Connected" : "Offline"}"></span>
         <button type="button" class="icon-button install-button ${installPrompt ? "" : "hidden"}" data-action="install" aria-label="Install app" title="Install LECTURENEX">${icon("download")}</button>
         <button type="button" class="profile-chip" data-page="settings" aria-label="Open settings">
@@ -393,8 +423,8 @@ function header() {
 function flashNotice() {
   if (notice) queueNoticeDismissal();
   return notice ? `
-    <div class="notice notice-${noticeType}" role="status">
-      <span>${noticeType === "success" ? icon("check", 17) : icon("sparkles", 17)}</span>
+    <div class="notice notice-${noticeType}" role="${noticeType === "error" ? "alert" : "status"}" aria-live="${noticeType === "error" ? "assertive" : "polite"}">
+      <span>${noticeType === "success" ? icon("check-circle", 17) : noticeType === "error" ? icon("alert-circle", 17) : icon("info", 17)}</span>
       <span>${escapeHtml(notice)}</span>
       ${offlineAccess && navigator.onLine ? '<button type="button" class="button button-secondary notice-sync-button" data-action="sign-in-to-sync">Sign in to sync</button>' : ""}
       <button type="button" class="icon-button small" data-action="dismiss-notice" aria-label="Dismiss">${icon("close", 15)}</button>
@@ -415,6 +445,7 @@ function emptyState(glyph: string, heading: string, text: string, action?: Page 
     </div>`;
 }
 
+
 function homeView() {
   const name = profile?.preferred_name || profile?.full_name || "Lecturer";
   const active = courses.filter((course) => course.is_active).length;
@@ -433,6 +464,22 @@ function homeView() {
       <article class="stat-card"><div class="stat-top"><span>Saved documents</span><span class="stat-icon violet">${icon("file", 18)}</span></div><strong>${documents.length}</strong><small>Your growing academic library</small></article>
       <article class="stat-card"><div class="stat-top"><span>Academic discipline</span><span class="stat-icon mint">${icon("graduation", 18)}</span></div><strong class="stat-discipline">${escapeHtml(profile?.primary_discipline || "Not set")}</strong><small>Your workspace context</small></article>
     </section>
+    ${activeWorkflows.length ? `
+    <section class="section-block active-workflows-section">
+      <div class="section-heading"><div><span class="eyebrow">PICK UP WHERE YOU LEFT OFF</span><h2>Your academic workflows</h2></div><span class="result-count">${activeWorkflows.length} in progress</span></div>
+      <div class="active-workflow-list">
+        ${activeWorkflows.map((workflow) => `
+          <article class="active-workflow-card">
+            <div class="active-workflow-icon">${icon("workflow",20)}</div>
+            <div class="active-workflow-copy">
+              <strong>${escapeHtml(workflow.title)}</strong>
+              <span>${escapeHtml(workflowStageLabel(workflow.current_stage))} · ${workflow.status === "paused" ? "Paused" : "In progress"}</span>
+              <small>Updated ${dateLabel(workflow.updated_at)}</small>
+            </div>
+            <button type="button" class="button button-secondary small" data-action="resume-workflow" data-id="${workflow.id}">Resume ${icon("arrow",14)}</button>
+          </article>`).join("")}
+      </div>
+    </section>` : ""}
     <section class="section-block">
       <div class="section-heading"><div><span class="eyebrow">YOUR TOOLS</span><h2>What would you like to work on?</h2></div></div>
       <div class="action-grid">
@@ -590,14 +637,20 @@ const taskOptions: Array<{ value: string; label: string; description: string }> 
 
 function createView() {
   const query = new URLSearchParams(location.hash.split("?")[1] || "");
+  const maxQuestionCount = accountUsage.available ? accountUsage.maxExamQuestions : 10;
+  const questionCountOptions = [3, 5, 10, 20, 30, 50, 75, 100].filter((count) => count <= maxQuestionCount);
+  if (!questionCountOptions.includes(maxQuestionCount)) questionCountOptions.push(maxQuestionCount);
+  questionCountOptions.sort((a, b) => a - b);
   const preselected = query.get("task") || createTaskPreset;
   const preselectedCourseId = query.get("course") || createCoursePresetId || "";
   const chosen = taskOptions.find((item) => item.value === preselected)?.value || "lecture_notes";
   return `
     <section class="create-layout">
       <div class="create-main-card">
+        ${workflowSourceText ? renderAcademicWorkflowProgress(chosen, workflowSourceTitle, { icon, escapeHtml }) : ""}
         <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add a little context and LECTURENEX will prepare a first draft for you to review.</p></div>
         <form id="generate-form" class="form-stack">
+          ${workflowSourceText ? `<input type="hidden" name="sourceText" value="${escapeHtml(workflowSourceText)}"/>` : ""}
           <label class="field-label" for="taskType">I want to create</label>
           <select id="taskType" name="taskType" class="form-control task-select">
             ${taskOptions.map((task) => `<option value="${task.value}" ${task.value === chosen ? "selected" : ""}>${task.label}</option>`).join("")}
@@ -609,15 +662,22 @@ function createView() {
           </div>
           <div id="source-document-panel-slot">${sourceDocumentPicker(preselectedCourseId,chosen)}</div>
           <label class="field-label" for="topic">Topic or subject</label>
-          <input id="topic" name="topic" class="form-control" required maxlength="250" placeholder="e.g. The Social Contract Theory" />
+          <input id="topic" name="topic" class="form-control" required maxlength="250" value="${escapeHtml(workflowSourceTitle)}" placeholder="e.g. The Social Contract Theory" />
           <div class="field-row">
             <div class="field-grow"><label class="field-label" for="depth">Level of detail</label><select id="depth" name="depth" class="form-control"><option value="standard">Standard</option><option value="detailed">Detailed</option><option value="concise">Concise</option></select></div>
             <div class="field-grow"><label class="field-label" for="targetAudience">Who is it for?</label><input id="targetAudience" name="targetAudience" class="form-control" placeholder="e.g. Year 2 students" /></div>
           </div>
           <div class="conditional-fields" id="exam-fields" ${chosen === "exam_questions" ? "" : "hidden"}>
             <div class="field-row">
-              <div class="field-grow"><label class="field-label" for="questionCount">Number of questions</label><select class="form-control" id="questionCount" name="questionCount"><option>3</option><option selected>5</option><option>6</option><option>8</option></select></div>
-              <div class="field-grow"><label class="field-label" for="difficulty">Difficulty</label><select class="form-control" id="difficulty" name="difficulty"><option value="intermediate">Intermediate</option><option value="introductory">Introductory</option><option value="advanced">Advanced</option><option value="mixed">Mixed</option></select></div>
+              <div class="field-grow"><label class="field-label" for="questionCount">Number of questions</label><select class="form-control" id="questionCount" name="questionCount">${questionCountOptions.map((count) => `<option value="${count}" ${count === Math.min(5, maxQuestionCount) ? "selected" : ""}>${count}</option>`).join("")}</select><span class="field-help">Your current plan allows up to ${maxQuestionCount} questions per paper.</span></div>
+              <div class="field-grow"><label class="field-label" for="totalMarks">Total marks</label><input class="form-control" type="number" id="totalMarks" name="totalMarks" min="1" max="500" step="1" value="100" required/><span class="field-help">The question paper and marking guide will add up to this total.</span></div>
+            </div>
+            <div class="field-row"><div class="field-grow"><label class="field-label" for="difficulty">Difficulty</label><select class="form-control" id="difficulty" name="difficulty"><option value="intermediate">Intermediate</option><option value="introductory">Introductory</option><option value="advanced">Advanced</option><option value="mixed">Mixed</option></select></div></div>
+            <label class="field-label" for="learningOutcomes">Course learning outcomes <span class="optional">Recommended</span></label>
+            <textarea class="form-control textarea" id="learningOutcomes" name="learningOutcomes" rows="3" maxlength="1600" placeholder="Enter one approved course learning outcome per line.\nExample: Analyse how public institutions shape policy decisions."></textarea>
+            <span class="field-help">LECTURENEX will map each question to the outcomes you provide. These are your course outcomes, not AI-invented institutional standards.</span>
+            <div class="field-row">
+              <div class="field-grow"><label class="field-label" for="bloomFocus">Cognitive focus</label><select class="form-control" id="bloomFocus" name="bloomFocus"><option value="balanced">Balanced across levels</option><option value="remember_understand">Remember and understand</option><option value="apply_analyse">Apply and analyse</option><option value="evaluate_create">Evaluate and create</option><option value="higher_order">Emphasise higher-order thinking</option></select></div>
             </div>
             <label class="field-label">Question formats</label><div class="choice-row"><label class="check-choice"><input type="checkbox" name="questionTypes" value="essay" checked> Essay</label><label class="check-choice"><input type="checkbox" name="questionTypes" value="short_answer" checked> Short answer</label><label class="check-choice"><input type="checkbox" name="questionTypes" value="multiple_choice"> Multiple choice</label></div>
           </div>
@@ -626,7 +686,7 @@ function createView() {
           <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
           <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>
           <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Your work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save for later</button><button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
-          <div class="usage-note">Daily AI allowance: up to 8 requests. A short cooldown applies between requests to keep the service available for everyone.</div>
+          <div class="usage-note">Your ${accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to ${accountUsage.dailyLimit} AI generations in a rolling 24-hour window. A short cooldown also applies between requests.</div>
         </form>
       </div>
       <aside class="create-aside">
@@ -640,7 +700,8 @@ function createView() {
         <span class="generated-saved-icon">${icon("check", 21)}</span>
         <div class="generated-compact-copy"><span class="eyebrow">SAVED TO MY LIBRARY</span><h2>${escapeHtml(generatedDocument.title)}</h2><p>Your draft is ready. Open it from your library whenever you want to review or edit it.</p></div>
         <div class="generated-compact-actions"><button class="button button-primary" type="button" data-action="open-generated">Open document</button><button class="button button-secondary" type="button" data-action="download-generated" aria-label="Download generated document">${icon("download", 17)}</button></div>
-      </section>` : ""}
+      </section>
+    ` : ""}
     `;
 }
 
@@ -659,7 +720,7 @@ function libraryView() {
   if (selectedDocument) {
     return `
       <section class="document-detail">
-        <div class="detail-toolbar"><button class="text-action" type="button" data-action="back-library">${icon("arrow", 15)} Back to library</button><div class="detail-toolbar-actions"><button class="button button-secondary" data-action="download-document">${icon("download", 16)} Download</button>${editingDocument || offlineAccess || !navigator.onLine ? "" : `<button class="button button-primary" data-action="edit-document">${icon("notebook-pen", 16)} Edit draft</button>`}</div></div>
+        <div class="detail-toolbar"><button class="text-action" type="button" data-action="back-library">${icon("arrow", 15)} Back to library</button><div class="detail-toolbar-actions"><button class="button button-secondary" data-action="print-document">${icon("printer", 16)} Print</button><button class="button button-secondary" data-action="download-document">${icon("download", 16)} Download</button>${editingDocument || offlineAccess || !navigator.onLine ? "" : `<button class="button button-primary" data-action="edit-document">${icon("notebook-pen", 16)} Edit draft</button>`}</div></div>
         <div class="document-detail-header"><span class="eyebrow">${escapeHtml(selectedDocument.document_type.replaceAll("_", " "))} · ${dateLabel(selectedDocument.created_at)}</span><h2>${escapeHtml(selectedDocument.title)}</h2><span class="saved-pill">${icon("check", 14)} Saved draft</span></div>
         ${editingDocument ? `<form id="document-edit-form" class="document-edit-form"><label class="field-label" for="edit-document-title">Document title</label><input class="form-control" id="edit-document-title" name="title" required maxlength="180" value="${escapeHtml(selectedDocument.title)}"/><label class="field-label" for="edit-document-content">Your document</label><textarea class="form-control textarea document-editor" id="edit-document-content" name="content_markdown" required rows="20">${escapeHtml(selectedDocument.content_markdown)}</textarea><p class="field-help">You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.</p><div class="modal-actions"><button type="button" class="button button-secondary" data-action="cancel-document-edit">Cancel</button><button type="submit" class="button button-primary" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save changes"}</button></div></form>` : `<article class="markdown-content document-reading">${markdownToHtml(selectedDocument.content_markdown)}</article>${sourceDocumentsView(selectedDocument)}`}
       </section>`;
@@ -718,6 +779,7 @@ function settingsView() {
       <div class="settings-overview-intro"><span class="eyebrow">MAKE LECTURENEX YOURS</span><h2>Settings</h2><p>Choose one area to update. Each section opens on its own focused page.</p></div>
       <div class="settings-navigation-grid">
         <button type="button" class="settings-nav-card" data-settings-page="profile"><span class="settings-nav-icon">${icon("user", 21)}</span><span><strong>Academic profile</strong><small>Your name, institution, discipline and teaching context</small></span>${icon("chevron", 17)}</button>
+        <button type="button" class="settings-nav-card" data-page="usage"><span class="settings-nav-icon">${icon("sparkles", 21)}</span><span><strong>Plans and AI usage</strong><small>Credit balance, current plan and feature limits</small></span>${icon("chevron", 17)}</button>
         <button type="button" class="settings-nav-card" data-settings-page="appearance"><span class="settings-nav-icon">${icon("monitor", 21)}</span><span><strong>Appearance and accessibility</strong><small>Theme, ten accent colours and readable text sizes</small></span>${icon("chevron", 17)}</button>
         <button type="button" class="settings-nav-card" data-settings-page="privacy"><span class="settings-nav-icon">${icon("shield", 21)}</span><span><strong>Account and privacy</strong><small>Privacy notice, terms and account access</small></span>${icon("chevron", 17)}</button>
         <button type="button" class="settings-nav-card" data-settings-page="offline"><span class="settings-nav-icon">${icon("wifi-off", 21)}</span><span><strong>Offline and device storage</strong><small>Last-synced profile, courses, library and offline notes</small></span>${icon("chevron", 17)}</button>
@@ -799,7 +861,17 @@ function settingsView() {
         </div>
 
         <div class="settings-section" data-settings-panel="support">
-          <div class="settings-title"><span class="settings-symbol">${icon("mail", 20)}</span><div><h2>Help and support</h2><p>Contact Davonium Technologies for account or product assistance.</p></div></div>
+          <div class="settings-title"><span class="settings-symbol">${icon("mail", 20)}</span><div><h2>Help, support and feedback</h2><p>Tell us what is working, what is frustrating, and what would make LECTURENEX more valuable to your academic work.</p></div></div>
+          <form id="feedback-form" class="form-stack feedback-form">
+            <div class="field-row">
+              <div class="field-grow"><label class="field-label" for="feedback-type">Feedback type</label><select class="form-control" id="feedback-type" name="feedback_type" required><option value="suggestion">Product feedback</option><option value="problem">Report a problem</option><option value="experience">Share your experience</option><option value="billing">Plans or billing question</option><option value="other">Other</option></select></div>
+              <div class="field-grow"><label class="field-label" for="feedback-rating">How useful is LECTURENEX?</label><select class="form-control" id="feedback-rating" name="rating"><option value="">Choose a rating</option><option value="1">1 — Not useful yet</option><option value="2">2 — Needs improvement</option><option value="3">3 — Fair</option><option value="4">4 — Very useful</option><option value="5">5 — Excellent</option></select></div>
+            </div>
+            <label class="field-label" for="feedback-subject">Subject</label><input class="form-control" id="feedback-subject" name="subject" maxlength="160" placeholder="A short description" required/>
+            <label class="field-label" for="feedback-message">Your feedback</label><textarea class="form-control textarea" id="feedback-message" name="message" rows="5" minlength="20" maxlength="4000" placeholder="What happened? What were you trying to do? What should we improve?" required></textarea>
+            <p class="form-hint">Please do not include student names, confidential records, passwords or private examination material.</p>
+            <div class="generate-actions"><button class="button button-primary" type="submit">${icon("send", 16)} Send feedback</button></div>
+          </form>
           <a class="button button-secondary align-start" href="${COMPANY_URL}">Visit Davonium Technologies ${icon("arrow", 15)}</a>
         </div>
       </div>
@@ -813,7 +885,7 @@ function privacyView() {
       <button class="text-action" data-action="back-from-legal">${icon("arrow", 15)} Back</button>
       <span class="eyebrow">LECTURENEX · PRIVACY NOTICE</span>
       <h2>How we look after your information</h2>
-      <p class="legal-updated">Last updated: 22 November 2026 · Applies to the LECTURENEX web and installable app</p>
+      <p class="legal-updated">Last updated: 14 December 2026 · Applies to the LECTURENEX web and installable app</p>
 
       <p><strong>Who operates the service.</strong> LECTURENEX is operated by Davonium Technologies. For privacy questions or requests about your information, contact <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a>.</p>
 
@@ -831,34 +903,38 @@ function privacyView() {
       </ul>
       <p>We aim to collect information that is relevant to these purposes and not more than is reasonably needed.</p>
 
-      <h3>3. Academic content and AI-assisted features</h3>
+      <h3>3. Lawful bases for processing</h3>
+      <p>Depending on the purpose and the applicable law, core account and workspace processing is used to provide the service you request and perform our service agreement; security, abuse prevention and service reliability may rely on legitimate interests where permitted; legal and regulatory records may be processed to meet legal obligations; and optional non-essential communications or technologies will rely on consent where required. You may withdraw consent for processing that relies on consent, without affecting processing carried out before withdrawal or on another lawful basis.</p>
+
+      <h3>4. Academic content and AI-assisted features</h3>
       <p>When you use an AI-assisted feature, the task instructions and relevant context you submit may be sent to an external AI processing provider so that the requested draft can be produced. The resulting document may be saved in your private LECTURENEX library. The AI provider is a service recipient for the purpose of processing your request; its processing is also subject to its own applicable terms and privacy commitments.</p>
       <p>Do not submit confidential student records, identifiable student work, unpublished examination papers, institutional secrets or unpublished research unless you have the necessary authority and have confirmed that the relevant institutional and data-protection requirements are met. Review all generated material before using it for teaching, assessment, supervision or publication.</p>
+      <p>The academic service may route an individual request to a configured model provider, which can include Groq, Google, OpenRouter, NVIDIA or Cloudflare. Provider choice depends on server-side availability and fallback. The provider receiving a request processes the prompt and context needed for that generation under its own applicable service terms. We do not send your entire library to a provider merely because you use the AI feature; only the context selected for the request should be included.</p>
 
-      <h3>4. Service providers and transfers</h3>
+      <h3>5. Service providers and transfers</h3>
       <p>We use specialist service providers for application hosting, account authentication, database and file infrastructure, security/operational monitoring and AI-assisted processing. These providers may process information on our behalf or as separate recipients when delivering their services. Some infrastructure or service operations may take place outside your country. Where cross-border processing applies, appropriate transfer safeguards and contractual arrangements must be maintained as required by applicable law.</p>
       <p>We do not sell your personal information. We do not display your private courses or saved documents to other lecturers through the ordinary workspace.</p>
 
-      <h3>5. Cookies, essential browser storage and preferences</h3>
+      <h3>6. Cookies, essential browser storage and preferences</h3>
       <p>LECTURENEX uses essential browser storage for sign-in, security, your settings, the installable app shell and your last-synced offline workspace. This includes local storage, IndexedDB and service-worker Cache Storage. These technologies support the core service and are not advertising trackers.</p>
       <p>This release does not load optional analytics or advertising trackers. The privacy panel lets you record whether you accept or reject optional analytics if that category is introduced later; no analytics script is activated by choosing either option today. You can change or withdraw an optional choice at any time through Settings → Account and privacy → Cookies and browser storage. Essential app storage remains necessary for sign-in, security and offline operation.</p>
       <p>Where cookie or tracking-tool consent is required by applicable law, optional tools will only be used after a clear, affirmative choice. The banner identifies Davonium Technologies, explains the purposes and provides a way to change your choice.</p>
 
-      <h3>6. Storage and retention</h3>
+      <h3>7. Storage and retention</h3>
       <p>Your profile, course information, research records and saved documents are associated with your account and are intended to remain available while your account is active. Information may be retained for a limited period in backups, security logs or records needed to resolve disputes and meet legal obligations.</p>
-      <p>For offline access, LECTURENEX stores a last-synced copy of your profile, courses and saved library documents in browser storage (IndexedDB) on the device you use. This on-device copy is not encrypted by LECTURENEX. Anyone who can use your browser profile or unlock your device may be able to read it. Signing out clears that account's cached profile, courses, library and offline drafts from this browser. Clearing the browser's site data also removes these local copies. Offline drafts are stored locally and are not automatically synchronised to your account.</p>
+      <p>For offline access, LECTURENEX stores a last-synced copy of your profile, courses, saved library documents and active workflow summaries in browser storage on the device you use. This on-device copy is not encrypted by LECTURENEX. Anyone who can use your browser profile or unlock your device may be able to read it. Signing out clears that account's cached profile, courses, library and offline drafts from this browser. Clearing the browser's site data also removes these local copies. Offline drafts are stored locally and are not automatically synchronised to your account.</p>
       <p>You can request access, correction or deletion by emailing <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a>. We may need to verify that a request comes from the account holder and may retain information where the law permits or requires it.</p>
 
-      <h3>7. Your privacy rights</h3>
+      <h3>8. Your privacy rights</h3>
       <p>Subject to applicable law, you may have rights to be informed about processing, request access to personal information, correct inaccurate information, request deletion, object to or restrict certain processing, request a portable copy, and withdraw consent where processing relies on consent. You may also lodge a complaint with the relevant data-protection authority, including the Nigeria Data Protection Commission where applicable.</p>
 
-      <h3>8. Security</h3>
+      <h3>9. Security</h3>
       <p>We use account authentication, access controls and service-provider security measures intended to protect information. No internet service can guarantee absolute security. Keep your password private, sign out on shared devices and avoid placing confidential academic material in offline notes on a shared or unmanaged device.</p>
 
-      <h3>9. Children and student information</h3>
+      <h3>10. Children and student information</h3>
       <p>LECTURENEX is designed for adult academic staff and educators, not as an account service for children. Lecturers should not upload identifiable student information or student submissions unless they have an appropriate lawful basis, institutional approval where required and suitable safeguards.</p>
 
-      <h3>10. Changes and contact</h3>
+      <h3>11. Changes and contact</h3>
       <p>We may update this notice when the service or its processing arrangements change. The latest version will be shown in the application. For questions or privacy requests, contact <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a> or visit the <a href="${COMPANY_URL}">Davonium Technologies website</a>.</p>
 
       <p class="legal-note"><strong>Privacy governance:</strong> This notice describes the current product and its disclosed processing. It does not replace rights or remedies available under applicable data-protection law. Before a wider commercial or institutional rollout, Davonium Technologies will review the final controller details, lawful bases, retention periods, processor arrangements, international transfers and any assessment or registration duties with appropriately qualified privacy professionals.</p>
@@ -871,7 +947,7 @@ function termsView() {
       <button class="text-action" data-action="back-from-legal">${icon("arrow", 15)} Back</button>
       <span class="eyebrow">LECTURENEX · TERMS OF SERVICE</span>
       <h2>Terms for using LECTURENEX</h2>
-      <p class="legal-updated">Last updated: 22 November 2026</p>
+      <p class="legal-updated">Last updated: 14 December 2026</p>
 
       <p>These terms explain the conditions for accessing and using LECTURENEX, an academic workspace operated by Davonium Technologies. By creating an account or using the service, you agree to these terms. If you do not agree, do not use the service.</p>
 
@@ -1145,6 +1221,32 @@ function courseModal() {
     </div>`;
 }
 
+function workflowDecisionSheet(): string {
+  if (!workflowPromptOpen || !generatedDocument || !generatedTask) return "";
+  const next = ({
+    research_summary: { task: "lesson_plan", label: "lesson plan", detail: "Turn the approved research into a structured, outcome-led lesson plan." },
+    lesson_plan: { task: "lecture_notes", label: "lecture notes", detail: "Build teachable notes from the lesson plan you just approved." },
+    lecture_notes: { task: "exam_questions", label: "exam questions", detail: "Create an assessment that follows the concepts covered in your lecture notes." },
+    exam_questions: { task: "marking_guide", label: "marking guide", detail: "Prepare a transparent marking guide for the assessment you just created." },
+  } as Record<string,{task:string;label:string;detail:string}>)[generatedTask];
+  if (!next) return "";
+  return `
+    <div class="workflow-prompt-backdrop" data-action="dismiss-workflow-prompt">
+      <section class="workflow-prompt" role="dialog" aria-modal="true" aria-labelledby="workflow-prompt-title" aria-describedby="workflow-prompt-description">
+        <div class="workflow-prompt-mark">${icon("sparkles",24)}</div>
+        <span class="eyebrow">YOUR NEXT ACADEMIC STEP</span>
+        <h2 id="workflow-prompt-title">Continue building your teaching materials?</h2>
+        <p id="workflow-prompt-description">${escapeHtml(next.detail)}</p>
+        <div class="workflow-prompt-source"><span>${icon("file-check",16)}</span><div><small>APPROVED SOURCE</small><strong>${escapeHtml(generatedDocument.title)}</strong></div></div>
+        <div class="workflow-prompt-actions">
+          <button type="button" class="button button-primary" data-action="workflow-next" data-task="${next.task}" id="workflow-prompt-continue">Continue to ${next.label} ${icon("arrow",16)}</button>
+          <button type="button" class="workflow-prompt-later" data-action="dismiss-workflow-prompt">Not now, review my document first</button>
+        </div>
+        <p class="workflow-prompt-foot">${icon("shield-check",14)} Nothing else is generated until you approve the next step.</p>
+      </section>
+    </div>`;
+}
+
 function renderApp(): string {
   const content: Record<Page, () => string> = {
     home: homeView,
@@ -1152,6 +1254,7 @@ function renderApp(): string {
     create: createView,
     library: libraryView,
     offline: offlineView,
+    usage: () => renderUsagePage(accountUsage, icon),
     settings: settingsView,
     privacy: privacyView,
     terms: termsView,
@@ -1187,6 +1290,7 @@ function renderApp(): string {
       </div>
       ${mobileNav()}
       ${courseModal()}
+      ${workflowDecisionSheet()}
     </div>`;
 }
 
@@ -1246,6 +1350,8 @@ function render() {
     view = renderApp();
   }
   app!.innerHTML = view + (appBootstrapping ? "" : cookieConsentView());
+  document.body.classList.toggle("workflow-dialog-open", workflowPromptOpen);
+  if (workflowPromptOpen) window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("#workflow-prompt-continue")?.focus());
 }
 function showLaunchSplashOnce(): void {
   try {
@@ -1447,11 +1553,32 @@ function restoreOfflineAccount(): boolean {
   currentUser = remembered;
   profile = cachedProfile;
   offlineAccess = true;
+  activeWorkflows = readCachedWorkflows(remembered.id);
   appBootstrapping = false;
   notice = "Showing your saved workspace from this device. It is read-only until your account is verified with Supabase.";
   noticeType = "info";
   void restoreCachedWorkspace(remembered.id).then(() => render());
   return true;
+}
+
+function readCachedWorkflows(ownerUserId: string): AcademicWorkflowSummary[] {
+  try {
+    const value = JSON.parse(localStorage.getItem("lecturnex-workflows:" + ownerUserId) || "[]") as unknown;
+    if (!Array.isArray(value)) return [];
+    return value.filter((item): item is AcademicWorkflowSummary =>
+      !!item && typeof item === "object" &&
+      typeof (item as Record<string, unknown>).id === "string" &&
+      typeof (item as Record<string, unknown>).title === "string" &&
+      ["active", "paused"].includes(String((item as Record<string, unknown>).status)) &&
+      typeof (item as Record<string, unknown>).current_stage === "string"
+    ).slice(0, 5);
+  } catch {
+    return [];
+  }
+}
+
+function cacheWorkflows(ownerUserId: string, workflows: AcademicWorkflowSummary[]): void {
+  try { localStorage.setItem("lecturnex-workflows:" + ownerUserId, JSON.stringify(workflows)); } catch { /* Cloud data remains authoritative. */ }
 }
 
 async function refreshWorkspace() {
@@ -1460,19 +1587,26 @@ async function refreshWorkspace() {
   try {
     if (offlineAccess || !navigator.onLine) {
       await restoreCachedWorkspace(currentUser.id);
+      activeWorkflows = readCachedWorkflows(currentUser.id);
       notice = "Offline mode: showing your last-synced profile, courses and library. AI and cloud changes need a connection.";
       noticeType = "info";
       return;
     }
-    const [profileData, dashboard, allDocs] = await Promise.all([
+    const [profileData, dashboard, allDocs, workflows] = await Promise.all([
       getProfileWithCache(currentUser.id),
       getDashboardData(),
       listDocuments(100),
+      listAcademicWorkflows(currentUser.id).catch((error) => {
+        console.warn("Academic workflow history could not be refreshed:", error);
+        return currentUser ? readCachedWorkflows(currentUser.id) : [];
+      }),
     ]);
     profile = profileData;
     courses = dashboard.courses;
     localStorage.setItem(coursesCacheKey(currentUser.id), JSON.stringify(courses));
     documents = allDocs;
+    activeWorkflows = workflows;
+    cacheWorkflows(currentUser.id, activeWorkflows);
     const snapshotResults = await Promise.allSettled([
       saveWorkspaceSnapshot(currentUser.id, "profile", profileData),
       saveWorkspaceSnapshot(currentUser.id, "courses", courses),
@@ -1523,6 +1657,7 @@ async function loadProfile() {
       noticeType = "error";
     }
   }
+  if (profile?.onboarding_completed && navigator.onLine && !offlineAccess) await refreshAccountUsage();
   render();
   if (profile?.onboarding_completed) void refreshWorkspace();
 }
@@ -1556,7 +1691,7 @@ function writeNavigationHistory(mode: "push" | "replace" = "push"): void {
 }
 
 function navigate(next: Page) {
-  const validPages: Page[] = ["home", "courses", "create", "library", "offline", "settings", "privacy", "terms"];
+  const validPages: Page[] = ["home", "courses", "create", "library", "offline", "usage", "settings", "privacy", "terms"];
   if (!validPages.includes(next)) {
     page = "home";
     selectedCourseId = null;
@@ -1701,7 +1836,7 @@ function setOnboardingStep(nextStep: number, validateCurrent = false): void {
 
 window.addEventListener("popstate", (event: PopStateEvent) => {
   const state = event.state as Partial<LecturnexHistoryState> | null;
-  const validPages: Page[] = ["home", "courses", "create", "library", "offline", "settings", "privacy", "terms"];
+  const validPages: Page[] = ["home", "courses", "create", "library", "offline", "usage", "settings", "privacy", "terms"];
   const validSections: SettingsSection[] = ["overview", "profile", "appearance", "privacy", "offline", "support"];
   if (state?.app !== "lecturnex" || !state.page || !validPages.includes(state.page)) return;
 
@@ -1731,6 +1866,30 @@ window.addEventListener("popstate", (event: PopStateEvent) => {
 // in-app navigation adds entries so Android and browser Back return to the
 // previous workspace screen instead of leaving the app from Settings.
 writeNavigationHistory("replace");
+
+document.addEventListener("keydown", (event) => {
+  if (!workflowPromptOpen) return;
+  const dialog = document.querySelector<HTMLElement>(".workflow-prompt");
+  if (!dialog) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    workflowPromptOpen = false;
+    render();
+    return;
+  }
+  if (event.key !== "Tab") return;
+  const focusable = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+  if (!focusable.length) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+});
 
 app.addEventListener("click", async (event) => {
   const target = event.target instanceof Element ? event.target : null;
@@ -1784,6 +1943,7 @@ app.addEventListener("click", async (event) => {
   }
 
   const action = button.dataset.action;
+  if (action === "dismiss-workflow-prompt" && button.classList.contains("workflow-prompt-backdrop") && target !== button) return;
 
   if (action === "accept-optional-cookies") {
     saveCookieConsent(true);
@@ -1826,6 +1986,10 @@ app.addEventListener("click", async (event) => {
     notice = "Sign in to verify your account and sync your saved workspace. Your offline copy will remain on this device.";
     noticeType = "info";
     render();
+  } else if (action === "refresh-usage") {
+    await refreshAccountUsage();
+    render();
+    setNotice(accountUsage.available ? "Your AI allowance has been refreshed." : "We could not refresh your AI allowance. Check your connection and try again.", accountUsage.available ? "success" : "error");
   } else if (action === "signout") {
     const signedOutId = currentUser?.id;
     await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
@@ -1835,6 +1999,7 @@ app.addEventListener("click", async (event) => {
       await clearWorkspaceSnapshots(signedOutId);
     }
     await clearOfflineDrafts();
+    if (signedOutId) localStorage.removeItem("lecturnex-workflows:" + signedOutId);
     localStorage.removeItem(LAST_SIGNED_IN_USER_KEY);
     courses = [];
     documents = [];
@@ -1890,6 +2055,85 @@ app.addEventListener("click", async (event) => {
     modalCourseTitle = "";
     editingCourseId = null;
     render();
+  } else if (action === "resume-workflow") {
+    if (!currentUser || offlineAccess || !navigator.onLine) {
+      setNotice("Reconnect to resume an academic workflow. Your last-synced workspace remains available offline.", "info");
+      return;
+    }
+    const workflow = activeWorkflows.find((item) => item.id === button.dataset.id);
+    if (!workflow) {
+      setNotice("This workflow is no longer in your active list. Refresh your workspace and try again.", "error");
+      return;
+    }
+    try {
+      const resumable = await getResumableWorkflow(workflow, currentUser.id);
+      activeWorkflowId = workflow.id;
+      workflowPreviousDocumentId = resumable.sourceDocument.id;
+      workflowSourceTitle = resumable.sourceDocument.title;
+      workflowSourceText = resumable.sourceDocument.content_markdown;
+      generatedDocument = {
+        id: resumable.sourceDocument.id,
+        title: resumable.sourceDocument.title,
+        content: resumable.sourceDocument.content_markdown,
+      };
+      generatedTask = workflow.current_stage === "research_analysis" ? "research_summary" : workflow.current_stage;
+      createTaskPreset = resumable.nextTask;
+      createCoursePresetId = null;
+      selectedCourseId = null;
+      selectedDocument = null;
+      editingDocument = false;
+      workflowPromptOpen = false;
+      page = "create";
+      notice = "Your workflow is restored. Review the previous approved document, then decide whether to create the next stage.";
+      noticeType = "info";
+      writeNavigationHistory("push");
+      render();
+      void loadCourses();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "We could not restore this workflow. Try again.", "error");
+    }
+  } else if (action === "workflow-next") {
+    const nextTask = button.dataset.task || "";
+    if (!generatedDocument || !["lesson_plan","lecture_notes","exam_questions","marking_guide"].includes(nextTask)) return;
+    workflowSourceText = generatedDocument.content;
+    workflowSourceTitle = generatedDocument.title;
+    workflowPreviousDocumentId = generatedDocument.id;
+    createTaskPreset = nextTask;
+    createCoursePresetId = null;
+    page = "create";
+    selectedDocument = null;
+    editingDocument = false;
+    writeNavigationHistory("push");
+    render();
+  } else if (action === "pause-workflow") {
+    workflowPromptOpen = false;
+    if (!currentUser || !activeWorkflowId) {
+      setNotice("This workflow cannot be paused until its saved record is available.", "error");
+      return;
+    }
+    const workflowId = activeWorkflowId;
+    const { error: pauseError } = await supabase
+      .from("academic_workflows")
+      .update({ status: "paused" })
+      .eq("id", workflowId)
+      .eq("owner_user_id", currentUser.id);
+    if (pauseError) {
+      setNotice(friendlyError(pauseError), "error");
+      return;
+    }
+    activeWorkflowId = null;
+    workflowPreviousDocumentId = null;
+    workflowSourceText = "";
+    workflowSourceTitle = "";
+    generatedTask = null;
+    selectedDocument = null;
+    editingDocument = false;
+    page = "home";
+    writeNavigationHistory("push");
+    activeWorkflows = await listAcademicWorkflows(currentUser.id).catch(() => readCachedWorkflows(currentUser!.id));
+    cacheWorkflows(currentUser.id, activeWorkflows);
+    render();
+    setNotice("Your academic workflow is paused. You can resume it from Home whenever you are ready.", "success");
   } else if (action === "quick-create") {
     const task = button.dataset.task || "research_summary";
     page = "create";
@@ -1946,6 +2190,8 @@ app.addEventListener("click", async (event) => {
     selectedDocument = null;
     editingDocument = false;
     render();
+  } else if (action === "print-document" && selectedDocument) {
+    window.print();
   } else if (action === "download-document" && selectedDocument) {
     downloadText(selectedDocument.title.replace(/[^a-z0-9-_ ]/gi, "").replaceAll(" ", "-"), selectedDocument.content_markdown);
   } else if (action === "save-offline-task") {
@@ -1960,11 +2206,14 @@ app.addEventListener("click", async (event) => {
       depth: String(data.get("depth") || "standard"),
       targetAudience: String(data.get("targetAudience") || ""),
       questionCount: Number(data.get("questionCount") || 5),
+      totalMarks: Number(data.get("totalMarks") || 100),
       questionTypes: data.getAll("questionTypes").map(String),
       difficulty: String(data.get("difficulty") || "intermediate"),
       durationMinutes: Number(data.get("durationMinutes") || 60),
       extraContext: String(data.get("extraContext") || ""),
       sourceDocumentIds: data.getAll("sourceDocumentIds").map(String).slice(0, 5),
+      learningOutcomes: String(data.get("learningOutcomes") || "").split("\n").map((item) => item.trim()).filter(Boolean).slice(0, 8),
+      bloomFocus: String(data.get("bloomFocus") || "balanced") as NonNullable<OfflineTaskPayload["bloomFocus"]>,
     };
     const taskText = [
       "Task: " + taskPayload.taskType,
@@ -2020,28 +2269,29 @@ app.addEventListener("click", async (event) => {
     noticeType = "info";
     writeNavigationHistory("push");
     render();
-    window.setTimeout(() => {
+    // The selected task and course are already rendered from their presets.
+    // Wait for two paint frames so the form is mounted before restoring its values.
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
       const form = document.querySelector<HTMLFormElement>("#generate-form");
       if (!form) return;
-      const taskType = form.querySelector<HTMLSelectElement>("#taskType");
-      const course = form.querySelector<HTMLSelectElement>("#courseId");
-      if (taskType) {
-        taskType.value = task.taskType;
-        taskType.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-      if (course) {
-        course.value = createCoursePresetId || "";
-        course.dispatchEvent(new Event("change", { bubbles: true }));
-      }
       const setValue = (selector: string, value: string) => {
         const field = form.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(selector);
-        if (field) field.value = value;
+        if (!field) return;
+        if (field instanceof HTMLSelectElement && !Array.from(field.options).some((option) => option.value === value)) return;
+        field.value = value;
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+        field.dispatchEvent(new Event("change", { bubbles: true }));
       };
+      setValue("#taskType", task.taskType);
+      setValue("#courseId", createCoursePresetId || "");
       setValue("#topic", draft.title);
       setValue("#academicLevel", task.academicLevel);
       setValue("#depth", task.depth);
       setValue("#targetAudience", task.targetAudience);
       setValue("#questionCount", String(task.questionCount));
+      setValue("#totalMarks", String(task.totalMarks || 100));
+      setValue("#learningOutcomes", (task.learningOutcomes || []).join("\n"));
+      setValue("#bloomFocus", task.bloomFocus || "balanced");
       setValue("#difficulty", task.difficulty);
       setValue("#durationMinutes", String(task.durationMinutes));
       setValue("#extraContext", task.extraContext);
@@ -2053,7 +2303,7 @@ app.addEventListener("click", async (event) => {
       form.querySelectorAll<HTMLInputElement>('input[name="sourceDocumentIds"]').forEach((input) => {
         input.checked = task.sourceDocumentIds.includes(input.value);
       });
-    }, 60);
+    }));
   } else if (action === "check-offline-storage") {
     await inspectOfflineStorage();
     render();
@@ -2139,6 +2389,38 @@ app.addEventListener("submit", async (event) => {
     return;
   }
 
+  if (form.id === "feedback-form") {
+    if (!form.reportValidity()) return;
+    if (!currentUser || offlineAccess || !navigator.onLine) {
+      setNotice("Sign in and connect to the internet to send feedback.", "info");
+      return;
+    }
+    const data = new FormData(form);
+    const ratingValue = String(data.get("rating") || "");
+    busy = true;
+    setFormPending(form, true, "Sending feedback…");
+    try {
+      await submitLecturerFeedback({
+        ownerUserId: currentUser.id,
+        feedbackType: String(data.get("feedback_type") || "other") as "suggestion" | "problem" | "experience" | "billing" | "other",
+        rating: ratingValue ? Number(ratingValue) : null,
+        subject: String(data.get("subject") || ""),
+        message: String(data.get("message") || ""),
+        pageKey: page === "settings" ? "settings_support" : page,
+      });
+      notice = "Thank you. Your feedback has been sent to the LECTURENEX team.";
+      noticeType = "success";
+      form.reset();
+    } catch (error) {
+      notice = friendlyError(error);
+      noticeType = "error";
+    } finally {
+      busy = false;
+      render();
+    }
+    return;
+  }
+
   if (form.id === "offline-note-form") {
     const data = new FormData(form);
     try {
@@ -2148,14 +2430,12 @@ app.addEventListener("submit", async (event) => {
         kind: "note",
       });
       offlineDrafts = getOfflineDrafts();
-      notice = "Your note is saved on this device.";
-      noticeType = "success";
       form.reset();
-      window.setTimeout(() => render(), 0);
-    } catch {
-      const errorBox = document.querySelector("#offline-error");
-      if (errorBox) errorBox.textContent = "Could not save this note. Check your device storage.";
+      setNotice("Your note is saved on this device.", "success");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not save this note. Check your device storage.", "error");
     }
+    return;
   }
 
   if (form.id === "password-reset-form") {
@@ -2413,19 +2693,72 @@ app.addEventListener("submit", async (event) => {
         targetAudience: String(data.get("targetAudience") || ""),
         extraContext: String(data.get("extraContext") || ""),
         questionCount: Number(data.get("questionCount") || 5),
+        totalMarks: Number(data.get("totalMarks") || 100),
+        learningOutcomes: String(data.get("learningOutcomes") || "").split("\n").map((item) => item.trim()).filter(Boolean).slice(0, 8),
+        bloomFocus: String(data.get("bloomFocus") || "balanced") as "balanced" | "remember_understand" | "apply_analyse" | "evaluate_create" | "higher_order",
         questionTypes,
         difficulty: String(data.get("difficulty") || "intermediate") as "introductory" | "intermediate" | "advanced" | "mixed",
         durationMinutes: Number(data.get("durationMinutes") || 60),
         sourceText: String(data.get("sourceText") || ""),
         sourceDocumentIds: data.getAll("sourceDocumentIds").map(String),
       });
+      await refreshAccountUsage();
       generatedDocument = {
         id: result.document!.id,
         title: result.document!.title,
         content: result.document!.contentMarkdown,
       };
+      const completedTask = String(data.get("taskType") || "");
+      generatedTask = completedTask;
+      if (completedTask === "research_summary" && !activeWorkflowId && currentUser) {
+        const { data: workflow, error: workflowError } = await supabase.from("academic_workflows").insert({
+          owner_user_id: currentUser.id,
+          workflow_type: "research_to_teaching",
+          title: result.document!.title.slice(0, 180),
+          source_document_id: result.document!.id,
+          current_stage: "research_analysis",
+          status: "active",
+          workflow_metadata: { source: "LECTURENEX academic workflow" },
+        }).select("id").single();
+        if (!workflowError && workflow?.id) {
+          activeWorkflowId = workflow.id;
+          workflowPreviousDocumentId = result.document!.id;
+          await supabase.from("academic_workflow_steps").insert({
+            workflow_id: workflow.id,
+            owner_user_id: currentUser.id,
+            step_key: "research_analysis",
+            step_order: 1,
+            status: "ready",
+            output_document_id: result.document!.id,
+          });
+        }
+      } else if (activeWorkflowId && currentUser && ["lesson_plan","lecture_notes","exam_questions","marking_guide"].includes(completedTask)) {
+        const order = ({ lesson_plan: 2, lecture_notes: 3, exam_questions: 4, marking_guide: 5 } as Record<string,number>)[completedTask];
+        const { error: stepError } = await supabase.from("academic_workflow_steps").insert({
+          workflow_id: activeWorkflowId,
+          owner_user_id: currentUser.id,
+          step_key: completedTask,
+          step_order: order,
+          status: "ready",
+          input_document_id: workflowPreviousDocumentId,
+          output_document_id: result.document!.id,
+        });
+        if (!stepError) {
+          await supabase.from("academic_workflows").update({
+            current_stage: completedTask === "marking_guide" ? "completed" : completedTask,
+            status: completedTask === "marking_guide" ? "completed" : "active",
+          }).eq("id", activeWorkflowId);
+          workflowPreviousDocumentId = result.document!.id;
+        }
+      }
+      workflowSourceText = "";
       documents = await listDocuments(100);
       if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "documents", documents).catch(() => undefined);
+      workflowPromptOpen = ["research_summary","lesson_plan","lecture_notes","exam_questions"].includes(completedTask) && !!activeWorkflowId;
+      if (currentUser) {
+        activeWorkflows = await listAcademicWorkflows(currentUser.id).catch(() => activeWorkflows);
+        cacheWorkflows(currentUser.id, activeWorkflows);
+      }
       notice = `Your document is ready. ${result.usage?.dailyRemaining ?? " "} AI requests remain in your daily allowance.`;
       noticeType = "success";
     } catch (error) {
