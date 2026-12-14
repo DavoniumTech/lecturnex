@@ -697,9 +697,10 @@ function createView() {
       <section class="generated-panel generated-compact-card" id="generated-result" aria-live="polite">
         <span class="generated-saved-icon">${icon("check", 21)}</span>
         <div class="generated-compact-copy"><span class="eyebrow">SAVED TO MY LIBRARY</span><h2>${escapeHtml(generatedDocument.title)}</h2><p>Your draft is ready. Open it from your library whenever you want to review or edit it.</p></div>
-        <div class="generated-compact-actions"><button class="button button-primary" type="button" data-action="open-generated">Open document</button><button class="button button-secondary" type="button" data-action="download-generated" aria-label="Download generated document">${icon("download", 17)}</button></div>
+        <div class="generated-compact-actions">${generatedTask === "research_summary" ? '<button class="button button-secondary" type="button" data-action="workflow-next" data-task="lesson_plan">Turn into lesson plan</button>' : ""}<button class="button button-primary" type="button" data-action="open-generated">Open document</button><button class="button button-secondary" type="button" data-action="download-generated" aria-label="Download generated document">${icon("download", 17)}</button></div>
       </section>
     ` : ""}
+    ${generatedDocument && !generatedResultVisible && generatedTask === "research_summary" ? `<section class="workflow-resume-inline" aria-live="polite"><div><strong>Research brief ready</strong><p>Continue with a lesson plan using this research as your source.</p></div><button class="button button-primary" type="button" data-action="workflow-next" data-task="lesson_plan">Turn into lesson plan ${icon("arrow",15)}</button></section>` : ""}
     `;
 }
 
@@ -1969,6 +1970,11 @@ app.addEventListener("click", async (event) => {
 
   const action = button.dataset.action;
   if (action === "dismiss-workflow-prompt" && button.classList.contains("workflow-prompt-backdrop") && target !== button) return;
+  if (action === "dismiss-workflow-prompt") {
+    workflowPromptOpen = false;
+    render();
+    return;
+  }
 
   if (action === "accept-optional-cookies") {
     saveCookieConsent(true);
@@ -2167,6 +2173,7 @@ app.addEventListener("click", async (event) => {
     workflowSourceText = generatedDocument.content;
     workflowSourceTitle = generatedDocument.title;
     workflowPreviousDocumentId = generatedDocument.id;
+    generatedTask = null;
     createTaskPreset = nextTask;
     createCoursePresetId = null;
     page = "create";
@@ -2875,7 +2882,7 @@ app.addEventListener("submit", async (event) => {
         cacheWorkflows(currentUser.id, activeWorkflows);
       }
       notice = workflowPersistenceWarning || `Your document is ready. ${result.usage?.dailyRemaining ?? " "} AI requests remain in your daily allowance.`;
-      noticeType = "success";
+      noticeType = workflowPersistenceWarning ? "info" : "success";
     } catch (error) {
       notice = friendlyError(error);
       noticeType = "error";

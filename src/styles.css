@@ -2810,3 +2810,19 @@ body.workflow-dialog-open { overflow:hidden; }
   isolation: isolate;
 }
 .document-detail { overflow: visible; }
+
+
+/* A compact follow-on action remains after a research brief has been opened. */
+.workflow-resume-inline {
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  margin:16px 0 4px; padding:14px 16px;
+  border:1px solid color-mix(in srgb,var(--green) 28%,var(--line));
+  border-radius:14px; background:color-mix(in srgb,var(--green-soft) 60%,var(--surface));
+}
+.workflow-resume-inline strong { display:block; color:var(--text); font-size:.9rem; }
+.workflow-resume-inline p { margin:4px 0 0; color:var(--muted); font-size:.78rem; line-height:1.45; }
+.workflow-resume-inline .button { flex:0 0 auto; }
+@media(max-width:560px) {
+  .workflow-resume-inline { align-items:stretch; flex-direction:column; }
+  .workflow-resume-inline .button { width:100%; justify-content:center; }
+}

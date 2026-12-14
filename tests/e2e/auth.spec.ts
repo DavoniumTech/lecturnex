@@ -634,10 +634,18 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.getByRole("button", { name: /Generate academic work/ }).click();
   await expect(page.getByRole("dialog", { name: "Continue building your teaching materials?" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Continue to lesson plan/ })).toBeVisible();
-  await page.getByRole("button", { name: /Continue to lesson plan/ }).click();
+  await page.getByRole("button", { name: /Not now, review my document first/ }).click();
+  await expect(page.getByRole("dialog", { name: "Continue building your teaching materials?" })).toHaveCount(0);
+  await expect(page.locator(".generated-compact-card")).toBeVisible();
+  await page.getByRole("button", { name: "Open document" }).click();
+  expect(await page.locator(".detail-toolbar").evaluate((element) => getComputedStyle(element).position)).toBe("sticky");
+  await page.getByRole("button", { name: /Back to library/ }).click();
+  await createNav.click();
+  await expect(page.locator(".generated-compact-card")).toHaveCount(0);
+  await expect(page.locator(".workflow-resume-inline")).toBeVisible();
+  await page.getByRole("button", { name: /Turn into lesson plan/ }).click();
   await expect(page.locator("#taskType")).toHaveValue("lesson_plan");
   await expect(page.locator('input[type="hidden"][name="sourceText"]')).toHaveValue(/Research Brief: Democratic Governance/);
-  await expect(page.locator(".generated-compact-card")).toHaveCount(0);
 
   // Generate a test question set containing a Markdown table. It must display
   // as a semantic HTML table in the preview and again after opening My Library.
