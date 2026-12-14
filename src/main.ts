@@ -52,6 +52,7 @@ let busy = false;
 let loadingData = false;
 let notice = "";
 let noticeType: "success" | "error" | "info" = "info";
+let accountUsage = { planKey: "free", dailyLimit: 5, used: 0, remaining: 5, maxExamQuestions: 10, available: false };
 let modal: "course" | null = null;
 let modalCourseTitle = "";
 let selectedDocument: AcademicDocument | null = null;
@@ -179,6 +180,42 @@ function setNotice(message: string, type: "success" | "error" | "info" = "info")
   notice = message;
   noticeType = type;
   render();
+}
+
+function usageCard(compact = false): string {
+  const planLabels: Record<string, string> = { free: "Free", pro: "Pro", extended_pro: "Extended Pro" };
+  const percent = Math.min(100, Math.round((accountUsage.used / Math.max(1, accountUsage.dailyLimit)) * 100));
+  return `
+    <section class="usage-card ${compact ? "usage-card-compact" : ""}" aria-label="AI credit usage">
+      <div class="usage-card-main">
+        <div class="usage-card-heading"><span class="usage-card-icon">${icon("sparkles", 18)}</span><div><span class="eyebrow">YOUR AI ALLOWANCE</span><strong>${planLabels[accountUsage.planKey] || "Free"} plan</strong></div></div>
+        <div class="usage-balance"><strong>${accountUsage.remaining}</strong><span>credits remaining</span><small>of ${accountUsage.dailyLimit} daily credits</small></div>
+        <div class="usage-progress" role="progressbar" aria-label="AI credits used" aria-valuemin="0" aria-valuemax="${accountUsage.dailyLimit}" aria-valuenow="${accountUsage.used}"><span style="width:${percent}%"></span></div>
+        <div class="usage-card-foot"><span>${accountUsage.used} used in the last 24 hours</span><span>Rolling 24-hour reset</span></div>
+      </div>
+      <div class="usage-card-detail"><div><span>Exam questions</span><strong>Up to ${accountUsage.maxExamQuestions}</strong></div><div><span>Allowance status</span><strong>${accountUsage.available ? "Synced" : "Awaiting sync"}</strong></div></div>
+    </section>`;
+}
+
+async function refreshAccountUsage(): Promise<void> {
+  if (!currentUser || offlineAccess || !navigator.onLine) return;
+  try {
+    const [entitlementResult, eventsResult] = await Promise.all([
+      supabase.from("user_plan_entitlements").select("plan_key,status,ends_at").eq("owner_user_id", currentUser.id).maybeSingle(),
+      supabase.from("ai_generation_events").select("id", { count: "exact", head: true }).eq("owner_user_id", currentUser.id).eq("status", "succeeded").gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()),
+    ]);
+    if (entitlementResult.error || eventsResult.error) throw entitlementResult.error || eventsResult.error;
+    const entitlement = entitlementResult.data;
+    const active = entitlement?.status === "active" && (!entitlement.ends_at || new Date(entitlement.ends_at).getTime() > Date.now());
+    const planKey = active ? String(entitlement?.plan_key || "free") : "free";
+    const { data: plan, error } = await supabase.from("lecturnex_plan_catalog").select("daily_ai_credits,max_exam_questions").eq("plan_key", planKey).eq("enabled", true).maybeSingle();
+    if (error) throw error;
+    const dailyLimit = Math.max(1, Math.min(100, Number(plan?.daily_ai_credits) || 5));
+    const used = Math.max(0, Math.min(dailyLimit, eventsResult.count || 0));
+    accountUsage = { planKey, dailyLimit, used, remaining: Math.max(0, dailyLimit - used), maxExamQuestions: Math.max(1, Number(plan?.max_exam_questions) || 10), available: true };
+  } catch (error) {
+    console.warn("Could not refresh LECTURENEX AI allowance:", error);
+  }
 }
 
 function applyTheme() {
@@ -387,6 +424,7 @@ function header() {
       </div>
       <div class="topbar-actions">
         <div class="topbar-date">${new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date())}</div>
+        <button type="button" class="topbar-credit-pill" data-page="home" aria-label="View AI credits"><span>${icon("sparkles", 14)}</span><strong>${accountUsage.remaining}</strong><small>credits</small></button>
         <span class="connection-indicator ${navigator.onLine ? "is-online" : "is-offline"}" title="${navigator.onLine ? "Connected" : "Offline"}" aria-label="${navigator.onLine ? "Connected" : "Offline"}"></span>
         <button type="button" class="icon-button install-button ${installPrompt ? "" : "hidden"}" data-action="install" aria-label="Install app" title="Install LECTURENEX">${icon("download")}</button>
         <button type="button" class="profile-chip" data-page="settings" aria-label="Open settings">
@@ -438,6 +476,7 @@ function homeView() {
       <article class="stat-card"><div class="stat-top"><span>Saved documents</span><span class="stat-icon violet">${icon("file", 18)}</span></div><strong>${documents.length}</strong><small>Your growing academic library</small></article>
       <article class="stat-card"><div class="stat-top"><span>Academic discipline</span><span class="stat-icon mint">${icon("graduation", 18)}</span></div><strong class="stat-discipline">${escapeHtml(profile?.primary_discipline || "Not set")}</strong><small>Your workspace context</small></article>
     </section>
+    ${usageCard()}
     <section class="section-block">
       <div class="section-heading"><div><span class="eyebrow">YOUR TOOLS</span><h2>What would you like to work on?</h2></div></div>
       <div class="action-grid">
@@ -734,6 +773,7 @@ function settingsView() {
         <button type="button" class="settings-nav-card" data-settings-page="offline"><span class="settings-nav-icon">${icon("wifi-off", 21)}</span><span><strong>Offline and device storage</strong><small>Last-synced profile, courses, library and offline notes</small></span>${icon("chevron", 17)}</button>
         <button type="button" class="settings-nav-card" data-settings-page="support"><span class="settings-nav-icon">${icon("mail", 21)}</span><span><strong>Help and support</strong><small>Product information and support contact</small></span>${icon("chevron", 17)}</button>
       </div>
+      <div class="settings-plan-usage">${usageCard()}</div>
       <div class="settings-account-summary"><div class="avatar">${initials(name || "Lecturer")}</div><div><strong>${escapeHtml(name || "Lecturer")}</strong><small>${escapeHtml(currentUser?.email || "")}</small></div><span class="account-tag">${offlineAccess ? "Offline access" : "Account active"}</span></div>
     </section>`;
   const meta = settingsInfo[settingsSection];
@@ -1490,6 +1530,7 @@ async function refreshWorkspace() {
       getDashboardData(),
       listDocuments(100),
     ]);
+    await refreshAccountUsage();
     profile = profileData;
     courses = dashboard.courses;
     localStorage.setItem(coursesCacheKey(currentUser.id), JSON.stringify(courses));
@@ -2502,6 +2543,7 @@ app.addEventListener("submit", async (event) => {
         sourceText: String(data.get("sourceText") || ""),
         sourceDocumentIds: data.getAll("sourceDocumentIds").map(String),
       });
+      await refreshAccountUsage();
       generatedDocument = {
         id: result.document!.id,
         title: result.document!.title,
