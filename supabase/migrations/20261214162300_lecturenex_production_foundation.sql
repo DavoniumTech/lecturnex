@@ -16,12 +16,14 @@ create table if not exists public.lecturer_feedback (
 alter table public.lecturer_feedback enable row level security;
 revoke all on table public.lecturer_feedback from anon, authenticated;
 grant select, insert on table public.lecturer_feedback to authenticated;
+drop policy if exists lecturer_feedback_insert_own on public.lecturer_feedback;
 create policy lecturer_feedback_insert_own on public.lecturer_feedback for insert to authenticated
   with check (owner_user_id = (select auth.uid()));
+drop policy if exists lecturer_feedback_select_own on public.lecturer_feedback;
 create policy lecturer_feedback_select_own on public.lecturer_feedback for select to authenticated
   using (owner_user_id = (select auth.uid()));
-create index lecturer_feedback_owner_created_idx on public.lecturer_feedback(owner_user_id,created_at desc);
-create index lecturer_feedback_status_created_idx on public.lecturer_feedback(status,created_at desc);
+create index if not exists lecturer_feedback_owner_created_idx on public.lecturer_feedback(owner_user_id,created_at desc);
+create index if not exists lecturer_feedback_status_created_idx on public.lecturer_feedback(status,created_at desc);
 
 create or replace function public.enforce_lecturer_feedback_daily_limit()
 returns trigger language plpgsql security definer set search_path = pg_catalog, public
@@ -38,6 +40,7 @@ begin
 end;
 $function$;
 revoke all on function public.enforce_lecturer_feedback_daily_limit() from public,anon,authenticated;
+drop trigger if exists lecturer_feedback_daily_limit on public.lecturer_feedback;
 create trigger lecturer_feedback_daily_limit before insert on public.lecturer_feedback
   for each row execute function public.enforce_lecturer_feedback_daily_limit();
 
@@ -86,41 +89,49 @@ revoke all on table public.academic_workflows from anon,authenticated;
 revoke all on table public.academic_workflow_steps from anon,authenticated;
 grant select,insert,update,delete on table public.academic_workflows to authenticated;
 grant select,insert,update,delete on table public.academic_workflow_steps to authenticated;
+drop policy if exists academic_workflows_select_own on public.academic_workflows;
 create policy academic_workflows_select_own on public.academic_workflows for select to authenticated using(owner_user_id=(select auth.uid()));
+drop policy if exists academic_workflows_insert_own on public.academic_workflows;
 create policy academic_workflows_insert_own on public.academic_workflows for insert to authenticated with check(owner_user_id=(select auth.uid()));
+drop policy if exists academic_workflows_update_own on public.academic_workflows;
 create policy academic_workflows_update_own on public.academic_workflows for update to authenticated using(owner_user_id=(select auth.uid())) with check(owner_user_id=(select auth.uid()));
+drop policy if exists academic_workflows_delete_own on public.academic_workflows;
 create policy academic_workflows_delete_own on public.academic_workflows for delete to authenticated using(owner_user_id=(select auth.uid()));
+drop policy if exists academic_workflow_steps_select_own on public.academic_workflow_steps;
 create policy academic_workflow_steps_select_own on public.academic_workflow_steps for select to authenticated using(owner_user_id=(select auth.uid()));
+drop policy if exists academic_workflow_steps_insert_own on public.academic_workflow_steps;
 create policy academic_workflow_steps_insert_own on public.academic_workflow_steps for insert to authenticated with check(owner_user_id=(select auth.uid()));
+drop policy if exists academic_workflow_steps_update_own on public.academic_workflow_steps;
 create policy academic_workflow_steps_update_own on public.academic_workflow_steps for update to authenticated using(owner_user_id=(select auth.uid())) with check(owner_user_id=(select auth.uid()));
+drop policy if exists academic_workflow_steps_delete_own on public.academic_workflow_steps;
 create policy academic_workflow_steps_delete_own on public.academic_workflow_steps for delete to authenticated using(owner_user_id=(select auth.uid()));
-create index academic_workflows_owner_updated_idx on public.academic_workflows(owner_user_id,updated_at desc);
-create index academic_workflow_steps_workflow_order_idx on public.academic_workflow_steps(workflow_id,owner_user_id,step_order);
-create index academic_workflows_source_owner_fk_idx on public.academic_workflows(source_document_id,owner_user_id);
-create index academic_workflow_steps_owner_fk_idx on public.academic_workflow_steps(owner_user_id);
-create index academic_workflow_steps_input_owner_fk_idx on public.academic_workflow_steps(input_document_id,owner_user_id);
-create index academic_workflow_steps_output_owner_fk_idx on public.academic_workflow_steps(output_document_id,owner_user_id);
+create index if not exists academic_workflows_owner_updated_idx on public.academic_workflows(owner_user_id,updated_at desc);
+create index if not exists academic_workflow_steps_workflow_order_idx on public.academic_workflow_steps(workflow_id,owner_user_id,step_order);
+create index if not exists academic_workflows_source_owner_fk_idx on public.academic_workflows(source_document_id,owner_user_id);
+create index if not exists academic_workflow_steps_owner_fk_idx on public.academic_workflow_steps(owner_user_id);
+create index if not exists academic_workflow_steps_input_owner_fk_idx on public.academic_workflow_steps(input_document_id,owner_user_id);
+create index if not exists academic_workflow_steps_output_owner_fk_idx on public.academic_workflow_steps(output_document_id,owner_user_id);
 
 alter table public.ai_generation_events drop constraint if exists ai_generation_events_provider_check;
 alter table public.ai_generation_events add constraint ai_generation_events_provider_check
   check(provider is null or provider in ('groq','gemini','cloudflare','openrouter','nvidia','xai','other'));
 
-create index ai_generation_events_document_owner_fk_idx on public.ai_generation_events(generated_document_id,owner_user_id);
-create index assessment_questions_owner_fk_idx on public.assessment_questions(owner_user_id);
-create index assessments_course_owner_fk_idx on public.assessments(course_id,owner_user_id);
-create index assessments_rubric_owner_fk_idx on public.assessments(rubric_id,owner_user_id);
-create index course_topics_owner_fk_idx on public.course_topics(owner_user_id);
-create index generated_document_sources_material_owner_fk_idx on public.generated_document_sources(material_id,owner_user_id);
-create index generated_document_sources_document_owner_fk_idx on public.generated_document_sources(generated_document_id,owner_user_id);
-create index generated_document_sources_owner_fk_idx on public.generated_document_sources(owner_user_id);
-create index generated_documents_course_owner_fk_idx on public.generated_documents(course_id,owner_user_id);
-create index generated_documents_research_owner_fk_idx on public.generated_documents(research_project_id,owner_user_id);
-create index materials_course_owner_fk_idx on public.materials(course_id,owner_user_id);
-create index materials_research_owner_fk_idx on public.materials(research_project_id,owner_user_id);
-create index research_notes_owner_fk_idx on public.research_notes(owner_user_id);
-create index research_notes_project_owner_fk_idx on public.research_notes(research_project_id,owner_user_id);
-create index rubric_criteria_owner_fk_idx on public.rubric_criteria(owner_user_id);
-create index rubric_criteria_rubric_owner_fk_idx on public.rubric_criteria(rubric_id,owner_user_id);
-create index rubrics_course_owner_fk_idx on public.rubrics(course_id,owner_user_id);
+create index if not exists ai_generation_events_document_owner_fk_idx on public.ai_generation_events(generated_document_id,owner_user_id);
+create index if not exists assessment_questions_owner_fk_idx on public.assessment_questions(owner_user_id);
+create index if not exists assessments_course_owner_fk_idx on public.assessments(course_id,owner_user_id);
+create index if not exists assessments_rubric_owner_fk_idx on public.assessments(rubric_id,owner_user_id);
+create index if not exists course_topics_owner_fk_idx on public.course_topics(owner_user_id);
+create index if not exists generated_document_sources_material_owner_fk_idx on public.generated_document_sources(material_id,owner_user_id);
+create index if not exists generated_document_sources_document_owner_fk_idx on public.generated_document_sources(generated_document_id,owner_user_id);
+create index if not exists generated_document_sources_owner_fk_idx on public.generated_document_sources(owner_user_id);
+create index if not exists generated_documents_course_owner_fk_idx on public.generated_documents(course_id,owner_user_id);
+create index if not exists generated_documents_research_owner_fk_idx on public.generated_documents(research_project_id,owner_user_id);
+create index if not exists materials_course_owner_fk_idx on public.materials(course_id,owner_user_id);
+create index if not exists materials_research_owner_fk_idx on public.materials(research_project_id,owner_user_id);
+create index if not exists research_notes_owner_fk_idx on public.research_notes(owner_user_id);
+create index if not exists research_notes_project_owner_fk_idx on public.research_notes(research_project_id,owner_user_id);
+create index if not exists rubric_criteria_owner_fk_idx on public.rubric_criteria(owner_user_id);
+create index if not exists rubric_criteria_rubric_owner_fk_idx on public.rubric_criteria(rubric_id,owner_user_id);
+create index if not exists rubrics_course_owner_fk_idx on public.rubrics(course_id,owner_user_id);
 
 revoke all on function public.rls_auto_enable() from public,anon,authenticated;
