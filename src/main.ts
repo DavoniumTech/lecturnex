@@ -42,7 +42,7 @@ let currentUser: { id: string; email?: string } | null = null;
 let profile: LecturerProfile | null = null;
 let courses: Course[] = [];
 let documents: AcademicDocument[] = [];
-let page: Page = window.location.pathname.replace(/\\/+$/, "") === "/admin" ? "admin" : "home";
+let page: Page = window.location.pathname.replace(/\/+$/, "") === "/admin" ? "admin" : "home";
 type AdminFeedbackRow = { id:string; feedback_type:string; rating:number|null; subject:string; message:string; page_key:string; status:string; created_at:string };
 let adminAccessStatus: "idle" | "loading" | "allowed" | "denied" | "error" = "idle";
 let adminFeedbackRows: AdminFeedbackRow[] = [];
