@@ -557,7 +557,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     const documentId = isResearch ? "e1a70000-1111-4abc-8def-123456789abc" : "e1a70000-2222-4abc-8def-123456789abc";
     const documentTitle = isResearch ? "Research Brief — Democratic Governance" : "Scientific Questions — Research Methods";
     const contentMarkdown = isResearch
-      ? "# Research Brief: Democratic Governance\\n\\n## Key findings\\nInstitutions shape democratic governance through accountability, representation and public oversight.\\n\\n## Teaching implications\\nStudents should compare institutional roles and evaluate their effects."
+      ? "# Research Brief: Democratic Governance\n\n## Key findings\nInstitutions shape democratic governance through accountability, representation and public oversight.\n\n## Teaching implications\nStudents should compare institutional roles and evaluate their effects."
       : [
           "# Scientific Questions: Research Methods",
           "",
@@ -567,7 +567,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
           "| --- | --- | --- |",
           "| 1 | What is the main purpose of a hypothesis? | A testable prediction |",
           "| 2 | Which method measures a relationship between variables? | Correlation analysis |",
-        ].join("\\n");
+        ].join("\n");
 
     savedDocument = {
       id: documentId,
