@@ -2673,7 +2673,7 @@ app.addEventListener("submit", async (event) => {
         questionCount: Number(data.get("questionCount") || 5),
         totalMarks: Number(data.get("totalMarks") || 100),
         learningOutcomes: String(data.get("learningOutcomes") || "").split("\n").map((item) => item.trim()).filter(Boolean).slice(0, 8),
-        bloomFocus: String(data.get("bloomFocus") || "balanced"),
+        bloomFocus: String(data.get("bloomFocus") || "balanced") as "balanced" | "remember_understand" | "apply_analyse" | "evaluate_create" | "higher_order",
         questionTypes,
         difficulty: String(data.get("difficulty") || "intermediate") as "introductory" | "intermediate" | "advanced" | "mixed",
         durationMinutes: Number(data.get("durationMinutes") || 60),
