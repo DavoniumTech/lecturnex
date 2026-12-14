@@ -109,6 +109,7 @@ test("application language selector switches the interface and Arabic direction"
   await selector.selectOption("en");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(page.locator(".auth-mode-switch").getByRole("button", { name: "Sign in" })).toBeVisible();
 });
 
 test("registration fields, floating labels, checkbox and terms navigation are interactive", async ({ page }) => {
@@ -439,7 +440,10 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await expect(page.locator('[data-onboarding-step="4"]')).toBeVisible();
   await page.locator("#on-language").selectOption("en");
   await expect(page.locator("#on-country option")).toHaveCount(250);
-  await page.locator("#on-country").selectOption({ label: "Nigeria" });
+  await expect(page.locator("#on-country option[value='Nigeria']")).toContainText("🇳🇬 Nigeria");
+  await page.locator('[data-country-filter-for="on-country"]').fill("nig");
+  await expect(page.locator("#on-country option[value='Nigeria']")).toBeVisible();
+  await page.locator("#on-country").selectOption("Nigeria");
   await page.locator("#on-time-zone").fill("Africa/Lagos");
   await page.locator("#on-biography").fill("Lecturer interested in comparative politics and public policy.");
   await page.getByRole("button", { name: /Finish setup/ }).click();
