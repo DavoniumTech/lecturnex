@@ -63,6 +63,8 @@ let selectedDocument: AcademicDocument | null = null;
 let editingDocument = false;
 let generatedDocument: { title: string; content: string; id: string } | null = null;
 let generatedTask: string | null = null;
+let generatedResultVisible = false;
+let workflowLocalOnly = false;
 let activeWorkflowId: string | null = null;
 let activeWorkflows: AcademicWorkflowSummary[] = [];
 let workflowPreviousDocumentId: string | null = null;
@@ -690,13 +692,8 @@ function createView() {
           <div class="usage-note">Your ${accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to ${accountUsage.dailyLimit} AI generations in a rolling 24-hour window. A short cooldown also applies between requests.</div>
         </form>
       </div>
-      <aside class="create-aside" aria-label="Academic work principles">
-        <div class="aside-card"><h3>Built around your discipline</h3></div>
-        <div class="aside-card"><h3>Stay in control</h3></div>
-        <div class="aside-tip"><strong>Starting point</strong></div>
-      </aside>
     </section>
-    ${generatedDocument ? `
+    ${generatedDocument && generatedResultVisible ? `
       <section class="generated-panel generated-compact-card" id="generated-result" aria-live="polite">
         <span class="generated-saved-icon">${icon("check", 21)}</span>
         <div class="generated-compact-copy"><span class="eyebrow">SAVED TO MY LIBRARY</span><h2>${escapeHtml(generatedDocument.title)}</h2><p>Your draft is ready. Open it from your library whenever you want to review or edit it.</p></div>
@@ -2115,6 +2112,7 @@ app.addEventListener("click", async (event) => {
       selectedDocument = null;
       editingDocument = false;
       workflowPromptOpen = false;
+      generatedResultVisible = false;
       page = "create";
       notice = "Your workflow is restored. Review the previous approved document, then decide whether to create the next stage.";
       noticeType = "info";
@@ -2127,6 +2125,45 @@ app.addEventListener("click", async (event) => {
   } else if (action === "workflow-next") {
     const nextTask = button.dataset.task || "";
     if (!generatedDocument || !["lesson_plan","lecture_notes","exam_questions","marking_guide"].includes(nextTask)) return;
+    if (!activeWorkflowId && currentUser && generatedTask === "research_summary") {
+      const { data: workflow, error: workflowError } = await supabase.from("academic_workflows").insert({
+        owner_user_id: currentUser.id,
+        workflow_type: "research_to_teaching",
+        title: generatedDocument.title.slice(0, 180),
+        source_document_id: generatedDocument.id,
+        current_stage: "research_analysis",
+        status: "active",
+        workflow_metadata: { source: "LECTURENEX academic workflow", created_from: "continue_action" },
+      }).select("id").single();
+      if (!workflowError && workflow?.id) {
+        activeWorkflowId = workflow.id;
+        workflowLocalOnly = false;
+        workflowPreviousDocumentId = generatedDocument.id;
+        const { error: stepError } = await supabase.from("academic_workflow_steps").insert({
+          workflow_id: workflow.id,
+          owner_user_id: currentUser.id,
+          step_key: "research_analysis",
+          step_order: 1,
+          status: "ready",
+          output_document_id: generatedDocument.id,
+        });
+        if (stepError) {
+          workflowLocalOnly = true;
+          console.warn("Research workflow step could not be saved:", stepError);
+        }
+      } else {
+        workflowLocalOnly = true;
+        console.warn("Research workflow could not be saved; continuing in this session:", workflowError);
+        notice = "Your research brief is ready. Workflow sync is unavailable, but you can still build the lesson plan in this session.";
+        noticeType = "info";
+      }
+    } else if (!currentUser) {
+      workflowLocalOnly = true;
+      notice = "Your research brief is ready. Sign in to save workflow progress across devices; you can still continue in this session.";
+      noticeType = "info";
+    }
+    workflowPromptOpen = false;
+    generatedResultVisible = false;
     workflowSourceText = generatedDocument.content;
     workflowSourceTitle = generatedDocument.title;
     workflowPreviousDocumentId = generatedDocument.id;
@@ -2210,6 +2247,8 @@ app.addEventListener("click", async (event) => {
   } else if (action === "open-generated" || action === "edit-generated") {
     selectedDocument = documents.find((item) => item.id === generatedDocument?.id) || null;
     if (selectedDocument) {
+      generatedResultVisible = false;
+      workflowPromptOpen = false;
       editingDocument = action === "edit-generated";
       page = "library";
       writeNavigationHistory("push");
@@ -2764,7 +2803,10 @@ app.addEventListener("submit", async (event) => {
         content: result.document!.contentMarkdown,
       };
       const completedTask = String(data.get("taskType") || "");
+      let workflowPersistenceWarning = "";
       generatedTask = completedTask;
+      generatedResultVisible = true;
+      if (completedTask === "research_summary" && !activeWorkflowId) workflowLocalOnly = false;
       if (completedTask === "research_summary" && !activeWorkflowId && currentUser) {
         const { data: workflow, error: workflowError } = await supabase.from("academic_workflows").insert({
           owner_user_id: currentUser.id,
@@ -2778,7 +2820,7 @@ app.addEventListener("submit", async (event) => {
         if (!workflowError && workflow?.id) {
           activeWorkflowId = workflow.id;
           workflowPreviousDocumentId = result.document!.id;
-          await supabase.from("academic_workflow_steps").insert({
+          const { error: researchStepError } = await supabase.from("academic_workflow_steps").insert({
             workflow_id: workflow.id,
             owner_user_id: currentUser.id,
             step_key: "research_analysis",
@@ -2786,6 +2828,15 @@ app.addEventListener("submit", async (event) => {
             status: "ready",
             output_document_id: result.document!.id,
           });
+          if (researchStepError) {
+            workflowLocalOnly = true;
+            workflowPersistenceWarning = "Your research brief is saved. Workflow sync needs attention, but you can continue to the lesson plan.";
+            console.warn("Research workflow step could not be saved:", researchStepError);
+          }
+        } else {
+          workflowLocalOnly = true;
+          workflowPersistenceWarning = "Your research brief is saved. Workflow sync is unavailable, but you can still continue to the lesson plan in this session.";
+          console.warn("Research workflow could not be saved:", workflowError);
         }
       } else if (activeWorkflowId && currentUser && ["lesson_plan","lecture_notes","exam_questions","marking_guide"].includes(completedTask)) {
         const order = ({ lesson_plan: 2, lecture_notes: 3, exam_questions: 4, marking_guide: 5 } as Record<string,number>)[completedTask];
@@ -2804,17 +2855,26 @@ app.addEventListener("submit", async (event) => {
             status: completedTask === "marking_guide" ? "completed" : "active",
           }).eq("id", activeWorkflowId);
           workflowPreviousDocumentId = result.document!.id;
+        } else {
+          workflowLocalOnly = true;
+          workflowPersistenceWarning = "Your document is saved, but workflow progress could not sync. You can continue in this session.";
+          console.warn("Academic workflow step could not be saved:", stepError);
         }
+      }
+      if (completedTask === "marking_guide") {
+        activeWorkflowId = null;
+        workflowLocalOnly = false;
+        workflowPreviousDocumentId = null;
       }
       workflowSourceText = "";
       documents = await listDocuments(100);
       if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "documents", documents).catch(() => undefined);
-      workflowPromptOpen = ["research_summary","lesson_plan","lecture_notes","exam_questions"].includes(completedTask) && !!activeWorkflowId;
+      workflowPromptOpen = completedTask === "research_summary" || (["lesson_plan","lecture_notes","exam_questions"].includes(completedTask) && (!!activeWorkflowId || workflowLocalOnly));
       if (currentUser) {
         activeWorkflows = await listAcademicWorkflows(currentUser.id).catch(() => activeWorkflows);
         cacheWorkflows(currentUser.id, activeWorkflows);
       }
-      notice = `Your document is ready. ${result.usage?.dailyRemaining ?? " "} AI requests remain in your daily allowance.`;
+      notice = workflowPersistenceWarning || `Your document is ready. ${result.usage?.dailyRemaining ?? " "} AI requests remain in your daily allowance.`;
       noticeType = "success";
     } catch (error) {
       notice = friendlyError(error);

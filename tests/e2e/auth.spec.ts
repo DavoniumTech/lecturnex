@@ -343,6 +343,14 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
       return;
     }
+    if (resource === "academic_workflows" && request.method() === "POST") {
+      await route.fulfill({
+        status: 403,
+        contentType: "application/json",
+        body: JSON.stringify({ code: "42501", message: "Test-only workflow persistence unavailable." }),
+      });
+      return;
+    }
 
     if (resource === "lecturer_feedback" && request.method() === "POST") {
       await route.fulfill({ status: 201, contentType: "application/json", body: "[]" });
@@ -544,23 +552,27 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     }
 
     const createdAt = new Date().toISOString();
-    const documentId = "e1a70000-1111-4abc-8def-123456789abc";
-    const documentTitle = "Scientific Questions — Research Methods";
-    const contentMarkdown = [
-      "# Scientific Questions: Research Methods",
-      "",
-      "## Section A — Multiple Choice",
-      "",
-      "| No. | Question | Correct answer |",
-      "| --- | --- | --- |",
-      "| 1 | What is the main purpose of a hypothesis? | A testable prediction |",
-      "| 2 | Which method measures a relationship between variables? | Correlation analysis |",
-    ].join("\n");
+    const taskType = String(capturedGenerationBody?.taskType || "exam_questions");
+    const isResearch = taskType === "research_summary";
+    const documentId = isResearch ? "e1a70000-1111-4abc-8def-123456789abc" : "e1a70000-2222-4abc-8def-123456789abc";
+    const documentTitle = isResearch ? "Research Brief — Democratic Governance" : "Scientific Questions — Research Methods";
+    const contentMarkdown = isResearch
+      ? "# Research Brief: Democratic Governance\\n\\n## Key findings\\nInstitutions shape democratic governance through accountability, representation and public oversight.\\n\\n## Teaching implications\\nStudents should compare institutional roles and evaluate their effects."
+      : [
+          "# Scientific Questions: Research Methods",
+          "",
+          "## Section A — Multiple Choice",
+          "",
+          "| No. | Question | Correct answer |",
+          "| --- | --- | --- |",
+          "| 1 | What is the main purpose of a hypothesis? | A testable prediction |",
+          "| 2 | Which method measures a relationship between variables? | Correlation analysis |",
+        ].join("\\n");
 
     savedDocument = {
       id: documentId,
       title: documentTitle,
-      document_type: "exam_questions",
+      document_type: taskType,
       content_markdown: contentMarkdown,
       structured_content: {},
       input_summary: "Scientific Research Methods",
@@ -583,7 +595,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
         document: {
           id: documentId,
           title: documentTitle,
-          documentType: "exam_questions",
+          documentType: taskType,
           contentMarkdown,
           structuredContent: {},
           status: "draft",
@@ -603,6 +615,9 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.locator("#topic").fill("The role of institutions in democratic governance");
   await page.getByRole("button", { name: /Generate academic work/ }).click();
   await expect(page.locator(".notice")).toContainText("Test-only AI service unavailable.");
+  expect(await page.locator(".notice").evaluate((element) => getComputedStyle(element).position)).toBe("fixed");
+  const toastWidth = await page.locator(".notice").evaluate((element) => element.getBoundingClientRect().width);
+  expect(toastWidth).toBeLessThanOrEqual(page.viewportSize()!.width - 20);
   expect(capturedGenerationBody?.sourceDocumentIds).toEqual(["ca600000-1111-4abc-8def-123456789abc"]);
   await expect(page.locator("#topic")).toHaveValue("The role of institutions in democratic governance");
 
@@ -612,6 +627,18 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await expect(page.locator(".topbar-brand-copy small")).toHaveText("Academic Workspace");
   await expect(page.locator(".topbar-brand .brand-mark-emblem svg")).toBeVisible();
 
+  // Research must offer the next teaching step even if workflow persistence is unavailable.
+  await page.locator("#taskType").selectOption("research_summary");
+  await page.locator("#topic").fill("Democratic governance and public institutions");
+  await page.locator("#sourceText").fill("This research examines how public institutions shape democratic governance through accountability, representation, transparency and public oversight. It compares institutional roles and evaluates their implications for policy outcomes and citizen participation.");
+  await page.getByRole("button", { name: /Generate academic work/ }).click();
+  await expect(page.getByRole("dialog", { name: "Continue building your teaching materials?" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Continue to lesson plan/ })).toBeVisible();
+  await page.getByRole("button", { name: /Continue to lesson plan/ }).click();
+  await expect(page.locator("#taskType")).toHaveValue("lesson_plan");
+  await expect(page.locator('input[type="hidden"][name="sourceText"]')).toHaveValue(/Research Brief: Democratic Governance/);
+  await expect(page.locator(".generated-compact-card")).toHaveCount(0);
+
   // Generate a test question set containing a Markdown table. It must display
   // as a semantic HTML table in the preview and again after opening My Library.
   await page.locator("#taskType").selectOption("exam_questions");
@@ -620,13 +647,15 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.getByRole("button", { name: /Generate academic work/ }).click();
   await expect(page.locator(".generated-compact-card")).toBeVisible();
   await expect(page.locator(".generated-compact-card .markdown-content")).toHaveCount(0);
+  await page.getByRole("button", { name: /Not now, review my document first/ }).click();
   await page.getByRole("button", { name: "Open document" }).click();
+  expect(await page.locator(".detail-toolbar").evaluate((element) => getComputedStyle(element).position)).toBe("sticky");
   const libraryTable = page.locator(".document-reading .markdown-table-wrap table");
   await expect(libraryTable).toBeVisible();
   await expect(libraryTable.locator("thead th")).toHaveCount(3);
   await expect(libraryTable.locator("tbody tr")).toHaveCount(2);
   await page.getByRole("button", { name: /Back to library/ }).click();
-  const savedRow = page.locator('.document-row[data-id="e1a70000-1111-4abc-8def-123456789abc"]');
+  const savedRow = page.locator('.document-row[data-id="e1a70000-2222-4abc-8def-123456789abc"]');
   await expect(savedRow).toBeVisible();
   await savedRow.click();
   await expect(page.locator(".document-reading .markdown-table-wrap table")).toBeVisible();
@@ -639,6 +668,10 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     : page.locator(".sidebar .nav-item[data-page='create']");
   await returnToCreate.click();
   await expect(page.locator("#generate-form")).toBeVisible();
+  await expect(page.locator(".generated-compact-card")).toHaveCount(0);
+  const avatarFontSize = await page.locator(".profile-chip .small-avatar").evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+  expect(avatarFontSize).toBeGreaterThanOrEqual(18);
+  await expect(page.locator(".create-aside")).toHaveCount(0);
 
   // Verify Settings opens a dedicated appearance page with ten accent colours.
   await page.getByRole("button", { name: "Settings", exact: true }).click();
