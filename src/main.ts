@@ -799,7 +799,17 @@ function settingsView() {
         </div>
 
         <div class="settings-section" data-settings-panel="support">
-          <div class="settings-title"><span class="settings-symbol">${icon("mail", 20)}</span><div><h2>Help and support</h2><p>Contact Davonium Technologies for account or product assistance.</p></div></div>
+          <div class="settings-title"><span class="settings-symbol">${icon("mail", 20)}</span><div><h2>Help, support and feedback</h2><p>Tell us what is working, what is frustrating, and what would make LECTURENEX more valuable to your academic work.</p></div></div>
+          <form id="feedback-form" class="form-stack feedback-form">
+            <div class="field-row">
+              <div class="field-grow"><label class="field-label" for="feedback-type">Feedback type</label><select class="form-control" id="feedback-type" name="feedback_type" required><option value="product_feedback">Product feedback</option><option value="bug_report">Report a problem</option><option value="feature_request">Suggest an improvement</option><option value="billing_question">Plans or billing question</option><option value="other">Other</option></select></div>
+              <div class="field-grow"><label class="field-label" for="feedback-rating">How useful is LECTURENEX?</label><select class="form-control" id="feedback-rating" name="rating"><option value="">Choose a rating</option><option value="1">1 — Not useful yet</option><option value="2">2 — Needs improvement</option><option value="3">3 — Fair</option><option value="4">4 — Very useful</option><option value="5">5 — Excellent</option></select></div>
+            </div>
+            <label class="field-label" for="feedback-subject">Subject</label><input class="form-control" id="feedback-subject" name="subject" maxlength="160" placeholder="A short description" required/>
+            <label class="field-label" for="feedback-message">Your feedback</label><textarea class="form-control textarea" id="feedback-message" name="message" rows="5" minlength="10" maxlength="4000" placeholder="What happened? What were you trying to do? What should we improve?" required></textarea>
+            <p class="form-hint">Please do not include student names, confidential records, passwords or private examination material.</p>
+            <div class="generate-actions"><button class="button button-primary" type="submit">${icon("send", 16)} Send feedback</button></div>
+          </form>
           <a class="button button-secondary align-start" href="${COMPANY_URL}">Visit Davonium Technologies ${icon("arrow", 15)}</a>
         </div>
       </div>
@@ -2136,6 +2146,47 @@ app.addEventListener("submit", async (event) => {
 
   if ((offlineAccess || !navigator.onLine) && form.id !== "offline-note-form") {
     setNotice("This action needs an internet connection. Your saved library and offline notes remain available.", "info");
+    return;
+  }
+
+  if (form.id === "feedback-form") {
+    if (!form.reportValidity()) return;
+    if (!currentUser || offlineAccess || !navigator.onLine) {
+      setNotice("Sign in and connect to the internet to send feedback.", "info");
+      return;
+    }
+    const data = new FormData(form);
+    const ratingValue = String(data.get("rating") || "");
+    const rating = ratingValue ? Number(ratingValue) : null;
+    const subject = String(data.get("subject") || "").trim().slice(0, 160);
+    const message = String(data.get("message") || "").trim().slice(0, 4000);
+    if (message.length < 10) {
+      setNotice("Please add a little more detail so our team can understand your feedback.", "info");
+      return;
+    }
+    busy = true;
+    setFormPending(form, true, "Sending feedback…");
+    try {
+      const { error } = await supabase.from("lecturer_feedback").insert({
+        owner_user_id: currentUser.id,
+        feedback_type: String(data.get("feedback_type") || "other"),
+        rating,
+        subject,
+        message,
+        page_key: page === "settings" ? "settings_support" : page,
+        app_version: "0.1.0",
+      });
+      if (error) throw error;
+      notice = "Thank you. Your feedback has been sent to the LECTURENEX team.";
+      noticeType = "success";
+      form.reset();
+    } catch (error) {
+      notice = friendlyError(error);
+      noticeType = "error";
+    } finally {
+      busy = false;
+      render();
+    }
     return;
   }
 
