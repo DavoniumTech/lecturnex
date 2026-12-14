@@ -90,6 +90,27 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator("#auth-form")).toBeVisible();
 });
 
+test("application language selector switches the interface and Arabic direction", async ({ page }) => {
+  const selector = page.locator("#auth-ui-language");
+  await expect(selector).toBeVisible();
+  await selector.selectOption("es");
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(page.getByRole("button", { name: "Iniciar sesión" })).toBeVisible();
+  await selector.selectOption("ar");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByRole("button", { name: "تسجيل الدخول" })).toBeVisible();
+  await selector.selectOption("ha");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ha");
+  await expect(page.getByRole("button", { name: "Shiga" })).toBeVisible();
+  await selector.selectOption("zh");
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh");
+  await expect(page.getByRole("button", { name: "登录" })).toBeVisible();
+  await selector.selectOption("en");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+});
+
 test("registration fields, floating labels, checkbox and terms navigation are interactive", async ({ page }) => {
   const signupTab = page.locator(".auth-mode-switch").getByRole("button", { name: "Create account" });
   await signupTab.click();
@@ -623,6 +644,8 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   expect(toastGeometry.width).toBeLessThanOrEqual(page.viewportSize()!.width - 20);
   expect(Math.abs(toastGeometry.center - page.viewportSize()!.width / 2)).toBeLessThanOrEqual(2);
   expect(capturedGenerationBody?.sourceDocumentIds).toEqual(["ca600000-1111-4abc-8def-123456789abc"]);
+  expect(capturedGenerationBody?.deviceId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  expect(await page.evaluate(() => localStorage.getItem("lecturnex-ai-device-id-v1"))).toBe(capturedGenerationBody?.deviceId);
   await expect(page.locator("#topic")).toHaveValue("The role of institutions in democratic governance");
 
   // Verify the new calligraphic brand is present in the top bar on desktop and phone.
@@ -664,6 +687,17 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.getByRole("button", { name: /Not now, review my document first/ }).click();
   await page.getByRole("button", { name: "Open document" }).click();
   expect(await page.locator(".detail-toolbar").evaluate((element) => getComputedStyle(element).position)).toBe("sticky");
+  const toolbarStyle = await page.locator(".detail-toolbar").evaluate((element) => {
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    const menuRect = element.querySelector("summary")!.getBoundingClientRect();
+    return { background: style.backgroundColor, border: style.borderBottomStyle, shadow: style.boxShadow, menuRight: menuRect.right, toolbarRight: rect.right };
+  });
+  expect(toolbarStyle.background).toBe("rgba(0, 0, 0, 0)");
+  expect(toolbarStyle.border).toBe("none");
+  expect(toolbarStyle.shadow).toBe("none");
+  expect(toolbarStyle.menuRight).toBeGreaterThanOrEqual(toolbarStyle.toolbarRight - 4);
+  await expect(page.locator(".detail-toolbar .back-icon-button")).toHaveText("");
   const libraryTable = page.locator(".document-reading .markdown-table-wrap table");
   await expect(libraryTable).toBeVisible();
   await expect(libraryTable.locator("thead th")).toHaveCount(3);
@@ -885,3 +919,4 @@ test("academic Markdown tables render as semantic accessible tables", () => {
   expect(html).not.toContain("<script>");
   expect(html).toContain("&lt;script&gt;");
 });
+\ntest("AI device account binding is server-enforced and private", () => {\n  const client = readFileSync("src/lib/ai.ts", "utf8");\n  const edge = readFileSync("supabase/functions/lecturnex-ai/index.ts", "utf8");\n  const migration = readFileSync("supabase/migrations/20261214202452_bind_ai_access_to_device_account.sql", "utf8");\n  expect(client).toContain("lecturnex-ai-device-id-v1");\n  expect(client).toContain("deviceId: getStableDeviceId()");\n  expect(edge).toContain("claim_lecturnex_device");\n  expect(edge).toContain("device_account_mismatch");\n  expect(migration).toContain("alter table private.ai_device_bindings enable row level security");\n  expect(migration).toContain("revoke all on table private.ai_device_bindings from public, anon, authenticated");\n});\n
