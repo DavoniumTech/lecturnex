@@ -60,6 +60,9 @@ let generatedDocument: { title: string; content: string; id: string } | null = n
 let offlineDrafts: OfflineDraft[] = getOfflineDrafts();
 let offlineStorageUsageLabel = "Not checked yet";
 let offlineStoragePersistenceLabel = "Not checked yet";
+type FeedbackItem = { id: string; feedback_type: string; rating: number | null; subject: string; message: string; status: string; created_at: string };
+let feedbackItems: FeedbackItem[] = [];
+let feedbackLoading = false;
 let installPrompt: BeforeInstallPromptEvent | null = null;
 let themeMode: ThemeMode = (localStorage.getItem("lecturnex-theme") as ThemeMode) || "system";
 let accentColor: AccentColor = (localStorage.getItem("lecturnex-accent") as AccentColor) || "blue";
@@ -174,6 +177,32 @@ function setNotice(message: string, type: "success" | "error" | "info" = "info")
   notice = message;
   noticeType = type;
   render();
+}
+
+async function loadFeedbackHistory(shouldRender = true): Promise<void> {
+  if (!currentUser || offlineAccess || !navigator.onLine) {
+    feedbackItems = [];
+    feedbackLoading = false;
+    if (shouldRender && page === "settings" && settingsSection === "support") render();
+    return;
+  }
+  feedbackLoading = true;
+  if (shouldRender && page === "settings" && settingsSection === "support") render();
+  try {
+    const { data, error } = await supabase
+      .from("lecturer_feedback")
+      .select("id,feedback_type,rating,subject,message,status,created_at")
+      .order("created_at", { ascending: false })
+      .limit(5);
+    if (error) throw error;
+    feedbackItems = (data || []) as FeedbackItem[];
+  } catch (error) {
+    console.error("Could not load lecturer feedback history:", error);
+    feedbackItems = [];
+  } finally {
+    feedbackLoading = false;
+    if (shouldRender && page === "settings" && settingsSection === "support") render();
+  }
 }
 
 function applyTheme() {
@@ -800,7 +829,51 @@ function settingsView() {
 
         <div class="settings-section" data-settings-panel="support">
           <div class="settings-title"><span class="settings-symbol">${icon("mail", 20)}</span><div><h2>Help and support</h2><p>Contact Davonium Technologies for account or product assistance.</p></div></div>
-          <a class="button button-secondary align-start" href="${COMPANY_URL}">Visit Davonium Technologies ${icon("arrow", 15)}</a>
+          <div class="feedback-intro">
+            <p>Your feedback helps us improve LECTURENEX for lecturers everywhere. Tell us what worked, what failed, or what would save you time.</p>
+            <div class="feedback-privacy-note">${icon("shield", 16)} Your submission is private to your account and the LECTURENEX team.</div>
+          </div>
+          <form id="feedback-form" class="form-stack feedback-form">
+            <div class="field-row">
+              <div class="field-grow">
+                <label class="field-label" for="feedback-type">What is this about?</label>
+                <select class="form-control" id="feedback-type" name="feedback_type" required>
+                  <option value="suggestion">Suggest an improvement</option>
+                  <option value="problem">Report a problem</option>
+                  <option value="experience">Share my experience</option>
+                  <option value="billing">Plan or payment question</option>
+                  <option value="other">Something else</option>
+                </select>
+              </div>
+              <div class="field-grow">
+                <label class="field-label" for="feedback-rating">How was your experience?</label>
+                <select class="form-control" id="feedback-rating" name="rating">
+                  <option value="">No rating</option>
+                  <option value="5">5 — Excellent</option>
+                  <option value="4">4 — Good</option>
+                  <option value="3">3 — Fair</option>
+                  <option value="2">2 — Poor</option>
+                  <option value="1">1 — Very poor</option>
+                </select>
+              </div>
+            </div>
+            <label class="field-label" for="feedback-subject">Short title <span class="optional">Optional</span></label>
+            <input class="form-control" id="feedback-subject" name="subject" maxlength="160" placeholder="e.g. Improve examination formatting" />
+            <label class="field-label" for="feedback-message">Your feedback</label>
+            <textarea class="form-control textarea" id="feedback-message" name="message" rows="5" minlength="20" maxlength="4000" required placeholder="Please describe what happened or what would make LECTURENEX more useful…"></textarea>
+            <p class="field-help">Please do not include passwords, API keys, student personal data or confidential examination content.</p>
+            <button class="button button-primary align-start" type="submit" ${busy ? "disabled" : ""}>${icon("mail", 16)} Send feedback</button>
+          </form>
+          <div class="feedback-history">
+            <div class="feedback-history-heading"><strong>Your recent feedback</strong><span>Last 5 submissions</span></div>
+            ${feedbackLoading ? '<p class="field-help">Loading your feedback…</p>' : feedbackItems.length ? feedbackItems.map((item) => `
+              <article class="feedback-history-item">
+                <div class="feedback-history-top"><strong>${escapeHtml(item.subject || item.feedback_type.replaceAll("_", " "))}</strong><span class="feedback-status">${escapeHtml(item.status)}</span></div>
+                <p>${escapeHtml(item.message)}</p>
+                <small>${escapeHtml(new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(item.created_at)))}${item.rating ? ` · ${item.rating}/5` : ""}</small>
+              </article>`).join("") : '<p class="field-help">Your submitted feedback will appear here.</p>'}
+          </div>
+          <a class="button button-secondary align-start" href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Visit Davonium Technologies ${icon("arrow", 15)}</a>
         </div>
       </div>
       <aside class="account-card" data-settings-panel="privacy"><div class="avatar account-avatar">${initials(name)}</div><h3>${escapeHtml(lecturerGreeting(profile).replace(/^Good (morning|afternoon|evening), /, ""))}</h3><p>${escapeHtml(currentUser?.email || "")}</p><span class="account-tag">${escapeHtml(profile?.academic_rank || "Lecturer account")}</span><button type="button" class="button button-secondary full-width" data-action="signout">${icon("logout", 16)} Sign out</button></aside>
@@ -1750,6 +1823,7 @@ app.addEventListener("click", async (event) => {
       writeNavigationHistory("push");
     }
     render();
+    if (nextSection === "support") void loadFeedbackHistory(false);
     return;
   }
 
@@ -2136,6 +2210,48 @@ app.addEventListener("submit", async (event) => {
 
   if ((offlineAccess || !navigator.onLine) && form.id !== "offline-note-form") {
     setNotice("This action needs an internet connection. Your saved library and offline notes remain available.", "info");
+    return;
+  }
+
+  if (form.id === "feedback-form") {
+    if (!currentUser) {
+      setNotice("Please sign in again before sending feedback.", "error");
+      return;
+    }
+    if (!form.reportValidity()) return;
+    const data = new FormData(form);
+    const message = String(data.get("message") || "").trim();
+    const ratingValue = String(data.get("rating") || "").trim();
+    busy = true;
+    setFormPending(form, true, "Sending your feedback…");
+    try {
+      const { error } = await supabase.from("lecturer_feedback").insert({
+        owner_user_id: currentUser.id,
+        feedback_type: String(data.get("feedback_type") || "other"),
+        rating: ratingValue ? Number(ratingValue) : null,
+        subject: String(data.get("subject") || "").trim(),
+        message,
+        page_key: "settings_support",
+        app_version: "0.1.0",
+      });
+      if (error) {
+        if (error.message.includes("feedback_daily_limit_reached")) {
+          throw new Error("You have reached today's feedback limit. Please try again tomorrow.");
+        }
+        throw error;
+      }
+      feedbackItems = [];
+      form.reset();
+      notice = "Thank you. Your feedback has been securely submitted.";
+      noticeType = "success";
+      await loadFeedbackHistory(false);
+    } catch (error) {
+      notice = friendlyError(error);
+      noticeType = "error";
+    } finally {
+      busy = false;
+      render();
+    }
     return;
   }
 

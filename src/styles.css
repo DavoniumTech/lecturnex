@@ -1949,3 +1949,38 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (max-width:560px) {
   .offline-page-actions .button { width:100%; }
 }
+
+
+/* LECTURENEX feedback centre */
+.feedback-intro { display:grid; gap:12px; margin-bottom:18px; }
+.feedback-intro > p { margin:0; color:var(--muted); line-height:1.65; }
+.feedback-privacy-note {
+  display:flex; align-items:flex-start; gap:9px; padding:12px 13px;
+  border:1px solid var(--line); border-radius:12px;
+  color:var(--muted); background:var(--surface-2); font-size:.82rem; line-height:1.5;
+}
+.feedback-privacy-note svg { flex:0 0 auto; color:var(--green); }
+.feedback-form { max-width:760px; gap:12px; }
+.feedback-form .textarea { min-height:130px; resize:vertical; }
+.feedback-history { display:grid; gap:10px; margin:24px 0 18px; }
+.feedback-history-heading { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.feedback-history-heading strong { font:750 1rem Manrope,sans-serif; }
+.feedback-history-heading span { color:var(--muted); font-size:.76rem; }
+.feedback-history-item {
+  display:grid; gap:7px; padding:13px 14px;
+  border:1px solid var(--line); border-radius:12px; background:var(--surface-2);
+}
+.feedback-history-top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.feedback-history-top strong { min-width:0; overflow-wrap:anywhere; font-size:.9rem; }
+.feedback-history-item p { margin:0; color:var(--muted); font-size:.84rem; line-height:1.55; overflow-wrap:anywhere; }
+.feedback-history-item small { color:var(--muted-2); font-size:.74rem; }
+.feedback-status {
+  flex:0 0 auto; padding:4px 8px; border-radius:999px;
+  color:var(--green); background:var(--green-soft); font-size:.7rem; font-weight:700;
+}
+:root[data-theme="dark"] .feedback-status { color:#a7f0cf; background:#1c4438; }
+@media(max-width:560px) {
+  .feedback-form .field-row { grid-template-columns:1fr; }
+  .feedback-history-heading { align-items:flex-start; flex-direction:column; gap:3px; }
+  .feedback-history-top { align-items:flex-start; }
+}
