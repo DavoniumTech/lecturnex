@@ -3,7 +3,7 @@ name: LECTURNEX build verification
 on:
   workflow_dispatch:
   push:
-    branches: [main, development]
+    branches: [main]
   pull_request:
     branches: [main]
 
@@ -37,7 +37,7 @@ jobs:
         run: test -s dist/index.html
 
       - name: Install Chromium for real browser tests
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Test desktop, tablet and phone interactions
         run: npm run test:e2e -- --max-failures=5
