@@ -110,6 +110,25 @@ test.beforeEach(async ({ page }) => {
       return;
     }
 
+    if (resource === "user_plan_entitlements" && request.method() === "GET") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ owner_user_id: USER_ID, plan_key: "free", status: "active", ends_at: null }) });
+      return;
+    }
+
+    if (resource === "ai_generation_events" && request.method() === "GET") {
+      await route.fulfill({ status: 200, headers: { "content-range": "0-0/2" }, body: "" });
+      return;
+    }
+
+    if (resource === "lecturnex_plan_catalog" && request.method() === "GET") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([
+        { plan_key: "free", daily_ai_credits: 5, max_exam_questions: 10, enabled: true },
+        { plan_key: "pro", daily_ai_credits: 30, max_exam_questions: 50, enabled: true },
+        { plan_key: "extended_pro", daily_ai_credits: 100, max_exam_questions: 100, enabled: true },
+      ]) });
+      return;
+    }
+
     await route.continue();
   });
 
@@ -218,4 +237,17 @@ test("offline task drafts survive reload, can be resumed and exported", async ({
   await expect(page.locator("#targetAudience")).toHaveValue("Second-year political science students");
   await expect(page.locator("#extraContext")).toHaveValue("Compare two African policy examples.");
   await expect(page.locator("#sourceText")).toHaveValue("");
+});
+
+test("exam setup respects the plan question cap and lets the lecturer set total marks", async ({ page }) => {
+  await page.locator('[data-page="home"]:visible').first().click();
+  await expect(page.getByRole("button", { name: "View AI credits" })).toBeVisible();
+  await page.locator('[data-page="create"]:visible').first().click();
+  await page.locator("#taskType").selectOption("exam_questions");
+  await expect(page.locator("#exam-fields")).toBeVisible();
+  await expect(page.locator("#questionCount option").last()).toHaveValue("10");
+  await expect(page.locator("#questionCount option").filter({ hasText: "20" })).toHaveCount(0);
+  await expect(page.locator("#totalMarks")).toHaveValue("100");
+  await page.locator("#totalMarks").fill("80");
+  await expect(page.locator("#totalMarks")).toHaveValue("80");
 });
