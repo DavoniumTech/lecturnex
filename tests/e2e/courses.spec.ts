@@ -253,3 +253,34 @@ test("exam setup respects the plan question cap and lets the lecturer set total 
   await page.locator("#totalMarks").fill("80");
   await expect(page.locator("#totalMarks")).toHaveValue("80");
 });
+
+test("workspace navigation uses separate app screens without document-level scrolling", async ({ page }) => {
+  const layout = await page.evaluate(() => {
+    const shell = document.querySelector(".application-shell");
+    const column = document.querySelector(".main-column");
+    const content = document.querySelector(".page-content");
+    const nav = document.querySelector(".mobile-nav");
+    return {
+      viewportHeight: window.innerHeight,
+      shellHeight: shell?.getBoundingClientRect().height ?? 0,
+      columnHeight: column?.getBoundingClientRect().height ?? 0,
+      contentOverflowY: content ? getComputedStyle(content).overflowY : "",
+      documentHeight: document.documentElement.scrollHeight,
+      mobileNavPosition: nav ? getComputedStyle(nav).position : "",
+    };
+  });
+  expect(Math.abs(layout.shellHeight - layout.viewportHeight)).toBeLessThanOrEqual(2);
+  expect(Math.abs(layout.columnHeight - layout.viewportHeight)).toBeLessThanOrEqual(2);
+  expect(layout.contentOverflowY).toBe("auto");
+  expect(layout.documentHeight).toBeLessThanOrEqual(layout.viewportHeight + 2);
+  if (page.viewportSize()!.width <= 820) expect(layout.mobileNavPosition).toBe("fixed");
+
+  await page.locator('[data-page="home"]:visible').first().click();
+  await expect(page.getByRole("heading", { name: /Your academic work/ })).toBeVisible();
+  await page.locator('[data-page="create"]:visible').first().click();
+  await expect(page.getByRole("heading", { name: "What are you working on?" })).toBeVisible();
+  await page.locator('[data-page="library"]:visible').first().click();
+  await expect(page.getByRole("heading", { name: "Everything you've saved" })).toBeVisible();
+  await page.locator('[data-page="settings"]:visible').first().click();
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+});
