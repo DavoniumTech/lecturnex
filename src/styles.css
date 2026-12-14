@@ -2852,7 +2852,7 @@ body.workflow-dialog-open { overflow:hidden; }
   display:flex; align-items:center; gap:10px; width:100%;
   min-height:42px; padding:9px 11px; border:0; border-radius:9px;
   color:var(--text); background:transparent; text-align:left;
-  font:600 .88rem/1.3 inherit;
+  font-family:inherit; font-size:.88rem; font-weight:600; line-height:1.3;
 }
 .document-actions-popover button:hover:not(:disabled) { background:var(--surface-2); }
 .document-actions-popover button:disabled { opacity:.42; cursor:not-allowed; }
