@@ -686,6 +686,49 @@ test("production security policy keeps auth on Supabase and excludes unused Goog
 
 
 test("AI credit balance opens a dedicated account usage page", async ({ page }) => {
+  const userId = "8d5d04d2-1111-4e8c-9e6a-123456789abc";
+  const now = Math.floor(Date.now() / 1000);
+  const payload = btoa(JSON.stringify({ sub: userId, aud: "authenticated", role: "authenticated", exp: now + 3600, iat: now, email: "usage@example.test" }))
+    .replaceAll("=", "").replaceAll("+", "-").replaceAll("/", "_");
+  const session = {
+    access_token: `eyJhbGciOiJIUzI1NiJ9.${payload}.browser-test-signature`,
+    token_type: "bearer", expires_in: 3600, expires_at: now + 3600, refresh_token: "test-refresh",
+    user: { id: userId, aud: "authenticated", role: "authenticated", email: "usage@example.test", app_metadata: { provider: "email", providers: ["email"] }, user_metadata: {}, created_at: new Date().toISOString() },
+  };
+  await page.addInitScript((value) => {
+    localStorage.setItem("sb-nldydufapvnnajmsbubb-auth-token", JSON.stringify(value));
+    localStorage.setItem("lecturnex-launch-seen", "1");
+    localStorage.setItem("lecturnex-cookie-consent-v1", JSON.stringify({ necessary: true, analytics: false, savedAt: new Date().toISOString() }));
+  }, session);
+  const profile = { id:userId,full_name:"Test Lecturer",preferred_name:"Lecturer",greeting_title:null,highest_qualification:"PhD",institution_name:"Test University",faculty_name:"Faculty",department_name:"Department",academic_rank:"Lecturer",primary_discipline:"Education",secondary_disciplines:[],teaching_levels:[],primary_use_cases:[],biography:null,country:"Nigeria",time_zone:"Africa/Lagos",preferred_language:"en",onboarding_completed:true,preferences:{} };
+  await page.route(`${SUPABASE_HOST}/rest/v1/**`, async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const resource = url.pathname.split("/").pop();
+    if (resource === "profiles") {
+      await route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify(request.headers()["accept"]?.includes("application/vnd.pgrst.object+json") ? profile : [profile]) });
+      return;
+    }
+    if (resource === "courses" || resource === "generated_documents") {
+      await route.fulfill({ status:200, contentType:"application/json", body:"[]" });
+      return;
+    }
+    if (resource === "user_plan_entitlements") {
+      await route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify({ owner_user_id:userId,plan_key:"free",status:"active",ends_at:null }) });
+      return;
+    }
+    if (resource === "ai_generation_events") {
+      await route.fulfill({ status:200, headers:{ "content-range":"0-0/2" }, body:"" });
+      return;
+    }
+    if (resource === "lecturnex_plan_catalog") {
+      await route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify([{plan_key:"free",daily_ai_credits:5,max_exam_questions:10,enabled:true}]) });
+      return;
+    }
+    await route.fulfill({ status:200, contentType:"application/json", body:"[]" });
+  });
+  await page.goto("/");
+  await expect(page.locator(".application-shell")).toBeVisible({ timeout:15000 });
   const creditPill = page.getByRole("button", { name: "View AI credits" });
   await expect(creditPill).toBeVisible();
   await creditPill.click();
