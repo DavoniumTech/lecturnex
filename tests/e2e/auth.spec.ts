@@ -442,7 +442,8 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await expect(page.locator("#on-country option")).toHaveCount(250);
   await expect(page.locator("#on-country option[value='Nigeria']")).toContainText("🇳🇬 Nigeria");
   await page.locator('[data-country-filter-for="on-country"]').fill("nig");
-  await expect(page.locator("#on-country option[value='Nigeria']")).toBeVisible();
+  expect(await page.locator("#on-country option[value='Nigeria']").evaluate((option) => (option as HTMLOptionElement).hidden)).toBe(false);
+  expect(await page.locator("#on-country option[value='Canada']").evaluate((option) => (option as HTMLOptionElement).hidden)).toBe(true);
   await page.locator("#on-country").selectOption("Nigeria");
   await page.locator("#on-time-zone").fill("Africa/Lagos");
   await page.locator("#on-biography").fill("Lecturer interested in comparative politics and public policy.");
