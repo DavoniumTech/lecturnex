@@ -255,7 +255,7 @@ function applyUiLanguage(): void {
   });
 }
 function uiLanguageControl(id: string): string {
-  return '<label class="ui-language-control" for="' + id + '"><span>' + translateUiText("Application language", uiLanguage) + '</span><select class="form-control" id="' + id + '" name="ui_language">' + UI_LANGUAGES.map((item) => '<option value="' + item.value + '" ' + (uiLanguage === item.value ? 'selected' : '') + '>' + item.shortLabel + '</option>').join('') + '</select></label>';
+  return '<label class="ui-language-control" for="' + id + '"><span>' + translateUiText("Application language", uiLanguage) + '</span><select class="form-control" id="' + id + '" name="ui_language">' + UI_LANGUAGES.map((item) => '<option value="' + item.value + '" ' + (uiLanguage === item.value ? 'selected' : '') + '>' + item.label + '</option>').join('') + '</select></label>';
 }
 
 const COUNTRY_CODES = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
@@ -286,7 +286,7 @@ function aiLanguageSelect(id: string, name: string, selected: string): string {
   return `<select class="form-control" id="${id}" name="${name}">${AI_GENERATION_LANGUAGES.map((item) => `<option value="${item.value}" ${selected === item.value ? "selected" : ""}>${item.nativeLabel}</option>`).join("")}</select>`;
 }
 function topbarLanguageControl(): string {
-  return `<label class="topbar-language-picker"><span class="sr-only">Application language</span><select id="topbar-ui-language" aria-label="Application language">${UI_LANGUAGES.map((item) => `<option value="${item.value}" ${uiLanguage === item.value ? "selected" : ""}>${item.shortLabel}</option>`).join("")}</select></label>`;
+  return `<label class="topbar-language-picker"><span class="sr-only">Application language</span><select id="topbar-ui-language" aria-label="Application language">${UI_LANGUAGES.map((item) => `<option value="${item.value}" ${uiLanguage === item.value ? "selected" : ""}>${item.label}</option>`).join("")}</select></label>`;
 }
 
 function applyTheme() {
