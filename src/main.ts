@@ -7,6 +7,7 @@ import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
 import { getOfflineDrafts, hydrateOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, clearOfflineDrafts, importOfflineDraftBackup, type OfflineDraft, type OfflineTaskPayload } from "./lib/offline";
 import { readWorkspaceSnapshot, saveWorkspaceSnapshot, clearWorkspaceSnapshots } from "./lib/cache";
+import { DEFAULT_ACCOUNT_USAGE, loadAccountUsage } from "./lib/usage";
 import "./styles.css";
 import "./pwa";
 
@@ -52,7 +53,7 @@ let busy = false;
 let loadingData = false;
 let notice = "";
 let noticeType: "success" | "error" | "info" = "info";
-let accountUsage = { planKey: "free", dailyLimit: 5, used: 0, remaining: 5, maxExamQuestions: 10, available: false };
+let accountUsage = { ...DEFAULT_ACCOUNT_USAGE };
 let modal: "course" | null = null;
 let modalCourseTitle = "";
 let selectedDocument: AcademicDocument | null = null;
@@ -200,24 +201,12 @@ function usageCard(compact = false): string {
 async function refreshAccountUsage(): Promise<void> {
   if (!currentUser || offlineAccess || !navigator.onLine) return;
   try {
-    const [entitlementResult, eventsResult] = await Promise.all([
-      supabase.from("user_plan_entitlements").select("plan_key,status,ends_at").eq("owner_user_id", currentUser.id).maybeSingle(),
-      supabase.from("ai_generation_events").select("id", { count: "exact", head: true }).eq("owner_user_id", currentUser.id).eq("status", "succeeded").gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()),
-    ]);
-    if (entitlementResult.error || eventsResult.error) throw entitlementResult.error || eventsResult.error;
-    const entitlement = entitlementResult.data;
-    const active = entitlement?.status === "active" && (!entitlement.ends_at || new Date(entitlement.ends_at).getTime() > Date.now());
-    const planKey = active ? String(entitlement?.plan_key || "free") : "free";
-    const { data: plan, error } = await supabase.from("lecturnex_plan_catalog").select("daily_ai_credits,max_exam_questions").eq("plan_key", planKey).eq("enabled", true).maybeSingle();
-    if (error) throw error;
-    const dailyLimit = Math.max(1, Math.min(100, Number(plan?.daily_ai_credits) || 5));
-    const used = Math.max(0, Math.min(dailyLimit, eventsResult.count || 0));
-    accountUsage = { planKey, dailyLimit, used, remaining: Math.max(0, dailyLimit - used), maxExamQuestions: Math.max(1, Number(plan?.max_exam_questions) || 10), available: true };
+    accountUsage = await loadAccountUsage(currentUser.id);
   } catch (error) {
     console.warn("Could not refresh LECTURENEX AI allowance:", error);
+    accountUsage = { ...DEFAULT_ACCOUNT_USAGE };
   }
 }
-
 function applyTheme() {
   const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   const effective = themeMode === "system" ? (systemDark ? "dark" : "light") : themeMode;
