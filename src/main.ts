@@ -1361,7 +1361,6 @@ function renderApp(): string {
       <div class="main-column">
         ${header()}
         <main class="page-content">
-          ${flashNotice()}
           ${content[page]()}
         </main>
         ${page === "settings" ? `<footer class="app-footer">
@@ -1373,7 +1372,8 @@ function renderApp(): string {
       ${mobileNav()}
       ${courseModal()}
       ${workflowDecisionSheet()}
-    </div>`;
+    </div>
+    ${flashNotice()}`;
 }
 
 function readCookieConsent(): CookieConsentChoice | null {
