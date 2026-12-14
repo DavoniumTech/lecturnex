@@ -64,7 +64,7 @@ function configFor(name: ProviderName): ProviderConfig | null {
     const key = env("NVIDIA_NIM_API_KEY");
     return key ? {
       name, key, kind: "openai",
-      model: env("NVIDIA_NIM_MODEL") || "nvidia/nemotron-3-super-120b-a12b",
+      model: env("NVIDIA_NIM_MODEL") || "nvidia/nemotron-3.5-super-vl-120b-a12b",
       url: "https://integrate.api.nvidia.com/v1/chat/completions",
     } : null;
   }
