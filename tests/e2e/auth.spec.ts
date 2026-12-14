@@ -115,6 +115,30 @@ test("application language selector switches the interface and Arabic direction"
   }
 });
 
+test("light and dark secondary text meet WCAG AA contrast", async ({ page }) => {
+  const readContrast = () => page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement);
+    const parse = (value: string) => {
+      const match = value.match(/\\d+/g)?.map(Number) || [0,0,0];
+      return match.slice(0,3).map((v) => v / 255).map((v) => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+    };
+    const luminance = (value: string) => { const [r,g,b] = parse(value); return .2126*r + .7152*g + .0722*b; };
+    const ratio = (a: string,b: string) => { const values = [luminance(a),luminance(b)].sort((x,y)=>y-x); return (values[0]+.05)/(values[1]+.05); };
+    const muted = root.getPropertyValue("--muted").trim();
+    const muted2 = root.getPropertyValue("--muted-2").trim();
+    const backgrounds = ["--bg","--surface","--surface-2"].map((key) => root.getPropertyValue(key).trim());
+    return Math.min(...backgrounds.flatMap((background) => [ratio(muted,background),ratio(muted2,background)]));
+  });
+  await page.addInitScript(() => localStorage.setItem("lecturnex-theme","light"));
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme","light");
+  expect(await readContrast()).toBeGreaterThanOrEqual(4.5);
+  await page.evaluate(() => localStorage.setItem("lecturnex-theme","dark"));
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme","dark");
+  expect(await readContrast()).toBeGreaterThanOrEqual(4.5);
+});
+
 test("registration fields, floating labels, checkbox and terms navigation are interactive", async ({ page }) => {
   const signupTab = page.locator(".auth-mode-switch").getByRole("button", { name: "Create account" });
   await signupTab.click();
@@ -835,9 +859,10 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     document.body.append(token);
     const selected = getComputedStyle(token).color;
     token.remove();
-    return { selected, icon: getComputedStyle(document.querySelector(".action-card .action-icon")!).color };
+    return { selected, icons: [...document.querySelectorAll<HTMLElement>(".action-card .action-icon")].map((element) => getComputedStyle(element).color) };
   });
-  expect(homeAccent.icon).toBe(homeAccent.selected);
+  expect(homeAccent.icons.length).toBeGreaterThan(1);
+  expect(homeAccent.icons.every((icon) => icon === homeAccent.selected)).toBe(true);
   await expect.poll(() => page.locator("html").getAttribute("data-accent")).toBe("teal");
 
   const controlSizes = await page.evaluate(() => {
