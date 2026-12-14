@@ -50,29 +50,28 @@ create policy "Users can update their own AI request claims"
   with check ((select auth.uid()) = owner_user_id);
 grant select, insert, update on public.ai_generation_requests to authenticated;
 
-create or replace function public.reserve_ai_daily_credit(p_daily_limit integer default 5)
+create or replace function public.reserve_ai_daily_credit(p_owner_user_id uuid, p_daily_limit integer default 5)
 returns table(allowed boolean, usage_date date, credits_used integer, credits_reserved integer, credits_remaining integer)
 language plpgsql
 security definer
 set search_path = pg_catalog, public
 as $$
 declare
-  v_uid uuid := auth.uid();
   v_date date := (timezone('utc', now()))::date;
   v_used integer;
   v_reserved integer;
 begin
-  if v_uid is null then raise exception 'authentication_required' using errcode = '42501'; end if;
+  if p_owner_user_id is null then raise exception 'owner_required' using errcode = '22023'; end if;
   if p_daily_limit <> 5 then raise exception 'invalid_daily_limit' using errcode = '22023'; end if;
 
   insert into public.ai_daily_credit_usage(owner_user_id, usage_date)
-  values (v_uid, v_date)
+  values (p_owner_user_id, v_date)
   on conflict (owner_user_id, usage_date) do nothing;
 
   select u.credits_used, u.credits_reserved
     into v_used, v_reserved
   from public.ai_daily_credit_usage u
-  where u.owner_user_id = v_uid and u.usage_date = v_date
+  where u.owner_user_id = p_owner_user_id and u.usage_date = v_date
   for update;
 
   if v_used + v_reserved >= p_daily_limit then
@@ -82,7 +81,7 @@ begin
 
   update public.ai_daily_credit_usage
   set credits_reserved = credits_reserved + 1, updated_at = now()
-  where owner_user_id = v_uid and usage_date = v_date
+  where owner_user_id = p_owner_user_id and usage_date = v_date
   returning ai_daily_credit_usage.credits_used, ai_daily_credit_usage.credits_reserved
     into v_used, v_reserved;
 
@@ -90,15 +89,14 @@ begin
 end;
 $$;
 
-create or replace function public.settle_ai_daily_credit(p_usage_date date, p_commit boolean)
+create or replace function public.settle_ai_daily_credit(p_owner_user_id uuid, p_usage_date date, p_commit boolean)
 returns void
 language plpgsql
 security definer
 set search_path = pg_catalog, public
 as $$
-declare v_uid uuid := auth.uid();
 begin
-  if v_uid is null then raise exception 'authentication_required' using errcode = '42501'; end if;
+  if p_owner_user_id is null then raise exception 'owner_required' using errcode = '22023'; end if;
   if p_usage_date is null or p_usage_date > (timezone('utc', now()))::date then
     raise exception 'invalid_usage_date' using errcode = '22023';
   end if;
@@ -107,17 +105,17 @@ begin
   set credits_reserved = greatest(0, credits_reserved - 1),
       credits_used = credits_used + case when p_commit then 1 else 0 end,
       updated_at = now()
-  where owner_user_id = v_uid and usage_date = p_usage_date
+  where owner_user_id = p_owner_user_id and usage_date = p_usage_date
     and credits_reserved > 0;
 
   if not found then raise exception 'credit_reservation_not_found' using errcode = 'P0002'; end if;
 end;
 $$;
 
-revoke all on function public.reserve_ai_daily_credit(integer) from public, anon;
-revoke all on function public.settle_ai_daily_credit(date, boolean) from public, anon;
-grant execute on function public.reserve_ai_daily_credit(integer) to authenticated;
-grant execute on function public.settle_ai_daily_credit(date, boolean) to authenticated;
+revoke all on function public.reserve_ai_daily_credit(uuid,integer) from public, anon, authenticated;
+revoke all on function public.settle_ai_daily_credit(uuid,date,boolean) from public, anon, authenticated;
+grant execute on function public.reserve_ai_daily_credit(uuid,integer) to service_role;
+grant execute on function public.settle_ai_daily_credit(uuid,date,boolean) to service_role;
 
 comment on table public.ai_daily_credit_usage is
   'UTC-day AI credit ledger. Credits are reserved atomically before provider calls and settled only after a document is saved.';
