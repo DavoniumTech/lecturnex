@@ -208,6 +208,8 @@ function getTaskInstructions(
     questionTypes: string[];
     difficulty: string;
     duration: number;
+    learningOutcomes: string[];
+    bloomFocus: string;
   },
 ): string {
   switch (task) {
@@ -263,13 +265,18 @@ Difficulty: ${options.difficulty}.
 
 Required document structure and presentation:
 1. Start with the assessment title, course/topic, academic level, duration, total marks and clear candidate instructions. Do not invent an institution name or course code.
-2. Present the questions in a real Markdown table with these columns: No., Format, Cognitive level, Question, Marks. Keep each question self-contained and unambiguous; do not put multiple questions into one row.
+2. Present the questions in a real Markdown table with these columns: No., Learning outcome, Cognitive level, Format, Question, Marks. Keep each question self-contained and unambiguous; do not put multiple questions into one row.
 3. Generate exactly ${options.questionCount} questions, using the requested formats: ${options.questionTypes.join(", ") || "A balanced suitable mixture"}.
-4. After the question paper, create a separate "Suggested Answers and Marking Guide" section. Use a second Markdown table with columns: Question, Expected answer / key points, Marks, Partial-credit guidance.
+4. After the question paper, create a separate "Suggested Answers and Marking Guide" section. Use a second Markdown table with columns: Question, Learning outcome, Expected answer / key points, Marks, Partial-credit guidance.
 5. Finish with a mark allocation summary and confirm that the sum of all question marks equals exactly ${options.totalMarks} marks. If the paper contains sections, show each section subtotal and the overall total.
 6. Test knowledge, understanding, application and analysis at the requested difficulty. Avoid repetitive, ambiguous or trick questions.
 7. For multiple-choice questions, list all options clearly and identify the correct answer only in the separate marking section.
-8. Never invent citations, source authors or references. The lecturer must review the paper before issuing it.
+8. Use the lecturer's cognitive focus: ${options.bloomFocus}. Use the six revised Bloom cognitive levels (Remember, Understand, Apply, Analyse, Evaluate, Create) accurately; do not label every question as analysis.
+9. If the lecturer supplied course learning outcomes, reproduce their wording accurately, assign stable codes LO1, LO2, etc. in the order supplied, and map each question to at least one relevant code. Do not invent, rewrite or expand official outcomes. Where questionCount is smaller than the number of supplied outcomes, disclose any outcome that could not be assessed within this paper.
+10. If no outcomes were supplied, draft a clearly labelled "Proposed learning outcomes (for lecturer review)" section from the provided course material and use provisional LO codes. Never present proposed outcomes as approved institutional outcomes.
+11. Add a compact assessment blueprint table showing LO code, outcome, question numbers and cognitive level. Ensure the blueprint agrees with the question table.
+12. Include appropriate authentic or applied contexts where the discipline supports them. Do not claim the assessment is AI-proof. Keep the lecturer responsible for approving the paper.
+13. Never invent citations, source authors or references. The lecturer must review the paper before issuing it.
 `;
 
     case "marking_guide":
@@ -538,7 +545,7 @@ function extractAssessmentTables(markdown: string): string[][][] {
   return tables;
 }
 
-function validateAssessmentMarkdown(markdown: string, questionCount: number, totalMarks: number): string | null {
+function validateAssessmentMarkdown(markdown: string, questionCount: number, totalMarks: number, learningOutcomeCount = 0): string | null {
   const tables = extractAssessmentTables(markdown);
   const questionTable = tables.find((table) =>
     /^(no\.?|question no\.?|number)$/i.test(table[0][0] || "") &&
@@ -552,7 +559,16 @@ function validateAssessmentMarkdown(markdown: string, questionCount: number, tot
     if (!table) return `The ${label} table is missing.`;
     const header = table[0];
     const marksColumn = header.findIndex((cell) => /^marks?$/i.test(cell));
+    const outcomeColumn = header.findIndex((cell) => /learning outcome/i.test(cell));
     const rows = table.slice(1);
+    if (label === "question paper" && learningOutcomeCount > 0 && outcomeColumn < 0) return "The question paper must include a Learning outcome column for the lecturer-provided outcomes.";
+    if (label === "question paper" && learningOutcomeCount > 0) {
+      const missingMappings = rows.some((row) => {
+        const mapped = (row[outcomeColumn] || "").match(/\\bLO(\\d+)\\b/gi) || [];
+        return !mapped.some((code) => Number(code.replace(/\\D/g, "")) >= 1 && Number(code.replace(/\\D/g, "")) <= learningOutcomeCount);
+      });
+      if (missingMappings) return "Every exam question must map to at least one supplied learning outcome using its LO code.";
+    }
     if (rows.length !== questionCount) return `The ${label} must contain exactly ${questionCount} question rows.`;
     const marks = rows.map((row) => {
       const match = (row[marksColumn] || "").replace(/,/g, "").match(/\d+(?:\.\d+)?/);
@@ -729,6 +745,10 @@ Deno.serve(async (request: Request): Promise<Response> => {
       .slice(0, 3);
 
     const targetAudience = cleanText(body.targetAudience, 140);
+    const learningOutcomes = cleanStringArray(body.learningOutcomes, 8, 240);
+    const allowedBloomFocus = new Set(["balanced", "remember_understand", "apply_analyse", "evaluate_create", "higher_order"]);
+    const requestedBloomFocus = cleanText(body.bloomFocus, 40).toLowerCase();
+    const bloomFocus = allowedBloomFocus.has(requestedBloomFocus) ? requestedBloomFocus : "balanced";
 
     // 4. Create the user-scoped Supabase client and validate the JWT.
     const db = createUserClient(authorization);
@@ -955,6 +975,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
         difficulty,
         questionCount,
         totalMarks,
+        learningOutcomes,
+        bloomFocus,
         questionTypes,
         durationMinutes,
         additionalInstructions: extraContext,
@@ -970,6 +992,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
       questionTypes,
       difficulty,
       duration: durationMinutes,
+      learningOutcomes,
+      bloomFocus,
     });
 
     const systemPrompt = `
@@ -1111,7 +1135,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
     }
 
     if (task === "exam_questions") {
-      const assessmentIssue = validateAssessmentMarkdown(contentMarkdown, questionCount, totalMarks);
+      const assessmentIssue = validateAssessmentMarkdown(contentMarkdown, questionCount, totalMarks, learningOutcomes.length);
       if (assessmentIssue) {
         await recordEvent(db, {
           userId: user.id,
