@@ -213,7 +213,7 @@ export async function runProviderChain(args: {
   maxTokens: number;
   timeoutMs: number;
   onAttempt?: (provider: ProviderName) => Promise<boolean>;
-  onAttemptSettled?: (provider: ProviderName, succeeded: boolean) => Promise<void>;
+  onAttemptSettled?: (provider: ProviderName, succeeded: boolean, actualTokens?: number) => Promise<void>;
 }): Promise<ProviderResult> {
   const configuredOrder = env("AI_PROVIDER_ORDER")
     .split(",")
@@ -250,7 +250,7 @@ export async function runProviderChain(args: {
         ? await callGemini(config, args.systemPrompt, args.userPrompt, args.maxTokens, args.timeoutMs)
         : await callOpenAICompatible(config, args.systemPrompt, args.userPrompt, args.maxTokens, args.timeoutMs);
 
-      if (args.onAttemptSettled) await args.onAttemptSettled(name, true);
+      if (args.onAttemptSettled) await args.onAttemptSettled(name, true, (result.inputTokens ?? 0) + (result.outputTokens ?? 0));
       return result;
     } catch (error) {
       const providerError = error instanceof ProviderError
