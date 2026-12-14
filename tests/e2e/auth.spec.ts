@@ -1,3 +1,21 @@
+test("academic document renderer creates real tables and escapes unsafe markup", () => {
+  const html = markdownToHtml([
+    "| No. | Question | Marks |",
+    "| --- | --- | ---: |",
+    "| 1 | Explain data processing. | 10 |",
+    "| 2 | Compare batch and real-time processing. | 20 |",
+    "",
+    "<img src=x onerror=alert(1)>",
+  ].join("\n"));
+
+  expect(html).toContain('<table class="markdown-table">');
+  expect(html).toContain("<th scope=\"col\">No.</th>");
+  expect(html).toContain("<td class=\"table-align-right\">20</td>");
+  expect(html).toContain("&lt;img");
+  expect(html).not.toContain("<img");
+  expect(html).not.toContain("onerror=");
+});
+
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { getLegacyHostRedirect } from "../../src/lib/canonicalHost";
