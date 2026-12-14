@@ -2728,3 +2728,55 @@ body.workflow-dialog-open { overflow:hidden; }
 @media (max-width: 560px) {
   .profile-step-actions button { flex: 1; min-width: 0; }
 }
+
+/* Consistent auth/onboarding surfaces across light and dark themes. */
+.auth-panel-v2 { background: var(--surface); }
+.auth-form-wrap-v2 {
+  max-width: 440px;
+  padding: clamp(22px, 3vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 18px 48px rgba(15, 35, 55, .075);
+}
+.auth-form-wrap-v2 h2 { line-height: 1.16; }
+.auth-form-v2 { gap: 13px; }
+.auth-form-v2 .floating-field {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+.auth-form-v2 .floating-field:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 16%, transparent);
+}
+.onboarding-screen { background: var(--bg); color: var(--text); }
+.onboarding-card {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 20px 55px rgba(10, 25, 40, .09);
+}
+:root[data-theme="dark"] .auth-form-wrap-v2,
+:root[data-theme="dark"] .onboarding-card {
+  background: #111b21;
+  border-color: #2a3944;
+  box-shadow: 0 22px 60px rgba(0,0,0,.28);
+}
+:root[data-theme="dark"] .auth-form-v2 .floating-field {
+  background: #0b141a;
+  border-color: #35434d;
+}
+:root[data-theme="dark"] .auth-mode-switch {
+  background: #0b141a;
+  border-color: #2a3944;
+}
+:root[data-theme="dark"] .auth-mode-switch button.active {
+  background: #1b2b35;
+  color: #f3f7fa;
+  box-shadow: 0 2px 8px rgba(0,0,0,.25);
+}
+
+/* Visible keyboard focus and comfortable interactive targets. */
+:where(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
