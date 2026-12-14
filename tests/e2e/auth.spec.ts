@@ -1,3 +1,10 @@
+
+
+import { readFileSync } from "node:fs";
+import { expect, test } from "@playwright/test";
+import { getLegacyHostRedirect } from "../../src/lib/canonicalHost";
+import { markdownToHtml } from "../../src/lib/format";
+
 test("academic document renderer creates real tables and escapes unsafe markup", () => {
   const html = markdownToHtml([
     "| No. | Question | Marks |",
@@ -15,11 +22,6 @@ test("academic document renderer creates real tables and escapes unsafe markup",
   expect(html).not.toContain("<img");
   expect(html).not.toContain("onerror=");
 });
-
-import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
-import { getLegacyHostRedirect } from "../../src/lib/canonicalHost";
-import { markdownToHtml } from "../../src/lib/format";
 
 const SUPABASE_HOST = "https://nldydufapvnnajmsbubb.supabase.co";
 
