@@ -1896,6 +1896,28 @@ window.addEventListener("popstate", (event: PopStateEvent) => {
 writeNavigationHistory("replace");
 
 document.addEventListener("keydown", (event) => {
+  const menu = document.querySelector<HTMLDetailsElement>(".document-actions-menu[open]");
+  if (!menu) return;
+  const summary = menu.querySelector<HTMLElement>("summary");
+  const items = Array.from(menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'));
+  if (event.key === "Escape") {
+    event.preventDefault();
+    menu.removeAttribute("open");
+    summary?.focus();
+    return;
+  }
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Home" && event.key !== "End") return;
+  if (!items.length) return;
+  event.preventDefault();
+  const current = items.indexOf(document.activeElement as HTMLButtonElement);
+  const next = event.key === "Home" ? 0
+    : event.key === "End" ? items.length - 1
+    : event.key === "ArrowDown" ? (current + 1 + items.length) % items.length
+    : current <= 0 ? items.length - 1 : current - 1;
+  items[next].focus();
+});
+
+document.addEventListener("keydown", (event) => {
   if (!workflowPromptOpen) return;
   const dialog = document.querySelector<HTMLElement>(".workflow-prompt");
   if (!dialog) return;
@@ -1922,6 +1944,9 @@ document.addEventListener("keydown", (event) => {
 app.addEventListener("click", async (event) => {
   const target = event.target instanceof Element ? event.target : null;
   const button = target?.closest<HTMLElement>("[data-page], [data-settings-page], [data-action], button[data-theme], button[data-accent], button[data-font-scale]");
+  if (!target?.closest(".document-actions-menu")) {
+    document.querySelectorAll<HTMLDetailsElement>(".document-actions-menu[open]").forEach((menu) => menu.removeAttribute("open"));
+  }
   if (!button) return;
 
   if (button.dataset.settingsPage) {

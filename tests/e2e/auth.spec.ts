@@ -670,6 +670,12 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await expect(libraryTable.locator("tbody tr")).toHaveCount(2);
   const documentMenu = page.locator(".document-actions-menu");
   await expect(documentMenu.locator("summary")).toHaveAttribute("aria-label", "More document actions");
+  await documentMenu.locator("summary").focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(documentMenu.getByRole("menuitem", { name: "Edit" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(documentMenu).not.toHaveAttribute("open", "");
+  await expect(documentMenu.locator("summary")).toBeFocused();
   await documentMenu.locator("summary").click();
   await expect(documentMenu.getByRole("menuitem", { name: "Edit" })).toBeVisible();
   await expect(documentMenu.getByRole("menuitem", { name: "Delete" })).toBeVisible();
