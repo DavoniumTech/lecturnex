@@ -3283,3 +3283,13 @@ html[dir=rtl] .document-reading,html[dir=rtl] .generated-compact-card .markdown-
   .topbar-language-picker select,.topbar-actions .profile-chip { width:108px !important; min-width:108px !important; }
   .topbar-actions { gap:6px !important; }
 }
+
+/* WCAG AA text contrast: secondary and tertiary labels must remain readable. */
+:root[data-theme="light"] {
+  --muted:#5f6b7a;
+  --muted-2:#5f6b7a;
+}
+:root[data-theme="dark"] {
+  --muted:#a1a1aa;
+  --muted-2:#a1a1aa;
+}
