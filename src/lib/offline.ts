@@ -11,6 +11,8 @@ export interface OfflineTaskPayload {
   durationMinutes: number;
   extraContext: string;
   sourceDocumentIds: string[];
+  learningOutcomes?: string[];
+  bloomFocus?: string;
 }
 export interface OfflineDraft {
   id: string;
@@ -172,6 +174,7 @@ export function getOfflineDrafts(): OfflineDraft[] {
         totalMarks: Math.max(1, Math.min(500, Number(draft.taskPayload.totalMarks) || 100)),
         questionTypes: [...draft.taskPayload.questionTypes],
         sourceDocumentIds: [...draft.taskPayload.sourceDocumentIds],
+        ...(draft.taskPayload.learningOutcomes ? { learningOutcomes: [...draft.taskPayload.learningOutcomes] } : {}),
       },
     } : {}),
   }));
