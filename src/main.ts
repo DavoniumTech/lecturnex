@@ -11,6 +11,7 @@ import { DEFAULT_ACCOUNT_USAGE, loadAccountUsage } from "./lib/usage";
 import { submitLecturerFeedback } from "./lib/feedback";
 import { getResumableWorkflow, listAcademicWorkflows, renderAcademicWorkflowProgress, workflowStageLabel, type AcademicWorkflowSummary } from "./lib/workflow";
 import { renderUsagePage } from "./pages/usage";
+import { UI_LANGUAGES, translateUiText, type UiLanguage } from "./lib/i18n";
 import "./styles.css";
 import "./pwa";
 
@@ -76,6 +77,7 @@ let offlineStorageUsageLabel = "Not checked yet";
 let offlineStoragePersistenceLabel = "Not checked yet";
 let installPrompt: BeforeInstallPromptEvent | null = null;
 let themeMode: ThemeMode = (localStorage.getItem("lecturnex-theme") as ThemeMode) || "dark";
+let uiLanguage: UiLanguage = (localStorage.getItem("lecturnex-ui-language") as UiLanguage) || "en";
 let accentColor: AccentColor = (localStorage.getItem("lecturnex-accent") as AccentColor) || "blue";
 let fontScale: FontScale = (localStorage.getItem("lecturnex-font-scale") as FontScale) || "comfortable";
 let onboardingStep = 1;
@@ -152,7 +154,7 @@ const iconPaths: Record<string, string> = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   library: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/>',
-  settings: '<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.5.9L16 21h-8l-.3-2.1a8 8 0 0 1-1.5-.9l-1.7.6-1.4-2.4 1.4-1.1A8 8 0 0 1 4.5 13l-1.4-1 1.4-2.5 1.7.6a8 8 0 0 1 1.5-.9L8 7h8l.3 2.2a8 8 0 0 1 1.5.9l1.7-.6 1.4 2.5-1.4 1a8 8 0 0 1-.1 2Z"/>',
+  settings: '<path d="M12 2.8 14 4l2.2-.2.9 2.1 2.1.9-.2 2.2 1.2 2-1.2 2 .2 2.2-2.1.9-.9 2.1-2.2-.2-2 1.2-2-1.2-2.2.2-.9-2.1-2.1-.9.2-2.2-1.2-2 1.2-2-.2-2.2 2.1-.9.9-2.1 2.2.2z"/><circle cx="12" cy="12" r="3.2"/>',
   file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
   workflow: '<rect x="3" y="4" width="7" height="6" rx="1"/><rect x="14" y="14" width="7" height="6" rx="1"/><path d="M10 7h4a2 2 0 0 1 2 2v5M14 17h-4a2 2 0 0 1-2-2V10"/>',
   "file-check": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 14l2.2 2.2L16 10.5"/>',
@@ -208,6 +210,36 @@ async function refreshAccountUsage(): Promise<void> {
     accountUsage = { ...DEFAULT_ACCOUNT_USAGE };
   }
 }
+function applyUiLanguage(): void {
+  const language = UI_LANGUAGES.some((item) => item.value === uiLanguage) ? uiLanguage : "en";
+  document.documentElement.lang = language;
+  document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+  document.body.dataset.uiLanguage = language;
+  if (!app) return;
+  const excluded = ".document-reading,.markdown-content,.markdown-table-wrap,.document-editor,.generated-document-content,.offline-draft-content,textarea";
+  const walker = document.createTreeWalker(app, NodeFilter.SHOW_TEXT);
+  const nodes: Text[] = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode as Text);
+  for (const node of nodes) {
+    if (node.parentElement?.closest(excluded)) continue;
+    const original = node.nodeValue || "";
+    const match = original.match(/^(\\s*)([\\s\\S]*?)(\\s*)$/);
+    if (!match) continue;
+    const translated = translateUiText(match[2], language);
+    if (translated !== match[2]) node.nodeValue = match[1] + translated + match[3];
+  }
+  app.querySelectorAll<HTMLElement>("[aria-label],[title],[placeholder]").forEach((element) => {
+    if (element.closest(excluded)) return;
+    for (const attribute of ["aria-label", "title", "placeholder"] as const) {
+      const value = element.getAttribute(attribute);
+      if (value) element.setAttribute(attribute, translateUiText(value, language));
+    }
+  });
+}
+function uiLanguageControl(id: string): string {
+  return '<label class="ui-language-control" for="' + id + '"><span>' + translateUiText("Application language", uiLanguage) + '</span><select class="form-control" id="' + id + '" name="ui_language">' + UI_LANGUAGES.map((item) => '<option value="' + item.value + '" ' + (uiLanguage === item.value ? 'selected' : '') + '>' + item.nativeLabel + '</option>').join('') + '</select></label>';
+}
+
 function applyTheme() {
   const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   const effective = themeMode === "system" ? (systemDark ? "dark" : "light") : themeMode;
@@ -250,6 +282,11 @@ function hydrateAppearanceFromProfile(value: LecturerProfile | null): void {
   const savedTheme = preferences.theme;
   const savedAccent = preferences.accentColor;
   const savedScale = preferences.fontScale;
+  const savedUiLanguage = preferences.uiLanguage;
+  if (typeof savedUiLanguage === "string" && UI_LANGUAGES.some((item) => item.value === savedUiLanguage)) {
+    uiLanguage = savedUiLanguage as UiLanguage;
+    localStorage.setItem("lecturnex-ui-language", uiLanguage);
+  }
   if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "system") themeMode = savedTheme;
   const accents: AccentColor[] = ["blue", "teal", "violet", "amber", "rose", "emerald", "indigo", "cyan", "coral", "slate"];
   if (typeof savedAccent === "string" && accents.includes(savedAccent as AccentColor)) accentColor = savedAccent as AccentColor;
@@ -603,7 +640,7 @@ function coursesView() {
     ];
     return `
       <section class="course-desk">
-        <button class="text-action" data-action="back-to-courses">${icon("arrow-left",15)} Back to My Courses</button>
+        <button class="icon-button back-icon-button" data-action="back-to-courses" aria-label="Back to courses" title="Back to courses">${icon("arrow-left",18)}</button>
         <div class="course-desk-hero"><div><span class="eyebrow">COURSE WORKSPACE · ${escapeHtml(course.course_code || "COURSE")}</span><h2>${escapeHtml(course.title)}</h2><p>${escapeHtml(course.description || "Teaching resources and academic work for this course.")}</p><div class="course-desk-meta"><span>${escapeHtml(course.academic_level || "Academic level not set")}</span>${course.academic_year ? `<span>${escapeHtml(course.academic_year)}</span>` : ""}${course.semester ? `<span>${escapeHtml(course.semester)}</span>` : ""}</div></div><button class="button button-secondary" data-action="edit-course" data-id="${course.id}">Edit course details</button></div>
         ${course.course_outline ? `<details class="course-outline-panel"><summary>Course outline and learning outcomes</summary><div class="markdown-content">${markdownToHtml(course.course_outline)}</div></details>` : ""}
         <div class="course-desk-summary"><strong>${courseDocs.length}</strong><span>saved course documents</span></div>
@@ -720,7 +757,7 @@ function libraryView() {
   if (selectedDocument) {
     return `
       <section class="document-detail">
-        <div class="detail-toolbar"><button class="text-action" type="button" data-action="back-library">${icon("arrow-left", 15)} Back to library</button><div class="detail-toolbar-actions"><details class="document-actions-menu"><summary aria-label="More document actions" title="More actions">${icon("more-horizontal", 21)}</summary><div class="document-actions-popover" role="menu" aria-label="Document actions"><button type="button" role="menuitem" data-action="edit-document" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("notebook-pen", 16)} Edit</button><button type="button" role="menuitem" data-action="delete-document" class="danger-menu-item" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("trash-2", 16)} Delete</button><button type="button" role="menuitem" data-action="download-document">${icon("download", 16)} Download</button></div></details></div></div>
+        <div class="detail-toolbar"><button class="icon-button back-icon-button" type="button" data-action="back-library" aria-label="Back to library" title="Back to library">${icon("arrow-left", 18)}</button><div class="detail-toolbar-actions"><details class="document-actions-menu"><summary aria-label="More document actions" title="More actions">${icon("more-horizontal", 21)}</summary><div class="document-actions-popover" role="menu" aria-label="Document actions"><button type="button" role="menuitem" data-action="edit-document" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("notebook-pen", 16)} Edit</button><button type="button" role="menuitem" data-action="delete-document" class="danger-menu-item" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("trash-2", 16)} Delete</button><button type="button" role="menuitem" data-action="download-document">${icon("download", 16)} Download</button></div></details></div></div>
         <div class="document-detail-header"><span class="eyebrow">${escapeHtml(selectedDocument.document_type.replaceAll("_", " "))} · ${dateLabel(selectedDocument.created_at)}</span><h2>${escapeHtml(selectedDocument.title)}</h2><span class="saved-pill">${icon("check", 14)} Saved draft</span></div>
         ${selectedDocument.document_type === "research_summary" && !editingDocument ? `<section class="research-follow-on"><div><strong>Continue your research</strong><p>Use this saved research brief as the source for a structured lesson plan.</p></div><button type="button" class="button button-primary" data-action="workflow-next" data-task="lesson_plan">${icon("sparkles", 16)} Create lesson plan</button></section>` : ""}
         ${editingDocument ? `<form id="document-edit-form" class="document-edit-form"><label class="field-label" for="edit-document-title">Document title</label><input class="form-control" id="edit-document-title" name="title" required maxlength="180" value="${escapeHtml(selectedDocument.title)}"/><label class="field-label" for="edit-document-content">Your document</label><textarea class="form-control textarea document-editor" id="edit-document-content" name="content_markdown" required rows="20">${escapeHtml(selectedDocument.content_markdown)}</textarea><p class="field-help">You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.</p><div class="modal-actions"><button type="button" class="button button-secondary" data-action="cancel-document-edit">Cancel</button><button type="submit" class="button button-primary" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save changes"}</button></div></form>` : `<article class="markdown-content document-reading">${markdownToHtml(selectedDocument.content_markdown)}</article>${sourceDocumentsView(selectedDocument)}`}
@@ -790,7 +827,7 @@ function settingsView() {
     </section>`;
   const meta = settingsInfo[settingsSection];
   return `
-    <div class="settings-subpage-heading"><button type="button" class="settings-back-link" data-settings-page="overview" aria-label="Back to all settings"><span class="settings-back-arrow">${icon("arrow-left", 19)}</span><span>All settings</span></button><span class="eyebrow">SETTINGS / ${settingsSection.toUpperCase()}</span><h2>${meta.title}</h2><p>${meta.description}</p></div>
+    <div class="settings-subpage-heading"><button type="button" class="icon-button back-icon-button settings-back-link" data-settings-page="overview" aria-label="Back to settings" title="Back to settings">${icon("arrow-left", 18)}</button><span class="eyebrow">SETTINGS / ${settingsSection.toUpperCase()}</span><h2>${meta.title}</h2><p>${meta.description}</p></div>
     <section class="settings-layout settings-subpage" data-settings-section="${settingsSection}">
       <div class="settings-main">
         <div class="settings-section" data-settings-panel="profile">
@@ -824,7 +861,7 @@ function settingsView() {
             </fieldset>
             </section><section class="profile-step" data-profile-step="4" hidden><h3 class="profile-step-title">Regional preferences</h3><div class="field-row">
               <div class="field-grow"><label class="field-label" for="country">Country</label><input class="form-control" id="country" name="country" value="${escapeHtml(profile?.country || "")}" /></div>
-              <div class="field-grow"><label class="field-label" for="preferred_language">Preferred language</label><select class="form-control" id="preferred_language" name="preferred_language"><option value="en" ${(profile?.preferred_language || "en") === "en" ? "selected" : ""}>English</option><option value="ha" ${profile?.preferred_language === "ha" ? "selected" : ""}>Hausa</option><option value="yo" ${profile?.preferred_language === "yo" ? "selected" : ""}>Yoruba</option><option value="ig" ${profile?.preferred_language === "ig" ? "selected" : ""}>Igbo</option><option value="fr" ${profile?.preferred_language === "fr" ? "selected" : ""}>French</option><option value="ar" ${profile?.preferred_language === "ar" ? "selected" : ""}>Arabic</option></select></div>
+              <div class="field-grow"><label class="field-label" for="preferred_language">AI generation language</label><select class="form-control" id="preferred_language" name="preferred_language"><option value="en" ${(profile?.preferred_language || "en") === "en" ? "selected" : ""}>English</option><option value="ha" ${profile?.preferred_language === "ha" ? "selected" : ""}>Hausa</option><option value="yo" ${profile?.preferred_language === "yo" ? "selected" : ""}>Yoruba</option><option value="ig" ${profile?.preferred_language === "ig" ? "selected" : ""}>Igbo</option><option value="fr" ${profile?.preferred_language === "fr" ? "selected" : ""}>French</option><option value="ar" ${profile?.preferred_language === "ar" ? "selected" : ""}>Arabic</option></select></div>
             </div>
             <label class="field-label" for="time_zone">Time zone</label><input class="form-control" id="time_zone" name="time_zone" value="${escapeHtml(profile?.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone)}" placeholder="e.g. Africa/Lagos" />
             <label class="field-label" for="biography">About your academic work <span class="optional">Optional</span></label><textarea class="form-control textarea" id="biography" name="biography" rows="3" maxlength="1200" placeholder="Your teaching interests and academic focus">${escapeHtml(profile?.biography || "")}</textarea>
@@ -834,6 +871,7 @@ function settingsView() {
 
         <div class="settings-section" data-settings-panel="appearance">
           <div class="settings-title"><span class="settings-symbol">${icon("monitor", 20)}</span><div><h2>Appearance and accessibility</h2><p>Choose how your workspace looks and how comfortable the text is to read.</p></div></div>
+          ${uiLanguageControl("settings-ui-language")}
           <label class="field-label">Colour theme</label>${themeChoices()}
           <label class="field-label settings-sub-label">Accent colour</label>${accentChoices()}
           <label class="field-label settings-sub-label">Text size</label>${fontScaleChoices()}
@@ -883,7 +921,7 @@ function settingsView() {
 function privacyView() {
   return `
     <section class="legal-page legal-page-expanded">
-      <button class="text-action" data-action="back-from-legal">${icon("arrow-left", 15)} Back</button>
+      <button class="icon-button back-icon-button" data-action="back-from-legal" aria-label="Back" title="Back">${icon("arrow-left",18)}</button>
       <span class="eyebrow">LECTURENEX · PRIVACY NOTICE</span>
       <h2>How we look after your information</h2>
       <p class="legal-updated">Last updated: 14 December 2026 · Applies to the LECTURENEX web and installable app</p>
@@ -945,7 +983,7 @@ function privacyView() {
 function termsView() {
   return `
     <section class="legal-page legal-page-expanded">
-      <button class="text-action" data-action="back-from-legal">${icon("arrow-left", 15)} Back</button>
+      <button class="icon-button back-icon-button" data-action="back-from-legal" aria-label="Back" title="Back">${icon("arrow-left",18)}</button>
       <span class="eyebrow">LECTURENEX · TERMS OF SERVICE</span>
       <h2>Terms for using LECTURENEX</h2>
       <p class="legal-updated">Last updated: 14 December 2026</p>
@@ -1009,6 +1047,7 @@ function onboardingView() {
     <div class="onboarding-screen">
       <div class="onboarding-card onboarding-wizard">
         <div class="onboarding-brand-row">${brandMark()}<div><strong>LECTURENEX</strong><small>Academic workspace</small></div></div>
+        ${uiLanguageControl("onboarding-ui-language")}
         <div class="onboarding-progress" aria-label="Onboarding progress">
           <div class="onboarding-progress-track"><span id="onboarding-progress-fill" style="width:25%"></span></div>
           <div class="onboarding-step-caption"><span id="onboarding-step-label">STEP 1 OF 4</span><strong id="onboarding-step-title">About you</strong></div>
@@ -1125,6 +1164,7 @@ function authView() {
       <section class="auth-panel auth-panel-v2">
         <div class="auth-form-wrap auth-form-wrap-v2">
           <div class="auth-mobile-brand">${brandMark()}<strong>LECTURENEX</strong></div>
+          ${uiLanguageControl("auth-ui-language")}
           <div class="auth-mode-switch" role="group" aria-label="Choose sign-in or account creation">
             <button type="button" data-action="set-auth-mode" data-mode="signin" class="${signup ? "" : "active"}">Sign in</button>
             <button type="button" data-action="set-auth-mode" data-mode="signup" class="${signup ? "active" : ""}">Create account</button>
@@ -1351,6 +1391,7 @@ function render() {
     view = renderApp();
   }
   app!.innerHTML = view + (appBootstrapping ? "" : cookieConsentView());
+  applyUiLanguage();
   document.body.classList.toggle("workflow-dialog-open", workflowPromptOpen);
   if (workflowPromptOpen) window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("#workflow-prompt-continue")?.focus());
 }
@@ -2959,6 +3000,23 @@ app.addEventListener("submit", async (event) => {
 // Update task-specific fields in the AI creation form.
 app.addEventListener("change", async (event) => {
   const target = event.target as HTMLInputElement | HTMLSelectElement;
+  if (["auth-ui-language", "onboarding-ui-language", "settings-ui-language"].includes(target.id)) {
+    const selected = target.value as UiLanguage;
+    if (!UI_LANGUAGES.some((item) => item.value === selected)) return;
+    uiLanguage = selected;
+    localStorage.setItem("lecturnex-ui-language", uiLanguage);
+    applyUiLanguage();
+    if (currentUser && profile && navigator.onLine && !offlineAccess) {
+      try {
+        const preferences = { ...(profile.preferences || {}), uiLanguage };
+        profile = await saveProfile(currentUser.id, { preferences });
+        localStorage.setItem(profileCacheKey(currentUser.id), JSON.stringify(profile));
+      } catch {
+        setNotice("The language is saved on this device but could not be synced to your account.", "info");
+      }
+    }
+    return;
+  }
   if (target instanceof HTMLInputElement && target.id === "offline-backup-file" && target.files?.[0]) {
     const file = target.files[0];
     target.value = "";
