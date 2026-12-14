@@ -765,7 +765,7 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
       return;
     }
     if (resource === "lecturnex_plan_catalog") {
-      await route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify([{plan_key:"free",daily_ai_credits:5,max_exam_questions:10,enabled:true}]) });
+      await route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify([{plan_key:"free",display_name:"Free",daily_ai_credits:5,max_exam_questions:10,enabled:true},{plan_key:"pro",display_name:"Pro",daily_ai_credits:30,max_exam_questions:50,enabled:true},{plan_key:"extended_pro",display_name:"Extended Pro",daily_ai_credits:100,max_exam_questions:100,enabled:true}]) });
       return;
     }
     await route.fulfill({ status:200, contentType:"application/json", body:"[]" });
