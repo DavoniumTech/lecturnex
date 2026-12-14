@@ -2645,3 +2645,75 @@ body.workflow-dialog-open { overflow:hidden; }
   .detail-toolbar { align-items: flex-start; flex-direction: column; }
   .detail-toolbar-actions { width: 100%; justify-content: flex-start; }
 }
+
+/* Compact, tactile feedback and uncluttered creation guidance. */
+.notice {
+  width: min(430px, calc(100vw - 32px));
+  padding: 10px 12px;
+  border-radius: 14px;
+  box-shadow: 0 18px 42px rgba(8, 22, 38, .2), 0 3px 8px rgba(8, 22, 38, .08);
+  transform: translateZ(0);
+}
+.notice > span:nth-child(2) { flex: 1; min-width: 0; line-height: 1.45; }
+.notice .icon-button { flex: 0 0 auto; }
+.create-aside { display: grid; align-content: start; gap: 10px; }
+.create-aside .aside-card,
+.create-aside .aside-tip {
+  display: flex;
+  align-items: center;
+  min-height: 58px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: 0 7px 18px rgba(12, 28, 45, .045);
+}
+.create-aside .aside-card h3,
+.create-aside .aside-tip strong {
+  margin: 0;
+  color: var(--text);
+  font-size: .9rem;
+  font-weight: 750;
+  line-height: 1.4;
+}
+.create-aside .aside-icon,
+.create-aside .aside-card p,
+.create-aside .aside-tip p { display: none; }
+
+/* Pricing cards use restrained depth and clearer comparison hierarchy. */
+.usage-plan-grid { align-items: stretch; gap: 16px; }
+.usage-plan-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 100%;
+  padding: 22px;
+  border-radius: 19px;
+  background: linear-gradient(155deg, var(--surface), var(--surface-2));
+  box-shadow: 0 12px 28px rgba(15, 35, 55, .075), inset 0 1px 0 rgba(255,255,255,.55);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.usage-plan-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 34px rgba(15, 35, 55, .11), inset 0 1px 0 rgba(255,255,255,.55);
+}
+.usage-plan-card.is-current {
+  border-width: 2px;
+  padding: 21px;
+  box-shadow: 0 15px 34px rgba(20, 130, 90, .12), inset 0 1px 0 rgba(255,255,255,.55);
+}
+.usage-plan-credits { display: block; margin: 12px 0 3px; font-size: clamp(1.65rem, 2.5vw, 2.15rem); letter-spacing: -.045em; }
+.usage-plan-credits small { display: block; margin-top: 3px; font-size: .72rem; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+.usage-plan-price-state { margin-top: auto; padding-top: 15px; border-top: 1px solid var(--line); }
+.usage-plan-price-state strong { display: block; font-size: .86rem; }
+.usage-plan-price-state small { display: block; margin-top: 4px; color: var(--muted); line-height: 1.45; }
+:root[data-theme="dark"] .usage-plan-card {
+  background: linear-gradient(155deg, #111b21, #0c0c0e);
+  box-shadow: 0 15px 32px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.035);
+}
+@media (prefers-reduced-motion: reduce) {
+  .usage-plan-card { transition: none; }
+  .usage-plan-card:hover { transform: none; }
+}
