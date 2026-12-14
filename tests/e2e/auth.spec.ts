@@ -616,8 +616,12 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.getByRole("button", { name: /Generate academic work/ }).click();
   await expect(page.locator(".notice")).toContainText("Test-only AI service unavailable.");
   expect(await page.locator(".notice").evaluate((element) => getComputedStyle(element).position)).toBe("fixed");
-  const toastWidth = await page.locator(".notice").evaluate((element) => element.getBoundingClientRect().width);
-  expect(toastWidth).toBeLessThanOrEqual(page.viewportSize()!.width - 20);
+  const toastGeometry = await page.locator(".notice").evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return { width: rect.width, center: rect.left + rect.width / 2 };
+  });
+  expect(toastGeometry.width).toBeLessThanOrEqual(page.viewportSize()!.width - 20);
+  expect(Math.abs(toastGeometry.center - page.viewportSize()!.width / 2)).toBeLessThanOrEqual(2);
   expect(capturedGenerationBody?.sourceDocumentIds).toEqual(["ca600000-1111-4abc-8def-123456789abc"]);
   await expect(page.locator("#topic")).toHaveValue("The role of institutions in democratic governance");
 
@@ -639,6 +643,8 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await expect(page.locator(".generated-compact-card")).toBeVisible();
   await page.getByRole("button", { name: "Open document" }).click();
   expect(await page.locator(".detail-toolbar").evaluate((element) => getComputedStyle(element).position)).toBe("sticky");
+  await expect(page.locator(".research-follow-on")).toBeVisible();
+  await expect(page.locator(".research-follow-on")).toContainText("Create lesson plan");
   await page.getByRole("button", { name: /Back to library/ }).click();
   await createNav.click();
   await expect(page.locator(".generated-compact-card")).toHaveCount(0);
@@ -662,6 +668,16 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await expect(libraryTable).toBeVisible();
   await expect(libraryTable.locator("thead th")).toHaveCount(3);
   await expect(libraryTable.locator("tbody tr")).toHaveCount(2);
+  const documentMenu = page.locator(".document-actions-menu");
+  await expect(documentMenu.locator("summary")).toHaveAttribute("aria-label", "More document actions");
+  await documentMenu.locator("summary").click();
+  await expect(documentMenu.getByRole("menuitem", { name: "Edit" })).toBeVisible();
+  await expect(documentMenu.getByRole("menuitem", { name: "Delete" })).toBeVisible();
+  await expect(documentMenu.getByRole("menuitem", { name: "Download" })).toBeVisible();
+  await documentMenu.getByRole("menuitem", { name: "Edit" }).click();
+  await expect(page.locator("#document-edit-form")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.locator(".document-actions-menu")).toBeVisible();
   await page.getByRole("button", { name: /Back to library/ }).click();
   const savedRow = page.locator('.document-row[data-id="e1a70000-2222-4abc-8def-123456789abc"]');
   await expect(savedRow).toBeVisible();
@@ -719,8 +735,28 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   expect(lightPalette.background).toBe("#f5f7f5");
   expect(lightPalette.surface).toBe("#ffffff");
   expect(lightPalette.text).toBe("#111815");
+  const accentNames = ["Ocean blue","Teal","Violet","Amber","Rose","Emerald","Indigo","Glacier cyan","Coral","Slate"];
+  for (const mode of ["light", "dark"] as const) {
+    await page.locator(`.theme-choice[data-theme="${mode}"]`).click();
+    for (const accentName of accentNames) {
+      await page.getByRole("button", { name: accentName, exact: true }).click();
+      const paletteMatch = await page.evaluate(() => {
+        const root = getComputedStyle(document.documentElement);
+        const token = document.createElement("span");
+        token.style.color = "var(--blue)";
+        const probe = document.createElement("button");
+        probe.className = "button button-primary";
+        document.body.append(token, probe);
+        const expected = getComputedStyle(token).color;
+        const actual = getComputedStyle(probe).backgroundColor;
+        token.remove();
+        probe.remove();
+        return { expected, actual };
+      });
+      expect(paletteMatch.actual).toBe(paletteMatch.expected);
+    }
+  }
   await page.locator('.theme-choice[data-theme="system"]').click();
-
   await page.getByRole("button", { name: "Teal" }).click();
   await expect.poll(() => page.locator("html").getAttribute("data-accent")).toBe("teal");
   await page.getByRole("button", { name: /Large/ }).click();

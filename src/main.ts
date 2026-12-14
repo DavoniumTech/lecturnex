@@ -168,6 +168,7 @@ const iconPaths: Record<string, string> = {
   arrow: '<path d="M5 12h14m-7-7 7 7-7 7"/>',
   "arrow-left": '<path d="M19 12H5m7 7-7-7 7-7"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+  "more-horizontal": '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
   searchFile: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h5M8 17h3"/>',
   logout: '<path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/>',
   lock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/>',
@@ -719,8 +720,9 @@ function libraryView() {
   if (selectedDocument) {
     return `
       <section class="document-detail">
-        <div class="detail-toolbar"><button class="text-action" type="button" data-action="back-library">${icon("arrow-left", 15)} Back to library</button><div class="detail-toolbar-actions"><button class="button button-secondary" data-action="print-document">${icon("printer", 16)} Print</button><button class="button button-secondary" data-action="download-document">${icon("download", 16)} Download</button>${editingDocument || offlineAccess || !navigator.onLine ? "" : `<button class="button button-primary" data-action="edit-document">${icon("notebook-pen", 16)} Edit draft</button><button class="button button-danger" data-action="delete-document" aria-label="Delete this library document">${icon("trash-2", 16)} Delete</button>`}</div></div>
+        <div class="detail-toolbar"><button class="text-action" type="button" data-action="back-library">${icon("arrow-left", 15)} Back to library</button><div class="detail-toolbar-actions"><details class="document-actions-menu"><summary aria-label="More document actions" title="More actions">${icon("more-horizontal", 21)}</summary><div class="document-actions-popover" role="menu" aria-label="Document actions"><button type="button" role="menuitem" data-action="edit-document" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("notebook-pen", 16)} Edit</button><button type="button" role="menuitem" data-action="delete-document" class="danger-menu-item" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("trash-2", 16)} Delete</button><button type="button" role="menuitem" data-action="download-document">${icon("download", 16)} Download</button></div></details></div></div>
         <div class="document-detail-header"><span class="eyebrow">${escapeHtml(selectedDocument.document_type.replaceAll("_", " "))} · ${dateLabel(selectedDocument.created_at)}</span><h2>${escapeHtml(selectedDocument.title)}</h2><span class="saved-pill">${icon("check", 14)} Saved draft</span></div>
+        ${selectedDocument.document_type === "research_summary" && !editingDocument ? `<section class="research-follow-on"><div><strong>Continue your research</strong><p>Use this saved research brief as the source for a structured lesson plan.</p></div><button type="button" class="button button-primary" data-action="workflow-next" data-task="lesson_plan">${icon("sparkles", 16)} Create lesson plan</button></section>` : ""}
         ${editingDocument ? `<form id="document-edit-form" class="document-edit-form"><label class="field-label" for="edit-document-title">Document title</label><input class="form-control" id="edit-document-title" name="title" required maxlength="180" value="${escapeHtml(selectedDocument.title)}"/><label class="field-label" for="edit-document-content">Your document</label><textarea class="form-control textarea document-editor" id="edit-document-content" name="content_markdown" required rows="20">${escapeHtml(selectedDocument.content_markdown)}</textarea><p class="field-help">You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.</p><div class="modal-actions"><button type="button" class="button button-secondary" data-action="cancel-document-edit">Cancel</button><button type="submit" class="button button-primary" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save changes"}</button></div></form>` : `<article class="markdown-content document-reading">${markdownToHtml(selectedDocument.content_markdown)}</article>${sourceDocumentsView(selectedDocument)}`}
       </section>`;
   }
@@ -2245,6 +2247,13 @@ app.addEventListener("click", async (event) => {
     render();
   } else if (action === "open-document") {
     selectedDocument = documents.find((item) => item.id === button.dataset.id) || null;
+    if (selectedDocument?.document_type === "research_summary") {
+      generatedDocument = { id: selectedDocument.id, title: selectedDocument.title, content: selectedDocument.content_markdown };
+      generatedTask = "research_summary";
+    } else {
+      generatedDocument = null;
+      generatedTask = null;
+    }
     editingDocument = false;
     page = "library";
     render();
@@ -2294,6 +2303,7 @@ app.addEventListener("click", async (event) => {
   } else if (action === "print-document" && selectedDocument) {
     window.print();
   } else if (action === "download-document" && selectedDocument) {
+    button.closest("details")?.removeAttribute("open");
     downloadText(selectedDocument.title.replace(/[^a-z0-9-_ ]/gi, "").replaceAll(" ", "-"), selectedDocument.content_markdown);
   } else if (action === "save-offline-task") {
     const form = document.querySelector<HTMLFormElement>("#generate-form");
