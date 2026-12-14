@@ -2429,6 +2429,7 @@ app.addEventListener("click", async (event) => {
     const taskTitle = String(data.get("topic") || "Academic task").trim();
     const taskPayload: OfflineTaskPayload = {
       taskType: String(data.get("taskType") || "lecture_notes"),
+      preferredLanguage: String(data.get("preferredLanguage") || profile?.preferred_language || "en"),
       courseId: String(data.get("courseId") || "") || null,
       academicLevel: String(data.get("academicLevel") || ""),
       depth: String(data.get("depth") || "standard"),
@@ -2511,6 +2512,7 @@ app.addEventListener("click", async (event) => {
         field.dispatchEvent(new Event("change", { bubbles: true }));
       };
       setValue("#taskType", task.taskType);
+      setValue("#preferredLanguage", task.preferredLanguage || profile?.preferred_language || "en");
       setValue("#courseId", createCoursePresetId || "");
       setValue("#topic", draft.title);
       setValue("#academicLevel", task.academicLevel);
