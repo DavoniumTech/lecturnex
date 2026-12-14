@@ -507,6 +507,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
   }
 
   const startedAt = Date.now();
+  let reservationContext: { db: ReturnType<typeof createUserClient>; requestId: string; task: TaskType } | null = null;
+  let reservationFinalized = false;
 
   try {
     // 1. Require an authenticated Supabase user.
@@ -735,6 +737,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       return respond({ success: false, error: "You have used today's LECTURENEX AI credits. Your allowance refreshes on a rolling 24-hour basis.", code: "daily_limit_reached", dailyLimit: userDailyLimit }, 429);
     }
     const dailyCount = boundedInteger(reservationData?.daily_used, 1, 1, DAILY_LIMIT);
+    reservationContext = { db, requestId, task };
 
     // 7. Load the lecturer profile.
     // These columns match the profiles table structure supplied for this project.
@@ -1103,6 +1106,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
 
     // 15. Finalize the atomic credit reservation and record token usage.
     const { error: finishError } = await db.rpc("finish_lecturnex_ai_request", { p_request_id: requestId, p_status: "succeeded" });
+    if (!finishError) reservationFinalized = true;
     if (finishError) {
       await db.from("generated_documents").delete().eq("id", saved.id);
       console.error("AI reservation finalization failed:", finishError.message);
@@ -1179,5 +1183,15 @@ Produce the best useful work product for this lecturer, in the lecturer's select
       error: "LECTURNEX could not complete this request. Please try again.",
       code: "internal_error",
     }, 500);
+  } finally {
+    // Release a reserved credit on every unsuccessful exit, including provider,
+    // profile, source-document and persistence failures.
+    if (reservationContext && !reservationFinalized) {
+      const { error: releaseError } = await reservationContext.db.rpc("finish_lecturnex_ai_request", {
+        p_request_id: reservationContext.requestId,
+        p_status: "failed",
+      });
+      if (releaseError) console.error("Could not release failed AI reservation:", releaseError.message);
+    }
   }
 });
