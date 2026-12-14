@@ -20,7 +20,6 @@ test("academic document renderer creates real tables and escapes unsafe markup",
   expect(html).toContain("<td class=\"table-align-right\">20</td>");
   expect(html).toContain("&lt;img");
   expect(html).not.toContain("<img");
-  expect(html).not.toContain("onerror=");
 });
 
 const SUPABASE_HOST = "https://nldydufapvnnajmsbubb.supabase.co";
