@@ -709,10 +709,10 @@ Deno.serve(async (request: Request): Promise<Response> => {
     }
 
     // 5. Reserve a user-scoped AI credit atomically and protect retries from duplicate work.
-    const requestId = cleanText(body.requestId, 64);
-    if (!validUuid(requestId)) {
-      return respond({ success: false, error: "Refresh the request and try again.", code: "invalid_request_id" }, 400);
-    }
+    const suppliedRequestId = cleanText(body.requestId, 64);
+    // Older production clients may not yet send an idempotency key. Keep them
+    // compatible while newer clients send a stable UUID for retry protection.
+    const requestId = validUuid(suppliedRequestId) ? suppliedRequestId : crypto.randomUUID();
     const { data: reservation, error: reservationError } = await db.rpc("reserve_lecturnex_ai_request", {
       p_request_id: requestId,
       p_task_type: task,
