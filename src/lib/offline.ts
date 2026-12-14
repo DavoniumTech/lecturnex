@@ -135,14 +135,29 @@ function mergeDrafts(a: OfflineDraft[], b: OfflineDraft[]): OfflineDraft[] {
   return [...map.values()].sort((x, y) => Date.parse(y.savedAt) - Date.parse(x.savedAt)).slice(0, MAX_DRAFTS);
 }
 
+let hydrationPromise: Promise<OfflineDraft[]> | null = null;
+
+/**
+ * Reconcile the compatibility copy with IndexedDB exactly once at a time.
+ * Concurrent page navigation and save operations must not overwrite a newer
+ * draft with an older snapshot read during startup.
+ */
 export async function hydrateOfflineDrafts(): Promise<OfflineDraft[]> {
-  const legacy = readLegacyDrafts();
-  let indexed: OfflineDraft[] = [];
-  try { indexed = await readIndexedDrafts(); } catch { /* localStorage fallback */ }
-  cachedDrafts = mergeDrafts(legacy, indexed);
-  writeLegacyDrafts(cachedDrafts);
-  try { await writeIndexedDrafts(cachedDrafts); } catch { /* legacy copy remains */ }
-  return getOfflineDrafts();
+  if (hydrationPromise) return hydrationPromise;
+  hydrationPromise = (async () => {
+    const legacy = readLegacyDrafts();
+    let indexed: OfflineDraft[] = [];
+    try { indexed = await readIndexedDrafts(); } catch { /* localStorage fallback */ }
+    cachedDrafts = mergeDrafts(legacy, indexed);
+    writeLegacyDrafts(cachedDrafts);
+    try { await writeIndexedDrafts(cachedDrafts); } catch { /* legacy copy remains */ }
+    return getOfflineDrafts();
+  })();
+  try {
+    return await hydrationPromise;
+  } finally {
+    hydrationPromise = null;
+  }
 }
 
 export function getOfflineDrafts(): OfflineDraft[] {
@@ -166,6 +181,7 @@ export async function saveOfflineDraft(input: {
   id?: string;
   taskPayload?: OfflineTaskPayload;
 }): Promise<OfflineDraft> {
+  await hydrateOfflineDrafts();
   const previous = getOfflineDrafts();
   const draft: OfflineDraft = {
     id: input.id || crypto.randomUUID(),
