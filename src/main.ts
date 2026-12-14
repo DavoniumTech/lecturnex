@@ -275,7 +275,7 @@ function queueNoticeDismissal(): void {
         window.setTimeout(() => toast.remove(), 260);
       }
     }
-  }, noticeType === "error" ? 10000 : noticeType === "info" ? 8000 : 5000);
+  }, noticeType === "error" ? 30000 : noticeType === "info" ? 10000 : 5000);
 }
 
 function brandMark() {
