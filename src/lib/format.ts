@@ -1,3 +1,5 @@
+import { translateUiText, type UiLanguage } from "./i18n";
+
 export function escapeHtml(value: unknown): string {
   return String(value ?? "")
     .replaceAll("&", "&amp;")
