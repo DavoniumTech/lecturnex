@@ -2970,3 +2970,13 @@ html[dir=rtl] .back-icon-button svg{transform:scaleX(-1);}
 html[dir=rtl] .detail-toolbar{direction:rtl;}
 html[dir=rtl] .document-actions-popover{text-align:right;}
 @media(max-width:560px){.detail-toolbar{align-items:center!important;flex-direction:row!important;}.detail-toolbar-actions{width:auto!important;justify-content:flex-end!important;}}
+
+/* Arabic UI layout: mirror navigation and form alignment while preserving AI document direction. */
+html[dir=rtl] .application-shell,html[dir=rtl] .auth-screen,html[dir=rtl] .onboarding-screen{direction:rtl;}
+html[dir=rtl] .page-content,html[dir=rtl] .topbar-heading,html[dir=rtl] .settings-home,html[dir=rtl] .settings-subpage,html[dir=rtl] .form-stack{text-align:right;}
+html[dir=rtl] .side-nav,html[dir=rtl] .mobile-nav{direction:rtl;}
+html[dir=rtl] .side-nav .nav-item,html[dir=rtl] .mobile-nav .mobile-nav-item{flex-direction:row-reverse;}
+html[dir=rtl] .profile-chip,html[dir=rtl] .user-mini{direction:rtl;}
+html[dir=rtl] .field-row{direction:rtl;}
+html[dir=rtl] .document-actions-popover button{flex-direction:row-reverse;text-align:right;}
+html[dir=rtl] .document-reading,html[dir=rtl] .generated-compact-card .markdown-content{direction:auto;text-align:start;}
