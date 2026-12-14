@@ -828,7 +828,7 @@ function settingsView() {
             </div>
             <label class="field-label" for="time_zone">Time zone</label><input class="form-control" id="time_zone" name="time_zone" value="${escapeHtml(profile?.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone)}" placeholder="e.g. Africa/Lagos" />
             <label class="field-label" for="biography">About your academic work <span class="optional">Optional</span></label><textarea class="form-control textarea" id="biography" name="biography" rows="3" maxlength="1200" placeholder="Your teaching interests and academic focus">${escapeHtml(profile?.biography || "")}</textarea>
-            </section><div class="profile-step-actions"><button class="button button-secondary" type="button" id="profile-step-back" data-action="profile-step-back" hidden>Previous</button><button class="button button-primary" type="button" id="profile-step-next" data-action="profile-step-next">Continue</button><button class="button button-primary align-start" type="submit" id="profile-step-save" hidden>Save academic profile</button></div><button class="button button-primary align-start" type="submit">Save academic profile</button>
+            </section><div class="profile-step-actions"><button class="button button-secondary" type="button" id="profile-step-back" data-action="profile-step-back" hidden>Previous</button><button class="button button-primary" type="button" id="profile-step-next" data-action="profile-step-next">Continue</button><button class="button button-primary align-start" type="submit" id="profile-step-save" hidden>Save academic profile</button></div>
           </form>
         </div>
 
