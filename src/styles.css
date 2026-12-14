@@ -2296,3 +2296,13 @@ html, body, #app { height:100%; min-height:100%; }
 :root[data-theme="dark"] .button-primary:hover:not(:disabled) { background:#06b894; }
 :root[data-theme="dark"] .welcome-row h2 span { color:#65d9b4; }
 :root[data-theme="dark"] .document-reading { background:#111b21; border-color:#263943; box-shadow:0 16px 42px rgba(0,0,0,.22); }
+
+:root[data-theme="light"] .button-primary {
+  background:#087f62; color:#fff; box-shadow:0 5px 14px rgba(8,127,98,.14);
+}
+:root[data-theme="light"] .button-primary:hover:not(:disabled) {
+  background:#066b53; box-shadow:0 7px 18px rgba(8,127,98,.2);
+}
+:root[data-theme="light"] .welcome-row h2 span { color:#087f62; }
+:root[data-theme="light"] .topbar-credit-pill { color:#155b49; background:#e5f5ef; }
+:root[data-theme="light"] .mobile-nav-item.active { color:#087f62; }
