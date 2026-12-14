@@ -210,6 +210,8 @@ async function refreshAccountUsage(): Promise<void> {
     accountUsage = { ...DEFAULT_ACCOUNT_USAGE };
   }
 }
+const uiSourceText = new WeakMap<Text, string>();
+const uiSourceAttributes = new WeakMap<HTMLElement, Record<string,string>>();
 function applyUiLanguage(): void {
   const language = UI_LANGUAGES.some((item) => item.value === uiLanguage) ? uiLanguage : "en";
   document.documentElement.lang = language;
@@ -222,7 +224,8 @@ function applyUiLanguage(): void {
   while (walker.nextNode()) nodes.push(walker.currentNode as Text);
   for (const node of nodes) {
     if (node.parentElement?.closest(excluded)) continue;
-    const original = node.nodeValue || "";
+    const original = uiSourceText.get(node) ?? node.nodeValue ?? "";
+    if (!uiSourceText.has(node)) uiSourceText.set(node, original);
     const match = original.match(/^(\\s*)([\\s\\S]*?)(\\s*)$/);
     if (!match) continue;
     const translated = translateUiText(match[2], language);
@@ -230,10 +233,14 @@ function applyUiLanguage(): void {
   }
   app.querySelectorAll<HTMLElement>("[aria-label],[title],[placeholder]").forEach((element) => {
     if (element.closest(excluded)) return;
+    const originals = uiSourceAttributes.get(element) || {};
     for (const attribute of ["aria-label", "title", "placeholder"] as const) {
-      const value = element.getAttribute(attribute);
-      if (value) element.setAttribute(attribute, translateUiText(value, language));
+      const current = element.getAttribute(attribute);
+      if (current && originals[attribute] === undefined) originals[attribute] = current;
+      const source = originals[attribute];
+      if (source) element.setAttribute(attribute, translateUiText(source, language));
     }
+    uiSourceAttributes.set(element, originals);
   });
 }
 function uiLanguageControl(id: string): string {
@@ -3009,7 +3016,7 @@ app.addEventListener("change", async (event) => {
     if (!UI_LANGUAGES.some((item) => item.value === selected)) return;
     uiLanguage = selected;
     localStorage.setItem("lecturnex-ui-language", uiLanguage);
-    render();
+    applyUiLanguage();
     if (currentUser && profile && navigator.onLine && !offlineAccess) {
       try {
         const preferences = { ...(profile.preferences || {}), uiLanguage };
