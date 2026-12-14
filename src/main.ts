@@ -67,11 +67,12 @@ let activeWorkflowId: string | null = null;
 let workflowPreviousDocumentId: string | null = null;
 let workflowSourceText = "";
 let workflowSourceTitle = "";
+let workflowPromptOpen = false;
 let offlineDrafts: OfflineDraft[] = getOfflineDrafts();
 let offlineStorageUsageLabel = "Not checked yet";
 let offlineStoragePersistenceLabel = "Not checked yet";
 let installPrompt: BeforeInstallPromptEvent | null = null;
-let themeMode: ThemeMode = (localStorage.getItem("lecturnex-theme") as ThemeMode) || "system";
+let themeMode: ThemeMode = (localStorage.getItem("lecturnex-theme") as ThemeMode) || "dark";
 let accentColor: AccentColor = (localStorage.getItem("lecturnex-accent") as AccentColor) || "blue";
 let fontScale: FontScale = (localStorage.getItem("lecturnex-font-scale") as FontScale) || "comfortable";
 let onboardingStep = 1;
@@ -210,7 +211,7 @@ function applyTheme() {
   document.documentElement.style.setProperty("--text-scale", scales[fontScale] || "1.08");
   document.querySelector('meta[name="theme-color"]')?.setAttribute(
     "content",
-    effective === "dark" ? "#0d1b2a" : "#f6f8fc",
+    effective === "dark" ? "#050505" : "#f6f8f6",
   );
 }
 
@@ -459,7 +460,6 @@ function homeView() {
       <article class="stat-card"><div class="stat-top"><span>Saved documents</span><span class="stat-icon violet">${icon("file", 18)}</span></div><strong>${documents.length}</strong><small>Your growing academic library</small></article>
       <article class="stat-card"><div class="stat-top"><span>Academic discipline</span><span class="stat-icon mint">${icon("graduation", 18)}</span></div><strong class="stat-discipline">${escapeHtml(profile?.primary_discipline || "Not set")}</strong><small>Your workspace context</small></article>
     </section>
-    ${renderUsageCard(accountUsage, icon)}
     <section class="section-block">
       <div class="section-heading"><div><span class="eyebrow">YOUR TOOLS</span><h2>What would you like to work on?</h2></div></div>
       <div class="action-grid">
@@ -615,11 +615,6 @@ const taskOptions: Array<{ value: string; label: string; description: string }> 
   { value: "course_outline", label: "Course outline", description: "Organise course aims, outcomes and weekly topics." },
 ];
 
-function academicWorkflowProgress(activeTask: string): string {
-  const stages = [{ key: "research_summary", label: "Research" }, { key: "lesson_plan", label: "Lesson plan" }, { key: "lecture_notes", label: "Lecture notes" }, { key: "exam_questions", label: "Exam questions" }, { key: "marking_guide", label: "Marking guide" }];
-  const activeIndex = Math.max(0, stages.findIndex((stage) => stage.key === activeTask));
-  return `<section class="academic-workflow-progress" aria-label="Academic workflow progress"><div class="workflow-progress-heading"><div><span class="eyebrow">APPROVAL-BASED WORKFLOW</span><strong>Build your teaching materials step by step</strong></div><span>Step ${activeIndex + 1} of 5</span></div><ol>${stages.map((stage,index)=>`<li class="${index<activeIndex?"is-complete":index===activeIndex?"is-current":"is-upcoming"}"><span class="workflow-step-index">${index<activeIndex?icon("check",13):index+1}</span><span>${stage.label}</span></li>`).join("")}</ol>${workflowSourceTitle?`<p class="workflow-source-context">Using your approved previous document: <strong>${escapeHtml(workflowSourceTitle)}</strong></p>`:""}<p class="workflow-approval-note">${icon("shield-check",14)} Each stage is generated only after you choose to continue. You can review, edit or stop at any point.</p></section>`;
-}
 function createView() {
   const query = new URLSearchParams(location.hash.split("?")[1] || "");
   const maxQuestionCount = accountUsage.available ? accountUsage.maxExamQuestions : 10;
@@ -633,7 +628,6 @@ function createView() {
     <section class="create-layout">
       <div class="create-main-card">
         ${workflowSourceText ? renderAcademicWorkflowProgress(chosen, workflowSourceTitle, { icon, escapeHtml }) : ""}
-        ${workflowSourceText ? academicWorkflowProgress(chosen) : ""}
         <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add a little context and LECTURENEX will prepare a first draft for you to review.</p></div>
         <form id="generate-form" class="form-stack">
           ${workflowSourceText ? `<input type="hidden" name="sourceText" value="${escapeHtml(workflowSourceText)}"/>` : ""}
@@ -1201,6 +1195,32 @@ function courseModal() {
     </div>`;
 }
 
+function workflowDecisionSheet(): string {
+  if (!workflowPromptOpen || !generatedDocument || !generatedTask) return "";
+  const next = ({
+    research_summary: { task: "lesson_plan", label: "lesson plan", detail: "Turn the approved research into a structured, outcome-led lesson plan." },
+    lesson_plan: { task: "lecture_notes", label: "lecture notes", detail: "Build teachable notes from the lesson plan you just approved." },
+    lecture_notes: { task: "exam_questions", label: "exam questions", detail: "Create an assessment that follows the concepts covered in your lecture notes." },
+    exam_questions: { task: "marking_guide", label: "marking guide", detail: "Prepare a transparent marking guide for the assessment you just created." },
+  } as Record<string,{task:string;label:string;detail:string}>)[generatedTask];
+  if (!next) return "";
+  return `
+    <div class="workflow-prompt-backdrop" data-action="dismiss-workflow-prompt">
+      <section class="workflow-prompt" role="dialog" aria-modal="true" aria-labelledby="workflow-prompt-title" aria-describedby="workflow-prompt-description">
+        <div class="workflow-prompt-mark">${icon("sparkles",24)}</div>
+        <span class="eyebrow">YOUR NEXT ACADEMIC STEP</span>
+        <h2 id="workflow-prompt-title">Continue building your teaching materials?</h2>
+        <p id="workflow-prompt-description">${escapeHtml(next.detail)}</p>
+        <div class="workflow-prompt-source"><span>${icon("file-check",16)}</span><div><small>APPROVED SOURCE</small><strong>${escapeHtml(generatedDocument.title)}</strong></div></div>
+        <div class="workflow-prompt-actions">
+          <button type="button" class="button button-primary" data-action="workflow-next" data-task="${next.task}">Continue to ${next.label} ${icon("arrow",16)}</button>
+          <button type="button" class="workflow-prompt-later" data-action="dismiss-workflow-prompt">Not now, review my document first</button>
+        </div>
+        <p class="workflow-prompt-foot">${icon("shield-check",14)} Nothing else is generated until you approve the next step.</p>
+      </section>
+    </div>`;
+}
+
 function renderApp(): string {
   const content: Record<Page, () => string> = {
     home: homeView,
@@ -1244,6 +1264,7 @@ function renderApp(): string {
       </div>
       ${mobileNav()}
       ${courseModal()}
+      ${workflowDecisionSheet()}
     </div>`;
 }
 
@@ -1966,6 +1987,7 @@ app.addEventListener("click", async (event) => {
     writeNavigationHistory("push");
     render();
   } else if (action === "cancel-workflow") {
+    workflowPromptOpen = false;
     workflowSourceText = "";
     workflowSourceTitle = "";
     if (activeWorkflowId) void supabase.from("academic_workflows").update({ status: "paused" }).eq("id", activeWorkflowId);
@@ -2589,6 +2611,7 @@ app.addEventListener("submit", async (event) => {
       workflowSourceText = "";
       documents = await listDocuments(100);
       if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "documents", documents).catch(() => undefined);
+      workflowPromptOpen = ["research_summary","lesson_plan","lecture_notes","exam_questions"].includes(completedTask) && !!activeWorkflowId;
       notice = `Your document is ready. ${result.usage?.dailyRemaining ?? " "} AI requests remain in your daily allowance.`;
       noticeType = "success";
     } catch (error) {
