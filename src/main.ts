@@ -2320,14 +2320,12 @@ app.addEventListener("submit", async (event) => {
         kind: "note",
       });
       offlineDrafts = getOfflineDrafts();
-      notice = "Your note is saved on this device.";
-      noticeType = "success";
       form.reset();
-      window.setTimeout(() => render(), 0);
-    } catch {
-      const errorBox = document.querySelector("#offline-error");
-      if (errorBox) errorBox.textContent = "Could not save this note. Check your device storage.";
+      setNotice("Your note is saved on this device.", "success");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not save this note. Check your device storage.", "error");
     }
+    return;
   }
 
   if (form.id === "password-reset-form") {
