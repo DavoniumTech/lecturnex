@@ -2550,3 +2550,32 @@ body.workflow-dialog-open { overflow:hidden; }
   .usage-faq { padding:15px; }
   .usage-faq summary { padding-block:14px; font-size:.84rem; }
 }
+
+/* Persisted academic workflows are first-class work items, not disposable prompts. */
+.active-workflow-list { display:grid; gap:10px; }
+.active-workflow-card {
+  display:grid; grid-template-columns:40px minmax(0,1fr) auto; gap:12px; align-items:center;
+  padding:14px 15px; border:1px solid var(--line); border-radius:15px;
+  background:var(--surface); box-shadow:var(--shadow-small);
+}
+.active-workflow-icon {
+  display:grid; place-items:center; width:40px;height:40px; border-radius:12px;
+  color:var(--green); background:var(--green-soft);
+}
+.active-workflow-copy { min-width:0; display:grid; gap:4px; }
+.active-workflow-copy strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.89rem; }
+.active-workflow-copy span { color:var(--text); font-size:.75rem; }
+.active-workflow-copy small { color:var(--muted); font-size:.68rem; }
+.active-workflow-card .button { min-height:36px; border-radius:10px; }
+:root[data-theme="dark"] .active-workflow-card { background:#0c0c0e; border-color:#27272c; box-shadow:none; }
+:root[data-theme="dark"] .active-workflow-icon { background:#092a20; color:#00c78a; }
+:root[data-theme="light"] .active-workflow-card { background:#fff; border-color:#e0e8e1; }
+:root[data-theme="light"] .active-workflow-icon { background:#e8f5ee; color:#07845d; }
+@media(max-width:520px) {
+  .active-workflow-card { grid-template-columns:34px minmax(0,1fr); gap:10px; padding:12px; }
+  .active-workflow-icon { width:34px;height:34px;border-radius:10px; }
+  .active-workflow-card .button { grid-column:2; justify-self:start; }
+}
+.workflow-prompt-backdrop { overscroll-behavior:contain; }
+.workflow-prompt { overscroll-behavior:contain; }
+.workflow-dialog-open .mobile-nav { pointer-events:none; }
