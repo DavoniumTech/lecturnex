@@ -701,8 +701,7 @@ function createView() {
         <div class="generated-compact-copy"><span class="eyebrow">SAVED TO MY LIBRARY</span><h2>${escapeHtml(generatedDocument.title)}</h2><p>Your draft is ready. Open it from your library whenever you want to review or edit it.</p></div>
         <div class="generated-compact-actions"><button class="button button-primary" type="button" data-action="open-generated">Open document</button><button class="button button-secondary" type="button" data-action="download-generated" aria-label="Download generated document">${icon("download", 17)}</button></div>
       </section>
-      ${({research_summary:"lesson_plan",lesson_plan:"lecture_notes",lecture_notes:"exam_questions",exam_questions:"marking_guide"} as Record<string,string>)[generatedTask || ""] ? `
-
+    ` : ""}
     `;
 }
 
