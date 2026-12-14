@@ -14,6 +14,7 @@ export interface GenerateInput {
   targetAudience?: string;
   extraContext?: string;
   questionCount?: number;
+  totalMarks?: number;
   questionTypes?: string[];
   durationMinutes?: number;
   sourceText?: string;
