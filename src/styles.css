@@ -2979,4 +2979,4 @@ html[dir=rtl] .side-nav .nav-item,html[dir=rtl] .mobile-nav .mobile-nav-item{fle
 html[dir=rtl] .profile-chip,html[dir=rtl] .user-mini{direction:rtl;}
 html[dir=rtl] .field-row{direction:rtl;}
 html[dir=rtl] .document-actions-popover button{flex-direction:row-reverse;text-align:right;}
-html[dir=rtl] .document-reading,html[dir=rtl] .generated-compact-card .markdown-content{direction:auto;text-align:start;}
+html[dir=rtl] .document-reading,html[dir=rtl] .generated-compact-card .markdown-content{text-align:start;}
