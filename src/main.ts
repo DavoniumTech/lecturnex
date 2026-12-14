@@ -678,6 +678,10 @@ function academicWorkflowProgress(activeTask: string): string {
 }
 function createView() {
   const query = new URLSearchParams(location.hash.split("?")[1] || "");
+  const maxQuestionCount = accountUsage.available ? accountUsage.maxExamQuestions : 10;
+  const questionCountOptions = [3, 5, 10, 20, 30, 50, 75, 100].filter((count) => count <= maxQuestionCount);
+  if (!questionCountOptions.includes(maxQuestionCount)) questionCountOptions.push(maxQuestionCount);
+  questionCountOptions.sort((a, b) => a - b);
   const preselected = query.get("task") || createTaskPreset;
   const preselectedCourseId = query.get("course") || createCoursePresetId || "";
   const chosen = taskOptions.find((item) => item.value === preselected)?.value || "lecture_notes";
@@ -707,9 +711,10 @@ function createView() {
           </div>
           <div class="conditional-fields" id="exam-fields" ${chosen === "exam_questions" ? "" : "hidden"}>
             <div class="field-row">
-              <div class="field-grow"><label class="field-label" for="questionCount">Number of questions</label><select class="form-control" id="questionCount" name="questionCount"><option>3</option><option selected>5</option><option>6</option><option>8</option><option>10</option></select></div>
-              <div class="field-grow"><label class="field-label" for="difficulty">Difficulty</label><select class="form-control" id="difficulty" name="difficulty"><option value="intermediate">Intermediate</option><option value="introductory">Introductory</option><option value="advanced">Advanced</option><option value="mixed">Mixed</option></select></div>
+              <div class="field-grow"><label class="field-label" for="questionCount">Number of questions</label><select class="form-control" id="questionCount" name="questionCount">${questionCountOptions.map((count) => `<option value="${count}" ${count === Math.min(5, maxQuestionCount) ? "selected" : ""}>${count}</option>`).join("")}</select><span class="field-help">Your current plan allows up to ${maxQuestionCount} questions per paper.</span></div>
+              <div class="field-grow"><label class="field-label" for="totalMarks">Total marks</label><input class="form-control" type="number" id="totalMarks" name="totalMarks" min="1" max="500" step="1" value="100" required/><span class="field-help">The question paper and marking guide will add up to this total.</span></div>
             </div>
+            <div class="field-row"><div class="field-grow"><label class="field-label" for="difficulty">Difficulty</label><select class="form-control" id="difficulty" name="difficulty"><option value="intermediate">Intermediate</option><option value="introductory">Introductory</option><option value="advanced">Advanced</option><option value="mixed">Mixed</option></select></div></div>
             <label class="field-label">Question formats</label><div class="choice-row"><label class="check-choice"><input type="checkbox" name="questionTypes" value="essay" checked> Essay</label><label class="check-choice"><input type="checkbox" name="questionTypes" value="short_answer" checked> Short answer</label><label class="check-choice"><input type="checkbox" name="questionTypes" value="multiple_choice"> Multiple choice</label></div>
           </div>
           <div class="conditional-fields" id="lesson-fields" ${chosen === "lesson_plan" ? "" : "hidden"}><label class="field-label" for="durationMinutes">Lesson duration</label><select class="form-control" id="durationMinutes" name="durationMinutes"><option value="45">45 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option><option value="120">2 hours</option></select></div>
@@ -2096,6 +2101,7 @@ app.addEventListener("click", async (event) => {
       depth: String(data.get("depth") || "standard"),
       targetAudience: String(data.get("targetAudience") || ""),
       questionCount: Number(data.get("questionCount") || 5),
+      totalMarks: Number(data.get("totalMarks") || 100),
       questionTypes: data.getAll("questionTypes").map(String),
       difficulty: String(data.get("difficulty") || "intermediate"),
       durationMinutes: Number(data.get("durationMinutes") || 60),
@@ -2176,6 +2182,7 @@ app.addEventListener("click", async (event) => {
       setValue("#depth", task.depth);
       setValue("#targetAudience", task.targetAudience);
       setValue("#questionCount", String(task.questionCount));
+      setValue("#totalMarks", String(task.totalMarks || 100));
       setValue("#difficulty", task.difficulty);
       setValue("#durationMinutes", String(task.durationMinutes));
       setValue("#extraContext", task.extraContext);
@@ -2579,6 +2586,7 @@ app.addEventListener("submit", async (event) => {
         targetAudience: String(data.get("targetAudience") || ""),
         extraContext: String(data.get("extraContext") || ""),
         questionCount: Number(data.get("questionCount") || 5),
+        totalMarks: Number(data.get("totalMarks") || 100),
         questionTypes,
         difficulty: String(data.get("difficulty") || "intermediate") as "introductory" | "intermediate" | "advanced" | "mixed",
         durationMinutes: Number(data.get("durationMinutes") || 60),
