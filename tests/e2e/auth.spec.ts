@@ -806,11 +806,11 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
         const root = getComputedStyle(document.documentElement);
         const token = document.createElement("span");
         token.style.color = "var(--blue)";
-        const probe = document.createElement("button");
-        probe.className = "button button-primary";
+        const probe = document.createElement("span");
+        probe.className = "action-icon";
         document.body.append(token, probe);
         const expected = getComputedStyle(token).color;
-        const actual = getComputedStyle(probe).backgroundColor;
+        const actual = getComputedStyle(probe).color;
         token.remove();
         probe.remove();
         return { expected, actual };
