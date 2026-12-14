@@ -1809,7 +1809,8 @@ function navigationUrl(targetPage: Page, targetSection: SettingsSection): string
         : targetPage === "create" && (createTaskPreset || createCoursePresetId)
           ? `#create?${new URLSearchParams({ ...(createTaskPreset ? { task: createTaskPreset } : {}), ...(createCoursePresetId ? { course: createCoursePresetId } : {}) }).toString()}`
           : "#" + targetPage;
-  return targetPage === "admin" ? "/admin" : location.pathname + location.search + route;
+  const basePath = location.pathname.replace(/\\/admin\\/?$/, "") || "/";
+  return targetPage === "admin" ? "/admin" : basePath + location.search + route;
 }
 
 function writeNavigationHistory(mode: "push" | "replace" = "push"): void {
