@@ -28,8 +28,8 @@ create table if not exists public.ai_generation_requests (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (owner_user_id, idempotency_key),
-  foreign key (generated_document_id, owner_user_id)
-    references public.generated_documents(id, owner_user_id) on delete set null
+  foreign key (generated_document_id)
+    references public.generated_documents(id) on delete set null
 );
 
 create index if not exists ai_generation_requests_owner_created_idx
