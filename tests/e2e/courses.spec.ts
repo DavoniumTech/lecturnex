@@ -214,6 +214,7 @@ test("offline task drafts survive reload, can be resumed and exported", async ({
   await page.locator("#depth").selectOption("detailed");
   await page.locator("#targetAudience").fill("Second-year political science students");
   await page.locator("#extraContext").fill("Compare two African policy examples.");
+  await page.locator("#preferredLanguage").selectOption("zh");
   await page.locator("#sourceText").fill("Confidential pasted material must not be stored in the offline task backup.");
 
   await page.locator('[data-action="save-offline-task"]').click();
@@ -248,6 +249,7 @@ test("offline task drafts survive reload, can be resumed and exported", async ({
   await expect(page.locator("#depth")).toHaveValue("detailed");
   await expect(page.locator("#targetAudience")).toHaveValue("Second-year political science students");
   await expect(page.locator("#extraContext")).toHaveValue("Compare two African policy examples.");
+  await expect(page.locator("#preferredLanguage")).toHaveValue("zh");
   await expect(page.locator("#sourceText")).toHaveValue("");
 });
 
