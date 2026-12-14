@@ -261,16 +261,15 @@ ${options.questionTypes.join(", ") || "A balanced suitable mixture"}.
 
 Difficulty: ${options.difficulty}.
 
-Requirements:
-- Test knowledge, understanding, application and analysis.
-- Include clear, unambiguous questions.
-- Avoid repetitive questions.
-- Allocate marks to every question.
-- Give suggested answers separately.
-- Include marking guidance and partial-credit advice.
-- Make the total marks consistent.
-
-The lecturer must review the paper before issuing it.
+Required document structure and presentation:
+1. Start with the assessment title, course/topic, academic level, duration, total marks and clear candidate instructions. Do not invent an institution name or course code.
+2. Present the questions in a real Markdown table with these columns: Question, Format, Cognitive level, Question, Marks. Keep each question self-contained and unambiguous; do not put multiple questions into one row.
+3. Generate exactly ${options.questionCount} questions, using the requested formats: ${options.questionTypes.join(", ") || "A balanced suitable mixture"}.
+4. After the question paper, create a separate "Suggested Answers and Marking Guide" section. Use a second Markdown table with columns: Question, Expected answer / key points, Marks, Partial-credit guidance.
+5. Finish with a mark allocation summary and confirm that the sum of all question marks equals the stated total. If the paper contains sections, show each section subtotal and the overall total.
+6. Test knowledge, understanding, application and analysis at the requested difficulty. Avoid repetitive, ambiguous or trick questions.
+7. For multiple-choice questions, list all options clearly and identify the correct answer only in the separate marking section.
+8. Never invent citations, source authors or references. The lecturer must review the paper before issuing it.
 `;
 
     case "marking_guide":
