@@ -426,8 +426,8 @@ function header() {
 function flashNotice() {
   if (notice) queueNoticeDismissal();
   return notice ? `
-    <div class="notice notice-${noticeType}" role="status">
-      <span>${noticeType === "success" ? icon("check", 17) : icon("sparkles", 17)}</span>
+    <div class="notice notice-${noticeType}" role="${noticeType === "error" ? "alert" : "status"}" aria-live="${noticeType === "error" ? "assertive" : "polite"}">
+      <span>${noticeType === "success" ? icon("check-circle", 17) : noticeType === "error" ? icon("alert-circle", 17) : icon("info", 17)}</span>
       <span>${escapeHtml(notice)}</span>
       ${offlineAccess && navigator.onLine ? '<button type="button" class="button button-secondary notice-sync-button" data-action="sign-in-to-sync">Sign in to sync</button>' : ""}
       <button type="button" class="icon-button small" data-action="dismiss-notice" aria-label="Dismiss">${icon("close", 15)}</button>
@@ -743,7 +743,7 @@ function libraryView() {
   if (selectedDocument) {
     return `
       <section class="document-detail">
-        <div class="detail-toolbar"><button class="text-action" type="button" data-action="back-library">${icon("arrow", 15)} Back to library</button><div class="detail-toolbar-actions"><button class="button button-secondary" data-action="download-document">${icon("download", 16)} Download</button>${editingDocument || offlineAccess || !navigator.onLine ? "" : `<button class="button button-primary" data-action="edit-document">${icon("notebook-pen", 16)} Edit draft</button>`}</div></div>
+        <div class="detail-toolbar"><button class="text-action" type="button" data-action="back-library">${icon("arrow", 15)} Back to library</button><div class="detail-toolbar-actions"><button class="button button-secondary" data-action="print-document">${icon("printer", 16)} Print</button><button class="button button-secondary" data-action="download-document">${icon("download", 16)} Download</button>${editingDocument || offlineAccess || !navigator.onLine ? "" : `<button class="button button-primary" data-action="edit-document">${icon("notebook-pen", 16)} Edit draft</button>`}</div></div>
         <div class="document-detail-header"><span class="eyebrow">${escapeHtml(selectedDocument.document_type.replaceAll("_", " "))} · ${dateLabel(selectedDocument.created_at)}</span><h2>${escapeHtml(selectedDocument.title)}</h2><span class="saved-pill">${icon("check", 14)} Saved draft</span></div>
         ${editingDocument ? `<form id="document-edit-form" class="document-edit-form"><label class="field-label" for="edit-document-title">Document title</label><input class="form-control" id="edit-document-title" name="title" required maxlength="180" value="${escapeHtml(selectedDocument.title)}"/><label class="field-label" for="edit-document-content">Your document</label><textarea class="form-control textarea document-editor" id="edit-document-content" name="content_markdown" required rows="20">${escapeHtml(selectedDocument.content_markdown)}</textarea><p class="field-help">You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.</p><div class="modal-actions"><button type="button" class="button button-secondary" data-action="cancel-document-edit">Cancel</button><button type="submit" class="button button-primary" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save changes"}</button></div></form>` : `<article class="markdown-content document-reading">${markdownToHtml(selectedDocument.content_markdown)}</article>${sourceDocumentsView(selectedDocument)}`}
       </section>`;
@@ -2068,6 +2068,8 @@ app.addEventListener("click", async (event) => {
     selectedDocument = null;
     editingDocument = false;
     render();
+  } else if (action === "print-document" && selectedDocument) {
+    window.print();
   } else if (action === "download-document" && selectedDocument) {
     downloadText(selectedDocument.title.replace(/[^a-z0-9-_ ]/gi, "").replaceAll(" ", "-"), selectedDocument.content_markdown);
   } else if (action === "save-offline-task") {
