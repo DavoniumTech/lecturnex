@@ -1,7 +1,7 @@
 import { supabase } from "./lib/supabase";
 import { APP_URL, COMPANY_URL, PRIVACY_EMAIL } from "./lib/config";
 import { getLegacyHostRedirect } from "./lib/canonicalHost";
-import { createCourse, getDashboardData, getProfile, listCourses, listDocuments, saveProfile, setCourseActive, updateCourse, updateDocument } from "./lib/data";
+import { createCourse, deleteDocument, getDashboardData, getProfile, listCourses, listDocuments, saveProfile, setCourseActive, updateCourse, updateDocument } from "./lib/data";
 import { generateAcademicWork } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
@@ -415,7 +415,7 @@ function header() {
         <span class="connection-indicator ${navigator.onLine ? "is-online" : "is-offline"}" title="${navigator.onLine ? "Connected" : "Offline"}" aria-label="${navigator.onLine ? "Connected" : "Offline"}"></span>
         <button type="button" class="icon-button install-button ${installPrompt ? "" : "hidden"}" data-action="install" aria-label="Install app" title="Install LECTURENEX">${icon("download")}</button>
         <button type="button" class="profile-chip" data-page="settings" aria-label="Open settings">
-          <span class="avatar small-avatar">${initials(name)}</span><span>${escapeHtml(firstName(name))}</span>
+          <span class="avatar small-avatar">${currentUser?.user_metadata?.avatar_url ? `<img src="${escapeHtml(String(currentUser.user_metadata.avatar_url))}" alt="" />` : initials(name)}</span><span>${escapeHtml(firstName(name))}</span>
         </button>
       </div>
     </header>`;
@@ -720,7 +720,7 @@ function libraryView() {
   if (selectedDocument) {
     return `
       <section class="document-detail">
-        <div class="detail-toolbar"><button class="text-action" type="button" data-action="back-library">${icon("arrow", 15)} Back to library</button><div class="detail-toolbar-actions"><button class="button button-secondary" data-action="print-document">${icon("printer", 16)} Print</button><button class="button button-secondary" data-action="download-document">${icon("download", 16)} Download</button>${editingDocument || offlineAccess || !navigator.onLine ? "" : `<button class="button button-primary" data-action="edit-document">${icon("notebook-pen", 16)} Edit draft</button>`}</div></div>
+        <div class="detail-toolbar"><button class="text-action" type="button" data-action="back-library">${icon("arrow-left", 15)} Back to library</button><div class="detail-toolbar-actions"><button class="button button-secondary" data-action="print-document">${icon("printer", 16)} Print</button><button class="button button-secondary" data-action="download-document">${icon("download", 16)} Download</button>${editingDocument || offlineAccess || !navigator.onLine ? "" : `<button class="button button-primary" data-action="edit-document">${icon("notebook-pen", 16)} Edit draft</button><button class="button button-danger" data-action="delete-document" aria-label="Delete this library document">${icon("trash-2", 16)} Delete</button>`}</div></div>
         <div class="document-detail-header"><span class="eyebrow">${escapeHtml(selectedDocument.document_type.replaceAll("_", " "))} · ${dateLabel(selectedDocument.created_at)}</span><h2>${escapeHtml(selectedDocument.title)}</h2><span class="saved-pill">${icon("check", 14)} Saved draft</span></div>
         ${editingDocument ? `<form id="document-edit-form" class="document-edit-form"><label class="field-label" for="edit-document-title">Document title</label><input class="form-control" id="edit-document-title" name="title" required maxlength="180" value="${escapeHtml(selectedDocument.title)}"/><label class="field-label" for="edit-document-content">Your document</label><textarea class="form-control textarea document-editor" id="edit-document-content" name="content_markdown" required rows="20">${escapeHtml(selectedDocument.content_markdown)}</textarea><p class="field-help">You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.</p><div class="modal-actions"><button type="button" class="button button-secondary" data-action="cancel-document-edit">Cancel</button><button type="submit" class="button button-primary" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save changes"}</button></div></form>` : `<article class="markdown-content document-reading">${markdownToHtml(selectedDocument.content_markdown)}</article>${sourceDocumentsView(selectedDocument)}`}
       </section>`;
@@ -2190,6 +2190,29 @@ app.addEventListener("click", async (event) => {
     selectedDocument = null;
     editingDocument = false;
     render();
+  } else if (action === "delete-document" && selectedDocument) {
+    if (offlineAccess || !navigator.onLine) {
+      setNotice("Deleting a library document requires an internet connection and an active account.", "info");
+      return;
+    }
+    const documentToDelete = selectedDocument;
+    const confirmed = window.confirm(`Delete "${documentToDelete.title}" from your library? This cannot be undone.`);
+    if (!confirmed) return;
+    busy = true;
+    render();
+    try {
+      await deleteDocument(documentToDelete.id);
+      documents = documents.filter((item) => item.id !== documentToDelete.id);
+      selectedDocument = null;
+      editingDocument = false;
+      if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "library", documents).catch(() => undefined);
+      setNotice("Document deleted from your library.", "success");
+    } catch (error) {
+      setNotice(friendlyError(error), "error");
+    } finally {
+      busy = false;
+      render();
+    }
   } else if (action === "print-document" && selectedDocument) {
     window.print();
   } else if (action === "download-document" && selectedDocument) {
