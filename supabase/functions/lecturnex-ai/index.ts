@@ -677,14 +677,15 @@ Deno.serve(async (request: Request): Promise<Response> => {
     let maxExamQuestions = 10;
     const { data: entitlement, error: entitlementError } = await db
       .from("user_plan_entitlements")
-      .select("plan_key")
+      .select("plan_key,status,ends_at")
       .eq("owner_user_id", user.id)
       .maybeSingle();
     if (entitlementError) {
       console.error("Plan entitlement lookup failed:", entitlementError.message);
       return respond({ success: false, error: "We could not verify your account allowance. Please try again.", code: "plan_lookup_unavailable" }, 503);
     }
-    const planKey = cleanText(entitlement?.plan_key, 30) || "free";
+    const entitlementActive = entitlement?.status === "active" && (!entitlement?.ends_at || new Date(entitlement.ends_at).getTime() > Date.now());
+    const planKey = entitlementActive ? (cleanText(entitlement?.plan_key, 30) || "free") : "free";
     const { data: plan, error: planError } = await db
       .from("lecturnex_plan_catalog")
       .select("daily_ai_credits,max_exam_questions")
