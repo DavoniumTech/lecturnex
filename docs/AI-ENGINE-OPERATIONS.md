@@ -9,7 +9,7 @@ The Edge Function can route to these providers, in task-aware order, and fall ba
 1. Groq — default model `openai/gpt-oss-120b`
 2. Gemini — default model `gemini-2.5-flash`
 3. NVIDIA NIM — default model `nvidia/nemotron-3.5-super-vl-120b-a12b`
-4. OpenRouter — default model `openai/gpt-oss-120b`
+4. OpenRouter — default model `openrouter/free` (OpenRouter selects an available free chat model)
 5. Cloudflare Workers AI — default model `@cf/meta/llama-3.3-70b-instruct-fp8-fast`
 
 Research summaries prefer Gemini/NVIDIA first; other academic tasks prefer Groq/Gemini first. Missing credentials are skipped. Provider errors, timeouts, rate limits, empty responses and malformed JSON trigger fallback. The user receives a neutral service message, not a vendor error or credential detail.
@@ -33,14 +33,15 @@ The Cloudflare token should be scoped only to the Workers AI permissions require
 
 - Free-user allowance: 5 successful generations per UTC calendar day.
 - Short-term per-user throttle: 2 attempts per rolling 60 seconds.
-- Provider budget: default maximum 250 calls per provider per UTC day, shared across all users.
-- Provider token budget: default 2,000,000 tokens per provider per UTC day, shared across all users.
+- Global provider request/token budgets are conservative per-provider caps shared across all users: Groq 100 requests/800k tokens, Gemini 50/1m, OpenRouter 50/1m, NVIDIA 50/1m, Cloudflare 5/100k per UTC day.
+- Each attempt reserves 16,000 tokens of headroom before contacting the provider; actual reported input/output tokens settle the reservation.
+- Provider budgets are enforced by server-role-only database functions, not client-controlled counters.
 - Maximum output: 3,500 tokens per provider attempt.
 - Provider timeout: 45 seconds.
 - Input request cap: 32 KB.
 - Idempotency: one server-side claim per user and request key; duplicate in-flight calls are rejected and completed retries return the saved document.
 
-Global provider limits can be overridden with `AI_PROVIDER_DAILY_REQUEST_LIMIT` and `AI_PROVIDER_DAILY_TOKEN_LIMIT`. These are emergency cost controls, not representations of any upstream provider's own rate limits. The upstream free-tier limits can change independently.
+Per-provider internal limits can be overridden with `AI_GROQ_DAILY_REQUEST_LIMIT`, `AI_GEMINI_DAILY_REQUEST_LIMIT`, `AI_OPENROUTER_DAILY_REQUEST_LIMIT`, `AI_NVIDIA_DAILY_REQUEST_LIMIT`, and `AI_CLOUDFLARE_DAILY_REQUEST_LIMIT`, with matching `_DAILY_TOKEN_LIMIT` names. These are emergency cost controls, not representations of any upstream provider's own rate limits. The upstream free-tier limits can change independently.
 
 ## Cost accounting
 
