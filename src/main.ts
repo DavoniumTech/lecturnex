@@ -2607,6 +2607,32 @@ app.addEventListener("click", async (event) => {
 });
 
 
+// The viewport toast is portalled outside #app to avoid transformed layout ancestors.
+document.addEventListener("click", (event) => {
+  const button = (event.target as Element | null)?.closest<HTMLButtonElement>(".notice [data-action]");
+  if (!button) return;
+  const action = button.dataset.action;
+  if (action === "dismiss-notice") {
+    notice = "";
+    noticeTimerKey = "";
+    if (noticeTimer !== null) window.clearTimeout(noticeTimer);
+    noticeTimer = null;
+    button.closest(".notice")?.classList.add("is-leaving");
+    window.setTimeout(() => button.closest(".notice")?.remove(), 240);
+  } else if (action === "sign-in-to-sync") {
+    currentUser = null;
+    profile = null;
+    offlineAccess = false;
+    page = "home";
+    settingsSection = "overview";
+    authMode = "signin";
+    writeNavigationHistory("replace");
+    notice = "Sign in to verify your account and sync your saved workspace. Your offline copy will remain on this device.";
+    noticeType = "info";
+    render();
+  }
+});
+
 function setFormPending(form: HTMLFormElement, pending: boolean, label = "Please wait…") {
   const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
   if (!button) return;
