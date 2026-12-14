@@ -57,6 +57,10 @@ let modalCourseTitle = "";
 let selectedDocument: AcademicDocument | null = null;
 let editingDocument = false;
 let generatedDocument: { title: string; content: string; id: string } | null = null;
+let generatedTask: string | null = null;
+let activeWorkflowId: string | null = null;
+let workflowPreviousDocumentId: string | null = null;
+let workflowSourceText = "";
 let offlineDrafts: OfflineDraft[] = getOfflineDrafts();
 let offlineStorageUsageLabel = "Not checked yet";
 let offlineStoragePersistenceLabel = "Not checked yet";
@@ -598,6 +602,7 @@ function createView() {
       <div class="create-main-card">
         <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add a little context and LECTURENEX will prepare a first draft for you to review.</p></div>
         <form id="generate-form" class="form-stack">
+          ${workflowSourceText ? `<input type="hidden" name="sourceText" value="${escapeHtml(workflowSourceText)}"/>` : ""}
           <label class="field-label" for="taskType">I want to create</label>
           <select id="taskType" name="taskType" class="form-control task-select">
             ${taskOptions.map((task) => `<option value="${task.value}" ${task.value === chosen ? "selected" : ""}>${task.label}</option>`).join("")}
@@ -626,7 +631,7 @@ function createView() {
           <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
           <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>
           <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Your work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save for later</button><button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
-          <div class="usage-note">Daily AI allowance: up to 8 requests. A short cooldown applies between requests to keep the service available for everyone.</div>
+          <div class="usage-note">Daily AI allowance: up to 5 requests. A short cooldown applies between requests to keep the service available for everyone.</div>
         </form>
       </div>
       <aside class="create-aside">
@@ -640,7 +645,12 @@ function createView() {
         <span class="generated-saved-icon">${icon("check", 21)}</span>
         <div class="generated-compact-copy"><span class="eyebrow">SAVED TO MY LIBRARY</span><h2>${escapeHtml(generatedDocument.title)}</h2><p>Your draft is ready. Open it from your library whenever you want to review or edit it.</p></div>
         <div class="generated-compact-actions"><button class="button button-primary" type="button" data-action="open-generated">Open document</button><button class="button button-secondary" type="button" data-action="download-generated" aria-label="Download generated document">${icon("download", 17)}</button></div>
-      </section>` : ""}
+      </section>
+      ${({research_summary:"lesson_plan",lesson_plan:"lecture_notes",lecture_notes:"exam_questions",exam_questions:"marking_guide"} as Record<string,string>)[generatedTask || ""] ? `
+      <section class="workflow-next-card" aria-label="Next academic workflow step">
+        <div><span class="eyebrow">CONTINUE YOUR ACADEMIC WORKFLOW</span><h3>Ready for the next step?</h3><p>Use this saved document as the context for the next academic draft. Nothing is generated until you approve the action.</p></div>
+        <div class="workflow-actions"><button class="button button-primary" type="button" data-action="workflow-next" data-task="${({research_summary:"lesson_plan",lesson_plan:"lecture_notes",lecture_notes:"exam_questions",exam_questions:"marking_guide"} as Record<string,string>)[generatedTask || ""]}">Continue to ${({research_summary:"lesson plan",lesson_plan:"lecture notes",lecture_notes:"exam questions",exam_questions:"marking guide"} as Record<string,string>)[generatedTask || ""]}</button><button class="button button-secondary" type="button" data-action="cancel-workflow">Not now</button></div>
+      </section>` : ""}` : ""}
     `;
 }
 
@@ -802,11 +812,11 @@ function settingsView() {
           <div class="settings-title"><span class="settings-symbol">${icon("mail", 20)}</span><div><h2>Help, support and feedback</h2><p>Tell us what is working, what is frustrating, and what would make LECTURENEX more valuable to your academic work.</p></div></div>
           <form id="feedback-form" class="form-stack feedback-form">
             <div class="field-row">
-              <div class="field-grow"><label class="field-label" for="feedback-type">Feedback type</label><select class="form-control" id="feedback-type" name="feedback_type" required><option value="product_feedback">Product feedback</option><option value="bug_report">Report a problem</option><option value="feature_request">Suggest an improvement</option><option value="billing_question">Plans or billing question</option><option value="other">Other</option></select></div>
+              <div class="field-grow"><label class="field-label" for="feedback-type">Feedback type</label><select class="form-control" id="feedback-type" name="feedback_type" required><option value="suggestion">Product feedback</option><option value="problem">Report a problem</option><option value="experience">Share your experience</option><option value="billing">Plans or billing question</option><option value="other">Other</option></select></div>
               <div class="field-grow"><label class="field-label" for="feedback-rating">How useful is LECTURENEX?</label><select class="form-control" id="feedback-rating" name="rating"><option value="">Choose a rating</option><option value="1">1 — Not useful yet</option><option value="2">2 — Needs improvement</option><option value="3">3 — Fair</option><option value="4">4 — Very useful</option><option value="5">5 — Excellent</option></select></div>
             </div>
             <label class="field-label" for="feedback-subject">Subject</label><input class="form-control" id="feedback-subject" name="subject" maxlength="160" placeholder="A short description" required/>
-            <label class="field-label" for="feedback-message">Your feedback</label><textarea class="form-control textarea" id="feedback-message" name="message" rows="5" minlength="10" maxlength="4000" placeholder="What happened? What were you trying to do? What should we improve?" required></textarea>
+            <label class="field-label" for="feedback-message">Your feedback</label><textarea class="form-control textarea" id="feedback-message" name="message" rows="5" minlength="20" maxlength="4000" placeholder="What happened? What were you trying to do? What should we improve?" required></textarea>
             <p class="form-hint">Please do not include student names, confidential records, passwords or private examination material.</p>
             <div class="generate-actions"><button class="button button-primary" type="submit">${icon("send", 16)} Send feedback</button></div>
           </form>
@@ -1900,6 +1910,24 @@ app.addEventListener("click", async (event) => {
     modalCourseTitle = "";
     editingCourseId = null;
     render();
+  } else if (action === "workflow-next") {
+    const nextTask = button.dataset.task || "";
+    if (!generatedDocument || !["lesson_plan","lecture_notes","exam_questions","marking_guide"].includes(nextTask)) return;
+    workflowSourceText = generatedDocument.content;
+    workflowPreviousDocumentId = generatedDocument.id;
+    createTaskPreset = nextTask;
+    createCoursePresetId = null;
+    page = "create";
+    selectedDocument = null;
+    editingDocument = false;
+    writeNavigationHistory("push");
+    render();
+  } else if (action === "cancel-workflow") {
+    workflowSourceText = "";
+    activeWorkflowId = null;
+    workflowPreviousDocumentId = null;
+    generatedTask = null;
+    render();
   } else if (action === "quick-create") {
     const task = button.dataset.task || "research_summary";
     page = "create";
@@ -2160,7 +2188,7 @@ app.addEventListener("submit", async (event) => {
     const rating = ratingValue ? Number(ratingValue) : null;
     const subject = String(data.get("subject") || "").trim().slice(0, 160);
     const message = String(data.get("message") || "").trim().slice(0, 4000);
-    if (message.length < 10) {
+    if (message.length < 20) {
       setNotice("Please add a little more detail so our team can understand your feedback.", "info");
       return;
     }
@@ -2475,6 +2503,50 @@ app.addEventListener("submit", async (event) => {
         title: result.document!.title,
         content: result.document!.contentMarkdown,
       };
+      const completedTask = String(data.get("taskType") || "");
+      generatedTask = completedTask;
+      if (completedTask === "research_summary" && !activeWorkflowId && currentUser) {
+        const { data: workflow, error: workflowError } = await supabase.from("academic_workflows").insert({
+          owner_user_id: currentUser.id,
+          workflow_type: "research_to_teaching",
+          title: result.document!.title.slice(0, 180),
+          source_document_id: result.document!.id,
+          current_stage: "research_analysis",
+          status: "active",
+          workflow_metadata: { source: "LECTURENEX academic workflow" },
+        }).select("id").single();
+        if (!workflowError && workflow?.id) {
+          activeWorkflowId = workflow.id;
+          workflowPreviousDocumentId = result.document!.id;
+          await supabase.from("academic_workflow_steps").insert({
+            workflow_id: workflow.id,
+            owner_user_id: currentUser.id,
+            step_key: "research_analysis",
+            step_order: 1,
+            status: "ready",
+            output_document_id: result.document!.id,
+          });
+        }
+      } else if (activeWorkflowId && currentUser && ["lesson_plan","lecture_notes","exam_questions","marking_guide"].includes(completedTask)) {
+        const order = ({ lesson_plan: 2, lecture_notes: 3, exam_questions: 4, marking_guide: 5 } as Record<string,number>)[completedTask];
+        const { error: stepError } = await supabase.from("academic_workflow_steps").insert({
+          workflow_id: activeWorkflowId,
+          owner_user_id: currentUser.id,
+          step_key: completedTask,
+          step_order: order,
+          status: "ready",
+          input_document_id: workflowPreviousDocumentId,
+          output_document_id: result.document!.id,
+        });
+        if (!stepError) {
+          await supabase.from("academic_workflows").update({
+            current_stage: completedTask === "marking_guide" ? "completed" : completedTask,
+            status: completedTask === "marking_guide" ? "completed" : "active",
+          }).eq("id", activeWorkflowId);
+          workflowPreviousDocumentId = result.document!.id;
+        }
+      }
+      workflowSourceText = "";
       documents = await listDocuments(100);
       if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "documents", documents).catch(() => undefined);
       notice = `Your document is ready. ${result.usage?.dailyRemaining ?? " "} AI requests remain in your daily allowance.`;
