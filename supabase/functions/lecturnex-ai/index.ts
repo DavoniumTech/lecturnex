@@ -493,6 +493,80 @@ async function generateWithFallback(systemPrompt: string, userPrompt: string): P
   throw new Error("all_ai_providers_unavailable");
 }
 
+function splitAssessmentTableRow(line: string): string[] {
+  let source = line.trim();
+  if (source.startsWith("|")) source = source.slice(1);
+  if (source.endsWith("|")) source = source.slice(0, -1);
+  const cells: string[] = [];
+  let cell = "";
+  for (let index = 0; index < source.length; index += 1) {
+    const character = source[index];
+    if (character === "\\" && source[index + 1] === "|") {
+      cell += "|";
+      index += 1;
+    } else if (character === "|") {
+      cells.push(cell.trim());
+      cell = "";
+    } else {
+      cell += character;
+    }
+  }
+  cells.push(cell.trim());
+  return cells;
+}
+
+function extractAssessmentTables(markdown: string): string[][][] {
+  const lines = markdown.split(/\r?\n/);
+  const tables: string[][][] = [];
+  for (let index = 0; index + 1 < lines.length; index += 1) {
+    const headerLine = lines[index].trim();
+    const separatorLine = lines[index + 1].trim();
+    if (!headerLine.includes("|") || !/^\|?\s*:?-{3,}/.test(separatorLine)) continue;
+    const header = splitAssessmentTableRow(headerLine);
+    const separator = splitAssessmentTableRow(separatorLine);
+    if (header.length < 2 || separator.length !== header.length ||
+        !separator.every((cell) => /^:?-{3,}:?$/.test(cell.replace(/\s/g, "")))) continue;
+    const rows: string[][] = [];
+    index += 2;
+    while (index < lines.length && lines[index].trim().includes("|")) {
+      const row = splitAssessmentTableRow(lines[index]);
+      if (row.length !== header.length) break;
+      rows.push(row);
+      index += 1;
+    }
+    tables.push([header, ...rows]);
+  }
+  return tables;
+}
+
+function validateAssessmentMarkdown(markdown: string, questionCount: number, totalMarks: number): string | null {
+  const tables = extractAssessmentTables(markdown);
+  const questionTable = tables.find((table) =>
+    /^(no\.?|question no\.?|number)$/i.test(table[0][0] || "") &&
+    table[0].some((cell) => /^marks?$/i.test(cell))
+  );
+  const markingTable = tables.find((table) =>
+    table[0].some((cell) => /expected answer|key points/i.test(cell)) &&
+    table[0].some((cell) => /^marks?$/i.test(cell))
+  );
+  const checkTable = (table: string[][] | undefined, label: string): string | null => {
+    if (!table) return `The ${label} table is missing.`;
+    const header = table[0];
+    const marksColumn = header.findIndex((cell) => /^marks?$/i.test(cell));
+    const rows = table.slice(1);
+    if (rows.length !== questionCount) return `The ${label} must contain exactly ${questionCount} question rows.`;
+    const marks = rows.map((row) => {
+      const match = (row[marksColumn] || "").replace(/,/g, "").match(/\d+(?:\.\d+)?/);
+      return match ? Number(match[0]) : Number.NaN;
+    });
+    if (marks.some((mark) => !Number.isFinite(mark) || mark <= 0)) return `Every question in the ${label} needs a positive numeric mark value.`;
+    const sum = marks.reduce((total, mark) => total + mark, 0);
+    if (Math.abs(sum - totalMarks) > 0.001) return `The ${label} marks must add up to exactly ${totalMarks}.`;
+    return null;
+  };
+  return checkTable(questionTable, "question paper") || checkTable(markingTable, "marking guide");
+}
+
 Deno.serve(async (request: Request): Promise<Response> => {
   if (request.method === "OPTIONS") {
     return new Response("ok", { status: 200, headers: CORS_HEADERS });
@@ -1035,6 +1109,24 @@ Produce the best useful work product for this lecturer, in the lecturer's select
         error: "The academic document was incomplete. Please try again with a more specific topic.",
         code: "incomplete_model_output",
       }, 502);
+    }
+
+    if (task === "exam_questions") {
+      const assessmentIssue = validateAssessmentMarkdown(contentMarkdown, questionCount, totalMarks);
+      if (assessmentIssue) {
+        await recordEvent(db, {
+          userId: user.id,
+          task,
+          status: "failed",
+          duration: Date.now() - startedAt,
+          errorCode: "assessment_validation_failed",
+        });
+        return respond({
+          success: false,
+          error: "The assessment draft did not pass its question-count and mark-total checks. Please try again; no incorrect paper was saved.",
+          code: "assessment_validation_failed",
+        }, 502);
+      }
     }
 
     const structuredOutput: JsonObject = {
