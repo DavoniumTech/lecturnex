@@ -438,11 +438,13 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
 
   await expect(page.locator('[data-onboarding-step="4"]')).toBeVisible();
   await page.locator("#on-language").selectOption("en");
-  await page.locator("#on-country").fill("Nigeria");
+  await expect(page.locator("#on-country option")).toHaveCount(250);
+  await page.locator("#on-country").selectOption({ label: "Nigeria" });
   await page.locator("#on-time-zone").fill("Africa/Lagos");
   await page.locator("#on-biography").fill("Lecturer interested in comparative politics and public policy.");
   await page.getByRole("button", { name: /Finish setup/ }).click();
 
+  await expect(page.locator("#topbar-ui-language")).toBeVisible();
   await expect.poll(() => savedPayload).not.toBeNull();
   expect(savedPayload).toMatchObject({
     full_name: "Dawud Aminu",
@@ -461,6 +463,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     time_zone: "Africa/Lagos",
     preferred_language: "en",
     onboarding_completed: true,
+    preferences: expect.objectContaining({ uiLanguage: "en" }),
   });
   await expect(page.getByText(/Good (morning|afternoon|evening|night), Assoc\. Prof\. Dawud/)).toBeVisible();
   const workflowSteps = await page.locator(".action-grid .action-card strong").allTextContents();
