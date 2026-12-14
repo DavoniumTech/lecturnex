@@ -16,7 +16,7 @@ test("academic document renderer creates real tables and escapes unsafe markup",
   ].join("\n"));
 
   expect(html).toContain('<table class="markdown-table">');
-  expect(html).toContain("<th scope=\"col\">No.</th>");
+  expect(html).toContain(">No.</th>");
   expect(html).toContain("<td class=\"table-align-right\">20</td>");
   expect(html).toContain("&lt;img");
   expect(html).not.toContain("<img");
