@@ -1,25 +1,24 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 /**
- * LECTURNEX — Academic Work Engine
+ * LECTURENEX — Academic Work Engine
  * Supabase Edge Function: lecturnex-ai
- * AI provider: GroqCloud
- * Model: openai/gpt-oss-120b
  *
- * This version uses Groq JSON Object Mode and validates/sanitizes the
- * returned document inside the function. This avoids the provider-side
- * JSON Schema validation error seen in the previous deployment.
+ * Provider priority: Groq → Gemini → OpenRouter → NVIDIA NIM → Cloudflare Workers AI.
+ * Primary model: openai/gpt-oss-120b (Groq); fallback models are configured per provider.
  *
- * Security and prototype limits:
- * - Requires a valid signed-in Supabase user.
- * - Uses the user's JWT for all database reads/writes (RLS remains active).
- * - 8 successful generations per user in a rolling 24-hour window.
- * - 2 attempts per user in a rolling 60-second window (including failures).
- * - Maximum incoming request size: 16 KB.
+ * Security and operating limits:
+ * - Requires a valid signed-in Supabase user and uses that user's JWT for database access.
+ * - Enforces account-specific daily AI allowances and atomic idempotent reservations.
+ * - Failed or abandoned reservations are released; successful generations are recorded.
+ * - Two attempts per user in a rolling 60-second window.
+ * - Maximum incoming request size: 64 KB.
  * - Maximum model completion: 3,500 tokens.
+ * - Exam papers are validated for exact question count and matching question/marking totals.
  *
- * Required function secret:
- * - GROQ_API_KEY
+ * Optional provider secrets: GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY,
+ * NVIDIA_NIM_API_KEY, CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN.
+ * At least one provider must be configured. Never expose provider secrets to the browser.
  *
  * Supabase provides SUPABASE_URL and a publishable/anon key automatically.
  */
@@ -1048,10 +1047,10 @@ Produce the best useful work product for this lecturer, in the lecturer's select
     }
     const providerName = providerResult.provider;
     const providerModel = providerResult.model;
-    const groqData: JsonObject = providerResult.data;
+    const providerData: JsonObject = providerResult.data;
 
     // 13. Extract and validate the model's JSON response.
-    const choices = Array.isArray(groqData?.choices) ? groqData.choices : [];
+    const choices = Array.isArray(providerData?.choices) ? providerData.choices : [];
     const firstChoice = asObject(choices[0]);
     const message = asObject(firstChoice?.message);
     const rawOutput = typeof message?.content === "string"
@@ -1076,7 +1075,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
 
     const output = parseModelJson(rawOutput);
     if (!output) {
-      console.error("Groq returned content that was not a valid JSON object.");
+      console.error("AI provider returned content that was not a valid JSON object.");
       await recordEvent(db, {
         userId: user.id,
         task,
@@ -1140,7 +1139,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
       quality_notes: cleanStringArray(output.quality_notes, 20, 500),
     };
 
-    const usage = asObject(groqData?.usage);
+    const usage = asObject(providerData?.usage);
     const inputTokens = typeof usage?.prompt_tokens === "number" &&
         Number.isFinite(usage.prompt_tokens)
       ? usage.prompt_tokens
