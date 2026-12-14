@@ -63,7 +63,7 @@ declare
   v_reserved integer;
 begin
   if v_uid is null then raise exception 'authentication_required' using errcode = '42501'; end if;
-  if p_daily_limit < 1 or p_daily_limit > 100 then raise exception 'invalid_daily_limit' using errcode = '22023'; end if;
+  if p_daily_limit <> 5 then raise exception 'invalid_daily_limit' using errcode = '22023'; end if;
 
   insert into public.ai_daily_credit_usage(owner_user_id, usage_date)
   values (v_uid, v_date)
@@ -151,14 +151,12 @@ security definer
 set search_path = pg_catalog, public
 as $$
 declare
-  v_uid uuid := auth.uid();
   v_date date := (timezone('utc', now()))::date;
   v_requests integer;
   v_reserved integer;
   v_tokens bigint;
   v_tokens_reserved bigint;
 begin
-  if v_uid is null then raise exception 'authentication_required' using errcode = '42501'; end if;
   if p_provider not in ('groq','gemini','openrouter','nvidia','cloudflare')
      or p_daily_request_limit < 1 or p_daily_request_limit > 100000
      or p_daily_token_limit < 1 or p_reserved_tokens < 1 or p_reserved_tokens > 100000 then
@@ -202,10 +200,8 @@ security definer
 set search_path = pg_catalog, public
 as $$
 declare
-  v_uid uuid := auth.uid();
   v_date date := (timezone('utc', now()))::date;
 begin
-  if v_uid is null then raise exception 'authentication_required' using errcode = '42501'; end if;
   if p_provider not in ('groq','gemini','openrouter','nvidia','cloudflare')
      or p_reserved_tokens < 1 or p_actual_tokens < 0 then
     raise exception 'invalid_provider_settlement' using errcode = '22023';
@@ -224,9 +220,9 @@ begin
 end;
 $$;
 
-revoke all on function public.reserve_ai_provider_budget(text,integer,bigint,integer) from public, anon;
-revoke all on function public.settle_ai_provider_budget(text,boolean,integer,integer) from public, anon;
-grant execute on function public.reserve_ai_provider_budget(text,integer,bigint,integer) to authenticated;
-grant execute on function public.settle_ai_provider_budget(text,boolean,integer,integer) to authenticated;
+revoke all on function public.reserve_ai_provider_budget(text,integer,bigint,integer) from public, anon, authenticated;
+revoke all on function public.settle_ai_provider_budget(text,boolean,integer,integer) from public, anon, authenticated;
+grant execute on function public.reserve_ai_provider_budget(text,integer,bigint,integer) to service_role;
+grant execute on function public.settle_ai_provider_budget(text,boolean,integer,integer) to service_role;
 comment on table public.ai_provider_daily_usage is
   'Global UTC-day provider request and token budgets shared across all LECTURENEX users.';
