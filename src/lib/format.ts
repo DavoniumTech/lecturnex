@@ -48,7 +48,7 @@ export function lecturerGreeting(profile: {
   greeting_title?: string | null;
   academic_rank?: string | null;
   time_zone?: string | null;
-} | null): string {
+} | null, language: UiLanguage = "en"): string {
   const name = profile?.preferred_name?.trim()
     || profile?.full_name?.trim()
     || "there";
@@ -66,7 +66,7 @@ export function lecturerGreeting(profile: {
     : rank === "assistant professor" ? "Asst. Prof."
     : "";
   const title = selectedTitle ? abbreviateTitle(selectedTitle) : rankTitle;
-  return `${timeGreeting(profile?.time_zone)}, ${title ? title + " " : ""}${name}`;
+  return `${translateUiText(timeGreeting(profile?.time_zone), language)}, ${title ? title + " " : ""}${name}`;
 }
 
 function splitMarkdownTableRow(line: string): string[] {
