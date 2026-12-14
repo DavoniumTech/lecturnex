@@ -822,16 +822,6 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.getByRole("button", { name: "Teal" }).click();
   await page.getByRole("button", { name: /Large/ }).click();
   await expect.poll(() => page.locator("html").getAttribute("data-font-scale")).toBe("large");
-  const returnToHome = page.viewportSize()!.width <= 820
-    ? page.locator(".mobile-nav-item[data-page='home']")
-    : page.locator(".sidebar .nav-item[data-page='home']");
-  await returnToHome.click();
-  const homeAccent = await page.evaluate(() => ({
-    selected: getComputedStyle(document.documentElement).getPropertyValue("--blue").trim(),
-    icon: getComputedStyle(document.querySelector(".action-card .action-icon")!).color,
-  }));
-  expect(homeAccent.icon).toBe(homeAccent.selected);
-  await expect.poll(() => page.locator("html").getAttribute("data-accent")).toBe("teal");
 
 
   // Simulate the phone/browser system Back action: it must stay inside
@@ -845,6 +835,24 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     await expect(page.locator(".topbar-heading h1")).toHaveText("Create academic work");
   }
   await expect(page.locator("#app")).toBeVisible();
+
+  // Verify the selected accent reaches the Home Create with AI shortcuts.
+  const returnToAppearance = page.viewportSize()!.width <= 820
+    ? page.locator(".mobile-nav-item[data-page='settings']")
+    : page.locator(".sidebar .nav-item[data-page='settings']");
+  await returnToAppearance.click();
+  await page.locator('[data-settings-page="appearance"]').click();
+  await page.getByRole("button", { name: "Teal" }).click();
+  const returnToHome = page.viewportSize()!.width <= 820
+    ? page.locator(".mobile-nav-item[data-page='home']")
+    : page.locator(".sidebar .nav-item[data-page='home']");
+  await returnToHome.click();
+  const homeAccent = await page.evaluate(() => ({
+    selected: getComputedStyle(document.documentElement).getPropertyValue("--blue").trim(),
+    icon: getComputedStyle(document.querySelector(".action-card .action-icon")!).color,
+  }));
+  expect(homeAccent.icon).toBe(homeAccent.selected);
+  await expect.poll(() => page.locator("html").getAttribute("data-accent")).toBe("teal");
 
 });
 
