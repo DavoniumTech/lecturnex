@@ -564,8 +564,8 @@ function validateAssessmentMarkdown(markdown: string, questionCount: number, tot
     if (label === "question paper" && learningOutcomeCount > 0 && outcomeColumn < 0) return "The question paper must include a Learning outcome column for the lecturer-provided outcomes.";
     if (label === "question paper" && learningOutcomeCount > 0) {
       const missingMappings = rows.some((row) => {
-        const mapped = (row[outcomeColumn] || "").match(/\\bLO(\\d+)\\b/gi) || [];
-        return !mapped.some((code) => Number(code.replace(/\\D/g, "")) >= 1 && Number(code.replace(/\\D/g, "")) <= learningOutcomeCount);
+        const mapped = (row[outcomeColumn] || "").match(/\bLO(\d+)\b/gi) || [];
+        return !mapped.some((code) => Number(code.replace(/\D/g, "")) >= 1 && Number(code.replace(/\D/g, "")) <= learningOutcomeCount);
       });
       if (missingMappings) return "Every exam question must map to at least one supplied learning outcome using its LO code.";
     }
