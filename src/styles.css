@@ -2594,3 +2594,6 @@ body.workflow-dialog-open { overflow:hidden; }
   .workflow-progress-footer { align-items:flex-start; }
   .workflow-pause-action { padding:7px 0; }
 }
+
+/* Course dialogs must stack above the fixed phone navigation. */
+.modal-backdrop { z-index:2500; }
