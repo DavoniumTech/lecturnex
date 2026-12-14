@@ -1924,6 +1924,7 @@ app.addEventListener("click", async (event) => {
     render();
   } else if (action === "cancel-workflow") {
     workflowSourceText = "";
+    if (activeWorkflowId) void supabase.from("academic_workflows").update({ status: "paused" }).eq("id", activeWorkflowId);
     activeWorkflowId = null;
     workflowPreviousDocumentId = null;
     generatedTask = null;
