@@ -962,11 +962,14 @@ Produce the best useful work product for this lecturer, in the lecturer's select
       if (error) console.error("Could not update AI request claim:", error.message);
     };
 
+    // Privileged budget RPCs are called only with the server-side Supabase secret.
+    const adminDb = createAdminClient();
+
     // Reserve one daily credit atomically. The database function serializes
     // concurrent requests so multiple tabs cannot exceed the allowance.
-    const { data: creditRows, error: creditError } = await db.rpc(
+    const { data: creditRows, error: creditError } = await adminDb.rpc(
       "reserve_ai_daily_credit",
-      { p_daily_limit: DAILY_LIMIT },
+      { p_owner_user_id: user.id, p_daily_limit: DAILY_LIMIT },
     );
     const credit = Array.isArray(creditRows) ? asObject(creditRows[0]) : asObject(creditRows);
     if (creditError || !credit) {
@@ -993,7 +996,8 @@ Produce the best useful work product for this lecturer, in the lecturer's select
     let creditSettled = false;
     const settleCredit = async (commit: boolean) => {
       if (creditSettled) return;
-      const { error } = await db.rpc("settle_ai_daily_credit", {
+      const { error } = await adminDb.rpc("settle_ai_daily_credit", {
+        p_owner_user_id: user.id,
         p_usage_date: creditUsageDate,
         p_commit: commit,
       });
@@ -1005,7 +1009,6 @@ Produce the best useful work product for this lecturer, in the lecturer's select
     // Provider-level request/token budgets are global across all signed-in users.
     let providerResult: Awaited<ReturnType<typeof runProviderChain>>;
     try {
-      const adminDb = createAdminClient();
       const providerReservationDates = new Map<ProviderName, string>();
       providerResult = await runProviderChain({
         task,
