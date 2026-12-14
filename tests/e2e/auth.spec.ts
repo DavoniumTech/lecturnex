@@ -847,10 +847,14 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     ? page.locator(".mobile-nav-item[data-page='home']")
     : page.locator(".sidebar .nav-item[data-page='home']");
   await returnToHome.click();
-  const homeAccent = await page.evaluate(() => ({
-    selected: getComputedStyle(document.documentElement).getPropertyValue("--blue").trim(),
-    icon: getComputedStyle(document.querySelector(".action-card .action-icon")!).color,
-  }));
+  const homeAccent = await page.evaluate(() => {
+    const token = document.createElement("span");
+    token.style.color = "var(--blue)";
+    document.body.append(token);
+    const selected = getComputedStyle(token).color;
+    token.remove();
+    return { selected, icon: getComputedStyle(document.querySelector(".action-card .action-icon")!).color };
+  });
   expect(homeAccent.icon).toBe(homeAccent.selected);
   await expect.poll(() => page.locator("html").getAttribute("data-accent")).toBe("teal");
 
