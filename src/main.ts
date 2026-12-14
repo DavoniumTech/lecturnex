@@ -77,6 +77,7 @@ let themeMode: ThemeMode = (localStorage.getItem("lecturnex-theme") as ThemeMode
 let accentColor: AccentColor = (localStorage.getItem("lecturnex-accent") as AccentColor) || "blue";
 let fontScale: FontScale = (localStorage.getItem("lecturnex-font-scale") as FontScale) || "comfortable";
 let onboardingStep = 1;
+let profileSettingsStep = 1;
 let noticeTimer: number | null = null;
 let noticeTimerKey = "";
 let cookiePreferencesOpen = false;
@@ -795,7 +796,7 @@ function settingsView() {
         <div class="settings-section" data-settings-panel="profile">
           <div class="settings-title"><span class="settings-symbol">${icon("user", 20)}</span><div><h2>Academic profile</h2><p>Your role, qualifications and teaching context help personalise your workspace.</p></div></div>
           <form id="profile-form" class="form-stack">
-            <div class="field-row">
+            <div class="profile-step-progress"><div class="onboarding-progress-track"><span id="profile-step-progress-fill" style="width:25%"></span></div><div class="onboarding-step-caption"><span id="profile-step-label">STEP 1 OF 4</span><strong id="profile-step-title">About you</strong></div></div><section class="profile-step" data-profile-step="1"><div class="field-row">
               <div class="field-grow"><label class="field-label" for="full_name">Full name</label><input class="form-control" name="full_name" id="full_name" required value="${escapeHtml(profile?.full_name || "")}" /></div>
               <div class="field-grow"><label class="field-label" for="preferred_name">Preferred name</label><input class="form-control" name="preferred_name" id="preferred_name" value="${escapeHtml(profile?.preferred_name || "")}" /></div>
             </div>
@@ -807,13 +808,13 @@ function settingsView() {
               <div class="field-grow"><label class="field-label" for="academic_rank">Academic position / rank</label><select class="form-control" id="academic_rank" name="academic_rank"><option value="">Choose position</option>${ACADEMIC_RANKS.map((item) => `<option ${profile?.academic_rank === item ? "selected" : ""}>${escapeHtml(item)}</option>`).join("")}</select></div>
               <div class="field-grow"><label class="field-label" for="primary_discipline">Main discipline</label><input class="form-control" name="primary_discipline" id="primary_discipline" list="settings-disciplines" value="${escapeHtml(profile?.primary_discipline || "")}" placeholder="Your main academic field" /><datalist id="settings-disciplines">${DISCIPLINES.map((item) => `<option value="${escapeHtml(item)}"></option>`).join("")}</datalist></div>
             </div>
-            <label class="field-label" for="institution_name">Institution</label><input class="form-control" name="institution_name" id="institution_name" value="${escapeHtml(profile?.institution_name || "")}" placeholder="University or college" />
+            </section><section class="profile-step" data-profile-step="2"><h3 class="profile-step-title">Institution and department</h3><label class="field-label" for="institution_name">Institution</label><input class="form-control" name="institution_name" id="institution_name" value="${escapeHtml(profile?.institution_name || "")}" placeholder="University or college" />
             <div class="field-row">
               <div class="field-grow"><label class="field-label" for="faculty_name">Faculty / school</label><input class="form-control" name="faculty_name" id="faculty_name" value="${escapeHtml(profile?.faculty_name || "")}" placeholder="Faculty or school" /></div>
               <div class="field-grow"><label class="field-label" for="department_name">Department</label><input class="form-control" name="department_name" id="department_name" value="${escapeHtml(profile?.department_name || "")}" placeholder="Department" /></div>
             </div>
             <label class="field-label" for="secondary_disciplines">Other disciplines <span class="optional">Optional, comma separated</span></label><input class="form-control" id="secondary_disciplines" name="secondary_disciplines" value="${escapeHtml(secondary)}" placeholder="e.g. Public Policy, International Relations" />
-            <fieldset class="onboarding-choice-set">
+            </section><section class="profile-step" data-profile-step="3"><h3 class="profile-step-title">Teaching context</h3><fieldset class="onboarding-choice-set">
               <legend>Student levels you teach</legend>
               <div class="selection-grid">${ACADEMIC_LEVELS.map((level) => `<label class="selection-chip"><input type="checkbox" name="teaching_levels" value="${escapeHtml(level)}" ${levels.includes(level) ? "checked" : ""}/><span>${escapeHtml(level)}</span></label>`).join("")}</div>
             </fieldset>
@@ -821,13 +822,13 @@ function settingsView() {
               <legend>Academic work you want help with</legend>
               <div class="selection-list">${USE_CASE_OPTIONS.map((item) => `<label class="selection-row"><input type="checkbox" name="primary_use_cases" value="${item.value}" ${uses.includes(item.value) ? "checked" : ""}/><span>${escapeHtml(item.label)}</span></label>`).join("")}</div>
             </fieldset>
-            <div class="field-row">
+            </section><section class="profile-step" data-profile-step="4"><h3 class="profile-step-title">Regional preferences</h3><div class="field-row">
               <div class="field-grow"><label class="field-label" for="country">Country</label><input class="form-control" id="country" name="country" value="${escapeHtml(profile?.country || "")}" /></div>
               <div class="field-grow"><label class="field-label" for="preferred_language">Preferred language</label><select class="form-control" id="preferred_language" name="preferred_language"><option value="en" ${(profile?.preferred_language || "en") === "en" ? "selected" : ""}>English</option><option value="ha" ${profile?.preferred_language === "ha" ? "selected" : ""}>Hausa</option><option value="yo" ${profile?.preferred_language === "yo" ? "selected" : ""}>Yoruba</option><option value="ig" ${profile?.preferred_language === "ig" ? "selected" : ""}>Igbo</option><option value="fr" ${profile?.preferred_language === "fr" ? "selected" : ""}>French</option><option value="ar" ${profile?.preferred_language === "ar" ? "selected" : ""}>Arabic</option></select></div>
             </div>
             <label class="field-label" for="time_zone">Time zone</label><input class="form-control" id="time_zone" name="time_zone" value="${escapeHtml(profile?.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone)}" placeholder="e.g. Africa/Lagos" />
             <label class="field-label" for="biography">About your academic work <span class="optional">Optional</span></label><textarea class="form-control textarea" id="biography" name="biography" rows="3" maxlength="1200" placeholder="Your teaching interests and academic focus">${escapeHtml(profile?.biography || "")}</textarea>
-            <button class="button button-primary align-start" type="submit">Save academic profile</button>
+            </section><div class="profile-step-actions"><button class="button button-secondary" type="button" id="profile-step-back" data-action="profile-step-back" hidden>Previous</button><button class="button button-primary" type="button" id="profile-step-next" data-action="profile-step-next">Continue</button><button class="button button-primary align-start" type="submit" id="profile-step-save" hidden>Save academic profile</button></div><button class="button button-primary align-start" type="submit">Save academic profile</button>
           </form>
         </div>
 
@@ -1801,6 +1802,33 @@ function restoreAuthFormDraft(): void {
   authFormDraft = null;
 }
 
+function setProfileSettingsStep(nextStep: number, validateCurrent = false): void {
+  const form = document.querySelector<HTMLFormElement>("#profile-form");
+  const current = form?.querySelector<HTMLElement>(`[data-profile-step="${profileSettingsStep}"]`);
+  if (validateCurrent && current) {
+    const required = Array.from(current.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input,select,textarea"))
+      .filter((field) => field.required);
+    for (const field of required) if (!field.reportValidity()) return;
+  }
+  profileSettingsStep = Math.max(1, Math.min(4, nextStep));
+  form?.querySelectorAll<HTMLElement>("[data-profile-step]").forEach((section) => {
+    section.hidden = Number(section.dataset.profileStep) !== profileSettingsStep;
+  });
+  const titles = ["About you", "Institution and department", "Teaching context", "Regional preferences"];
+  const fill = document.querySelector<HTMLElement>("#profile-step-progress-fill");
+  const label = document.querySelector<HTMLElement>("#profile-step-label");
+  const title = document.querySelector<HTMLElement>("#profile-step-title");
+  const back = document.querySelector<HTMLButtonElement>("#profile-step-back");
+  const next = document.querySelector<HTMLButtonElement>("#profile-step-next");
+  const save = document.querySelector<HTMLButtonElement>("#profile-step-save");
+  if (fill) fill.style.width = (profileSettingsStep * 25) + "%";
+  if (label) label.textContent = `STEP ${profileSettingsStep} OF 4`;
+  if (title) title.textContent = titles[profileSettingsStep - 1];
+  if (back) back.hidden = profileSettingsStep === 1;
+  if (next) next.hidden = profileSettingsStep === 4;
+  if (save) save.hidden = profileSettingsStep !== 4;
+}
+
 function setOnboardingStep(nextStep: number, validateCurrent = false): void {
   const form = document.querySelector<HTMLFormElement>("#onboarding-form");
   const current = form?.querySelector<HTMLElement>(`[data-onboarding-step="${onboardingStep}"]`);
@@ -1958,6 +1986,10 @@ app.addEventListener("click", async (event) => {
   } else if (action === "save-cookie-preferences") {
     const analytics = document.querySelector<HTMLInputElement>("#analytics-consent")?.checked || false;
     saveCookieConsent(analytics);
+  } else if (action === "profile-step-next") {
+    setProfileSettingsStep(profileSettingsStep + 1, true);
+  } else if (action === "profile-step-back") {
+    setProfileSettingsStep(profileSettingsStep - 1);
   } else if (action === "onboarding-next") {
     setOnboardingStep(onboardingStep + 1, true);
   } else if (action === "onboarding-back") {
