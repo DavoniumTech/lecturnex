@@ -569,6 +569,108 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
     const user = authData.user;
 
+    // 4b. Claim this request before spending credits or calling a provider.
+    // The unique (owner, idempotency key) constraint prevents duplicate work.
+    const idempotencyKey = cleanText(
+      body.idempotencyKey ?? request.headers.get("x-idempotency-key"),
+      128,
+    );
+    if (!/^[0-9a-f-]{36}$/i.test(idempotencyKey)) {
+      return respond({ success: false, error: "Please retry this request.", code: "idempotency_key_required" }, 400);
+    }
+    const requestHashBytes = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(rawBody),
+    );
+    const requestHash = Array.from(new Uint8Array(requestHashBytes))
+      .map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    const { data: newClaim, error: claimError } = await db
+      .from("ai_generation_requests")
+      .insert({
+        owner_user_id: user.id,
+        idempotency_key: idempotencyKey,
+        request_hash: requestHash,
+        status: "processing",
+      })
+      .select("id")
+      .single();
+
+    let requestClaimId = newClaim?.id as string | undefined;
+    if (claimError) {
+      if (claimError.code !== "23505") {
+        console.error("AI idempotency claim failed:", claimError.message);
+        return respond({ success: false, error: "We could not safely start this request. Please try again.", code: "request_claim_unavailable" }, 503);
+      }
+
+      const { data: priorClaim, error: priorError } = await db
+        .from("ai_generation_requests")
+        .select("id, request_hash, status, generated_document_id, updated_at")
+        .eq("owner_user_id", user.id)
+        .eq("idempotency_key", idempotencyKey)
+        .maybeSingle();
+
+      if (priorError || !priorClaim || priorClaim.request_hash !== requestHash) {
+        return respond({ success: false, error: "This request identifier has already been used. Start a new request.", code: "idempotency_conflict" }, 409);
+      }
+
+      requestClaimId = priorClaim.id;
+      if (priorClaim.status === "completed" && priorClaim.generated_document_id) {
+        const { data: priorDocument } = await db
+          .from("generated_documents")
+          .select("id, title, document_type, content_markdown, structured_content, status, created_at")
+          .eq("id", priorClaim.generated_document_id)
+          .eq("owner_user_id", user.id)
+          .maybeSingle();
+        if (priorDocument) {
+          return respond({
+            success: true,
+            product: "LECTURENEX",
+            engine: "LECTURENEX Academic Work Engine",
+            document: {
+              id: priorDocument.id,
+              title: priorDocument.title,
+              documentType: priorDocument.document_type,
+              contentMarkdown: priorDocument.content_markdown,
+              structuredContent: priorDocument.structured_content,
+              status: priorDocument.status,
+              createdAt: priorDocument.created_at,
+              sourceDocuments: [],
+            },
+            deduplicated: true,
+            reviewNotice: "AI-generated academic material must be reviewed by the lecturer before teaching, assessment or publication.",
+          });
+        }
+      }
+
+      const claimUpdatedAt = new Date(priorClaim.updated_at).getTime();
+      if (priorClaim.status === "processing" && Date.now() - claimUpdatedAt < 5 * 60_000) {
+        return respond({ success: false, error: "This request is already being prepared. Please wait a moment.", code: "request_in_progress", retryAfterSeconds: 10 }, 409, { "Retry-After": "10" });
+      }
+
+      const { error: reclaimError } = await db
+        .from("ai_generation_requests")
+        .update({ status: "processing", generated_document_id: null, updated_at: new Date().toISOString() })
+        .eq("id", requestClaimId)
+        .eq("owner_user_id", user.id);
+      if (reclaimError) {
+        return respond({ success: false, error: "We could not safely restart this request. Please try again.", code: "request_reclaim_failed" }, 503);
+      }
+    }
+
+    const markRequest = async (status: "completed" | "failed", documentId: string | null = null) => {
+      if (!requestClaimId) return;
+      const { error } = await db
+        .from("ai_generation_requests")
+        .update({
+          status,
+          generated_document_id: documentId,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", requestClaimId)
+        .eq("owner_user_id", user.id);
+      if (error) console.error("Could not update AI request claim:", error.message);
+    };
+
     // 5. Provider credentials are checked individually by the server-side router.
     // Missing or unavailable providers are skipped; credentials never reach the browser.
 
@@ -890,6 +992,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
       });
     } catch {
       await settleCredit(false).catch(() => undefined);
+      await markRequest("failed");
       await recordEvent(db, {
         userId: user.id,
         task,
@@ -910,6 +1013,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
     const output = parseModelJson(rawOutput);
     if (!output) {
       await settleCredit(false).catch(() => undefined);
+      await markRequest("failed");
       console.error("Provider returned content that was not valid JSON:", providerResult.provider);
       await recordEvent(db, {
         userId: user.id,
@@ -931,6 +1035,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
 
     if (!title || contentMarkdown.length < 100) {
       await settleCredit(false).catch(() => undefined);
+      await markRequest("failed");
       await recordEvent(db, {
         userId: user.id,
         task,
@@ -989,6 +1094,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
 
     if (saveError || !saved) {
       await settleCredit(false).catch(() => undefined);
+      await markRequest("failed");
       console.error("Document save failed:", saveError?.message ?? "No row returned");
 
       await recordEvent(db, {
@@ -1024,6 +1130,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
 
     if (!eventRecorded) {
       await settleCredit(false).catch(() => undefined);
+      await markRequest("failed");
       // Avoid leaving a generated document without its usage record.
       const { error: cleanupError } = await db
         .from("generated_documents")
@@ -1040,6 +1147,8 @@ Produce the best useful work product for this lecturer, in the lecturer's select
         code: "usage_record_failed",
       }, 500);
     }
+
+    await markRequest("completed", saved.id);
 
     // Commit the reserved daily credit after both document and usage event are persisted.
     try { await settleCredit(true); } catch {
