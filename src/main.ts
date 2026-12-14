@@ -722,7 +722,7 @@ function createView() {
           <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
           <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>
           <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Your work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save for later</button><button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
-          <div class="usage-note">Daily AI allowance: up to 5 requests. A short cooldown applies between requests to keep the service available for everyone.</div>
+          <div class="usage-note">Your ${accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to ${accountUsage.dailyLimit} AI generations in a rolling 24-hour window. A short cooldown also applies between requests.</div>
         </form>
       </div>
       <aside class="create-aside">
@@ -1582,7 +1582,6 @@ async function refreshWorkspace() {
       getDashboardData(),
       listDocuments(100),
     ]);
-    await refreshAccountUsage();
     profile = profileData;
     courses = dashboard.courses;
     localStorage.setItem(coursesCacheKey(currentUser.id), JSON.stringify(courses));
@@ -1637,6 +1636,7 @@ async function loadProfile() {
       noticeType = "error";
     }
   }
+  if (profile?.onboarding_completed && navigator.onLine && !offlineAccess) await refreshAccountUsage();
   render();
   if (profile?.onboarding_completed) void refreshWorkspace();
 }
