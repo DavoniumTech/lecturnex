@@ -9,7 +9,7 @@ import { getOfflineDrafts, hydrateOfflineDrafts, saveOfflineDraft, deleteOffline
 import { readWorkspaceSnapshot, saveWorkspaceSnapshot, clearWorkspaceSnapshots } from "./lib/cache";
 import { DEFAULT_ACCOUNT_USAGE, loadAccountUsage } from "./lib/usage";
 import { submitLecturerFeedback } from "./lib/feedback";
-import { renderAcademicWorkflowProgress } from "./lib/workflow";
+import { getResumableWorkflow, listAcademicWorkflows, renderAcademicWorkflowProgress, workflowStageLabel, type AcademicWorkflowSummary } from "./lib/workflow";
 import { renderUsageCard, renderUsagePage } from "./pages/usage";
 import "./styles.css";
 import "./pwa";
@@ -64,6 +64,7 @@ let editingDocument = false;
 let generatedDocument: { title: string; content: string; id: string } | null = null;
 let generatedTask: string | null = null;
 let activeWorkflowId: string | null = null;
+let activeWorkflows: AcademicWorkflowSummary[] = [];
 let workflowPreviousDocumentId: string | null = null;
 let workflowSourceText = "";
 let workflowSourceTitle = "";
@@ -462,6 +463,22 @@ function homeView() {
       <article class="stat-card"><div class="stat-top"><span>Saved documents</span><span class="stat-icon violet">${icon("file", 18)}</span></div><strong>${documents.length}</strong><small>Your growing academic library</small></article>
       <article class="stat-card"><div class="stat-top"><span>Academic discipline</span><span class="stat-icon mint">${icon("graduation", 18)}</span></div><strong class="stat-discipline">${escapeHtml(profile?.primary_discipline || "Not set")}</strong><small>Your workspace context</small></article>
     </section>
+    ${activeWorkflows.length ? `
+    <section class="section-block active-workflows-section">
+      <div class="section-heading"><div><span class="eyebrow">PICK UP WHERE YOU LEFT OFF</span><h2>Your academic workflows</h2></div><span class="result-count">${activeWorkflows.length} in progress</span></div>
+      <div class="active-workflow-list">
+        ${activeWorkflows.map((workflow) => `
+          <article class="active-workflow-card">
+            <div class="active-workflow-icon">${icon("workflow",20)}</div>
+            <div class="active-workflow-copy">
+              <strong>${escapeHtml(workflow.title)}</strong>
+              <span>${escapeHtml(workflowStageLabel(workflow.current_stage))} · ${workflow.status === "paused" ? "Paused" : "In progress"}</span>
+              <small>Updated ${dateLabel(workflow.updated_at)}</small>
+            </div>
+            <button type="button" class="button button-secondary small" data-action="resume-workflow" data-id="${workflow.id}">Resume ${icon("arrow",14)}</button>
+          </article>`).join("")}
+      </div>
+    </section>` : ""}
     <section class="section-block">
       <div class="section-heading"><div><span class="eyebrow">YOUR TOOLS</span><h2>What would you like to work on?</h2></div></div>
       <div class="action-grid">
@@ -1540,25 +1557,49 @@ function restoreOfflineAccount(): boolean {
   return true;
 }
 
+function readCachedWorkflows(ownerUserId: string): AcademicWorkflowSummary[] {
+  try {
+    const value = JSON.parse(localStorage.getItem("lecturnex-workflows:" + ownerUserId) || "[]") as unknown;
+    if (!Array.isArray(value)) return [];
+    return value.filter((item): item is AcademicWorkflowSummary =>
+      !!item && typeof item === "object" &&
+      typeof (item as Record<string, unknown>).id === "string" &&
+      typeof (item as Record<string, unknown>).title === "string" &&
+      ["active", "paused"].includes(String((item as Record<string, unknown>).status)) &&
+      typeof (item as Record<string, unknown>).current_stage === "string"
+    ).slice(0, 5);
+  } catch {
+    return [];
+  }
+}
+
+function cacheWorkflows(ownerUserId: string, workflows: AcademicWorkflowSummary[]): void {
+  try { localStorage.setItem("lecturnex-workflows:" + ownerUserId, JSON.stringify(workflows)); } catch { /* Cloud data remains authoritative. */ }
+}
+
 async function refreshWorkspace() {
   if (!currentUser) return;
   // Refresh data in the background without replacing the current page.
   try {
     if (offlineAccess || !navigator.onLine) {
       await restoreCachedWorkspace(currentUser.id);
+      activeWorkflows = readCachedWorkflows(currentUser.id);
       notice = "Offline mode: showing your last-synced profile, courses and library. AI and cloud changes need a connection.";
       noticeType = "info";
       return;
     }
-    const [profileData, dashboard, allDocs] = await Promise.all([
+    const [profileData, dashboard, allDocs, workflows] = await Promise.all([
       getProfileWithCache(currentUser.id),
       getDashboardData(),
       listDocuments(100),
+      listAcademicWorkflows(currentUser.id),
     ]);
     profile = profileData;
     courses = dashboard.courses;
     localStorage.setItem(coursesCacheKey(currentUser.id), JSON.stringify(courses));
     documents = allDocs;
+    activeWorkflows = workflows;
+    cacheWorkflows(currentUser.id, activeWorkflows);
     const snapshotResults = await Promise.allSettled([
       saveWorkspaceSnapshot(currentUser.id, "profile", profileData),
       saveWorkspaceSnapshot(currentUser.id, "courses", courses),
@@ -1788,7 +1829,7 @@ function setOnboardingStep(nextStep: number, validateCurrent = false): void {
 
 window.addEventListener("popstate", (event: PopStateEvent) => {
   const state = event.state as Partial<LecturnexHistoryState> | null;
-  const validPages: Page[] = ["home", "courses", "create", "library", "offline", "settings", "privacy", "terms"];
+  const validPages: Page[] = ["home", "courses", "create", "library", "offline", "usage", "settings", "privacy", "terms"];
   const validSections: SettingsSection[] = ["overview", "profile", "appearance", "privacy", "offline", "support"];
   if (state?.app !== "lecturnex" || !state.page || !validPages.includes(state.page)) return;
 
@@ -2006,6 +2047,43 @@ app.addEventListener("click", async (event) => {
     modalCourseTitle = "";
     editingCourseId = null;
     render();
+  } else if (action === "resume-workflow") {
+    if (!currentUser || offlineAccess || !navigator.onLine) {
+      setNotice("Reconnect to resume an academic workflow. Your last-synced workspace remains available offline.", "info");
+      return;
+    }
+    const workflow = activeWorkflows.find((item) => item.id === button.dataset.id);
+    if (!workflow) {
+      setNotice("This workflow is no longer in your active list. Refresh your workspace and try again.", "error");
+      return;
+    }
+    try {
+      const resumable = await getResumableWorkflow(workflow, currentUser.id);
+      activeWorkflowId = workflow.id;
+      workflowPreviousDocumentId = resumable.sourceDocument.id;
+      workflowSourceTitle = resumable.sourceDocument.title;
+      workflowSourceText = resumable.sourceDocument.content_markdown;
+      generatedDocument = {
+        id: resumable.sourceDocument.id,
+        title: resumable.sourceDocument.title,
+        content: resumable.sourceDocument.content_markdown,
+      };
+      generatedTask = workflow.current_stage === "research_analysis" ? "research_summary" : workflow.current_stage;
+      createTaskPreset = resumable.nextTask;
+      createCoursePresetId = null;
+      selectedCourseId = null;
+      selectedDocument = null;
+      editingDocument = false;
+      workflowPromptOpen = false;
+      page = "create";
+      notice = "Your workflow is restored. Review the previous approved document, then decide whether to create the next stage.";
+      noticeType = "info";
+      writeNavigationHistory("push");
+      render();
+      void loadCourses();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "We could not restore this workflow. Try again.", "error");
+    }
   } else if (action === "workflow-next") {
     const nextTask = button.dataset.task || "";
     if (!generatedDocument || !["lesson_plan","lecture_notes","exam_questions","marking_guide"].includes(nextTask)) return;
@@ -2643,6 +2721,10 @@ app.addEventListener("submit", async (event) => {
       documents = await listDocuments(100);
       if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "documents", documents).catch(() => undefined);
       workflowPromptOpen = ["research_summary","lesson_plan","lecture_notes","exam_questions"].includes(completedTask) && !!activeWorkflowId;
+      if (currentUser) {
+        activeWorkflows = await listAcademicWorkflows(currentUser.id).catch(() => activeWorkflows);
+        cacheWorkflows(currentUser.id, activeWorkflows);
+      }
       notice = `Your document is ready. ${result.usage?.dailyRemaining ?? " "} AI requests remain in your daily allowance.`;
       noticeType = "success";
     } catch (error) {
