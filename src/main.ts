@@ -673,6 +673,12 @@ function createView() {
               <div class="field-grow"><label class="field-label" for="totalMarks">Total marks</label><input class="form-control" type="number" id="totalMarks" name="totalMarks" min="1" max="500" step="1" value="100" required/><span class="field-help">The question paper and marking guide will add up to this total.</span></div>
             </div>
             <div class="field-row"><div class="field-grow"><label class="field-label" for="difficulty">Difficulty</label><select class="form-control" id="difficulty" name="difficulty"><option value="intermediate">Intermediate</option><option value="introductory">Introductory</option><option value="advanced">Advanced</option><option value="mixed">Mixed</option></select></div></div>
+            <label class="field-label" for="learningOutcomes">Course learning outcomes <span class="optional">Recommended</span></label>
+            <textarea class="form-control textarea" id="learningOutcomes" name="learningOutcomes" rows="3" maxlength="1600" placeholder="Enter one approved course learning outcome per line.\nExample: Analyse how public institutions shape policy decisions."></textarea>
+            <span class="field-help">LECTURENEX will map each question to the outcomes you provide. These are your course outcomes, not AI-invented institutional standards.</span>
+            <div class="field-row">
+              <div class="field-grow"><label class="field-label" for="bloomFocus">Cognitive focus</label><select class="form-control" id="bloomFocus" name="bloomFocus"><option value="balanced">Balanced across levels</option><option value="remember_understand">Remember and understand</option><option value="apply_analyse">Apply and analyse</option><option value="evaluate_create">Evaluate and create</option><option value="higher_order">Emphasise higher-order thinking</option></select></div>
+            </div>
             <label class="field-label">Question formats</label><div class="choice-row"><label class="check-choice"><input type="checkbox" name="questionTypes" value="essay" checked> Essay</label><label class="check-choice"><input type="checkbox" name="questionTypes" value="short_answer" checked> Short answer</label><label class="check-choice"><input type="checkbox" name="questionTypes" value="multiple_choice"> Multiple choice</label></div>
           </div>
           <div class="conditional-fields" id="lesson-fields" ${chosen === "lesson_plan" ? "" : "hidden"}><label class="field-label" for="durationMinutes">Lesson duration</label><select class="form-control" id="durationMinutes" name="durationMinutes"><option value="45">45 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option><option value="120">2 hours</option></select></div>
@@ -2259,6 +2265,8 @@ app.addEventListener("click", async (event) => {
       setValue("#targetAudience", task.targetAudience);
       setValue("#questionCount", String(task.questionCount));
       setValue("#totalMarks", String(task.totalMarks || 100));
+      setValue("#learningOutcomes", (task.learningOutcomes || []).join("\n"));
+      setValue("#bloomFocus", task.bloomFocus || "balanced");
       setValue("#difficulty", task.difficulty);
       setValue("#durationMinutes", String(task.durationMinutes));
       setValue("#extraContext", task.extraContext);
@@ -2661,6 +2669,8 @@ app.addEventListener("submit", async (event) => {
         extraContext: String(data.get("extraContext") || ""),
         questionCount: Number(data.get("questionCount") || 5),
         totalMarks: Number(data.get("totalMarks") || 100),
+        learningOutcomes: String(data.get("learningOutcomes") || "").split("\n").map((item) => item.trim()).filter(Boolean).slice(0, 8),
+        bloomFocus: String(data.get("bloomFocus") || "balanced"),
         questionTypes,
         difficulty: String(data.get("difficulty") || "intermediate") as "introductory" | "intermediate" | "advanced" | "mixed",
         durationMinutes: Number(data.get("durationMinutes") || 60),
