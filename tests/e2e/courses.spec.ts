@@ -247,7 +247,7 @@ test("exam setup respects the plan question cap and lets the lecturer set total 
   await page.locator('[data-page="create"]:visible').first().click();
   await page.locator("#taskType").selectOption("exam_questions");
   await expect(page.locator("#exam-fields")).toBeVisible();
-  await expect(page.locator("#questionCount option").last()).toHaveValue("10");
+  await expect(page.locator("#questionCount option").last()).toHaveAttribute("value", "10");
   await expect(page.locator("#questionCount option").filter({ hasText: "20" })).toHaveCount(0);
   await expect(page.locator("#totalMarks")).toHaveValue("100");
   await page.locator("#totalMarks").fill("80");
