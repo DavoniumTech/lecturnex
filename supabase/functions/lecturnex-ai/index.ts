@@ -4,23 +4,18 @@ import { runProviderChain, type ProviderName } from "./provider-router.ts";
 /**
  * LECTURNEX — Academic Work Engine
  * Supabase Edge Function: lecturnex-ai
- * AI provider: GroqCloud
- * Model: openai/gpt-oss-120b
+ * AI providers: Groq, Gemini, OpenRouter, NVIDIA NIM and Cloudflare Workers AI.
  *
- * This version uses Groq JSON Object Mode and validates/sanitizes the
- * returned document inside the function. This avoids the provider-side
- * JSON Schema validation error seen in the previous deployment.
- *
- * Security and prototype limits:
+ * Security and commercial controls:
  * - Requires a valid signed-in Supabase user.
- * - Uses the user's JWT for all database reads/writes (RLS remains active).
- * - 8 successful generations per user in a rolling 24-hour window.
- * - 2 attempts per user in a rolling 60-second window (including failures).
- * - Maximum incoming request size: 16 KB.
+ * - Uses the user's JWT for all user-owned database reads/writes (RLS remains active).
+ * - Five atomic daily credits per user (UTC day).
+ * - Two attempts per user in a rolling 60-second window.
+ * - Global per-provider daily request and token budgets.
+ * - Per-user idempotency claims prevent duplicate provider spend and duplicate documents.
+ * - Provider keys remain server-side in Supabase Function Secrets.
+ * - Maximum incoming request size: 32 KB.
  * - Maximum model completion: 3,500 tokens.
- *
- * Required function secret:
- * - GROQ_API_KEY
  *
  * Supabase provides SUPABASE_URL and a publishable/anon key automatically.
  */
@@ -29,7 +24,7 @@ const DAILY_LIMIT = 5;
 const MINUTE_LIMIT = 2;
 const MAX_REQUEST_SIZE = 32_000;
 const MAX_OUTPUT_TOKENS = 3_500;
-const PROVIDER_TIMEOUT_MS = 55_000;
+const PROVIDER_TIMEOUT_MS = 45_000;
 
 const TASKS = [
   "lecture_notes",
@@ -102,6 +97,19 @@ function validUuid(value: unknown): value is string {
   return typeof value === "string" &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
       .test(value);
+}
+
+function estimateCostUsd(
+  provider: ProviderName,
+  inputTokens: number | null,
+  outputTokens: number | null,
+): number | null {
+  if (inputTokens === null || outputTokens === null) return null;
+  const prefix = provider.toUpperCase();
+  const inputRate = Number(Deno.env.get(`AI_PRICE_${prefix}_INPUT_USD_PER_MILLION"));
+  const outputRate = Number(Deno.env.get(`AI_PRICE_${prefix}_OUTPUT_USD_PER_MILLION"));
+  if (!Number.isFinite(inputRate) || !Number.isFinite(outputRate) || inputRate < 0 || outputRate < 0) return null;
+  return Number(((inputTokens * inputRate + outputTokens * outputRate) / 1_000_000).toFixed(8));
 }
 
 function boundedInteger(
@@ -366,6 +374,7 @@ async function recordEvent(
     errorCode?: string | null;
     provider?: string | null;
     model?: string | null;
+    estimatedCostUsd?: number | null;
   },
 ): Promise<boolean> {
   const { error } = await db
@@ -379,6 +388,7 @@ async function recordEvent(
       status: values.status,
       input_tokens: values.inputTokens ?? null,
       output_tokens: values.outputTokens ?? null,
+      estimated_cost_usd: values.estimatedCostUsd ?? null,
       duration_ms: values.duration,
       safe_error_code: values.errorCode ?? null,
     });
@@ -1126,6 +1136,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
       outputTokens,
       provider: providerResult.provider,
       model: providerResult.model,
+      estimatedCostUsd: estimateCostUsd(providerResult.provider, inputTokens, outputTokens),
     });
 
     if (!eventRecorded) {
