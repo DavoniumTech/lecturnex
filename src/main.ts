@@ -1124,7 +1124,6 @@ function settingsView() {
           <div class="generate-actions notification-actions">
             <button type="button" class="button button-primary" data-action="save-notification-preferences">Save preferences</button>
             <button type="button" class="button button-secondary" data-action="enable-push">${notificationPreferences.push_enabled && typeof Notification !== "undefined" && Notification.permission === "granted" ? "Refresh this device" : "Enable notifications on this device"}</button>
-            <button type="button" class="button button-secondary" data-action="test-notification" ${notificationPreferences.push_enabled && typeof Notification !== "undefined" && Notification.permission === "granted" ? "" : "disabled"}>Send me a test notification</button>
           </div>
           <p class="field-help">Your browser asks for permission once on this device. Lecturers do not need to share tokens or contact the Lecturenex team to register devices. They can turn push notifications off here or in their browser settings.</p>
           <p class="field-help" id="notification-device-status">${typeof Notification !== "undefined" && Notification.permission === "granted" ? "This browser has granted notification permission." : typeof Notification !== "undefined" && Notification.permission === "denied" ? "Notifications are blocked in this browser. Change the site permission in your browser settings." : "Notifications have not been enabled in this browser yet."}</p>
@@ -2741,7 +2740,7 @@ app.addEventListener("click", async (event) => {
       notificationPreferencesLoadedFor = currentUser.id;
       await refreshNotificationBadge();
       render();
-      setNotice("Notifications are enabled on this device. You can now send a test notification.", "success");
+      setNotice("You’re all set. LECTURENEX will keep you informed about important academic and account updates.", "success");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "We could not enable notifications on this device.", "error");
       button.removeAttribute("disabled");
@@ -2781,16 +2780,6 @@ app.addEventListener("click", async (event) => {
       render();
       setNotice("Your notification preferences have been saved.", "success");
     } catch (error) { setNotice(error instanceof Error ? error.message : "Could not save notification preferences.", "error"); }
-    return;
-  } else if (action === "test-notification") {
-    if (!currentUser) return;
-    try {
-      const result = await sendTestNotification();
-      await loadNotificationPage();
-      setNotice(result.sent > 0
-        ? "Test notification sent. Check your phone's notification shade and the Lecturenex notification centre."
-        : "The in-app test was created, but no push device received it. Check device permission and function logs.", result.sent > 0 ? "success" : "info");
-    } catch (error) { setNotice(error instanceof Error ? error.message : "The test notification could not be sent.", "error"); }
     return;
   } else if (action === "mark-all-notifications-read") {
     try { await markAllNotificationsRead(); await loadNotificationPage(); }
