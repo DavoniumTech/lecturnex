@@ -76,11 +76,10 @@ function hasPaidLanguageAccess(): boolean {
 function isUiLanguageAvailable(language: string): boolean {
   return UI_LANGUAGES.some((item) => item.value === language);
 }
-function languageOptionsMarkup(items: Array<{value:string;label:string;nativeLabel?:string}>, selected: string, showNative = false, englishOnlyForFree = false): string {
+function languageOptionsMarkup(items: Array<{value:string;label:string;nativeLabel?:string}>, selected: string, showNative = false): string {
   return items.map((item) => {
-    const locked = englishOnlyForFree && item.value !== "en" && !hasPaidLanguageAccess();
     const label = showNative ? (item.nativeLabel || item.label) : item.label;
-    return `<option value="${item.value}" ${selected === item.value ? "selected" : ""} ${locked ? "disabled" : ""}>${label}${locked ? " · Pro" : ""}</option>`;
+    return `<option value="${item.value}" ${selected === item.value ? "selected" : ""}>${label}</option>`;
   }).join("");
 }
 const LIBRARY_PAGE_SIZE = 8;
@@ -3751,7 +3750,7 @@ document.addEventListener("change", async (event) => {
   if (["auth-ui-language", "onboarding-ui-language", "settings-ui-language", "topbar-ui-language"].includes(target.id)) {
     const selected = target.value as UiLanguage;
     if (!UI_LANGUAGES.some((item) => item.value === selected) || !isUiLanguageAvailable(selected)) {
-      setNotice("Additional application languages are available on Pro and Extended Pro.", "info");
+      setNotice("Select one of the supported application-interface languages.", "info");
       return;
     }
     uiLanguage = selected;
