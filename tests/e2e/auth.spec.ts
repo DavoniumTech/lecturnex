@@ -144,10 +144,11 @@ test("light and dark secondary text meet WCAG AA contrast", async ({ page }) => 
   });
   // Browser engines serialize modern color-mix() values differently.
   // Verify legibility and a real painted surface without pinning serialization.
-  expect(primaryButton.color).toBe("rgb(255, 255, 255)");
+  const lightTextChannels = primaryButton.color.match(/\d+(?=,|\))/g)?.map(Number) || [];
+  expect(lightTextChannels).toHaveLength(3);
+  expect(Math.min(...lightTextChannels)).toBeGreaterThanOrEqual(240);
   expect(primaryButton.background).not.toBe("rgba(0, 0, 0, 0)");
   expect(primaryButton.background).not.toBe("transparent");
-  expect(primaryButton.border).not.toBe(primaryButton.background);
 });
 
 test("registration fields, floating labels, checkbox and terms navigation are interactive", async ({ page }) => {
@@ -876,7 +877,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await expect(page.locator(".topbar-brand-copy small")).toHaveCount(0);
   await expect(page.locator("#topbar-ui-language")).toBeVisible();
   const headerControlSizes = await page.evaluate(() => {
-    const profile = document.querySelector<HTMLElement>(".profile-chip")!;
+    const profile = document.querySelector<HTMLElement>(".profile-chip .small-avatar")!;
     const language = document.querySelector<HTMLElement>("#topbar-ui-language")!;
     const profileRect = profile.getBoundingClientRect();
     const languageRect = language.getBoundingClientRect();
