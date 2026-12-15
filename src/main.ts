@@ -3644,35 +3644,37 @@ window.addEventListener("beforeinstallprompt", (event) => {
 });
 
 window.addEventListener("offline", () => {
-  if (currentUser) {
-    offlineAccess = true;
-    setNotice("You are offline. Your last-synced library, courses and on-device notes remain available. AI and cloud changes need a connection.", "info");
-  }
+  if (connectionState === "offline") return;
+  connectionState = "offline";
+  reconnectInProgress = false;
+  if (!currentUser) return;
+  offlineAccess = true;
+  setNotice("You are offline. Your last-synced library, courses and on-device notes remain available. AI and cloud changes need a connection.", "info", true);
 });
 window.addEventListener("online", () => {
-  if (!currentUser) return;
+  if (connectionState === "online" && !offlineAccess) return;
+  connectionState = "online";
+  if (!currentUser || reconnectInProgress) return;
+  reconnectInProgress = true;
   if (offlineAccess) {
     void supabase.auth.refreshSession().then(async ({ data, error }) => {
       if (!error && data.session && data.session.user.id === currentUser?.id) {
         currentUser = { id: data.session.user.id, email: data.session.user.email };
         offlineAccess = false;
         rememberSignedInUser(currentUser);
-        // Restore the account-specific allowance before displaying the synced
-        // workspace, so a zero-credit account never inherits an old balance.
         await refreshAccountUsage(true);
-        setNotice("Connection restored. Your workspace is syncing.", "success");
-        void refreshWorkspace();
+        setNotice("Connection restored. Your workspace is syncing.", "success", true);
+        await refreshWorkspace();
       } else {
-        setNotice("Connection restored. Sign in again to sync cloud changes. Your last-synced library remains available on this device.", "info");
+        setNotice("Connection restored. Sign in again to sync cloud changes. Your last-synced library remains available on this device.", "info", true);
       }
     }).catch(() => {
-      setNotice("Connection restored, but the account could not be verified. Your offline copy remains available.", "info");
-    });
+      setNotice("Connection restored, but the account could not be verified. Your offline copy remains available.", "info", true);
+    }).finally(() => { reconnectInProgress = false; });
     return;
   }
-  void refreshAccountUsage(true);
-  setNotice("Connection restored. Refreshing your academic workspace…", "success");
-  void refreshWorkspace();
+  setNotice("Connection restored. Refreshing your academic workspace…", "success", true);
+  void Promise.all([refreshAccountUsage(true), refreshWorkspace()]).finally(() => { reconnectInProgress = false; });
 });
 let lastForegroundUsageRefreshAt = 0;
 function refreshUsageOnForeground(): void {
