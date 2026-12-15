@@ -24,9 +24,18 @@ test("PDF handouts are generated locally and prepared for native phone sharing",
   const headers = readFileSync("public/_headers", "utf8");
 
   expect(exporter).toContain('await import("html2pdf.js")');
+  expect(exporter).toContain('position:fixed;left:0;top:0;width:794px');
+  expect(exporter).toContain("visibleInkPixels < 30");
+  expect(exporter).toContain('header !== "%PDF-"');
   expect(exporter).toContain('new File([blob], filename, { type: "application/pdf" })');
   expect(application).toContain('data-action="export-pdf"');
+  expect(application).not.toContain('data-action="export-html"');
+  expect(application).not.toContain('action === "export-html"');
   expect(application).toContain('navigator.share({ files: [pendingShareFile], title: pendingShareFile.name })');
+  expect(application).toContain("Android phones and tablets");
+  expect(application).toContain("iPhone and iPad");
+  expect(application).toContain("Windows PCs");
+  expect(application).toContain("Mac computers");
   expect(headers).toContain("web-share=(self)");
 });
 
