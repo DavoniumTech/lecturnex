@@ -219,6 +219,8 @@ for (const language of Object.keys(presentationUiTranslations) as Array<Exclude<
 
 const exportDeviceGuideTranslations: Record<Exclude<UiLanguage,"en">,Record<string,string>> = {
   ha: {
+    "Multi-page A4 handout · Ready to print or share":"Takardar A4 mai shafuka da yawa · A shirye take don bugawa ko rabawa",
+    "Your multi-page PDF handout is ready. Tap the share icon to send it to WhatsApp or another app.":"An shirya takardar PDF mai shafuka da yawa. Danna alamar rabawa don aika ta zuwa WhatsApp ko wata manhaja.",
     "Exporting PDF and PowerPoint":"Fitar da PDF da PowerPoint",
     "Choose PDF for a page-by-page handout, or PowerPoint for editable teaching slides.":"Zaɓi PDF don takarda mai shafuka, ko PowerPoint don slides da za a iya gyarawa.",
     "Android phones and tablets":"Wayoyin Android da allunan",
@@ -238,6 +240,8 @@ const exportDeviceGuideTranslations: Record<Exclude<UiLanguage,"en">,Record<stri
     "If a PDF has no pages or looks blank, do not send it. Return to LECTURENEX and export it again.":"Idan PDF ba shi da shafuka ko ya bayyana babu komai, kada ka aika shi. Koma LECTURENEX ka sake fitar da shi."
   },
   ar: {
+    "Multi-page A4 handout · Ready to print or share":"مذكرة A4 متعددة الصفحات · جاهزة للطباعة أو المشاركة",
+    "Your multi-page PDF handout is ready. Tap the share icon to send it to WhatsApp or another app.":"أصبحت مذكرة PDF متعددة الصفحات جاهزة. اضغط على أيقونة المشاركة لإرسالها إلى WhatsApp أو تطبيق آخر.",
     "Exporting PDF and PowerPoint":"تصدير PDF وPowerPoint",
     "Choose PDF for a page-by-page handout, or PowerPoint for editable teaching slides.":"اختر PDF للحصول على مذكرة متعددة الصفحات، أو PowerPoint لشرائح تعليمية قابلة للتعديل.",
     "Android phones and tablets":"هواتف وأجهزة Android اللوحية",
@@ -257,6 +261,8 @@ const exportDeviceGuideTranslations: Record<Exclude<UiLanguage,"en">,Record<stri
     "If a PDF has no pages or looks blank, do not send it. Return to LECTURENEX and export it again.":"إذا لم يحتوِ ملف PDF على صفحات أو بدا فارغًا، فلا ترسله. ارجع إلى LECTURENEX وأعد تصديره."
   },
   es: {
+    "Multi-page A4 handout · Ready to print or share":"Documento A4 de varias páginas · Listo para imprimir o compartir",
+    "Your multi-page PDF handout is ready. Tap the share icon to send it to WhatsApp or another app.":"Tu documento PDF de varias páginas está listo. Toca el icono de compartir para enviarlo a WhatsApp u otra aplicación.",
     "Exporting PDF and PowerPoint":"Exportar PDF y PowerPoint",
     "Choose PDF for a page-by-page handout, or PowerPoint for editable teaching slides.":"Elige PDF para un documento paginado o PowerPoint para diapositivas editables.",
     "Android phones and tablets":"Teléfonos y tabletas Android",
@@ -276,6 +282,8 @@ const exportDeviceGuideTranslations: Record<Exclude<UiLanguage,"en">,Record<stri
     "If a PDF has no pages or looks blank, do not send it. Return to LECTURENEX and export it again.":"Si el PDF no tiene páginas o aparece en blanco, no lo envíes. Vuelve a LECTURENEX y expórtalo de nuevo."
   },
   fr: {
+    "Multi-page A4 handout · Ready to print or share":"Document A4 de plusieurs pages · Prêt à imprimer ou partager",
+    "Your multi-page PDF handout is ready. Tap the share icon to send it to WhatsApp or another app.":"Votre document PDF de plusieurs pages est prêt. Touchez l’icône de partage pour l’envoyer vers WhatsApp ou une autre application.",
     "Exporting PDF and PowerPoint":"Exporter en PDF et PowerPoint",
     "Choose PDF for a page-by-page handout, or PowerPoint for editable teaching slides.":"Choisissez le PDF pour un document paginé ou PowerPoint pour des diapositives modifiables.",
     "Android phones and tablets":"Téléphones et tablettes Android",
@@ -295,6 +303,8 @@ const exportDeviceGuideTranslations: Record<Exclude<UiLanguage,"en">,Record<stri
     "If a PDF has no pages or looks blank, do not send it. Return to LECTURENEX and export it again.":"Si le PDF ne contient aucune page ou semble vide, ne l’envoyez pas. Revenez dans LECTURENEX et relancez l’exportation."
   },
   zh: {
+    "Multi-page A4 handout · Ready to print or share":"多页 A4 讲义 · 可打印或分享",
+    "Your multi-page PDF handout is ready. Tap the share icon to send it to WhatsApp or another app.":"多页 PDF 讲义已准备就绪。点击分享图标即可发送到 WhatsApp 或其他应用。",
     "Exporting PDF and PowerPoint":"导出 PDF 和 PowerPoint",
     "Choose PDF for a page-by-page handout, or PowerPoint for editable teaching slides.":"选择 PDF 获取分页讲义，或选择 PowerPoint 获取可编辑的教学幻灯片。",
     "Android phones and tablets":"Android 手机和平板电脑",
