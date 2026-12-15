@@ -2718,7 +2718,7 @@ app.addEventListener("click", async (event) => {
       const { downloadPowerPoint } = await import("./lib/export");
       pendingShareFile = await downloadPowerPoint({ ...targetForExport, lecturerName: profile?.preferred_name || profile?.full_name || undefined, institutionName: profile?.institution_name || undefined, includeBranding: true });
       exportTarget = null;
-      setNotice("Your editable PowerPoint has been downloaded. Tap Open / share to send it to PowerPoint or WPS Office, or open it from Downloads.", "success");
+      setNotice("Your editable PowerPoint is ready. Tap Share file to send it to another app, or open it from Downloads.", "success");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "The PowerPoint file could not be created. Please try again.", "error");
     }
