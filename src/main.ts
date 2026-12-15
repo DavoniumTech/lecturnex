@@ -1115,7 +1115,9 @@ function settingsView() {
             <label class="notification-preference"><span><strong>In-app notifications</strong><small>Keep a notification history inside your Lecturenex workspace.</small></span><input id="pref-in-app" type="checkbox" ${notificationPreferences.in_app_enabled ? "checked" : ""}></label>
             <label class="notification-preference"><span><strong>Outside-app push notifications</strong><small>Receive browser notifications on this device after you grant permission.</small></span><input id="pref-push" type="checkbox" ${notificationPreferences.push_enabled ? "checked" : ""}></label>
             <label class="notification-preference"><span><strong>Billing and subscription</strong><small>Receipts, payment updates and renewal reminders.</small></span><input id="pref-billing" type="checkbox" ${notificationPreferences.billing_enabled ? "checked" : ""}></label>
+            <label class="notification-preference"><span><strong>Account and security</strong><small>Important sign-in, account and security updates.</small></span><input id="pref-security" type="checkbox" ${notificationPreferences.security_enabled ? "checked" : ""}></label>
             <label class="notification-preference"><span><strong>Academic work</strong><small>Important updates about generated or processed academic work.</small></span><input id="pref-academic" type="checkbox" ${notificationPreferences.academic_enabled ? "checked" : ""}></label>
+            <label class="notification-preference"><span><strong>Academic engagement reminders</strong><small>Occasional helpful reminders to continue your academic work.</small></span><input id="pref-engagement" type="checkbox" ${notificationPreferences.engagement_enabled ? "checked" : ""}></label>
             <label class="notification-preference"><span><strong>Product announcements</strong><small>Occasional important product changes. On by default. You can switch it off anytime.</small></span><input id="pref-product" type="checkbox" ${notificationPreferences.product_updates_enabled ? "checked" : ""}></label>
             <label class="notification-preference"><span><strong>Weekly digest</strong><small>A useful weekly summary. On by default. You can switch it off anytime.</small></span><input id="pref-weekly" type="checkbox" ${notificationPreferences.weekly_digest_enabled ? "checked" : ""}></label>
           </div>
@@ -2727,6 +2729,8 @@ app.addEventListener("click", async (event) => {
       academic_enabled: read("#pref-academic"),
       product_updates_enabled: read("#pref-product"),
       weekly_digest_enabled: read("#pref-weekly"),
+      security_enabled: read("#pref-security"),
+      engagement_enabled: read("#pref-engagement"),
     };
     try {
       if (pushRequested && !notificationPreferences.push_enabled) {
