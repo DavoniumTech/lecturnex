@@ -28,6 +28,8 @@ test("the browser PDF renderer produces visible, non-empty A4 pages", async ({ p
     document.body.append(root);
     try {
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      root.style.height = `${Math.max(1123, sheet.scrollHeight, sheet.offsetHeight)}px`;
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
       const worker = createPdf()
         .set({
           margin: [10, 10, 12, 10],
@@ -46,7 +48,8 @@ test("the browser PDF renderer produces visible, non-empty A4 pages", async ({ p
         })
         .from(root);
 
-      const canvas = await worker.toCanvas().get("canvas") as HTMLCanvasElement;
+      await worker.toCanvas();
+      const canvas = await worker.get("canvas") as HTMLCanvasElement;
       const context = canvas.getContext("2d", { willReadFrequently: true });
       const pixels = context?.getImageData(0, 0, canvas.width, canvas.height).data;
       let inkPixels = 0;
@@ -59,7 +62,8 @@ test("the browser PDF renderer produces visible, non-empty A4 pages", async ({ p
         }
       }
 
-      const blob = await worker.toPdf().outputPdf("blob") as Blob;
+      await worker.toPdf();
+      const blob = await worker.outputPdf("blob") as Blob;
       const header = await blob.slice(0, 5).text();
       const preview = await blob.slice(0, Math.min(blob.size, 2_000_000)).text();
       const pages = (preview.match(new RegExp("/Type\\s*/Page\\b", "g")) || []).length;
