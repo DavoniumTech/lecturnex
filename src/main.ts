@@ -2703,7 +2703,7 @@ app.addEventListener("click", async (event) => {
     render();
   } else if (action === "export-slides" && exportTarget) {
     const targetForExport = { ...exportTarget };
-    button.disabled = true;
+    button.setAttribute("disabled", "");
     button.innerHTML = '<span class="spinner"></span> Preparing PowerPoint…';
     try {
       const { downloadPowerPoint } = await import("./lib/export");
