@@ -2745,6 +2745,7 @@ app.addEventListener("click", async (event) => {
     render();
   } else if (action === "export-slides" && exportTarget) {
     const targetForExport = { ...exportTarget };
+    pendingShareFile = null;
     button.setAttribute("disabled", "");
     button.innerHTML = '<span class="spinner"></span> Preparing PowerPoint…';
     try {
