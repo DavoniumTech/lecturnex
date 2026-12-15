@@ -528,9 +528,9 @@ function sidebar() {
       <div class="sidebar-spacer"></div>
       <div class="sidebar-help">
         <div class="help-orb">${icon("sparkles", 20)}</div>
-        <strong>Need a quick guide?</strong>
-        <p>Follow simple steps to create, save, export and share your academic work.</p>
-        <button type="button" class="text-action" data-page="guide">Guidance & insights ${icon("arrow", 15)}</button>
+        <strong>Make more room for teaching.</strong>
+        <p>Prepare, organise and revisit your academic work in one place.</p>
+        <button type="button" class="text-action" data-page="create">Start creating ${icon("arrow", 15)}</button>
       </div>
       <div class="sidebar-bottom">
         <div class="user-mini">
