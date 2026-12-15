@@ -2777,6 +2777,7 @@ app.addEventListener("click", async (event) => {
     }
   } else if (action === "export-pdf" && exportTarget) {
     const targetForExport = { ...exportTarget };
+    pendingShareFile = null;
     const originalButtonContent = button.innerHTML;
     button.setAttribute("disabled", "");
     button.innerHTML = '<span class="spinner"></span> Preparing PDF…';
