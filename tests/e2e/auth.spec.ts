@@ -1146,7 +1146,7 @@ test("AI device account binding is server-enforced and private", () => {
 
 
 test("workspace capacity is plan-aware, visible and enforced by the server", () => {
-  const capacityMigration = readFileSync("supabase/migrations/20261215162538_lecturenex_workspace_capacity_limits.sql", "utf8");
+  const capacityMigration = readFileSync("supabase/migrations/20261215162538_lecturnex_workspace_capacity_limits.sql", "utf8");
   const cleanupMigration = readFileSync("supabase/migrations/20261215163026_lecturnex_capacity_and_ai_guard_cleanup.sql", "utf8");
   const platformGuardMigration = readFileSync("supabase/migrations/20261215163514_lecturnex_free_database_capacity_guard.sql", "utf8");
   const idempotencyMigration = readFileSync("supabase/migrations/20261215163753_lecturnex_ai_idempotency_race_guard.sql", "utf8");
