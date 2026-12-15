@@ -43,9 +43,9 @@ export function renderUsageCard(accountUsage: AccountUsage, icon: IconRenderer, 
         <div><span>Exam questions</span><strong>Up to ${accountUsage.maxExamQuestions}</strong></div>
         <div><span>Presentation slides</span><strong>Up to ${accountUsage.maxPresentationSlides}</strong></div>
         <div><span>Courses</span><strong>${accountUsage.coursesUsed} / ${accountUsage.maxCourses}</strong></div>
-        <div><span>Saved library</span><strong>${accountUsage.maxLibraryDocuments} documents</strong></div>
-        <div><span>Library storage</span><strong>${formatMegabytes(accountUsage.maxLibraryBytes)}</strong></div>
-        <div><span>Active workflows</span><strong>Up to ${accountUsage.maxActiveWorkflows}</strong></div>
+        <div><span>Saved library</span><strong>${accountUsage.libraryDocumentsUsed} / ${accountUsage.maxLibraryDocuments}</strong></div>
+        <div><span>Library storage</span><strong>${formatMegabytes(accountUsage.libraryBytesUsed)} / ${formatMegabytes(accountUsage.maxLibraryBytes)}</strong></div>
+        <div><span>Active workflows</span><strong>${accountUsage.activeWorkflowsUsed} / ${accountUsage.maxActiveWorkflows}</strong></div>
         <div><span>Account status</span><strong>${accountUsage.available ? "Synced" : "Awaiting sync"}</strong></div>
       </div>
     </section>`;
@@ -100,6 +100,9 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer):
           <article><span>Exam question limit</span><strong>${accountUsage.maxExamQuestions}</strong><small>Maximum questions in one generation</small></article>
           <article><span>Presentation slide limit</span><strong>${accountUsage.maxPresentationSlides}</strong><small>Maximum slides in one generated deck</small></article>
           <article><span>Courses</span><strong>${accountUsage.coursesUsed} / ${accountUsage.maxCourses}</strong><small>Saved courses in your workspace</small></article>
+          <article><span>Saved library</span><strong>${accountUsage.libraryDocumentsUsed} / ${accountUsage.maxLibraryDocuments}</strong><small>Documents retained in your account</small></article>
+          <article><span>Library storage</span><strong>${formatMegabytes(accountUsage.libraryBytesUsed)} / ${formatMegabytes(accountUsage.maxLibraryBytes)}</strong><small>Approximate text and structured content</small></article>
+          <article><span>Active workflows</span><strong>${accountUsage.activeWorkflowsUsed} / ${accountUsage.maxActiveWorkflows}</strong><small>Workflows currently in progress</small></article>
           <article><span>Allowance period</span><strong>Rolling 24 hours</strong><small>Earlier generations leave the window as time passes</small></article>
         </div>
         <p class="usage-disclaimer">One credit is one successful AI generation request. Saved documents stay in your library until you delete them. The server enforces your document and storage limits; failed AI requests are not counted as successful generations.</p>
