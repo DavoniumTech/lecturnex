@@ -369,7 +369,7 @@ const AI_GENERATION_LANGUAGES = [
 function aiLanguageSelect(id: string, name: string, selected: string): string {
   const freeAccount = !hasPaidLanguageAccess();
   const effectiveSelected = freeAccount ? "en" : selected;
-  const options = AI_GENERATION_LANGUAGES.map((item) => `<option value="${item.value}" ${effectiveSelected === item.value ? "selected" : ""}>${item.nativeLabel || item.label}${freeAccount && item.value !== "en" ? " · Pro" : ""}</option>`).join("");
+  const options = AI_GENERATION_LANGUAGES.map((item) => `<option value="${item.value}" ${effectiveSelected === item.value ? "selected" : ""}>${item.nativeLabel || item.label}${freeAccount && item.value !== "en" ? " · Pro + Extended Pro" : ""}</option>`).join("");
   return `<select class="form-control" id="${id}" name="${name}">${options}</select>`;
 }
 function topbarLanguageControl(): string {
@@ -706,29 +706,17 @@ function homeView() {
         <h2>Your academic work, <span>in one place.</span></h2>
         <p>Pick up where you left off or start something new.</p>
       </div>
-      <button type="button" class="button button-primary welcome-cta" data-page="create">${icon("sparkles", 18)} Create with AI</button>
+      <div class="welcome-actions">
+        <button type="button" class="button button-secondary welcome-course-cta" data-action="open-course-modal">${icon("plus", 18)} Add a course</button>
+        <button type="button" class="button button-primary welcome-cta" data-page="create">${icon("sparkles", 18)} Create with AI</button>
+      </div>
     </section>
     <section class="stat-grid">
       <article class="stat-card"><div class="stat-top"><span>Active courses</span><span class="stat-icon blue">${icon("book", 18)}</span></div><strong>${active}</strong><small>Courses you're teaching</small></article>
       <article class="stat-card"><div class="stat-top"><span>Saved documents</span><span class="stat-icon violet">${icon("file", 18)}</span></div><strong>${documents.length}</strong><small>Your growing academic library</small></article>
       <article class="stat-card"><div class="stat-top"><span>Academic discipline</span><span class="stat-icon mint">${icon("graduation", 18)}</span></div><strong class="stat-discipline">${escapeHtml(profile?.primary_discipline || "Not set")}</strong><small>Your workspace context</small></article>
     </section>
-    ${activeWorkflows.length ? `
-    <section class="section-block active-workflows-section">
-      <div class="section-heading"><div><span class="eyebrow">PICK UP WHERE YOU LEFT OFF</span><h2>Your academic workflows</h2></div><span class="result-count">${activeWorkflows.length} in progress</span></div>
-      <div class="active-workflow-list">
-        ${activeWorkflows.map((workflow) => `
-          <article class="active-workflow-card">
-            <div class="active-workflow-icon">${icon("workflow",20)}</div>
-            <div class="active-workflow-copy">
-              <strong>${escapeHtml(workflow.title)}</strong>
-              <span>${escapeHtml(workflowStageLabel(workflow.current_stage))} · ${workflow.status === "paused" ? "Paused" : "In progress"}</span>
-              <small>Updated ${dateLabel(workflow.updated_at)}</small>
-            </div>
-            <button type="button" class="button button-secondary small" data-action="resume-workflow" data-id="${workflow.id}">Resume ${icon("arrow",14)}</button>
-          </article>`).join("")}
-      </div>
-    </section>` : ""}
+
     <section class="section-block">
       <div class="section-heading"><div><span class="eyebrow">YOUR TOOLS</span><h2>What would you like to work on?</h2></div></div>
       <div class="action-grid">
@@ -1044,7 +1032,7 @@ function settingsView() {
     appearance: { title: "Appearance and accessibility", description: "Choose a comfortable visual style and readable text size." },
     privacy: { title: "Account and privacy", description: "Review your account, privacy information and sign-in controls." },
     offline: { title: "Offline and device storage", description: "Understand what remains available when your connection is interrupted." },
-    support: { title: "Help and support", description: "Get help using LECTURENEX and find product information." },
+    support: { title: "Support and feedback", description: "Share feedback with the LECTURENEX team or get help using your academic workspace." },
   };
   if (settingsSection === "overview") return `
     <section class="settings-home">
@@ -1055,7 +1043,7 @@ function settingsView() {
         <button type="button" class="settings-nav-card" data-settings-page="appearance"><span class="settings-nav-icon">${icon("monitor", 21)}</span><span><strong>Appearance and accessibility</strong><small>Theme, ten accent colours and readable text sizes</small></span>${icon("chevron", 17)}</button>
         <button type="button" class="settings-nav-card" data-settings-page="privacy"><span class="settings-nav-icon">${icon("shield", 21)}</span><span><strong>Account and privacy</strong><small>Privacy notice, terms and account access</small></span>${icon("chevron", 17)}</button>
         <button type="button" class="settings-nav-card" data-settings-page="offline"><span class="settings-nav-icon">${icon("wifi-off", 21)}</span><span><strong>Offline and device storage</strong><small>Last-synced profile, courses, library and offline notes</small></span>${icon("chevron", 17)}</button>
-        <button type="button" class="settings-nav-card" data-settings-page="support"><span class="settings-nav-icon">${icon("mail", 21)}</span><span><strong>Help and support</strong><small>Product information and support contact</small></span>${icon("chevron", 17)}</button>
+        <button type="button" class="settings-nav-card" data-settings-page="support"><span class="settings-nav-icon">${icon("mail", 21)}</span><span><strong>Support and feedback</strong><small>Send feedback or get help with LECTURENEX</small></span>${icon("chevron", 17)}</button>
       </div>
       <div class="settings-account-summary"><div class="avatar">${initials(name || "Lecturer")}</div><div><strong>${escapeHtml(name || "Lecturer")}</strong><small>${escapeHtml(currentUser?.email || "")}</small></div><span class="account-tag">${offlineAccess ? "Offline access" : "Account active"}</span></div>
     </section>`;
@@ -1134,7 +1122,20 @@ function settingsView() {
         </div>
 
         <div class="settings-section" data-settings-panel="support">
-          <div class="settings-title"><span class="settings-symbol">${icon("mail", 20)}</span><div><h2>Help, support and feedback</h2><p>Tell us what is working, what is frustrating, and what would make LECTURENEX more valuable to your academic work.</p></div></div>
+          <div class="settings-title"><span class="settings-symbol">${icon("mail", 20)}</span><div><h2>Support and feedback</h2><p>Your feedback helps us improve LECTURENEX. Send it directly to our team below.</p></div></div>
+          <section class="feedback-priority" aria-labelledby="feedback-priority-title">
+            <div class="feedback-priority-heading"><div><h3 id="feedback-priority-title">Send feedback</h3><p>Tell us what is working well or what we should improve. You can submit feedback right here.</p></div></div>
+          <form id="feedback-form" class="form-stack feedback-form">
+            <div class="field-row">
+              <div class="field-grow"><label class="field-label" for="feedback-type">Feedback type</label><select class="form-control" id="feedback-type" name="feedback_type" required><option value="suggestion">Product feedback</option><option value="problem">Report a problem</option><option value="experience">Share your experience</option><option value="billing">Plans or billing question</option><option value="other">Other</option></select></div>
+              <div class="field-grow"><label class="field-label" for="feedback-rating">How useful is LECTURENEX?</label><select class="form-control" id="feedback-rating" name="rating"><option value="">Choose a rating</option><option value="1">1 — Not useful yet</option><option value="2">2 — Needs improvement</option><option value="3">3 — Fair</option><option value="4">4 — Very useful</option><option value="5">5 — Excellent</option></select></div>
+            </div>
+            <label class="field-label" for="feedback-subject">Subject</label><input class="form-control" id="feedback-subject" name="subject" maxlength="160" placeholder="A short description" required/>
+            <label class="field-label" for="feedback-message">Your feedback</label><textarea class="form-control textarea" id="feedback-message" name="message" rows="3" minlength="20" maxlength="4000" placeholder="What happened? What were you trying to do? What should we improve?" required></textarea>
+            <p class="form-hint">Please do not include student names, confidential records, passwords or private examination material.</p>
+            <div class="generate-actions"><button class="button button-primary" type="submit">${icon("send", 16)} Send feedback</button></div>
+          </form>
+          </section>
           <div class="help-guide">
             <div class="help-guide-heading"><span class="settings-symbol">${icon("graduation", 20)}</span><div><h3>How to use LECTURENEX</h3><p>A simple guide to your academic workspace.</p></div></div>
             <ol class="help-guide-steps">
@@ -1181,16 +1182,7 @@ function settingsView() {
               </div>
             </section>
           </div>
-          <form id="feedback-form" class="form-stack feedback-form">
-            <div class="field-row">
-              <div class="field-grow"><label class="field-label" for="feedback-type">Feedback type</label><select class="form-control" id="feedback-type" name="feedback_type" required><option value="suggestion">Product feedback</option><option value="problem">Report a problem</option><option value="experience">Share your experience</option><option value="billing">Plans or billing question</option><option value="other">Other</option></select></div>
-              <div class="field-grow"><label class="field-label" for="feedback-rating">How useful is LECTURENEX?</label><select class="form-control" id="feedback-rating" name="rating"><option value="">Choose a rating</option><option value="1">1 — Not useful yet</option><option value="2">2 — Needs improvement</option><option value="3">3 — Fair</option><option value="4">4 — Very useful</option><option value="5">5 — Excellent</option></select></div>
-            </div>
-            <label class="field-label" for="feedback-subject">Subject</label><input class="form-control" id="feedback-subject" name="subject" maxlength="160" placeholder="A short description" required/>
-            <label class="field-label" for="feedback-message">Your feedback</label><textarea class="form-control textarea" id="feedback-message" name="message" rows="5" minlength="20" maxlength="4000" placeholder="What happened? What were you trying to do? What should we improve?" required></textarea>
-            <p class="form-hint">Please do not include student names, confidential records, passwords or private examination material.</p>
-            <div class="generate-actions"><button class="button button-primary" type="submit">${icon("send", 16)} Send feedback</button></div>
-          </form>
+
           <a class="button button-secondary align-start" href="${COMPANY_URL}">Visit Davonium Technologies ${icon("arrow", 15)}</a>
         </div>
       </div>
