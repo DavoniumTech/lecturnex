@@ -1457,6 +1457,34 @@ Produce the best useful work product for this lecturer, in the lecturer's select
       }, 500);
     }
 
+    // 15b. Notify the lecturer after the saved document and credit usage are both confirmed.
+    // Notification failure must never turn a successful AI generation into a failed request.
+    try {
+      const pushUrl = Deno.env.get("SUPABASE_URL");
+      if (pushUrl) {
+        const notificationResponse = await fetch(`${pushUrl}/functions/v1/lecturenex-push`, {
+          method: "POST",
+          headers: {
+            Authorization: authorization || "",
+            apikey: getPublishableKey(),
+            Origin: "https://lecturenex.davoniumtech.com",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            action: "event",
+            event: "academic_completed",
+            idempotencyKey: saved.id,
+            documentTitle: saved.title,
+          }),
+        });
+        if (!notificationResponse.ok) {
+          console.warn("Academic completion notification was not delivered:", notificationResponse.status);
+        }
+      }
+    } catch (notificationError) {
+      console.warn("Academic completion notification failed without affecting the generated document:", notificationError);
+    }
+
     // 16. Return the saved document in the response shape used by the frontend.
     return reply({
       success: true,
