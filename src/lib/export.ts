@@ -352,7 +352,7 @@ export async function downloadHandoutPdf(metadata: AcademicExportMetadata): Prom
   sheet.style.maxWidth = "none";
   sheet.style.margin = "0";
   sheet.style.boxShadow = "none";
-  sheet.style.paddingBottom = "88px";
+  sheet.style.paddingBottom = "180px";
   renderRoot.append(sheet);
   document.body.append(renderRoot);
 
@@ -361,7 +361,7 @@ export async function downloadHandoutPdf(metadata: AcademicExportMetadata): Prom
     await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     if (document.fonts?.ready) await document.fonts.ready;
     // Leave a lower safety area so the final line box is not placed on the canvas edge.
-    renderRoot.style.height = `${Math.max(1123, sheet.scrollHeight, sheet.offsetHeight) + 48}px`;
+    renderRoot.style.height = `${Math.max(1123, sheet.scrollHeight, sheet.offsetHeight) + 180}px`;
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
     const worker = (html2pdf() as any)
@@ -381,7 +381,7 @@ export async function downloadHandoutPdf(metadata: AcademicExportMetadata): Prom
           useCORS: true,
           backgroundColor: "#ffffff",
           windowWidth: 794,
-          windowHeight: Math.max(1123, renderRoot.scrollHeight),
+          windowHeight: Math.max(1123, renderRoot.scrollHeight + 180),
           scrollX: 0,
           scrollY: 0,
           logging: false,
