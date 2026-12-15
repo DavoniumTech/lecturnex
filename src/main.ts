@@ -1428,6 +1428,10 @@ function workflowDecisionSheet(): string {
     </div>`;
 }
 
+function exportDialogView(): string {
+  if (!exportTarget) return "";
+  return '<div class="export-dialog-backdrop" role="presentation" data-action="close-export"><section class="export-dialog" role="dialog" aria-modal="true" aria-labelledby="export-dialog-title"><div class="export-dialog-top"><span class="export-dialog-icon">'+icon("presentation",22)+'</span><button type="button" class="icon-button small" data-action="close-export" aria-label="Close export options">'+icon("close",17)+'</button></div><span class="eyebrow">LECTURENEX PUBLISHING</span><h2 id="export-dialog-title">Export your academic work</h2><p class="export-dialog-copy">Choose a polished format ready to present, print or share with students.</p><div class="export-target-preview"><span>'+icon("file-text",17)+'</span><div><strong>'+escapeHtml(exportTarget.title)+'</strong><small>'+escapeHtml((exportTarget.documentType || "Academic material").replaceAll("_"," "))+'</small></div></div><label class="export-brand-choice"><input type="checkbox" id="export-branding" '+(exportBranding ? "checked" : "")+'/><span><strong>Include LECTURENEX identity</strong><small>A small, discreet footer mark. Uncheck for a clean, unbranded export.</small></span></label><div class="export-format-list"><button type="button" class="export-format-option" data-action="export-slides"><span class="export-format-icon pptx">'+icon("presentation",21)+'</span><span><strong>PowerPoint slide deck</strong><small>Editable .pptx · 16:9 teaching slides</small></span><span class="export-format-arrow">'+icon("arrow",17)+'</span></button><button type="button" class="export-format-option" data-action="print-handout"><span class="export-format-icon pdf">'+icon("printer",21)+'</span><span><strong>Print handout / Save as PDF</strong><small>Paginated A4 handout for students</small></span><span class="export-format-arrow">'+icon("arrow",17)+'</span></button><button type="button" class="export-format-option" data-action="export-html"><span class="export-format-icon html">'+icon("file-code",21)+'</span><span><strong>Designed HTML handout</strong><small>Portable document you can keep or print later</small></span><span class="export-format-arrow">'+icon("arrow",17)+'</span></button></div><p class="export-dialog-footnote">Your content stays on this device while the file is prepared. Review academic content before sharing.</p></section></div>';
+}
 function renderApp(): string {
   const content: Record<Page, () => string> = {
     home: homeView,
@@ -1472,6 +1476,7 @@ function renderApp(): string {
       ${mobileNav()}
       ${courseModal()}
       ${workflowDecisionSheet()}
+      ${exportDialogView()}
     </div>
     ${flashNotice()}`;
 }
