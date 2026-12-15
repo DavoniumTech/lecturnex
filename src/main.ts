@@ -2102,9 +2102,10 @@ async function loadLibrary() {
     if (page === "library") {
       const requestedPage = libraryPage;
       const requestedSearch = librarySearchQuery;
-      const pageResultPromise = listLibraryDocuments(requestedUserId, requestedPage, requestedSearch, LIBRARY_PAGE_SIZE);
-      await refreshAccountUsage();
-      const pageResult = await pageResultPromise;
+      const [pageResult] = await Promise.all([
+        listLibraryDocuments(requestedUserId, requestedPage, requestedSearch, LIBRARY_PAGE_SIZE),
+        refreshAccountUsage(),
+      ]);
       if (currentUser?.id !== requestedUserId || page !== "library" || requestedPage !== libraryPage || requestedSearch !== librarySearchQuery) return;
       documents = pageResult.documents;
       libraryTotal = pageResult.count;
