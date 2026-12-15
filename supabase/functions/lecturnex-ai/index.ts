@@ -748,7 +748,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const questionCount = boundedInteger(body.questionCount, 5, 3, 100);
     const totalMarks = boundedInteger(body.totalMarks, 100, 1, 500);
     const durationMinutes = boundedInteger(body.durationMinutes, 60, 15, 240);
-    const slideCount = boundedInteger(body.slideCount, 8, 6, 10);
+    const requestedSlideCount = boundedInteger(body.slideCount, 5, 5, 30);
+    const slideCount = [5, 8, 10, 15, 30].includes(requestedSlideCount) ? requestedSlideCount : 5;
     const requestedPresentationStyle = cleanText(body.presentationStyle, 20).toLowerCase();
     const presentationStyle = ["classic", "minimal", "vibrant"].includes(requestedPresentationStyle) ? requestedPresentationStyle : "classic";
 
@@ -821,7 +822,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
     // Read the user's server-controlled plan entitlement. Missing entitlements
     // fail safely to the Free plan; client-supplied plan names are never trusted.
     let userDailyLimit = DAILY_LIMIT;
-    let maxExamQuestions = 10;
+    let maxExamQuestions = 5;
+    let maxPresentationSlides = 5;
     const { data: entitlement, error: entitlementError } = await db
       .from("user_plan_entitlements")
       .select("plan_key,status,ends_at")
@@ -835,7 +837,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const planKey = entitlementActive ? (cleanText(entitlement?.plan_key, 30) || "free") : "free";
     const { data: plan, error: planError } = await db
       .from("lecturnex_plan_catalog")
-      .select("daily_ai_credits,max_exam_questions")
+      .select("daily_ai_credits,max_exam_questions,max_presentation_slides,max_courses")
       .eq("plan_key", planKey)
       .eq("enabled", true)
       .maybeSingle();
@@ -844,13 +846,24 @@ Deno.serve(async (request: Request): Promise<Response> => {
       return respond({ success: false, error: "We could not verify your account allowance. Please try again.", code: "plan_lookup_unavailable" }, 503);
     }
     userDailyLimit = boundedInteger(plan?.daily_ai_credits, DAILY_LIMIT, 1, 100);
-    maxExamQuestions = boundedInteger(plan?.max_exam_questions, 10, 1, 100);
+    maxExamQuestions = boundedInteger(plan?.max_exam_questions, 5, 1, 100);
+    maxPresentationSlides = boundedInteger(plan?.max_presentation_slides, 5, 5, 30);
     if (task === "exam_questions" && questionCount > maxExamQuestions) {
       return respond({
         success: false,
         error: `Your current plan supports up to ${maxExamQuestions} questions per paper. You can adjust the question count or review plan options.`,
         code: "exam_question_limit",
         maxExamQuestions,
+        plan: planKey,
+      }, 403);
+    }
+
+    if (task === "presentation_deck" && slideCount > maxPresentationSlides) {
+      return respond({
+        success: false,
+        error: `Your current plan supports up to ${maxPresentationSlides} slides per presentation. Review plan options to unlock longer decks.`,
+        code: "presentation_slide_limit",
+        maxPresentationSlides,
         plan: planKey,
       }, 403);
     }
@@ -881,7 +894,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       }
       return respond({ success: false, error: "You have used today's LECTURENEX AI credits. Your allowance refreshes on a rolling 24-hour basis.", code: "daily_limit_reached", dailyLimit: userDailyLimit }, 429);
     }
-    const dailyCount = boundedInteger(reservationData?.daily_used, 1, 1, DAILY_LIMIT);
+    const dailyCount = boundedInteger(reservationData?.daily_used, 1, 1, userDailyLimit);
     reservationContext = { db, requestId, task };
 
     // 7. Load the lecturer profile.
