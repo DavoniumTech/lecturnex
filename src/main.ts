@@ -2102,24 +2102,17 @@ async function loadLibrary() {
     if (page === "library") {
       const requestedPage = libraryPage;
       const requestedSearch = librarySearchQuery;
-      const [pageResult, usageResult] = await Promise.allSettled([
-        listLibraryDocuments(requestedUserId, requestedPage, requestedSearch, LIBRARY_PAGE_SIZE),
-        loadAccountUsage(requestedUserId),
-      ]);
+      const pageResultPromise = listLibraryDocuments(requestedUserId, requestedPage, requestedSearch, LIBRARY_PAGE_SIZE);
+      await refreshAccountUsage();
+      const pageResult = await pageResultPromise;
       if (currentUser?.id !== requestedUserId || page !== "library" || requestedPage !== libraryPage || requestedSearch !== librarySearchQuery) return;
-      if (pageResult.status === "rejected") throw pageResult.reason;
-      documents = pageResult.value.documents;
-      libraryTotal = pageResult.value.count;
+      documents = pageResult.documents;
+      libraryTotal = pageResult.count;
+      libraryCachedTotal = accountUsage.available ? accountUsage.libraryDocumentsUsed : Math.max(libraryCachedTotal, pageResult.count);
       if (!documents.length && libraryTotal > 0 && libraryPage > 0) {
         libraryPage = Math.max(0, Math.ceil(libraryTotal / LIBRARY_PAGE_SIZE) - 1);
         await loadLibrary();
         return;
-      }
-      if (usageResult.status === "fulfilled") {
-        accountUsage = usageResult.value;
-        libraryCachedTotal = usageResult.value.libraryDocumentsUsed;
-      } else {
-        libraryCachedTotal = Math.max(libraryCachedTotal, pageResult.value.count);
       }
     } else {
       documents = await listDocuments(100);
@@ -2722,6 +2715,7 @@ app.addEventListener("click", async (event) => {
       selectedDocument = null;
       editingDocument = false;
       await loadLibrary();
+      await refreshAccountUsage(true);
       if (currentUser) {
         const cachedDocuments = await listDocuments(100);
         void saveWorkspaceSnapshot(currentUser.id, "documents", cachedDocuments).catch(() => undefined);
@@ -3301,6 +3295,7 @@ app.addEventListener("submit", async (event) => {
         content_markdown: String(data.get("content_markdown") || "").trim(),
       });
       await loadLibrary();
+      await refreshAccountUsage(true);
       if (currentUser) {
         const cachedDocuments = await listDocuments(100);
         void saveWorkspaceSnapshot(currentUser.id, "documents", cachedDocuments).catch(() => undefined);
