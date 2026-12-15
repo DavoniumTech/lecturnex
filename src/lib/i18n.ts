@@ -151,4 +151,59 @@ for (const language of Object.keys(powerpointOpenTranslations) as Array<Exclude<
 
 const powerpointActionTranslations: Record<Exclude<UiLanguage,"en">,Record<string,string>> = {"ha":{"Open / share":"Buɗe / rabawa"},"ar":{"Open / share":"فتح / مشاركة"},"es":{"Open / share":"Abrir / compartir"},"fr":{"Open / share":"Ouvrir / partager"},"zh":{"Open / share":"打开 / 分享"}};
 for (const language of Object.keys(powerpointActionTranslations) as Array<Exclude<UiLanguage,"en">>) Object.assign(dictionaries[language], powerpointActionTranslations[language]);
+
+const presentationUiTranslations: Record<Exclude<UiLanguage,"en">,Record<string,string>> = {
+  ha: {
+    "Create a presentation":"Ƙirƙiri gabatarwa",
+    "Build an editable slide deck with lecturer presenter notes and a selected visual style.":"Ƙirƙiri gabatarwar zane-zane da za a iya gyarawa, tare da bayanan jagorar malami da salon gani da aka zaɓa.",
+    "Number of slides":"Adadin shafukan gabatarwa",
+    "6 slides":"Shafuka 6","8 slides":"Shafuka 8","10 slides":"Shafuka 10","12 slides":"Shafuka 12",
+    "Presentation style":"Salon gabatarwa","University professional":"Salon jami'a na ƙwararru","Minimal and clean":"Mai sauƙi kuma tsaf","Visual and engaging":"Mai jan hankali ta fuskar gani",
+    "Each slide includes lecturer-facing presenter notes in the editable PowerPoint. Your institution and lecturer details are added from your academic profile.":"Kowane shafi yana da bayanan jagora ga malami a cikin PowerPoint da za a iya gyarawa. Ana saka bayanan jami'a da na malami daga bayanan martabarka.",
+    "Build a complete teaching pack":"Ƙirƙiri cikakken kunshin koyarwa",
+    "Research → lesson → notes → assessment → marking guide":"Bincike → darasi → bayanan lacca → tantancewa → jagorar maki"
+  },
+  ar: {
+    "Create a presentation":"إنشاء عرض تقديمي",
+    "Build an editable slide deck with lecturer presenter notes and a selected visual style.":"أنشئ عرض شرائح قابلاً للتحرير مع ملاحظات للمحاضر ونمط بصري محدد.",
+    "Number of slides":"عدد الشرائح",
+    "6 slides":"6 شرائح","8 slides":"8 شرائح","10 slides":"10 شرائح","12 slides":"12 شريحة",
+    "Presentation style":"نمط العرض","University professional":"أكاديمي احترافي","Minimal and clean":"بسيط ونظيف","Visual and engaging":"مرئي وجذاب",
+    "Each slide includes lecturer-facing presenter notes in the editable PowerPoint. Your institution and lecturer details are added from your academic profile.":"تتضمن كل شريحة ملاحظات خاصة بالمحاضر داخل ملف PowerPoint القابل للتحرير. تُضاف بيانات المؤسسة والمحاضر من ملفك الأكاديمي.",
+    "Build a complete teaching pack":"إنشاء حزمة تدريس متكاملة",
+    "Research → lesson → notes → assessment → marking guide":"بحث ← درس ← ملاحظات ← تقييم ← دليل التصحيح"
+  },
+  es: {
+    "Create a presentation":"Crear una presentación",
+    "Build an editable slide deck with lecturer presenter notes and a selected visual style.":"Crea una presentación editable con notas para el docente y un estilo visual elegido.",
+    "Number of slides":"Número de diapositivas",
+    "6 slides":"6 diapositivas","8 slides":"8 diapositivas","10 slides":"10 diapositivas","12 slides":"12 diapositivas",
+    "Presentation style":"Estilo de presentación","University professional":"Académico profesional","Minimal and clean":"Minimalista y limpio","Visual and engaging":"Visual y atractivo",
+    "Each slide includes lecturer-facing presenter notes in the editable PowerPoint. Your institution and lecturer details are added from your academic profile.":"Cada diapositiva incluye notas para el docente en el PowerPoint editable. Los datos de la institución y del docente se añaden desde tu perfil académico.",
+    "Build a complete teaching pack":"Crear un paquete docente completo",
+    "Research → lesson → notes → assessment → marking guide":"Investigación → lección → apuntes → evaluación → guía de calificación"
+  },
+  fr: {
+    "Create a presentation":"Créer une présentation",
+    "Build an editable slide deck with lecturer presenter notes and a selected visual style.":"Créez un diaporama modifiable avec des notes pour l’enseignant et un style visuel choisi.",
+    "Number of slides":"Nombre de diapositives",
+    "6 slides":"6 diapositives","8 slides":"8 diapositives","10 slides":"10 diapositives","12 slides":"12 diapositives",
+    "Presentation style":"Style de présentation","University professional":"Universitaire professionnel","Minimal and clean":"Minimaliste et épuré","Visual and engaging":"Visuel et attrayant",
+    "Each slide includes lecturer-facing presenter notes in the editable PowerPoint. Your institution and lecturer details are added from your academic profile.":"Chaque diapositive comprend des notes destinées à l’enseignant dans le PowerPoint modifiable. Les informations de l’établissement et de l’enseignant proviennent de votre profil académique.",
+    "Build a complete teaching pack":"Créer un dossier pédagogique complet",
+    "Research → lesson → notes → assessment → marking guide":"Recherche → cours → notes → évaluation → barème"
+  },
+  zh: {
+    "Create a presentation":"创建演示文稿",
+    "Build an editable slide deck with lecturer presenter notes and a selected visual style.":"创建可编辑的幻灯片，并附带讲师备注和所选视觉风格。",
+    "Number of slides":"幻灯片数量",
+    "6 slides":"6 张幻灯片","8 slides":"8 张幻灯片","10 slides":"10 张幻灯片","12 slides":"12 张幻灯片",
+    "Presentation style":"演示风格","University professional":"专业学术风格","Minimal and clean":"简约整洁","Visual and engaging":"生动且吸引人",
+    "Each slide includes lecturer-facing presenter notes in the editable PowerPoint. Your institution and lecturer details are added from your academic profile.":"每张幻灯片都在可编辑的 PowerPoint 中包含讲师备注。机构和讲师信息将从您的学术档案中添加。",
+    "Build a complete teaching pack":"创建完整教学资料包",
+    "Research → lesson → notes → assessment → marking guide":"研究 → 课程 → 讲义 → 评估 → 评分指南"
+  }
+};
+for (const language of Object.keys(presentationUiTranslations) as Array<Exclude<UiLanguage,"en">>) Object.assign(dictionaries[language], presentationUiTranslations[language]);
+
 export function translateUiText(value:string,language:UiLanguage):string { return language === "en" ? value : dictionaries[language][value] ?? value; }
