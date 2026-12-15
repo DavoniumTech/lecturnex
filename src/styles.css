@@ -3009,7 +3009,7 @@ html[dir=rtl] .document-reading,html[dir=rtl] .generated-compact-card .markdown-
 
 /* Compact circular language switcher: exactly the avatar's visual footprint. */
 .topbar-language-picker{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:40px;height:40px;margin:0;}
-.topbar-language-picker::after{content:"A文";position:absolute;inset:0;display:grid;place-items:center;color:var(--text);font-size:.82rem;font-weight:800;pointer-events:none;}
+.topbar-language-picker::after{content:attr(data-language-code);position:absolute;inset:0;display:grid;place-items:center;color:var(--text);font-size:.72rem;font-weight:850;letter-spacing:.02em;pointer-events:none;}
 .topbar-language-picker select{display:block;box-sizing:border-box;width:40px;height:40px;min-width:40px;min-height:40px;max-width:40px;max-height:40px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:transparent;font-size:0;appearance:none;-webkit-appearance:none;cursor:pointer;}
 .topbar-language-picker select option{color:var(--text);font-size:14px;}
 .topbar-brand-copy small{display:none;}
@@ -3673,3 +3673,9 @@ body > .notice.notice-floating {
 .feedback-priority .feedback-form .generate-actions{margin-top:4px}
 @media(max-width:760px){.welcome-cta{width:100%;min-width:0;min-height:48px;padding-inline:18px}}
 @media(max-width:560px){.feedback-priority{padding:13px}}
+
+
+/* Mobile home primary action: match the full-width Library action. */
+@media(max-width:760px){.welcome-row{display:grid;grid-template-columns:minmax(0,1fr)}.welcome-row>.welcome-cta{grid-column:1/-1;width:100%!important;max-width:none!important;min-width:0!important;justify-self:stretch!important;align-self:stretch!important;box-sizing:border-box;flex:1 1 auto;}}
+.topbar-language-picker{width:40px;height:40px;}
+.topbar-language-picker::after{font-size:.7rem;}
