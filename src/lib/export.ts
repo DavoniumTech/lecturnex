@@ -102,12 +102,12 @@ function parseBlocks(markdown: string): Array<{ heading?: string; blocks: Conten
   return sections.map((section) => ({
     ...section,
     blocks: section.blocks.flatMap((block) => {
-      if (block.kind !== "paragraph" || block.text.length <= 360) return [block];
+      if (block.kind !== "paragraph" || block.text.length <= 180) return [block];
       const sentences = block.text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [block.text];
       const pieces: string[] = [];
       let piece = "";
       for (const sentence of sentences) {
-        if (piece && (piece + " " + sentence).length > 330) {
+        if (piece && (piece + " " + sentence).length > 165) {
           pieces.push(piece.trim());
           piece = sentence;
         } else piece += (piece ? " " : "") + sentence;
@@ -133,7 +133,7 @@ function makeSlideGroups(markdown: string): Array<{ title: string; blocks: Conte
     for (const block of section.blocks) {
       const items = block.kind === "list" ? block.text.split("\n").map((text) => ({ kind: "paragraph" as const, text })) : [block];
       for (const item of items) {
-        if (batch.length >= 6 || (chars > 0 && chars + item.text.length > 760)) flush();
+        if (batch.length >= 4 || (chars > 0 && chars + item.text.length > 520)) flush();
         batch.push(item);
         chars += item.text.length;
       }
@@ -197,12 +197,12 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
     });
     slide.addShape(pptx.ShapeType.rect, { x: 0.72, y: 1.48, w: 0.72, h: 0.055, line: { color: "27A7A1", transparency: 100 }, fill: { color: "27A7A1" } });
 
-    const columns = group.blocks.length > 3 ? 2 : 1;
+    const columns = group.blocks.length > 2 ? 2 : 1;
     const rows = Math.ceil(group.blocks.length / columns);
     const gapX = 0.22;
     const cardW = columns === 2 ? 5.82 : 11.9;
     const cardGapY = 0.16;
-    const cardH = Math.min(1.36, Math.max(0.78, (4.95 - (rows - 1) * cardGapY) / rows));
+    const cardH = Math.min(2.2, Math.max(1.2, (4.95 - (rows - 1) * cardGapY) / rows));
     group.blocks.forEach((block, itemIndex) => {
       const col = columns === 2 ? itemIndex % 2 : 0;
       const row = Math.floor(itemIndex / columns);
@@ -222,7 +222,7 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
       });
       slide.addText(block.text, {
         x: x + 0.36, y: y + 0.15, w: cardW - 0.58, h: cardH - 0.3,
-        fontFace: "Aptos", fontSize: block.kind === "paragraph" && block.text.length > 250 ? 14 : 16,
+        fontFace: "Aptos", fontSize: block.text.length > 165 ? 17 : 18,
         color: "33465A", breakLine: false, valign: "middle", margin: 0.04, paraSpaceAfter: 7, fit: "shrink",
         bullet: false,
       });
