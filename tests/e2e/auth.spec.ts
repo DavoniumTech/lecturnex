@@ -874,6 +874,16 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.evaluate(() => history.back());
   await expect(page.locator(".topbar-brand-copy small")).toHaveCount(0);
   await expect(page.locator("#topbar-ui-language")).toBeVisible();
+  const headerControlSizes = await page.evaluate(() => {
+    const profile = document.querySelector<HTMLElement>(".profile-chip")!;
+    const language = document.querySelector<HTMLElement>("#topbar-ui-language")!;
+    const profileRect = profile.getBoundingClientRect();
+    const languageRect = language.getBoundingClientRect();
+    return { profileWidth: Math.round(profileRect.width), languageWidth: Math.round(languageRect.width), profileHeight: Math.round(profileRect.height), languageHeight: Math.round(languageRect.height), profileRadius: getComputedStyle(profile).borderRadius, languageRadius: getComputedStyle(language).borderRadius };
+  });
+  expect(headerControlSizes.languageWidth).toBe(headerControlSizes.profileWidth);
+  expect(headerControlSizes.languageHeight).toBe(headerControlSizes.profileHeight);
+  expect(headerControlSizes.languageRadius).toBe(headerControlSizes.profileRadius);
   if (page.viewportSize()!.width > 820) {
     await expect(page.locator(".topbar-heading h1")).toHaveText("Create academic work");
   }
@@ -908,6 +918,13 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await expect(page.getByText("Reprenez là où vous en étiez ou commencez quelque chose de nouveau.")).toBeVisible();
   await expect(page.locator(".welcome-row h2")).toHaveText("Votre travail académique, au même endroit.");
   await expect(page.locator(".welcome-greeting strong")).toContainText(/Bonjour|Bon après-midi|Bonsoir|Bonne nuit/);
+  await page.locator("#topbar-ui-language").selectOption("ha");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ha");
+  await expect(page.locator(".welcome-greeting strong")).toContainText(/Ina kwana|Barka da rana|Barka da yamma|Sai da safe/);
+  await page.locator("#topbar-ui-language").selectOption("en");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator(".welcome-greeting strong")).toContainText(/Good morning|Good afternoon|Good evening|Good night/);
+  await page.locator("#topbar-ui-language").selectOption("fr");
   const navTo = (target: string) => page.viewportSize()!.width <= 820
     ? page.locator(`.mobile-nav-item[data-page="${target}"]`)
     : page.locator(`.sidebar .nav-item[data-page="${target}"]`);
@@ -926,6 +943,25 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.locator("#topbar-ui-language").selectOption("en");
 });
 
+
+
+test("new installs follow the device colour scheme until a lecturer chooses a fixed theme", async ({ browser }) => {
+  const context = await browser.newContext({ colorScheme: "dark" });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    localStorage.removeItem("lecturnex-theme");
+    localStorage.setItem("lecturnex-launch-seen", "1");
+    localStorage.setItem("lecturnex-cookie-consent-v1", JSON.stringify({ necessary: true, analytics: false, savedAt: new Date().toISOString() }));
+  });
+  await page.goto("http://127.0.0.1:4173/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme-mode", "system");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await context.close();
+});
 
 test("first visit uses a brief app boot frame rather than a blocking launch splash", async ({ browser }) => {
   const context = await browser.newContext();
