@@ -930,12 +930,12 @@ function libraryView() {
   }
   const libraryPages = Math.max(1, Math.ceil(libraryTotal / LIBRARY_PAGE_SIZE));
   const libraryPercent = accountUsage.available ? Math.min(100, Math.round((accountUsage.libraryDocumentsUsed / Math.max(1, accountUsage.maxLibraryDocuments)) * 100)) : 0;
-  const libraryStorageMb = (accountUsage.libraryBytesUsed / (1024 * 1024)).toFixed(1);
-  const libraryStorageLimitMb = (accountUsage.maxLibraryBytes / (1024 * 1024)).toFixed(0);
+  const formatLibraryBytes = (bytes: number) => bytes < 1024 * 1024 ? Math.max(1, Math.round(bytes / 1024)) + " KB" : (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  const libraryStorageLabel = formatLibraryBytes(accountUsage.libraryBytesUsed) + " of " + formatLibraryBytes(accountUsage.maxLibraryBytes) + " used";
   return `
     <section class="page-intro-row"><div><span class="eyebrow">YOUR ACADEMIC WORK</span><h2>Everything you've saved</h2><p>Return to a teaching document or continue developing an idea.</p></div><button class="button button-primary" data-page="create">${icon("plus", 17)} Create something</button></section>
     <section class="library-capacity-panel">
-      <div class="library-capacity-copy"><span class="eyebrow">YOUR PRIVATE LIBRARY</span><strong>${accountUsage.available ? accountUsage.libraryDocumentsUsed : libraryTotal} of ${accountUsage.maxLibraryDocuments} documents</strong><small>${accountUsage.available ? libraryStorageMb + " MB of " + libraryStorageLimitMb + " MB used" : "Workspace capacity will appear when your account syncs."} · Your saved work is never automatically deleted.</small></div>
+      <div class="library-capacity-copy"><span class="eyebrow">YOUR PRIVATE LIBRARY</span><strong>${accountUsage.available ? accountUsage.libraryDocumentsUsed : libraryTotal} of ${accountUsage.maxLibraryDocuments} documents</strong><small>${accountUsage.available ? libraryStorageLabel : "Workspace capacity will appear when your account syncs."} · Your saved work is never automatically deleted.</small></div>
       <div class="library-capacity-meter" role="progressbar" aria-label="Saved library capacity" aria-valuemin="0" aria-valuemax="${accountUsage.maxLibraryDocuments}" aria-valuenow="${accountUsage.available ? accountUsage.libraryDocumentsUsed : libraryTotal}"><span style="width:${libraryPercent}%"></span></div>
     </section>
     <div class="library-toolbar"><div class="search-box">${icon("search", 17)}<input id="library-search" type="search" value="${escapeHtml(librarySearchQuery)}" placeholder="Search your saved work..." aria-label="Search documents"></div><span class="result-count">${libraryTotal} ${libraryTotal === 1 ? "document" : "documents"}</span></div>
@@ -2068,6 +2068,8 @@ async function loadCourses() {
 }
 
 async function loadLibrary() {
+  const preserveSearchFocus = page === "library" && document.activeElement?.id === "library-search";
+  const searchCaret = preserveSearchFocus ? (document.activeElement as HTMLInputElement).selectionStart : null;
   const requestedUserId = currentUser?.id;
   if (currentUser && (offlineAccess || !navigator.onLine)) {
     await restoreCachedWorkspace(currentUser.id);
@@ -2101,6 +2103,11 @@ async function loadLibrary() {
     if (currentUser?.id !== requestedUserId) return;
     void saveWorkspaceSnapshot(requestedUserId, "documents", documents).catch(() => undefined);
     if (page === "library" || page === "courses" || page === "create") render();
+    if (preserveSearchFocus && page === "library") {
+      const searchInput = document.getElementById("library-search") as HTMLInputElement | null;
+      searchInput?.focus();
+      if (searchInput && searchCaret !== null) searchInput.setSelectionRange(searchCaret, searchCaret);
+    }
   } catch (error) {
     if (currentUser?.id === requestedUserId) await restoreCachedWorkspace(requestedUserId);
     setNotice(friendlyError(error), "error");
