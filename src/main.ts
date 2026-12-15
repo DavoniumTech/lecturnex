@@ -570,7 +570,7 @@ function flashNotice() {
     <div class="notice notice-${noticeType}" role="${noticeType === "error" ? "alert" : "status"}" aria-live="${noticeType === "error" ? "assertive" : "polite"}">
       <span>${noticeType === "success" ? icon("check-circle", 17) : noticeType === "error" ? icon("alert-circle", 17) : icon("info", 17)}</span>
       <span>${escapeHtml(notice)}</span>
-      ${pendingShareFile && typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: [pendingShareFile] }) ? `<button type="button" class="button button-secondary notice-sync-button" data-action="share-export">${translateUiText("Share file", uiLanguage)}</button>` : ""}
+      ${pendingShareFile ? `<button type="button" class="button button-secondary notice-sync-button notice-share-button" data-action="share-export" aria-label="${translateUiText("Share file", uiLanguage)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg><span>${translateUiText("Share file", uiLanguage)}</span></button>` : ""}
       ${offlineAccess && navigator.onLine ? '<button type="button" class="button button-secondary notice-sync-button" data-action="sign-in-to-sync">Sign in to sync</button>' : ""}
       <button type="button" class="icon-button small" data-action="dismiss-notice" aria-label="Dismiss">${icon("close", 15)}</button>
     </div>` : "";
@@ -2801,7 +2801,27 @@ document.addEventListener("click", (event) => {
   const button = (event.target as Element | null)?.closest<HTMLButtonElement>(".notice [data-action]");
   if (!button) return;
   const action = button.dataset.action;
-  if (action === "dismiss-notice") {
+  if (action === "share-export") {
+    event.preventDefault();
+    const file = pendingShareFile;
+    if (!file || typeof navigator.share !== "function") {
+      setNotice("Your file is saved in Downloads. This browser does not support direct file sharing.", "info");
+      return;
+    }
+    // Invoke Web Share immediately inside this real tap so Android opens
+    // its native app chooser instead of requiring a separate file-manager step.
+    try {
+      const sharePromise = navigator.share({ files: [file], title: file.name });
+      void sharePromise.then(() => {
+        setNotice("Your file was shared with the app you selected.", "success");
+      }).catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setNotice("The share menu could not be opened. Your file is still saved in Downloads.", "info");
+      });
+    } catch {
+      setNotice("The share menu could not be opened. Your file is still saved in Downloads.", "info");
+    }
+  } else if (action === "dismiss-notice") {
     notice = "";
     noticeTimerKey = "";
     if (noticeTimer !== null) window.clearTimeout(noticeTimer);
