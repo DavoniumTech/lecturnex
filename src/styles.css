@@ -3430,7 +3430,7 @@ html[dir=rtl] .document-reading,html[dir=rtl] .generated-compact-card .markdown-
 .action-grid .action-card strong { line-height:1.35 !important; }
 .action-grid .action-card small { display:block; color:var(--muted) !important; line-height:1.5 !important; }
 
-.notice-share-button { display:inline-flex !important; align-items:center; justify-content:center; gap:7px; min-height:38px !important; padding:8px 13px !important; white-space:nowrap; }
+.notice-share-button { display:inline-flex !important; align-items:center; justify-content:center; width:40px !important; min-width:40px !important; height:40px !important; min-height:40px !important; padding:0 !important; border-radius:12px !important; }
 .action-grid .action-card { align-content:start; }
 .action-grid .action-card strong { font-size:.92rem !important; }
 @media(max-width:560px) {
