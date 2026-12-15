@@ -824,6 +824,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
     let userDailyLimit = DAILY_LIMIT;
     let maxExamQuestions = 5;
     let maxPresentationSlides = 5;
+    let maxLibraryDocuments = 150;
+    let maxLibraryBytes = 10 * 1024 * 1024;
     const { data: entitlement, error: entitlementError } = await db
       .from("user_plan_entitlements")
       .select("plan_key,status,ends_at")
@@ -837,7 +839,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const planKey = entitlementActive ? (cleanText(entitlement?.plan_key, 30) || "free") : "free";
     const { data: plan, error: planError } = await db
       .from("lecturnex_plan_catalog")
-      .select("daily_ai_credits,max_exam_questions,max_presentation_slides,max_courses")
+      .select("daily_ai_credits,max_exam_questions,max_presentation_slides,max_courses,max_library_documents,max_library_bytes")
       .eq("plan_key", planKey)
       .eq("enabled", true)
       .maybeSingle();
@@ -848,6 +850,45 @@ Deno.serve(async (request: Request): Promise<Response> => {
     userDailyLimit = boundedInteger(plan?.daily_ai_credits, DAILY_LIMIT, 1, 100);
     maxExamQuestions = boundedInteger(plan?.max_exam_questions, 5, 1, 100);
     maxPresentationSlides = boundedInteger(plan?.max_presentation_slides, 5, 5, 30);
+    maxLibraryDocuments = boundedInteger(plan?.max_library_documents, 150, 1, 10000);
+    maxLibraryBytes = boundedInteger(plan?.max_library_bytes, 10 * 1024 * 1024, 1024 * 1024, 2 * 1024 * 1024 * 1024);
+
+    // Read authoritative workspace usage before spending a provider request.
+    const { data: workspaceUsage, error: workspaceUsageError } = await db.rpc("get_lecturnex_workspace_usage");
+    if (workspaceUsageError || !workspaceUsage) {
+      console.error("Workspace allowance lookup failed:", workspaceUsageError?.message ?? "empty workspace usage");
+      return respond({ success: false, error: "We could not verify your library allowance. Please try again.", code: "workspace_usage_unavailable" }, 503);
+    }
+    const workspaceRecord = asObject(workspaceUsage);
+    if (workspaceRecord?.platform_capacity_available !== true) {
+      return respond({ success: false, error: "LECTURENEX is temporarily at its saved-work capacity. Please try again later.", code: "platform_database_capacity_reached" }, 503);
+    }
+    const libraryRecord = asObject(workspaceRecord?.library);
+    const libraryDocumentsUsed = boundedInteger(libraryRecord?.used, 0, 0, 10000);
+    const libraryBytesUsed = boundedInteger(libraryRecord?.bytes_used, 0, 0, 2 * 1024 * 1024 * 1024);
+    if (libraryDocumentsUsed >= maxLibraryDocuments) {
+      return respond({
+        success: false,
+        error: "Your saved library has reached its document limit. Remove a document you no longer need or review Plans & Usage for more capacity.",
+        code: "library_document_limit_reached",
+        maxLibraryDocuments,
+        libraryDocumentsUsed,
+        plan: planKey,
+      }, 403);
+    }
+    // Keep a small output reserve so a generation is not sent to a provider
+    // when the saved-document allowance is already too close to full.
+    const libraryOutputReserveBytes = 25_000;
+    if (libraryBytesUsed + libraryOutputReserveBytes > maxLibraryBytes) {
+      return respond({
+        success: false,
+        error: "Your saved library has reached its storage allowance. Remove older documents or review Plans & Usage for more capacity.",
+        code: "library_storage_limit_reached",
+        maxLibraryBytes,
+        libraryBytesUsed,
+        plan: planKey,
+      }, 403);
+    }
     if (task === "exam_questions" && questionCount > maxExamQuestions) {
       return respond({
         success: false,
