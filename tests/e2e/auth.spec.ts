@@ -189,6 +189,15 @@ test("Free interface localisation is independent from the English-only exam ques
   expect(edge).not.toContain('planKey === "free" && preferredLanguageCode !== "en"');
 });
 
+test("AI Edge Function restricts browser origins without relying on CORS for authentication", () => {
+  const edge = readFileSync("supabase/functions/lecturnex-ai/index.ts", "utf8");
+  expect(edge).toContain('"https://lecturenex.davoniumtech.com"');
+  expect(edge).toContain("function isAllowedOrigin(origin: string): boolean");
+  expect(edge).toContain("origin_not_allowed");
+  expect(edge).toContain("Every non-preflight request still requires a valid Supabase user JWT.");
+  expect(edge).not.toContain('"Access-Control-Allow-Origin": "*"');
+});
+
 test("light and dark secondary text meet WCAG AA contrast", async ({ page }) => {
   const readContrast = () => page.evaluate(() => {
     const root = getComputedStyle(document.documentElement);

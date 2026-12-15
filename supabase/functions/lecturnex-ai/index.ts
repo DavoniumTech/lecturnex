@@ -67,26 +67,49 @@ const LANGUAGE_LABELS: Record<string, string> = {
   other: "the lecturer's selected language",
 };
 
-// Keep CORS simple and compatible with the Supabase JS browser client.
-// Authentication is still required; CORS is not an authentication control.
+// Restrict browser callers to the production app, its own Pages previews,
+// and local development. This is defence in depth, not authentication:
+// every non-preflight request still requires a valid Supabase user JWT.
+const ALLOWED_ORIGINS = new Set([
+  "https://lecturenex.davoniumtech.com",
+  "https://lecturnex.pages.dev",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "http://localhost:4173",
+  "http://127.0.0.1:4173",
+]);
+
+function isAllowedOrigin(origin: string): boolean {
+  return ALLOWED_ORIGINS.has(origin) ||
+    /^https:\/\/[a-z0-9-]+\.lecturnex\.pages\.dev$/i.test(origin);
+}
+
 const CORS_HEADERS: Record<string, string> = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-retry-count, traceparent, tracestate, baggage",
   "Access-Control-Max-Age": "86400",
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
+  "Vary": "Origin",
+  "X-Content-Type-Options": "nosniff",
 };
+
+function corsHeaders(origin?: string): Record<string, string> {
+  const headers = { ...CORS_HEADERS };
+  if (origin && isAllowedOrigin(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
+}
 
 function respond(
   body: JsonObject,
   status = 200,
   extraHeaders: Record<string, string> = {},
+  origin?: string,
 ): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...CORS_HEADERS, ...extraHeaders },
+    headers: { ...corsHeaders(origin), ...extraHeaders },
   });
 }
 
@@ -635,12 +658,30 @@ function validateAssessmentMarkdown(markdown: string, questionCount: number, tot
 }
 
 Deno.serve(async (request: Request): Promise<Response> => {
+  const origin = request.headers.get("Origin") || undefined;
+  const reply = (
+    body: JsonObject,
+    status = 200,
+    extraHeaders: Record<string, string> = {},
+  ) => reply(body, status, extraHeaders, origin);
+
+  if (origin && !isAllowedOrigin(origin)) {
+    return new Response(JSON.stringify({
+      success: false,
+      error: "This application origin is not allowed.",
+      code: "origin_not_allowed",
+    }), {
+      status: 403,
+      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Vary": "Origin", "X-Content-Type-Options": "nosniff" },
+    });
+  }
+
   if (request.method === "OPTIONS") {
-    return new Response("ok", { status: 200, headers: CORS_HEADERS });
+    return new Response("ok", { status: 200, headers: corsHeaders(origin) });
   }
 
   if (request.method !== "POST") {
-    return respond({
+    return reply({
       success: false,
       error: "Only POST requests are supported.",
       code: "method_not_allowed",
@@ -656,7 +697,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const authorization = request.headers.get("Authorization");
 
     if (!authorization || !/^Bearer\s+\S+/i.test(authorization)) {
-      return respond({
+      return reply({
         success: false,
         error: "Please sign in before using LECTURNEX AI.",
         code: "authentication_required",
@@ -666,7 +707,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     // 2. Read and validate the request body.
     const declaredLength = Number(request.headers.get("content-length") ?? "0");
     if (declaredLength > MAX_REQUEST_SIZE) {
-      return respond({
+      return reply({
         success: false,
         error: "Request too large. Shorten the material and try again.",
         code: "request_too_large",
@@ -675,7 +716,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
     const rawBody = await request.text();
     if (new TextEncoder().encode(rawBody).byteLength > MAX_REQUEST_SIZE) {
-      return respond({
+      return reply({
         success: false,
         error: "Request too large. Shorten the material and try again.",
         code: "request_too_large",
@@ -686,7 +727,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     try {
       parsedBody = JSON.parse(rawBody);
     } catch {
-      return respond({
+      return reply({
         success: false,
         error: "Invalid JSON request.",
         code: "invalid_json",
@@ -695,7 +736,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
     const body = asObject(parsedBody);
     if (!body) {
-      return respond({
+      return reply({
         success: false,
         error: "The request body must be a JSON object.",
         code: "invalid_request_body",
@@ -705,7 +746,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     // 3. Validate the academic task and its main inputs.
     const taskValue = cleanText(body.taskType, 50);
     if (!TASKS.includes(taskValue as TaskType)) {
-      return respond({
+      return reply({
         success: false,
         error: "Select a supported LECTURNEX academic task.",
         code: "unsupported_task",
@@ -716,7 +757,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
     const topic = cleanText(body.topic, 250);
     if (topic.length < 3) {
-      return respond({
+      return reply({
         success: false,
         error: "Enter a clear academic topic.",
         code: "topic_required",
@@ -730,7 +771,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const researchProjectId = researchProjectIdText || null;
 
     if (courseId !== null && !validUuid(courseId)) {
-      return respond({
+      return reply({
         success: false,
         error: "Invalid course identifier.",
         code: "invalid_course_id",
@@ -738,7 +779,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     }
 
     if (researchProjectId !== null && !validUuid(researchProjectId)) {
-      return respond({
+      return reply({
         success: false,
         error: "Invalid research project identifier.",
         code: "invalid_research_project_id",
@@ -749,18 +790,18 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const sourceText = cleanText(body.sourceText, 20_000);
     const requestedSourceIds = Array.isArray(body.sourceDocumentIds) ? body.sourceDocumentIds : [];
     if (requestedSourceIds.length > 5) {
-      return respond({ success: false, error: "Select no more than five saved documents.", code: "too_many_source_documents" }, 400);
+      return reply({ success: false, error: "Select no more than five saved documents.", code: "too_many_source_documents" }, 400);
     }
     if (requestedSourceIds.some((id) => !validUuid(id))) {
-      return respond({ success: false, error: "One or more selected documents are invalid.", code: "invalid_source_document_id" }, 400);
+      return reply({ success: false, error: "One or more selected documents are invalid.", code: "invalid_source_document_id" }, 400);
     }
     const sourceDocumentIds = [...new Set(requestedSourceIds as string[])];
     if (sourceDocumentIds.length && !courseId) {
-      return respond({ success: false, error: "Choose a course before selecting saved documents.", code: "source_course_required" }, 400);
+      return reply({ success: false, error: "Choose a course before selecting saved documents.", code: "source_course_required" }, 400);
     }
 
     if (task === "research_summary" && sourceText.length < 100) {
-      return respond({
+      return reply({
         success: false,
         error: "Provide at least 100 characters of research material to analyse. LECTURNEX will not invent research sources.",
         code: "source_material_required",
@@ -814,7 +855,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       await db.auth.getUser(accessToken);
 
     if (authError || !authData.user) {
-      return respond({
+      return reply({
         success: false,
         error: "Your session is invalid or expired. Please sign in again.",
         code: "invalid_session",
@@ -827,18 +868,18 @@ Deno.serve(async (request: Request): Promise<Response> => {
     // This check is enforced in Postgres, not by client-side UI state.
     const deviceId = cleanText(body.deviceId, 64);
     if (!validUuid(deviceId)) {
-      return respond({ success: false, error: "We could not verify this device. Refresh LECTURENEX and try again.", code: "device_identity_required" }, 400);
+      return reply({ success: false, error: "We could not verify this device. Refresh LECTURENEX and try again.", code: "device_identity_required" }, 400);
     }
     const deviceDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(deviceId));
     const deviceHash = Array.from(new Uint8Array(deviceDigest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
     const { data: deviceClaim, error: deviceClaimError } = await db.rpc("claim_lecturnex_device", { p_device_hash: deviceHash });
     if (deviceClaimError || !deviceClaim) {
       console.error("AI device account check failed:", deviceClaimError?.message ?? "empty device claim");
-      return respond({ success: false, error: "We could not verify the AI access for this device. Please try again shortly.", code: "device_check_unavailable" }, 503);
+      return reply({ success: false, error: "We could not verify the AI access for this device. Please try again shortly.", code: "device_check_unavailable" }, 503);
     }
     const deviceClaimData = asObject(deviceClaim);
     if (deviceClaimData?.allowed !== true) {
-      return respond({ success: false, error: "This device is already linked to another LECTURENEX account. To protect shared AI resources, sign in with the original account or contact LECTURENEX support to request a device review.", code: "device_account_mismatch" }, 403);
+      return reply({ success: false, error: "This device is already linked to another LECTURENEX account. To protect shared AI resources, sign in with the original account or contact LECTURENEX support to request a device review.", code: "device_account_mismatch" }, 403);
     }
 
     // Read the user's server-controlled plan entitlement. Missing entitlements
@@ -855,7 +896,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       .maybeSingle();
     if (entitlementError) {
       console.error("Plan entitlement lookup failed:", entitlementError.message);
-      return respond({ success: false, error: "We could not verify your account allowance. Please try again.", code: "plan_lookup_unavailable" }, 503);
+      return reply({ success: false, error: "We could not verify your account allowance. Please try again.", code: "plan_lookup_unavailable" }, 503);
     }
     const entitlementActive = entitlement?.status === "active" && (!entitlement?.ends_at || new Date(entitlement.ends_at).getTime() > Date.now());
     const planKey = entitlementActive ? (cleanText(entitlement?.plan_key, 30) || "free") : "free";
@@ -867,7 +908,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       .maybeSingle();
     if (planError) {
       console.error("Plan catalogue lookup failed:", planError.message);
-      return respond({ success: false, error: "We could not verify your account allowance. Please try again.", code: "plan_lookup_unavailable" }, 503);
+      return reply({ success: false, error: "We could not verify your account allowance. Please try again.", code: "plan_lookup_unavailable" }, 503);
     }
     userDailyLimit = boundedInteger(plan?.daily_ai_credits, DAILY_LIMIT, 1, 100);
     maxExamQuestions = boundedInteger(plan?.max_exam_questions, 5, 1, 100);
@@ -879,27 +920,27 @@ Deno.serve(async (request: Request): Promise<Response> => {
     // authorization: a Free account cannot bypass this check with a custom API call.
     const preferredLanguageCode = cleanText(body.preferredLanguage ?? body.language, 16).toLowerCase() || "en";
     if (!Object.hasOwn(LANGUAGE_LABELS, preferredLanguageCode)) {
-      return respond({ success: false, error: "Select a supported academic language.", code: "unsupported_generation_language" }, 400);
+      return reply({ success: false, error: "Select a supported academic language.", code: "unsupported_generation_language" }, 400);
     }
     if (planKey === "free" && task === "exam_questions" && preferredLanguageCode !== "en") {
-      return respond({ success: false, error: "Free accounts can generate examination questions in English. Other academic tasks support all currently available generation languages.", code: "exam_language_plan_required", requiredPlan: "pro", plan: planKey }, 403);
+      return reply({ success: false, error: "Free accounts can generate examination questions in English. Other academic tasks support all currently available generation languages.", code: "exam_language_plan_required", requiredPlan: "pro", plan: planKey }, 403);
     }
 
     // Read authoritative workspace usage before spending a provider request.
     const { data: workspaceUsage, error: workspaceUsageError } = await db.rpc("get_lecturnex_workspace_usage");
     if (workspaceUsageError || !workspaceUsage) {
       console.error("Workspace allowance lookup failed:", workspaceUsageError?.message ?? "empty workspace usage");
-      return respond({ success: false, error: "We could not verify your library allowance. Please try again.", code: "workspace_usage_unavailable" }, 503);
+      return reply({ success: false, error: "We could not verify your library allowance. Please try again.", code: "workspace_usage_unavailable" }, 503);
     }
     const workspaceRecord = asObject(workspaceUsage);
     if (workspaceRecord?.platform_capacity_available !== true) {
-      return respond({ success: false, error: "LECTURENEX is temporarily at its saved-work capacity. Please try again later.", code: "platform_database_capacity_reached" }, 503);
+      return reply({ success: false, error: "LECTURENEX is temporarily at its saved-work capacity. Please try again later.", code: "platform_database_capacity_reached" }, 503);
     }
     const libraryRecord = asObject(workspaceRecord?.library);
     const libraryDocumentsUsed = boundedInteger(libraryRecord?.used, 0, 0, 10000);
     const libraryBytesUsed = boundedInteger(libraryRecord?.bytes_used, 0, 0, 2 * 1024 * 1024 * 1024);
     if (libraryDocumentsUsed >= maxLibraryDocuments) {
-      return respond({
+      return reply({
         success: false,
         error: "Your saved library has reached its document limit. Remove a document you no longer need or review Plans & Usage for more capacity.",
         code: "library_document_limit_reached",
@@ -912,7 +953,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     // when the saved-document allowance is already too close to full.
     const libraryOutputReserveBytes = 25_000;
     if (libraryBytesUsed + libraryOutputReserveBytes > maxLibraryBytes) {
-      return respond({
+      return reply({
         success: false,
         error: "Your saved library has reached its storage allowance. Remove older documents or review Plans & Usage for more capacity.",
         code: "library_storage_limit_reached",
@@ -922,7 +963,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       }, 403);
     }
     if (task === "exam_questions" && questionCount > maxExamQuestions) {
-      return respond({
+      return reply({
         success: false,
         error: `Your current plan supports up to ${maxExamQuestions} questions per paper. You can adjust the question count or review plan options.`,
         code: "exam_question_limit",
@@ -932,7 +973,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     }
 
     if (task === "presentation_deck" && slideCount > maxPresentationSlides) {
-      return respond({
+      return reply({
         success: false,
         error: `Your current plan supports up to ${maxPresentationSlides} slides per presentation. Review plan options to unlock longer decks.`,
         code: "presentation_slide_limit",
@@ -954,18 +995,18 @@ Deno.serve(async (request: Request): Promise<Response> => {
     });
     if (reservationError || !reservation) {
       console.error("AI credit reservation failed:", reservationError?.message ?? "empty reservation");
-      return respond({ success: false, error: "We could not verify your AI allowance. Please retry shortly.", code: "usage_check_unavailable" }, 503);
+      return reply({ success: false, error: "We could not verify your AI allowance. Please retry shortly.", code: "usage_check_unavailable" }, 503);
     }
     const reservationData = asObject(reservation);
     if (reservationData?.duplicate === true) {
-      return respond({ success: false, error: "This request has already been submitted. Please start a new request if you still need a result.", code: "duplicate_request" }, 409);
+      return reply({ success: false, error: "This request has already been submitted. Please start a new request if you still need a result.", code: "duplicate_request" }, 409);
     }
     if (reservationData?.allowed !== true) {
       const reason = cleanText(reservationData?.reason, 40);
       if (reason === "minute_limit") {
-        return respond({ success: false, error: "Please wait a moment before making another request.", code: "minute_limit_reached", retryAfterSeconds: 60 }, 429, { "Retry-After": "60" });
+        return reply({ success: false, error: "Please wait a moment before making another request.", code: "minute_limit_reached", retryAfterSeconds: 60 }, 429, { "Retry-After": "60" });
       }
-      return respond({ success: false, error: "You have used today's LECTURENEX AI credits. Your allowance refreshes on a rolling 24-hour basis.", code: "daily_limit_reached", dailyLimit: userDailyLimit }, 429);
+      return reply({ success: false, error: "You have used today's LECTURENEX AI credits. Your allowance refreshes on a rolling 24-hour basis.", code: "daily_limit_reached", dailyLimit: userDailyLimit }, 429);
     }
     const dailyCount = boundedInteger(reservationData?.daily_used, 1, 1, userDailyLimit);
     reservationContext = { db, requestId, task };
@@ -982,7 +1023,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
     if (profileError) {
       console.error("Profile lookup failed:", profileError.message);
-      return respond({
+      return reply({
         success: false,
         error: "Could not load your lecturer profile. Please check your profile setup.",
         code: "profile_lookup_failed",
@@ -1003,7 +1044,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
       if (error || !data) {
         console.error("Course lookup failed:", error?.message ?? "not found");
-        return respond({
+        return reply({
           success: false,
           error: "The selected course was not found or is not accessible.",
           code: "course_not_found",
@@ -1026,11 +1067,11 @@ Deno.serve(async (request: Request): Promise<Response> => {
         .limit(5);
       if (sourceError) {
         console.error("Selected source lookup failed:", sourceError.message);
-        return respond({ success: false, error: "We could not load the selected course materials. Please refresh and try again.", code: "source_lookup_failed" }, 500);
+        return reply({ success: false, error: "We could not load the selected course materials. Please refresh and try again.", code: "source_lookup_failed" }, 500);
       }
       const rows = sourceRows ?? [];
       if (rows.length !== sourceDocumentIds.length) {
-        return respond({ success: false, error: "One or more selected documents are not available in this course. Choose them again.", code: "source_document_not_available" }, 403);
+        return reply({ success: false, error: "One or more selected documents are not available in this course. Choose them again.", code: "source_document_not_available" }, 403);
       }
       let remainingCharacters = 12_000;
       for (const row of rows) {
@@ -1066,7 +1107,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
       if (error || !data) {
         console.error("Research project lookup failed:", error?.message ?? "not found");
-        return respond({
+        return reply({
           success: false,
           error: "The selected research project was not found or is not accessible.",
           code: "research_project_not_found",
@@ -1199,7 +1240,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
       const safe = error instanceof Error ? error.message : "provider_failure";
       console.error("LECTURNEX AI fallback exhausted:", safe);
       await recordEvent(db, { userId: user.id, task, status: "failed", duration: Date.now() - startedAt, errorCode: "all_providers_unavailable" });
-      return respond({
+      return reply({
         success: false,
         error: "The academic assistant is temporarily busy. Your work has not been lost. Please try again shortly.",
         code: "ai_temporarily_unavailable",
@@ -1226,7 +1267,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
         errorCode: "empty_model_response",
       });
 
-      return respond({
+      return reply({
         success: false,
         error: "The AI returned an empty response. Please try again.",
         code: "empty_model_response",
@@ -1244,7 +1285,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
         errorCode: "invalid_model_json",
       });
 
-      return respond({
+      return reply({
         success: false,
         error: "The AI response could not be read. Please try again.",
         code: "invalid_model_json",
@@ -1263,7 +1304,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
         errorCode: "incomplete_model_output",
       });
 
-      return respond({
+      return reply({
         success: false,
         error: "The academic document was incomplete. Please try again with a more specific topic.",
         code: "incomplete_model_output",
@@ -1275,7 +1316,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
       const presenterNotes = contentMarkdown.match(/^\s*(?:\*\*)?Presenter notes?(?:\*\*)?:/gim) || [];
       if (slideHeadings.length !== slideCount - 1 || presenterNotes.length !== slideCount - 1) {
         await recordEvent(db, { userId: user.id, task, status: "failed", duration: Date.now() - startedAt, inputTokens, outputTokens, errorCode: "presentation_structure_invalid" });
-        return respond({ success: false, error: "The presentation did not include the requested slide count and presenter notes. Please try again.", code: "presentation_structure_invalid" }, 502);
+        return reply({ success: false, error: "The presentation did not include the requested slide count and presenter notes. Please try again.", code: "presentation_structure_invalid" }, 502);
       }
     }
 
@@ -1289,7 +1330,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
           duration: Date.now() - startedAt,
           errorCode: "assessment_validation_failed",
         });
-        return respond({
+        return reply({
           success: false,
           error: "The assessment draft did not pass its question-count and mark-total checks. Please try again; no incorrect paper was saved.",
           code: "assessment_validation_failed",
@@ -1369,7 +1410,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
         errorCode: "document_save_failed",
       });
 
-      return respond({
+      return reply({
         success: false,
         error: "The document was generated but could not be saved. Please try again.",
         code: "document_save_failed",
@@ -1382,7 +1423,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
     if (finishError) {
       await db.from("generated_documents").delete().eq("id", saved.id);
       console.error("AI reservation finalization failed:", finishError.message);
-      return respond({ success: false, error: "We could not confirm this generation. Please retry.", code: "usage_finalize_failed" }, 503);
+      return reply({ success: false, error: "We could not confirm this generation. Please retry.", code: "usage_finalize_failed" }, 503);
     }
     const durationMs = Date.now() - startedAt;
     const eventRecorded = await recordEvent(db, {
@@ -1409,7 +1450,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
         console.error("Could not remove document after usage-record failure:", cleanupError.message);
       }
 
-      return respond({
+      return reply({
         success: false,
         error: "We could not securely record AI usage. Please retry later.",
         code: "usage_record_failed",
@@ -1417,7 +1458,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
     }
 
     // 16. Return the saved document in the response shape used by the frontend.
-    return respond({
+    return reply({
       success: true,
       product: "LECTURNEX",
       engine: "LECTURNEX Academic Work Engine",
@@ -1451,7 +1492,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
     const message = error instanceof Error ? error.message : "Unknown error";
     console.error("LECTURNEX AI Engine error:", message);
 
-    return respond({
+    return reply({
       success: false,
       error: "LECTURNEX could not complete this request. Please try again.",
       code: "internal_error",
