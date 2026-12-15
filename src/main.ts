@@ -260,7 +260,7 @@ async function refreshAccountUsage(force = false): Promise<void> {
       localStorage.setItem("lecturnex-ui-language", "en");
       if (profile) {
         const preferences = { ...(profile.preferences || {}), uiLanguage: "en" };
-        void saveProfile(requestedUserId, { preferences }).then((saved) => {
+        void saveProfile(requestedUserId, { preferences, preferred_language: "en" }).then((saved) => {
           if (currentUser?.id === requestedUserId) {
             profile = saved;
             localStorage.setItem(profileCacheKey(requestedUserId), JSON.stringify(saved));
