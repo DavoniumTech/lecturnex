@@ -172,6 +172,17 @@ function startForegroundNotifications(messaging: ReturnType<typeof getMessaging>
   if (foregroundListenerStarted) return;
   foregroundListenerStarted = true;
   onMessage(messaging, (payload: MessagePayload) => {
+    const title = payload.notification?.title || "LECTURENEX";
+    const body = payload.notification?.body || "You have a new notification.";
+    const url = payload.data?.url || "https://lecturenex.davoniumtech.com/#notifications";
+    if (Notification.permission === "granted") {
+      void navigator.serviceWorker.ready.then((registration) => registration.showNotification(title, {
+        body,
+        icon: new URL("./icons/lecturenex-icon-192.png", window.location.origin).href,
+        tag: payload.messageId || "lecturenex-update",
+        data: { url, lecturenexForeground: true },
+      })).catch((error) => console.warn("Foreground system notification could not be displayed:", error));
+    }
     window.dispatchEvent(new CustomEvent("lecturenex:notification", { detail: payload }));
   });
 }
