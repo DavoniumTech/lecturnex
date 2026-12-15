@@ -1143,3 +1143,28 @@ test("AI device account binding is server-enforced and private", () => {
   expect(migration).toContain("alter table private.ai_device_bindings enable row level security");
   expect(migration).toContain("revoke all on table private.ai_device_bindings from public, anon, authenticated");
 });
+
+
+test("workspace capacity is plan-aware, visible and enforced by the server", () => {
+  const capacityMigration = readFileSync("supabase/migrations/20261215162538_lecturenex_workspace_capacity_limits.sql", "utf8");
+  const cleanupMigration = readFileSync("supabase/migrations/20261215163026_lecturnex_capacity_and_ai_guard_cleanup.sql", "utf8");
+  const usage = readFileSync("src/lib/usage.ts", "utf8");
+  const data = readFileSync("src/lib/data.ts", "utf8");
+  const application = readFileSync("src/main.ts", "utf8");
+  const usagePage = readFileSync("src/pages/usage.ts", "utf8");
+
+  expect(capacityMigration).toContain("max_library_documents");
+  expect(capacityMigration).toContain("when 'free' then 150");
+  expect(capacityMigration).toContain("library_document_limit_reached");
+  expect(capacityMigration).toContain("max_active_workflows");
+  expect(capacityMigration).toContain("get_lecturnex_workspace_usage");
+  expect(capacityMigration).toContain("security invoker");
+  expect(cleanupMigration).toContain("interval '30 days'");
+  expect(usage).toContain('rpc("get_lecturnex_workspace_usage")');
+  expect(data).toContain("listLibraryDocuments");
+  expect(data).toContain("query.range(start, start + safeSize - 1)");
+  expect(application).toContain('data-action="library-page-next"');
+  expect(application).toContain("YOUR PRIVATE LIBRARY");
+  expect(usagePage).toContain("Saved library");
+  expect(usagePage).toContain("Active workflows");
+});
