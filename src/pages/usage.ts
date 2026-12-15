@@ -42,7 +42,7 @@ export function renderUsageCard(accountUsage: AccountUsage, icon: IconRenderer, 
       <div class="usage-card-detail">
         <div><span>Exam questions</span><strong>Up to ${accountUsage.maxExamQuestions}</strong></div>
         <div><span>Presentation slides</span><strong>Up to ${accountUsage.maxPresentationSlides}</strong></div>
-        <div><span>Courses</span><strong>Up to ${accountUsage.maxCourses}</strong></div>
+        <div><span>Courses</span><strong>${accountUsage.coursesUsed} / ${accountUsage.maxCourses}</strong></div>
         <div><span>Saved library</span><strong>${accountUsage.maxLibraryDocuments} documents</strong></div>
         <div><span>Library storage</span><strong>${formatMegabytes(accountUsage.maxLibraryBytes)}</strong></div>
         <div><span>Active workflows</span><strong>Up to ${accountUsage.maxActiveWorkflows}</strong></div>
@@ -99,7 +99,7 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer):
           <article><span>Credits remaining</span><strong>${accountUsage.available ? accountUsage.remaining : "—"} / ${accountUsage.dailyLimit}</strong><small>Successful AI generations in the last 24 hours</small></article>
           <article><span>Exam question limit</span><strong>${accountUsage.maxExamQuestions}</strong><small>Maximum questions in one generation</small></article>
           <article><span>Presentation slide limit</span><strong>${accountUsage.maxPresentationSlides}</strong><small>Maximum slides in one generated deck</small></article>
-          <article><span>Course limit</span><strong>${accountUsage.maxCourses}</strong><small>Maximum courses in your workspace</small></article>
+          <article><span>Courses</span><strong>${accountUsage.coursesUsed} / ${accountUsage.maxCourses}</strong><small>Saved courses in your workspace</small></article>
           <article><span>Allowance period</span><strong>Rolling 24 hours</strong><small>Earlier generations leave the window as time passes</small></article>
         </div>
         <p class="usage-disclaimer">One credit is one successful AI generation request. Saved documents stay in your library until you delete them. The server enforces your document and storage limits; failed AI requests are not counted as successful generations.</p>
