@@ -3093,7 +3093,7 @@ html[dir=rtl] .document-reading,html[dir=rtl] .generated-compact-card .markdown-
 }
 :root[data-theme="dark"] .topbar-language-picker select {
   background-color:var(--surface) !important;
-  color:var(--text) !important;
+  color:transparent !important;
 }
 :root[data-theme="dark"] button:focus-visible,
 :root[data-theme="dark"] a:focus-visible,
