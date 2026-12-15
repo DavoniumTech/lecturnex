@@ -1274,6 +1274,16 @@ Produce the best useful work product for this lecturer, in the lecturer's select
       }, 502);
     }
 
+    const usage = asObject(providerData?.usage);
+    const inputTokens = typeof usage?.prompt_tokens === "number" &&
+        Number.isFinite(usage.prompt_tokens)
+      ? usage.prompt_tokens
+      : null;
+    const outputTokens = typeof usage?.completion_tokens === "number" &&
+        Number.isFinite(usage.completion_tokens)
+      ? usage.completion_tokens
+      : null;
+
     const output = parseModelJson(rawOutput);
     if (!output) {
       console.error("AI provider returned content that was not a valid JSON object.");
@@ -1348,16 +1358,6 @@ Produce the best useful work product for this lecturer, in the lecturer's select
       references_to_verify: cleanStringArray(output.references_to_verify, 30, 500),
       quality_notes: cleanStringArray(output.quality_notes, 20, 500),
     };
-
-    const usage = asObject(providerData?.usage);
-    const inputTokens = typeof usage?.prompt_tokens === "number" &&
-        Number.isFinite(usage.prompt_tokens)
-      ? usage.prompt_tokens
-      : null;
-    const outputTokens = typeof usage?.completion_tokens === "number" &&
-        Number.isFinite(usage.completion_tokens)
-      ? usage.completion_tokens
-      : null;
 
     // 14. Save the generated academic document using the user's RLS context.
     const { data: saved, error: saveError } = await db
