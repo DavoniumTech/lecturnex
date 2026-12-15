@@ -2159,7 +2159,7 @@ function setOnboardingStep(nextStep: number, validateCurrent = false): void {
 
 window.addEventListener("popstate", (event: PopStateEvent) => {
   const state = event.state as Partial<LecturnexHistoryState> | null;
-  const validPages: Page[] = ["home", "courses", "create", "library", "offline", "usage", "settings", "privacy", "terms", "admin"];
+  const validPages: Page[] = ["home", "courses", "create", "library", "offline", "usage", "guide", "settings", "privacy", "terms", "admin"];
   const validSections: SettingsSection[] = ["overview", "profile", "appearance", "privacy", "offline", "support"];
   if (state?.app !== "lecturnex" || !state.page || !validPages.includes(state.page)) return;
 
