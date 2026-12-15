@@ -62,7 +62,7 @@ test("the browser PDF renderer produces visible, non-empty A4 pages", async ({ p
       const blob = await worker.toPdf().outputPdf("blob") as Blob;
       const header = await blob.slice(0, 5).text();
       const preview = await blob.slice(0, Math.min(blob.size, 2_000_000)).text();
-      const pages = (preview.match(/\\/Type\\s*\\/Page\\b/g) || []).length;
+      const pages = (preview.match(new RegExp("/Type\\s*/Page\\b", "g")) || []).length;
       return { width: canvas.width, height: canvas.height, inkPixels, size: blob.size, header, pages };
     } finally {
       root.remove();
