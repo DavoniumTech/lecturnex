@@ -2722,6 +2722,10 @@ app.addEventListener("click", async (event) => {
       selectedDocument = null;
       editingDocument = false;
       await loadLibrary();
+      if (currentUser) {
+        const cachedDocuments = await listDocuments(100);
+        void saveWorkspaceSnapshot(currentUser.id, "documents", cachedDocuments).catch(() => undefined);
+      }
       setNotice("Document deleted from your library.", "success");
     } catch (error) {
       setNotice(friendlyError(error), "error");
@@ -3297,6 +3301,10 @@ app.addEventListener("submit", async (event) => {
         content_markdown: String(data.get("content_markdown") || "").trim(),
       });
       await loadLibrary();
+      if (currentUser) {
+        const cachedDocuments = await listDocuments(100);
+        void saveWorkspaceSnapshot(currentUser.id, "documents", cachedDocuments).catch(() => undefined);
+      }
       editingDocument = false;
       notice = "Your changes have been saved to your library.";
       noticeType = "success";
@@ -3383,6 +3391,11 @@ app.addEventListener("submit", async (event) => {
         title: result.document!.title,
         content: result.document!.contentMarkdown,
       };
+      if (currentUser) {
+        void listDocuments(100).then((cachedDocuments) =>
+          saveWorkspaceSnapshot(currentUser!.id, "documents", cachedDocuments)
+        ).catch(() => undefined);
+      }
       const completedTask = String(data.get("taskType") || "");
       let workflowPersistenceWarning = "";
       generatedTask = completedTask;
