@@ -2715,15 +2715,21 @@ app.addEventListener("click", async (event) => {
   } else if (action === "save-notification-preferences") {
     if (!currentUser) return;
     const read = (id: string) => Boolean(document.querySelector<HTMLInputElement>(id)?.checked);
+    const pushRequested = read("#pref-push");
     const nextPreferences: NotificationPreferences = {
       in_app_enabled: read("#pref-in-app"),
-      push_enabled: notificationPreferences.push_enabled,
+      push_enabled: pushRequested,
       billing_enabled: read("#pref-billing"),
       academic_enabled: read("#pref-academic"),
       product_updates_enabled: read("#pref-product"),
       weekly_digest_enabled: read("#pref-weekly"),
     };
     try {
+      if (pushRequested && !notificationPreferences.push_enabled) {
+        await enablePushNotifications(currentUser.id);
+      } else if (!pushRequested && notificationPreferences.push_enabled) {
+        await disablePushNotifications(currentUser.id);
+      }
       await saveNotificationPreferences(currentUser.id, nextPreferences);
       notificationPreferences = nextPreferences;
       render();
