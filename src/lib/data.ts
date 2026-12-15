@@ -63,6 +63,31 @@ export async function listDocuments(limit = 100): Promise<AcademicDocument[]> {
   return (data ?? []) as AcademicDocument[];
 }
 
+/** Fetch one bounded library page. The exact count is used for honest capacity and pagination. */
+export async function listLibraryDocuments(
+  userId: string,
+  page = 0,
+  search = "",
+  pageSize = 50,
+): Promise<{ documents: AcademicDocument[]; count: number }> {
+  const safePage = Math.max(0, Math.floor(page));
+  const safeSize = Math.max(10, Math.min(100, Math.floor(pageSize)));
+  const safeSearch = search.trim().slice(0, 80).replace(/[,%()\\]/g, " ").replace(/\\s+/g, " ");
+  let query = supabase
+    .from("generated_documents")
+    .select("id, title, document_type, content_markdown, structured_content, input_summary, status, created_at, ai_provider, ai_model, course_id, document_metadata", { count: "exact" })
+    .eq("owner_user_id", userId)
+    .order("created_at", { ascending: false });
+  if (safeSearch) {
+    const term = safeSearch.replace(/[*]/g, " ");
+    query = query.or("title.ilike.%"+term+"%,document_type.ilike.%"+term+"%,input_summary.ilike.%"+term+"%");
+  }
+  const start = safePage * safeSize;
+  const { data, error, count } = await query.range(start, start + safeSize - 1);
+  if (error) throw error;
+  return { documents: (data ?? []) as AcademicDocument[], count: count ?? 0 };
+}
+
 /** Delete one saved academic document. Supabase row-level security enforces ownership. */
 export async function deleteDocument(documentId: string): Promise<void> {
   const { error } = await supabase
