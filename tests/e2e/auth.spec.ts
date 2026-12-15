@@ -591,7 +591,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       color: getComputedStyle(element.parentElement as HTMLElement).color,
     }))
   );
-  expect(iconStyles).toHaveLength(4);
+  expect(iconStyles).toHaveLength(5);
   for (const style of iconStyles) {
     expect(style.stroke).not.toBe("none");
     expect(style.color).not.toBe("rgb(0, 0, 0)");
