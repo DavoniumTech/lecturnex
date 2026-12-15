@@ -2,6 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { UI_LANGUAGES, getMissingUiTranslations } from "../../src/lib/i18n";
 import { getLegacyHostRedirect } from "../../src/lib/canonicalHost";
 import { markdownToHtml } from "../../src/lib/format";
 import { buildHandoutHtml, createPowerPointBlob } from "../../src/lib/export";
@@ -196,6 +197,67 @@ test("AI Edge Function restricts browser origins without relying on CORS for aut
   expect(edge).toContain("origin_not_allowed");
   expect(edge).toContain("valid Supabase user JWT");
   expect(edge).not.toContain('"Access-Control-Allow-Origin": "*"');
+});
+
+test("core workspace screens have translations for every supported interface language", () => {
+  const requiredStrings = [
+  "Academic workspace",
+  "Academic discipline",
+  "Add a course",
+  "Course workspace not found",
+  "Back to My Courses",
+  "Open course workspace",
+  "ACADEMIC WORK ENGINE",
+  "Optional",
+  "Standard",
+  "Detailed",
+  "Concise",
+  "Intermediate",
+  "Introductory",
+  "Advanced",
+  "Mixed",
+  "Recommended",
+  "Balanced across levels",
+  "Remember and understand",
+  "Apply and analyse",
+  "Evaluate and create",
+  "Emphasise higher-order thinking",
+  "Essay",
+  "Short answer",
+  "Multiple choice",
+  "Your work is saved to your private library.",
+  "Save task offline",
+  "Turn into lesson plan",
+  "YOUR ACADEMIC WORK",
+  "Everything you've saved",
+  "MAKE LECTURENEX YOURS",
+  "Academic profile",
+  "Appearance and accessibility",
+  "Account and privacy",
+  "Offline and device storage",
+  "Help and support",
+  "Choose one area to update. Each section opens on its own focused page.",
+  "WELCOME TO YOUR ACADEMIC SPACE",
+  "YOUR ACADEMIC BACKGROUND",
+  "Tell us about your work.",
+  "Choose your qualification",
+  "Choose your position",
+  "YOUR TEACHING AND ACADEMIC WORK",
+  "What do you teach?",
+  "Primary discipline",
+  "MAKE YOUR WORKSPACE YOURS",
+  "Almost ready.",
+  "Preferred language",
+  "A little about your teaching",
+  "Forgot password?",
+  "I agree to the terms of use.",
+  "SECURE ACCOUNT ACCESS",
+  "Set a strong password to protect your academic workspace."
+];
+  for (const language of UI_LANGUAGES) {
+    const missing = getMissingUiTranslations(requiredStrings, language.value);
+    expect(missing, "Missing translations for " + language.value + ": " + missing.join(" | ")).toEqual([]);
+  }
 });
 
 test("light and dark secondary text meet WCAG AA contrast", async ({ page }) => {

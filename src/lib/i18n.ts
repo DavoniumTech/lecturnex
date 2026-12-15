@@ -775,3 +775,72 @@ const languagePolicyTranslations: Record<Exclude<UiLanguage,"en">,Record<string,
   }
 };
 for (const language of Object.keys(languagePolicyTranslations) as Array<Exclude<UiLanguage,"en">>) Object.assign(dictionaries[language], languagePolicyTranslations[language]);
+
+
+// Expanded core-workspace translations. Existing reviewed entries are preserved.
+const coreWorkspaceTranslations: Array<[string,string,string,string,string,string]> = [
+  ["Academic workspace","Wurin aikin ilimi","مساحة العمل الأكاديمية","Espacio de trabajo académico","Espace de travail académique","学术工作区"],
+  ["Academic discipline","Fannin ilimi","التخصص الأكاديمي","Disciplina académica","Discipline académique","学科领域"],
+  ["Add a course","Ƙara kwas","إضافة مقرر","Añadir un curso","Ajouter un cours","添加课程"],
+  ["Course workspace not found","Ba a sami wurin aikin kwas ba","لم يتم العثور على مساحة عمل المقرر","No se encontró el espacio del curso","Espace de cours introuvable","未找到课程工作区"],
+  ["Back to My Courses","Komawa Kwas ɗina","العودة إلى مقرراتي","Volver a Mis cursos","Retour à Mes cours","返回我的课程"],
+  ["Open course workspace","Buɗe wurin aikin kwas","فتح مساحة عمل المقرر","Abrir espacio del curso","Ouvrir l’espace du cours","打开课程工作区"],
+  ["ACADEMIC WORK ENGINE","INJIN AIKIN ILIMI","محرك العمل الأكاديمي","MOTOR DE TRABAJO ACADÉMICO","MOTEUR DE TRAVAIL ACADÉMIQUE","学术工作引擎"],
+  ["Optional","Na zaɓi","اختياري","Opcional","Facultatif","可选"],
+  ["Standard","Daidaitacce","قياسي","Estándar","Standard","标准"],
+  ["Detailed","Dalla-dalla","مفصل","Detallado","Détaillé","详细"],
+  ["Concise","A taƙaice","موجز","Conciso","Concis","简洁"],
+  ["Intermediate","Matsakaici","متوسط","Intermedio","Intermédiaire","中级"],
+  ["Introductory","Gabatarwa","تمهيدي","Introductorio","Initiation","入门"],
+  ["Advanced","Na gaba","متقدم","Avanzado","Avancé","高级"],
+  ["Mixed","Haɗe-haɗe","مختلط","Mixto","Mixte","混合"],
+  ["Recommended","An ba da shawara","موصى به","Recomendado","Recommandé","推荐"],
+  ["Balanced across levels","Daidaito tsakanin matakai","متوازن بين المستويات","Equilibrado entre niveles","Équilibré entre les niveaux","各层次均衡"],
+  ["Remember and understand","Tuna da fahimta","التذكر والفهم","Recordar y comprender","Mémoriser et comprendre","记忆与理解"],
+  ["Apply and analyse","Aiwatar da nazari","التطبيق والتحليل","Aplicar y analizar","Appliquer et analyser","应用与分析"],
+  ["Evaluate and create","Kimantawa da ƙirƙira","التقييم والإبداع","Evaluar y crear","Évaluer et créer","评价与创造"],
+  ["Emphasise higher-order thinking","Jaddada tunani mai zurfi","التركيز على التفكير المتقدم","Enfatizar el pensamiento de orden superior","Mettre l’accent sur la pensée de haut niveau","强调高阶思维"],
+  ["Essay","Maƙala","مقال","Ensayo","Dissertation","论述题"],
+  ["Short answer","Amsa gajera","إجابة قصيرة","Respuesta corta","Réponse courte","简答题"],
+  ["Multiple choice","Zaɓi daga amsoshi","اختيار من متعدد","Opción múltiple","Choix multiple","选择题"],
+  ["Your work is saved to your private library.","Ana ajiye aikinka a ɗakin karatunka na sirri.","يُحفظ عملك في مكتبتك الخاصة.","Tu trabajo se guarda en tu biblioteca privada.","Votre travail est enregistré dans votre bibliothèque privée.","你的作品会保存到私人资料库。"],
+  ["Save task offline","Ajiye aiki ba tare da intanet ba","حفظ المهمة دون اتصال","Guardar tarea sin conexión","Enregistrer la tâche hors ligne","离线保存任务"],
+  ["Turn into lesson plan","Mayar da shi tsarin darasi","تحويله إلى خطة درس","Convertir en plan de clase","Transformer en plan de cours","转换为教案"],
+  ["YOUR ACADEMIC WORK","AIKIN ILIMINKA","عملك الأكاديمي","TU TRABAJO ACADÉMICO","VOTRE TRAVAIL ACADÉMIQUE","你的学术工作"],
+  ["Everything you've saved","Duk abin da ka ajiye","كل ما حفظته","Todo lo que has guardado","Tout ce que vous avez enregistré","你保存的所有内容"],
+  ["MAKE LECTURENEX YOURS","KEƁANCE LECTURENEX","خصّص LECTURENEX لك","PERSONALIZA LECTURENEX","PERSONNALISEZ LECTURENEX","个性化 LECTURENEX"],
+  ["Academic profile","Bayanan malami","الملف الأكاديمي","Perfil académico","Profil académique","学术档案"],
+  ["Appearance and accessibility","Bayyanar manhaja da sauƙin amfani","المظهر وإمكانية الوصول","Apariencia y accesibilidad","Apparence et accessibilité","外观与无障碍"],
+  ["Account and privacy","Asusu da sirri","الحساب والخصوصية","Cuenta y privacidad","Compte et confidentialité","账户与隐私"],
+  ["Offline and device storage","Ajiya ba tare da intanet ba da na’ura","التخزين دون اتصال وتخزين الجهاز","Uso sin conexión y almacenamiento del dispositivo","Hors ligne et stockage de l’appareil","离线与设备存储"],
+  ["Help and support","Taimako da tallafi","المساعدة والدعم","Ayuda y asistencia","Aide et assistance","帮助与支持"],
+  ["Choose one area to update. Each section opens on its own focused page.","Zaɓi ɓangare guda don sabuntawa. Kowane sashe yana buɗewa a nasa shafin.","اختر مجالًا واحدًا للتحديث. يفتح كل قسم في صفحة مستقلة ومركزة.","Elige un área para actualizar. Cada sección se abre en su propia página.","Choisissez un domaine à modifier. Chaque section s’ouvre sur sa propre page dédiée.","选择一个要更新的区域。每个部分都会在独立页面中打开。"],
+  ["WELCOME TO YOUR ACADEMIC SPACE","BARKA DA ZUWA FILIN AIKIN ILIMINKA","مرحبًا بك في مساحتك الأكاديمية","TE DAMOS LA BIENVENIDA A TU ESPACIO ACADÉMICO","BIENVENUE DANS VOTRE ESPACE ACADÉMIQUE","欢迎来到你的学术空间"],
+  ["YOUR ACADEMIC BACKGROUND","TUSHEN ILIMINKA","خلفيتك الأكاديمية","TU FORMACIÓN ACADÉMICA","VOTRE PARCOURS ACADÉMIQUE","你的学术背景"],
+  ["Tell us about your work.","Faɗa mana game da aikinka.","أخبرنا عن عملك.","Cuéntanos sobre tu trabajo.","Parlez-nous de votre travail.","介绍一下你的工作。"],
+  ["Choose your qualification","Zaɓi cancantar karatunka","اختر مؤهلك العلمي","Elige tu titulación","Choisissez votre qualification","选择你的学历"],
+  ["Choose your position","Zaɓi matsayinka","اختر منصبك","Elige tu cargo","Choisissez votre poste","选择你的职位"],
+  ["YOUR TEACHING AND ACADEMIC WORK","KOYARWARKA DA AIKIN ILIMI","تدريسك وعملك الأكاديمي","TU DOCENCIA Y TRABAJO ACADÉMICO","VOTRE ENSEIGNEMENT ET TRAVAIL ACADÉMIQUE","你的教学与学术工作"],
+  ["What do you teach?","Me kake koyarwa?","ماذا تدرّس؟","¿Qué enseñas?","Qu’enseignez-vous ?","你教授什么？"],
+  ["Primary discipline","Babban fannin ilimi","التخصص الرئيسي","Disciplina principal","Discipline principale","主要学科"],
+  ["MAKE YOUR WORKSPACE YOURS","KEƁANCE SHAFIN AIKINKA","خصّص مساحة عملك","PERSONALIZA TU ESPACIO DE TRABAJO","PERSONNALISEZ VOTRE ESPACE DE TRAVAIL","个性化你的工作区"],
+  ["Almost ready.","Kusan an gama.","أوشكنا على الانتهاء.","Casi listo.","Presque terminé.","即将完成。"],
+  ["Preferred language","Harshen da aka fi so","اللغة المفضلة","Idioma preferido","Langue préférée","首选语言"],
+  ["A little about your teaching","Ƙarin bayani game da koyarwarka","نبذة عن تدريسك","Un poco sobre tu docencia","Quelques mots sur votre enseignement","简单介绍你的教学工作"],
+  ["Forgot password?","Ka manta kalmar sirri?","هل نسيت كلمة المرور؟","¿Olvidaste tu contraseña?","Mot de passe oublié ?","忘记密码？"],
+  ["I agree to the terms of use.","Na amince da sharuɗɗan amfani.","أوافق على شروط الاستخدام.","Acepto las condiciones de uso.","J’accepte les conditions d’utilisation.","我同意使用条款。"],
+  ["SECURE ACCOUNT ACCESS","SHIGAR ASUSU MAI TSARO","دخول آمن إلى الحساب","ACCESO SEGURO A LA CUENTA","ACCÈS SÉCURISÉ AU COMPTE","安全账户访问"],
+  ["Set a strong password to protect your academic workspace.","Saita kalmar sirri mai ƙarfi don kare wurin aikinka na ilimi.","أنشئ كلمة مرور قوية لحماية مساحة عملك الأكاديمية.","Establece una contraseña segura para proteger tu espacio académico.","Définissez un mot de passe robuste pour protéger votre espace académique.","设置强密码以保护你的学术工作区。"],
+];
+const coreLocales: Array<Exclude<UiLanguage,"en">> = ["ha","ar","es","fr","zh"];
+for (const [key, ha, ar, es, fr, zh] of coreWorkspaceTranslations) {
+  const values = { ha, ar, es, fr, zh };
+  for (const language of coreLocales) {
+    if (!dictionaries[language][key]) dictionaries[language][key] = values[language];
+  }
+}
+
+export function getMissingUiTranslations(values: readonly string[], language: UiLanguage): string[] {
+  if (language === "en") return [];
+  return values.filter((value) => !dictionaries[language][value]);
+}
