@@ -474,7 +474,7 @@ function navItems(): Array<{ id: Page; label: string; glyph: string }> {
     { id: "courses", label: "My courses", glyph: "book" },
     { id: "create", label: "Create", glyph: "plusCircle" },
     { id: "library", label: "My library", glyph: "library" },
-    { id: "offline", label: "Offline", glyph: "file" },
+    { id: "offline", label: "Offline drafts", glyph: "file" },
     { id: "settings", label: "Settings", glyph: "settings" },
   ];
 }
@@ -2594,7 +2594,7 @@ app.addEventListener("click", async (event) => {
     try {
       await saveOfflineDraft({ title: taskTitle, content: taskText, kind: "task", taskPayload });
       offlineDrafts = getOfflineDrafts();
-      setNotice("Task settings saved on this device. Resume later; AI generation and credit use happen only when you generate online.", "success");
+      setNotice("Your task has been saved on this device and can be resumed later. AI generation and credit use happen only when you generate online.", "success");
     } catch {
       setNotice("This browser could not save the offline task. Check available device storage.", "error");
     }
