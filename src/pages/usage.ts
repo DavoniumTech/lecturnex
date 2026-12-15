@@ -77,10 +77,10 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
   const visibleFaqs = faqItems.slice(faqStart, faqStart + 4);
   const menu = [
     ["allowance","My AI allowance","See credits remaining and exactly when the next credit unlocks.","sparkles"],
-    ["workspace","Workspace limits","Check courses, library capacity, storage and workflow limits.","layers"],
+    ["workspace","Workspace limits","Check courses, library capacity, storage and workflow limits.","workflow"],
     ["my-plan","My current plan","Review the plan assigned to this account.","shield-check"],
-    ["plans","View all plans","Compare Free, Pro and Extended Pro one plan at a time.","credit-card"],
-    ["faq-list","Frequently asked questions","Get clear answers about credits, languages and upgrades.","help-circle"],
+    ["plans","View all plans","Compare Free, Pro and Extended Pro one plan at a time.","book"],
+    ["faq-list","Frequently asked questions","Get clear answers about credits, languages and upgrades.","info"],
   ] as const;
   let content = "";
   if (section === "overview") {
@@ -89,7 +89,7 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
       <div class="usage-menu-grid">${menu.map(([key,title,desc,glyph]) => `<button type="button" class="usage-menu-card" data-action="usage-open-section" data-section="${key}"><span class="usage-menu-icon">${icon(glyph,20)}</span><span><strong>${title}</strong><small>${desc}</small></span>${icon("chevron",18)}</button>`).join("")}</div>`;
   } else if (section === "allowance") {
     content = pageHeader("My AI allowance","Your live generation balance and next unlock time.",icon) + renderUsageCard(accountUsage,icon) + `
-      <div class="usage-subpage-actions"><button type="button" class="button button-secondary" data-action="refresh-usage">${icon("refresh-cw",16)} Refresh allowance</button><span>Each successful AI generation uses one credit. The allowance rolls over request by request.</span></div>`;
+      <div class="usage-subpage-actions"><button type="button" class="button button-secondary" data-action="refresh-usage">${icon("arrow",16)} Refresh allowance</button><span>Each successful AI generation uses one credit. The allowance rolls over request by request.</span></div>`;
   } else if (section === "workspace") {
     const metrics = [
       ["Courses",`${accountUsage.coursesUsed} / ${accountUsage.maxCourses}`,"Saved courses in your workspace."],
@@ -116,7 +116,7 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
       <div class="usage-plan-pager"><button type="button" class="button button-secondary" data-action="usage-faq-page-prev" ${faqPage===0?"disabled":""}>${icon("arrow-left",15)} Previous</button><span>Page ${faqPage+1} of 2</span><button type="button" class="button button-secondary" data-action="usage-faq-page-next" ${faqPage>=1?"disabled":""}>Next ${icon("arrow",15)}</button></div>`;
   } else {
     const faq = faqItems[safeFaqIndex];
-    content = pageHeader(faq.question,"Account guidance and plan information.",icon) + `<article class="usage-faq-answer"><span class="usage-menu-icon">${icon("help-circle",22)}</span><p>${faq.answer}</p></article>` + (safeFaqIndex===3 ? '<button type="button" class="button button-primary" data-action="view-plans">View Pro and Extended Pro plans</button>' : "");
+    content = pageHeader(faq.question,"Account guidance and plan information.",icon) + `<article class="usage-faq-answer"><span class="usage-menu-icon">${icon("info",22)}</span><p>${faq.answer}</p></article>` + (safeFaqIndex===3 ? '<button type="button" class="button button-primary" data-action="view-plans">View Pro and Extended Pro plans</button>' : "");
   }
   return `<section class="usage-page usage-page-${section}">${content}</section>`;
 }
