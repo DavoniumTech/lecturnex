@@ -319,6 +319,9 @@ export async function downloadHandoutPdf(metadata: AcademicExportMetadata): Prom
   const sourceSheet = parsed.querySelector<HTMLElement>(".sheet");
   if (!sourceSheet) throw new Error("The handout could not be prepared for PDF export.");
 
+  // Keep the handout inside the browser's visible layout viewport. Rendering
+  // a node at a large negative left offset can make html2canvas capture a
+  // blank canvas on mobile browsers, even though the HTML itself is correct.
   const addedStyles: HTMLStyleElement[] = [];
   parsed.querySelectorAll("style").forEach((source) => {
     const style = document.createElement("style");
@@ -328,22 +331,68 @@ export async function downloadHandoutPdf(metadata: AcademicExportMetadata): Prom
   });
 
   const renderRoot = document.createElement("div");
+  renderRoot.id = "lecturenex-pdf-render-root";
   renderRoot.setAttribute("aria-hidden", "true");
-  renderRoot.style.cssText = "position:absolute;left:-12000px;top:0;width:794px;background:#eaf0f6;pointer-events:none;";
-  renderRoot.append(document.importNode(sourceSheet, true));
+  renderRoot.style.cssText = "position:fixed;left:0;top:0;width:794px;min-height:1123px;z-index:-1;overflow:visible;pointer-events:none;background:#eaf0f6;";
+  const sheet = document.importNode(sourceSheet, true) as HTMLElement;
+  sheet.style.width = "794px";
+  sheet.style.maxWidth = "none";
+  sheet.style.margin = "0";
+  sheet.style.boxShadow = "none";
+  renderRoot.append(sheet);
   document.body.append(renderRoot);
 
   try {
-    const blob = await html2pdf()
+    // Wait for the browser to apply the handout styles before capturing it.
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+
+    const worker = (html2pdf() as any)
       .set({
         margin: [10, 10, 12, 10],
         filename,
         image: { type: "jpeg", quality: 0.94 },
-        html2canvas: { scale: 1.5, useCORS: true, backgroundColor: "#eaf0f6", windowWidth: 794, scrollX: 0, scrollY: 0 },
+        html2canvas: {
+          scale: 1.5,
+          useCORS: true,
+          backgroundColor: "#eaf0f6",
+          windowWidth: 794,
+          windowHeight: Math.max(1123, renderRoot.scrollHeight),
+          scrollX: 0,
+          scrollY: 0,
+          logging: false,
+        },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
       })
-      .from(renderRoot)
-      .outputPdf("blob") as Blob;
+      .from(renderRoot);
+
+    // Refuse to deliver a blank handout. This catches rendering failures
+    // before an empty PDF can be downloaded or shared to students.
+    const canvas = await worker.toCanvas().get("canvas") as HTMLCanvasElement;
+    if (!canvas || canvas.width < 100 || canvas.height < 100) {
+      throw new Error("The PDF pages could not be rendered. Please try again.");
+    }
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    const pixels = context?.getImageData(0, 0, canvas.width, canvas.height).data;
+    let visibleInkPixels = 0;
+    if (pixels) {
+      for (let index = 0; index < pixels.length; index += 32) {
+        if (pixels[index + 3] > 0 && pixels[index] < 175 && pixels[index + 1] < 185 && pixels[index + 2] < 195) {
+          visibleInkPixels += 1;
+          if (visibleInkPixels >= 30) break;
+        }
+      }
+    }
+    if (visibleInkPixels < 30) {
+      throw new Error("The PDF preview appears blank, so LECTURENEX did not create or share an empty file. Please try again.");
+    }
+
+    const blob = await worker.toPdf().outputPdf("blob") as Blob;
+    const header = await blob.slice(0, 5).text();
+    const pdfPreview = await blob.slice(0, Math.min(blob.size, 2_000_000)).text();
+    const pageCount = (pdfPreview.match(/\/Type\s*\/Page\b/g) || []).length;
+    if (header !== "%PDF-" || blob.size < 1500 || pageCount < 1) {
+      throw new Error("The PDF file did not pass its integrity check. Please try again.");
+    }
 
     const file = new File([blob], filename, { type: "application/pdf" });
     const url = URL.createObjectURL(file);
@@ -359,33 +408,4 @@ export async function downloadHandoutPdf(metadata: AcademicExportMetadata): Prom
     renderRoot.remove();
     addedStyles.forEach((style) => style.remove());
   }
-}
-export function downloadHandoutHtml(metadata: AcademicExportMetadata): File {
-  const blob = new Blob([buildHandoutHtml(metadata)], { type: "text/html;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = safeFilename(metadata.title) + "-handout.html";
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 120000);
-  return new File([blob], link.download, { type: "text/html;charset=utf-8" });
-}
-
-export function printHandout(metadata: AcademicExportMetadata): void {
-  const blob = new Blob([buildHandoutHtml(metadata)], { type: "text/html;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const printWindow = window.open(url, "_blank", "noopener");
-  if (!printWindow) {
-    URL.revokeObjectURL(url);
-    throw new Error("Your browser blocked the print window. Allow pop-ups for LECTURENEX and try again.");
-  }
-  const cleanup = () => window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-  printWindow.addEventListener("load", () => {
-    printWindow.focus();
-    printWindow.print();
-    cleanup();
-  }, { once: true });
-  window.setTimeout(cleanup, 60000);
 }
