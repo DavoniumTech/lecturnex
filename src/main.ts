@@ -2593,6 +2593,7 @@ app.addEventListener("click", async (event) => {
   } else if (action === "usage-back") { if (history.state?.app === "lecturnex" && history.state.page === "usage" && history.length>1) { history.back(); return; } usageSection = usageSection === "faq-answer" ? "faq-list" : "overview"; render(); return;
   } else if (action === "view-plans") { usageSection="plans"; planComparisonPage=0; page="usage"; writeNavigationHistory("push"); render(); return;
   } else if (action === "dismiss-generated") { generatedResultVisible=false; render(); return;
+  }
   if (action === "library-page-prev") {
     if (libraryPage > 0) { libraryPage -= 1; void loadLibrary(); }
     return;
