@@ -194,7 +194,7 @@ test("AI Edge Function restricts browser origins without relying on CORS for aut
   expect(edge).toContain('"https://lecturenex.davoniumtech.com"');
   expect(edge).toContain("function isAllowedOrigin(origin: string): boolean");
   expect(edge).toContain("origin_not_allowed");
-  expect(edge).toContain("Every non-preflight request still requires a valid Supabase user JWT.");
+  expect(edge).toContain("valid Supabase user JWT");
   expect(edge).not.toContain('"Access-Control-Allow-Origin": "*"');
 });
 

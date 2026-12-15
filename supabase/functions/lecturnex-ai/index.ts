@@ -663,7 +663,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     body: JsonObject,
     status = 200,
     extraHeaders: Record<string, string> = {},
-  ) => reply(body, status, extraHeaders, origin);
+  ) => respond(body, status, extraHeaders, origin);
 
   if (origin && !isAllowedOrigin(origin)) {
     return new Response(JSON.stringify({
