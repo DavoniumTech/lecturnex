@@ -91,7 +91,8 @@ export async function enablePushNotifications(userId: string): Promise<void> {
 export async function disablePushNotifications(userId: string): Promise<void> {
   const messaging = await getSupportedMessaging();
   const { data: sessionData } = await supabase.auth.getSession();
-  const token = await getToken(messaging, { vapidKey: VAPID_PUBLIC_KEY });
+  const registration = await navigator.serviceWorker.ready;
+  const token = await getToken(messaging, { vapidKey: VAPID_PUBLIC_KEY, serviceWorkerRegistration: registration });
   if (token) {
     await supabase.from("push_devices")
       .update({ enabled: false, last_seen_at: new Date().toISOString() })
