@@ -36,6 +36,8 @@ export interface GenerateInput {
   sourceText?: string;
   researchProjectId?: string;
   sourceDocumentIds?: string[];
+  slideCount?: number;
+  presentationStyle?: "classic" | "minimal" | "vibrant";
 }
 
 async function readFunctionError(error: unknown): Promise<string> {
