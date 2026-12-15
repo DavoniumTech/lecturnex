@@ -84,8 +84,7 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
   ] as const;
   let content = "";
   if (section === "overview") {
-    content = `
-      <header class="usage-page-intro"><span class="eyebrow">ACCOUNT CENTRE</span><h2>Plans, usage and account limits</h2><p>Choose one area to view. Each screen keeps the information focused and easy to read.</p></header>
+    content = pageHeader("Plans, usage and account limits","Review your credits, plan and workspace limits.",icon) + `
       <div class="usage-menu-grid">${menu.map(([key,title,desc,glyph]) => `<button type="button" class="usage-menu-card" data-action="usage-open-section" data-section="${key}"><span class="usage-menu-icon">${icon(glyph,20)}</span><span><strong>${title}</strong><small>${desc}</small></span>${icon("chevron",18)}</button>`).join("")}</div>`;
   } else if (section === "allowance") {
     content = pageHeader("My AI allowance","Your live generation balance and next unlock time.",icon) + renderUsageCard(accountUsage,icon) + `
