@@ -922,8 +922,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
     if (!Object.hasOwn(LANGUAGE_LABELS, preferredLanguageCode)) {
       return reply({ success: false, error: "Select a supported academic language.", code: "unsupported_generation_language" }, 400);
     }
-    if (planKey === "free" && task === "exam_questions" && preferredLanguageCode !== "en") {
-      return reply({ success: false, error: "Free accounts can generate examination questions in English. Other academic tasks support all currently available generation languages.", code: "exam_language_plan_required", requiredPlan: "pro", plan: planKey }, 403);
+    if (planKey === "free" && preferredLanguageCode !== "en") {
+      return reply({ success: false, error: "Free accounts can generate academic documents in English. Pro and Extended Pro unlock all other supported AI generation languages.", code: "generation_language_plan_required", requiredPlan: "pro", plan: planKey, task }, 403);
     }
 
     // Read authoritative workspace usage before spending a provider request.

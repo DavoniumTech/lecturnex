@@ -18,6 +18,7 @@ import "./pwa";
 type Page = "home" | "courses" | "create" | "library" | "offline" | "usage" | "guide" | "settings" | "privacy" | "terms" | "admin";
 type AuthMode = "signin" | "signup";
 type SettingsSection = "overview" | "profile" | "appearance" | "privacy" | "offline" | "support";
+type UsageSection = "overview" | "allowance" | "workspace" | "my-plan" | "plans" | "faq-list" | "faq-answer";
 
 interface LecturnexHistoryState {
   app: "lecturnex";
@@ -27,6 +28,9 @@ interface LecturnexHistoryState {
   selectedCourseId?: string | null;
   createTaskPreset?: string | null;
   createCoursePresetId?: string | null;
+  usageSection?: UsageSection;
+  usageFaqIndex?: number;
+  usageFaqPage?: number;
 }
 
 // The old misspelled hostname remains attached to the site. Move it to the
@@ -63,6 +67,9 @@ let notice = "";
 let noticeType: "success" | "error" | "info" = "info";
 let accountUsage = { ...DEFAULT_ACCOUNT_USAGE };
 let planComparisonPage = 0;
+let usageSection: UsageSection = "overview";
+let usageFaqIndex = 0;
+let usageFaqPage = 0;
 function hasPaidLanguageAccess(): boolean {
   return accountUsage.available && accountUsage.planKey !== "free";
 }
@@ -360,10 +367,11 @@ const AI_GENERATION_LANGUAGES = [
   { value: "yo", label: "Yoruba", nativeLabel: "Yorùbá" },
   { value: "ig", label: "Igbo", nativeLabel: "Asụsụ Igbo" },
 ] as Array<{ value: string; label: string; nativeLabel: string }>;
-function aiLanguageSelect(id: string, name: string, selected: string, examQuestionsTask = false): string {
-  const englishOnlyForFree = examQuestionsTask && !hasPaidLanguageAccess();
-  const effectiveSelected = englishOnlyForFree ? "en" : selected;
-  return `<select class="form-control" id="${id}" name="${name}">${languageOptionsMarkup(AI_GENERATION_LANGUAGES, effectiveSelected, true, englishOnlyForFree)}</select>`;
+function aiLanguageSelect(id: string, name: string, selected: string): string {
+  const freeAccount = !hasPaidLanguageAccess();
+  const effectiveSelected = freeAccount ? "en" : selected;
+  const options = AI_GENERATION_LANGUAGES.map((item) => `<option value="${item.value}" ${effectiveSelected === item.value ? "selected" : ""}>${item.nativeLabel || item.label}${freeAccount && item.value !== "en" ? " · Pro" : ""}</option>`).join("");
+  return `<select class="form-control" id="${id}" name="${name}">${options}</select>`;
 }
 function topbarLanguageControl(): string {
   return `<label class="topbar-language-picker"><span class="sr-only">Application language</span><select id="topbar-ui-language" aria-label="Application language" title="Change application language">${languageOptionsMarkup(UI_LANGUAGES, uiLanguage)}</select></label>`;
@@ -917,7 +925,7 @@ function createView() {
           <label class="field-label" for="topic">Topic or subject</label>
           <input id="topic" name="topic" class="form-control" required maxlength="250" value="${escapeHtml(workflowSourceTitle)}" placeholder="e.g. The Social Contract Theory" />
           <div class="field-row">
-            <div class="field-grow"><label class="field-label" for="preferredLanguage">Language of generated content</label>${aiLanguageSelect("preferredLanguage", "preferredLanguage", profile?.preferred_language || "en", chosen === "exam_questions")}<span class="field-help" id="generation-language-help">${chosen === "exam_questions" && accountUsage.planKey === "free" ? "Free plan: exam questions are generated in English. Other academic tasks support all available languages." : "Choose the language for this document. This does not change your application language."}</span></div>
+            <div class="field-grow"><label class="field-label" for="preferredLanguage">Language of generated content</label>${aiLanguageSelect("preferredLanguage", "preferredLanguage", profile?.preferred_language || "en")}<span class="field-help" id="generation-language-help">English is included with every plan. Other AI generation languages are available with Pro and Extended Pro.</span><div class="generation-language-upgrade" id="generation-language-upgrade" hidden role="status"><div class="generation-language-lock">${icon("lock",18)}</div><div><strong>Unlock multilingual AI generation</strong><p>Choose English on Free, or view Pro and Extended Pro to unlock the other generation languages for lesson plans, lecture notes, assessments and every academic task.</p><button type="button" class="button button-secondary" data-action="view-plans">View Pro and Extended Pro plans ${icon("arrow",14)}</button></div></div></div>
             <div class="field-grow"><label class="field-label" for="depth">Level of detail</label><select id="depth" name="depth" class="form-control"><option value="standard">Standard</option><option value="detailed">Detailed</option><option value="concise">Concise</option></select></div>
             <div class="field-grow"><label class="field-label" for="targetAudience">Who is it for?</label><input id="targetAudience" name="targetAudience" class="form-control" placeholder="e.g. Year 2 students" /></div>
           </div>
@@ -946,13 +954,12 @@ function createView() {
       </div>
     </section>
     ${generatedDocument && generatedResultVisible ? `
-      <section class="generated-panel generated-compact-card" id="generated-result" aria-live="polite">
-        <span class="generated-saved-icon">${icon("check", 21)}</span>
-        <div class="generated-compact-copy"><span class="eyebrow">SAVED TO MY LIBRARY</span><h2>${escapeHtml(generatedDocument.title)}</h2><p>Your draft is ready. Open it from your library whenever you want to review or edit it.</p></div>
-        <div class="generated-compact-actions">${generatedTask === "research_summary" ? '<button class="button button-secondary" type="button" data-action="workflow-next" data-task="lesson_plan">Turn into lesson plan</button>' : ""}<button class="button button-primary" type="button" data-action="open-generated">Open document</button><button class="button button-secondary" type="button" data-action="download-generated" aria-label="Download generated document">${icon("download", 17)}</button></div>
-      </section>
+      <div class="generated-result-backdrop" id="generated-result" role="presentation"><section class="generated-panel generated-compact-card generated-result-dialog" role="dialog" aria-modal="true" aria-labelledby="generated-result-title" aria-describedby="generated-result-description">
+        <button type="button" class="generated-result-dismiss" data-action="dismiss-generated" aria-label="Close document ready panel" title="Close">${icon("close",18)}</button>
+        <span class="generated-saved-icon">${icon("check",21)}</span><div class="generated-compact-copy"><span class="eyebrow">SAVED AUTOMATICALLY TO MY LIBRARY</span><h2 id="generated-result-title">${escapeHtml(generatedDocument.title)}</h2><p id="generated-result-description">Your academic document is ready and safely saved. Open it now to review, edit or export it. You can close this message and find it later in My Library.</p></div>
+        <div class="generated-compact-actions">${generatedTask === "research_summary" ? '<button class="button button-secondary" type="button" data-action="workflow-next" data-task="lesson_plan">Continue to lesson plan</button>' : ""}<button class="button button-primary" type="button" data-action="open-generated">Open document in My Library ${icon("arrow",15)}</button></div>
+      </section></div>
     ` : ""}
-    ${generatedDocument && !generatedResultVisible && generatedTask === "research_summary" ? `<section class="workflow-resume-inline" aria-live="polite"><div><strong>Research brief ready</strong><p>Continue with a lesson plan using this research as your source.</p></div><button class="button button-primary" type="button" data-action="workflow-next" data-task="lesson_plan">Turn into lesson plan ${icon("arrow",15)}</button></section>` : ""}
     `;
 }
 
@@ -1624,7 +1631,7 @@ function renderApp(): string {
     create: createView,
     library: libraryView,
     offline: offlineView,
-    usage: () => renderUsagePage(accountUsage, icon, planComparisonPage),
+    usage: () => renderUsagePage(accountUsage, icon, planComparisonPage, usageSection, usageFaqIndex, usageFaqPage),
     guide: guideView,
     settings: settingsView,
     privacy: privacyView,
@@ -2186,6 +2193,9 @@ function writeNavigationHistory(mode: "push" | "replace" = "push"): void {
     selectedCourseId,
     createTaskPreset,
     createCoursePresetId,
+    usageSection,
+    usageFaqIndex,
+    usageFaqPage,
   };
   const url = navigationUrl(page, settingsSection);
   if (mode === "replace") history.replaceState(state, "", url);
@@ -2213,6 +2223,7 @@ function navigate(next: Page) {
   }
   if (next === "privacy" || next === "terms") legalReturnPage = page;
   if (next === "settings") settingsSection = "overview";
+  if (next === "usage") { usageSection = "overview"; usageFaqIndex = 0; usageFaqPage = 0; planComparisonPage = 0; }
   if (next === "library") { libraryPage = 0; librarySearchQuery = ""; libraryTotal = 0; libraryCachedTotal = 0; }
   page = next;
   selectedCourseId = null;
@@ -2435,6 +2446,9 @@ window.addEventListener("popstate", (event: PopStateEvent) => {
   selectedCourseId = typeof state.selectedCourseId === "string" ? state.selectedCourseId : null;
   createTaskPreset = typeof state.createTaskPreset === "string" ? state.createTaskPreset : null;
   createCoursePresetId = typeof state.createCoursePresetId === "string" ? state.createCoursePresetId : null;
+  usageSection = state.usageSection && ["overview","allowance","workspace","my-plan","plans","faq-list","faq-answer"].includes(state.usageSection) ? state.usageSection : "overview";
+  usageFaqIndex = Number.isInteger(state.usageFaqIndex) ? Math.max(0, Number(state.usageFaqIndex)) : 0;
+  usageFaqPage = Number.isInteger(state.usageFaqPage) ? Math.max(0, Number(state.usageFaqPage)) : 0;
   selectedDocument = null;
   editingDocument = false;
   if (!pendingShareFile && !exportInProgress) {
@@ -2566,6 +2580,19 @@ app.addEventListener("click", async (event) => {
   }
 
   const action = button.dataset.action;
+  if (action === "usage-open-section") {
+    const next = button.dataset.section as UsageSection;
+    if (!["allowance","workspace","my-plan","plans","faq-list"].includes(next)) return;
+    usageSection = next; writeNavigationHistory("push"); render(); return;
+  } else if (action === "usage-open-faq") {
+    usageFaqIndex = Math.max(0, Number(button.dataset.index || 0)); usageSection = "faq-answer"; writeNavigationHistory("push"); render(); return;
+  } else if (action === "usage-faq-page-prev") { usageFaqPage = Math.max(0,usageFaqPage-1); render(); return;
+  } else if (action === "usage-faq-page-next") { usageFaqPage = Math.min(1,usageFaqPage+1); render(); return;
+  } else if (action === "usage-plan-prev") { planComparisonPage = Math.max(0,planComparisonPage-1); render(); return;
+  } else if (action === "usage-plan-next") { planComparisonPage = Math.min(Math.max(0,accountUsage.plans.length-1),planComparisonPage+1); render(); return;
+  } else if (action === "usage-back") { if (history.state?.app === "lecturnex" && history.state.page === "usage" && history.length>1) { history.back(); return; } usageSection = usageSection === "faq-answer" ? "faq-list" : "overview"; render(); return;
+  } else if (action === "view-plans") { usageSection="plans"; planComparisonPage=0; page="usage"; writeNavigationHistory("push"); render(); return;
+  } else if (action === "dismiss-generated") { generatedResultVisible=false; render(); return;
   if (action === "library-page-prev") {
     if (libraryPage > 0) { libraryPage -= 1; void loadLibrary(); }
     return;
@@ -3544,6 +3571,13 @@ app.addEventListener("submit", async (event) => {
   if (form.id === "generate-form") {
     if (!form.reportValidity()) return;
     const data = new FormData(form);
+    const selectedGenerationLanguage = String(data.get("preferredLanguage") || "en");
+    if (!hasPaidLanguageAccess() && selectedGenerationLanguage !== "en") {
+      const upgrade = document.querySelector<HTMLElement>("#generation-language-upgrade");
+      if (upgrade) { upgrade.hidden = false; upgrade.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      document.querySelector<HTMLSelectElement>("#preferredLanguage")?.focus({ preventScroll: true });
+      return;
+    }
     const questionTypes = data.getAll("questionTypes").map(String);
     busy = true;
     generatedDocument = null;
@@ -3667,7 +3701,7 @@ app.addEventListener("submit", async (event) => {
       busy = false;
       if (generatedDocument) {
         render();
-        setTimeout(() => document.querySelector("#generated-result")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+        window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('#generated-result [data-action="open-generated"]')?.focus({ preventScroll: true }));
       } else {
         // Keep the lecturer's topic and options in the form after a network or AI error.
         setFormPending(form, false);
@@ -3735,6 +3769,11 @@ document.addEventListener("change", async (event) => {
     }
     return;
   }
+  if (target.id === "preferredLanguage") {
+    const upgrade = document.querySelector<HTMLElement>("#generation-language-upgrade");
+    if (upgrade) upgrade.hidden = hasPaidLanguageAccess() || target.value === "en";
+    return;
+  }
   if (target.id === "taskType" || target.id === "courseId") {
     const taskType = document.querySelector<HTMLSelectElement>("#taskType")?.value || "lecture_notes";
     const courseId = document.querySelector<HTMLSelectElement>("#courseId")?.value || "";
@@ -3749,18 +3788,11 @@ document.addEventListener("change", async (event) => {
     if (lesson) lesson.hidden = taskType !== "lesson_plan";
     if (research) research.hidden = taskType !== "research_summary";
     if (presentation) presentation.hidden = taskType !== "presentation_deck";
-    const generationLanguage = document.querySelector<HTMLSelectElement>("#preferredLanguage");
     const generationLanguageHelp = document.querySelector<HTMLElement>("#generation-language-help");
-    const englishOnlyForFree = taskType === "exam_questions" && accountUsage.planKey === "free";
-    if (generationLanguage) {
-      Array.from(generationLanguage.options).forEach((option) => { option.disabled = englishOnlyForFree && option.value !== "en"; });
-      if (englishOnlyForFree && generationLanguage.value !== "en") generationLanguage.value = "en";
-    }
-    if (generationLanguageHelp) {
-      generationLanguageHelp.textContent = englishOnlyForFree
-        ? "Free plan: exam questions are generated in English. Other academic tasks support all available languages."
-        : "Choose the language for this document. This does not change your application language.";
-    }
+    if (generationLanguageHelp) generationLanguageHelp.textContent = "English is included with every plan. Other AI generation languages are available with Pro and Extended Pro.";
+    const generationUpgrade = document.querySelector<HTMLElement>("#generation-language-upgrade");
+    const generationLanguage = document.querySelector<HTMLSelectElement>("#preferredLanguage");
+    if (generationUpgrade && generationLanguage) generationUpgrade.hidden = hasPaidLanguageAccess() || generationLanguage.value === "en";
     const sourceSlot = document.querySelector<HTMLElement>("#source-document-panel-slot");
     if (sourceSlot) sourceSlot.innerHTML = sourceDocumentPicker(courseId, taskType);
     return;
