@@ -7,7 +7,7 @@ try {
     "https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging-compat.js"
   );
   firebase.initializeApp({
-    apiKey: "AIzaSySyw6natSbuhUtDkSYITNYUuRq90mpbc",
+    apiKey: "AIzaSyBIgyw6natSbuhUtDkSYITNYUuRq90mpbc",
     authDomain: "lecturenex.firebaseapp.com",
     projectId: "lecturenex",
     storageBucket: "lecturenex.firebasestorage.app",
