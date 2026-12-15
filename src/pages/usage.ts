@@ -2,6 +2,7 @@ import type { AccountUsage, PlanSummary } from "../lib/usage";
 
 function formatMegabytes(bytes: number): string {
   const value = Math.max(0, bytes) / (1024 * 1024);
+  if (value === 0) return "0 KB";
   return value < 1 ? Math.max(1, Math.round(value * 1024)) + " KB" : value.toFixed(value >= 100 ? 0 : 1) + " MB";
 }
 
