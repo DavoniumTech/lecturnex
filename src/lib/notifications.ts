@@ -128,20 +128,23 @@ export async function enablePushNotifications(userId: string): Promise<void> {
 }
 
 export async function disablePushNotifications(userId: string): Promise<void> {
-  const messaging = await getSupportedMessaging();
-  const registration = await navigator.serviceWorker.ready;
-  const fid = await registerFidAndSave(userId, messaging, registration);
-
+  // Disable every device for this account without trying to create a new registration.
+  // This also works for new users who untick the default-on preference before granting browser permission.
   const { error: deviceError } = await supabase.from("push_devices")
     .update({ enabled: false, last_seen_at: new Date().toISOString() })
     .eq("owner_user_id", userId)
-    .eq("fcm_fid", fid);
+    .eq("enabled", true);
   if (deviceError) throw new Error(deviceError.message);
 
   const { error: preferenceError } = await supabase.from("notification_preferences")
     .upsert({ owner_user_id: userId, push_enabled: false }, { onConflict: "owner_user_id" });
   if (preferenceError) throw new Error(preferenceError.message);
-  await unregister(messaging);
+
+  try {
+    if (await isSupported()) await unregister(getMessaging(firebaseApp));
+  } catch (error) {
+    console.warn("The browser registration could not be removed locally; server-side delivery is disabled:", error);
+  }
 }
 
 export async function loadNotificationPreferences(userId: string): Promise<NotificationPreferences> {
