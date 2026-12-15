@@ -12,12 +12,19 @@ import { submitLecturerFeedback } from "./lib/feedback";
 import { getResumableWorkflow, listAcademicWorkflows, renderAcademicWorkflowProgress, workflowStageLabel, type AcademicWorkflowSummary } from "./lib/workflow";
 import { renderUsagePage } from "./pages/usage";
 import { UI_LANGUAGES, translateUiText, type UiLanguage } from "./lib/i18n";
+import {
+  DEFAULT_NOTIFICATION_PREFERENCES, enablePushNotifications, disablePushNotifications,
+  loadNotificationPreferences, saveNotificationPreferences, listNotifications,
+  unreadNotificationCount, markNotificationRead, markAllNotificationsRead,
+  sendTestNotification, initialiseNotificationForegroundListener,
+  type NotificationPreferences, type LecturerNotification,
+} from "./lib/notifications";
 import "./styles.css";
 import "./pwa";
 
-type Page = "home" | "courses" | "create" | "library" | "offline" | "usage" | "guide" | "settings" | "privacy" | "terms" | "admin";
+type Page = "home" | "courses" | "create" | "library" | "offline" | "usage" | "guide" | "settings" | "notifications" | "privacy" | "terms" | "admin";
 type AuthMode = "signin" | "signup";
-type SettingsSection = "overview" | "profile" | "appearance" | "privacy" | "offline" | "support";
+type SettingsSection = "overview" | "profile" | "appearance" | "privacy" | "offline" | "support" | "notifications";
 type UsageSection = "overview" | "allowance" | "workspace" | "my-plan" | "plans" | "faq-list" | "faq-answer";
 
 interface LecturnexHistoryState {
@@ -116,6 +123,12 @@ const exportBranding = true;
 let offlineDrafts: OfflineDraft[] = getOfflineDrafts();
 let offlineStorageUsageLabel = "Not checked yet";
 let offlineStoragePersistenceLabel = "Not checked yet";
+let notificationPreferences: NotificationPreferences = { ...DEFAULT_NOTIFICATION_PREFERENCES };
+let notificationRows: LecturerNotification[] = [];
+let unreadNotifications = 0;
+let notificationsLoading = false;
+let notificationsError = "";
+let notificationPreferencesLoadedFor: string | null = null;
 let installPrompt: BeforeInstallPromptEvent | null = null;
 const storedThemeMode = localStorage.getItem("lecturnex-theme");
 let themeMode: ThemeMode = storedThemeMode === "light" || storedThemeMode === "dark" || storedThemeMode === "system" ? storedThemeMode : "system";
@@ -562,6 +575,7 @@ function titleForPage(): string {
     offline: "Offline workspace",
     usage: "Plans and AI usage",
     guide: "Guidance & insights",
+    notifications: "Notifications",
     settings: settingsSection === "overview" ? "Settings" : ({ profile: "Academic profile", appearance: "Appearance", privacy: "Account and privacy", offline: "Offline and storage", support: "Help and support" } as Record<Exclude<SettingsSection, "overview">, string>)[settingsSection],
     privacy: "Privacy",
     terms: "Terms of use",
@@ -631,7 +645,9 @@ function header() {
         <div class="topbar-date">${new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date())}</div>
         <button type="button" class="topbar-credit-pill" data-page="usage" aria-label="View AI credits"><span>${icon("sparkles", 14)}</span><strong>${accountUsage.available ? accountUsage.remaining : "—"}</strong><small>credits</small></button>
         ${topbarLanguageControl()}
-        
+        <button type="button" class="icon-button notification-bell" data-page="notifications" aria-label="Notifications" title="Notifications">
+          ${icon("bell", 19)}${unreadNotifications > 0 ? `<span class="notification-count">${unreadNotifications > 99 ? "99+" : unreadNotifications}</span>` : ""}
+        </button>
         <button type="button" class="icon-button install-button ${installPrompt ? "" : "hidden"}" data-action="install" aria-label="Install app" title="Install LECTURENEX">${icon("download")}</button>
         <button type="button" class="profile-chip" data-page="settings" aria-label="Open settings">
           <span class="avatar small-avatar">${initials(name)}</span><span>${escapeHtml(firstName(name))}</span>
@@ -1033,6 +1049,7 @@ function settingsView() {
     privacy: { title: "Account and privacy", description: "Review your account, privacy information and sign-in controls." },
     offline: { title: "Offline and device storage", description: "Understand what remains available when your connection is interrupted." },
     support: { title: "Support and feedback", description: "Share feedback with the LECTURENEX team or get help using your academic workspace." },
+    notifications: { title: "Notifications", description: "Choose which LECTURENEX updates you receive and where they appear." },
   };
   if (settingsSection === "overview") return `
     <section class="settings-home">
@@ -1044,6 +1061,7 @@ function settingsView() {
         <button type="button" class="settings-nav-card" data-settings-page="privacy"><span class="settings-nav-icon">${icon("shield", 21)}</span><span><strong>Account and privacy</strong><small>Privacy notice, terms and account access</small></span>${icon("chevron", 17)}</button>
         <button type="button" class="settings-nav-card" data-settings-page="offline"><span class="settings-nav-icon">${icon("wifi-off", 21)}</span><span><strong>Offline and device storage</strong><small>Last-synced profile, courses, library and offline notes</small></span>${icon("chevron", 17)}</button>
         <button type="button" class="settings-nav-card" data-settings-page="support"><span class="settings-nav-icon">${icon("mail", 21)}</span><span><strong>Support and feedback</strong><small>Send feedback or get help with LECTURENEX</small></span>${icon("chevron", 17)}</button>
+        <button type="button" class="settings-nav-card" data-settings-page="notifications"><span class="settings-nav-icon">${icon("bell", 21)}</span><span><strong>Notifications</strong><small>In-app alerts, browser push and notification preferences</small></span>${icon("chevron", 17)}</button>
       </div>
       <div class="settings-account-summary"><div class="avatar">${initials(name || "Lecturer")}</div><div><strong>${escapeHtml(name || "Lecturer")}</strong><small>${escapeHtml(currentUser?.email || "")}</small></div><span class="account-tag">${offlineAccess ? "Offline access" : "Account active"}</span></div>
     </section>`;
@@ -1090,6 +1108,24 @@ function settingsView() {
           </form>
         </div>
 
+        <div class="settings-section" data-settings-panel="notifications">
+          <div class="settings-title"><span class="settings-symbol">${icon("bell", 20)}</span><div><h2>Notification preferences</h2><p>Choose the updates that matter to your academic work.</p></div></div>
+          <div class="notification-preference-list">
+            <label class="notification-preference"><span><strong>In-app notifications</strong><small>Keep a notification history inside your Lecturenex workspace.</small></span><input id="pref-in-app" type="checkbox" ${notificationPreferences.in_app_enabled ? "checked" : ""}></label>
+            <label class="notification-preference"><span><strong>Outside-app push notifications</strong><small>Receive browser notifications on this device after you grant permission.</small></span><input id="pref-push" type="checkbox" ${notificationPreferences.push_enabled ? "checked" : ""}></label>
+            <label class="notification-preference"><span><strong>Billing and subscription</strong><small>Receipts, payment updates and renewal reminders.</small></span><input id="pref-billing" type="checkbox" ${notificationPreferences.billing_enabled ? "checked" : ""}></label>
+            <label class="notification-preference"><span><strong>Academic work</strong><small>Important updates about generated or processed academic work.</small></span><input id="pref-academic" type="checkbox" ${notificationPreferences.academic_enabled ? "checked" : ""}></label>
+            <label class="notification-preference"><span><strong>Product announcements</strong><small>Occasional important product changes. Off by default.</small></span><input id="pref-product" type="checkbox" ${notificationPreferences.product_updates_enabled ? "checked" : ""}></label>
+            <label class="notification-preference"><span><strong>Weekly digest</strong><small>A useful weekly summary. Off by default.</small></span><input id="pref-weekly" type="checkbox" ${notificationPreferences.weekly_digest_enabled ? "checked" : ""}></label>
+          </div>
+          <div class="generate-actions notification-actions">
+            <button type="button" class="button button-primary" data-action="save-notification-preferences">Save preferences</button>
+            <button type="button" class="button button-secondary" data-action="enable-push">${notificationPreferences.push_enabled ? "Refresh this device" : "Enable notifications on this device"}</button>
+            <button type="button" class="button button-secondary" data-action="test-notification" ${notificationPreferences.push_enabled ? "" : "disabled"}>Send me a test notification</button>
+          </div>
+          <p class="field-help">Your browser asks for permission once on this device. Lecturers do not need to share tokens or contact the Lecturenex team to register devices. They can turn push notifications off here or in their browser settings.</p>
+          <p class="field-help" id="notification-device-status">${typeof Notification !== "undefined" && Notification.permission === "granted" ? "This browser has granted notification permission." : typeof Notification !== "undefined" && Notification.permission === "denied" ? "Notifications are blocked in this browser. Change the site permission in your browser settings." : "Notifications have not been enabled in this browser yet."}</p>
+        </div>
         <div class="settings-section" data-settings-panel="appearance">
           ${uiLanguageControl("settings-ui-language")}
           <label class="field-label">Colour theme</label>${themeChoices()}
@@ -1619,6 +1655,78 @@ function guideView(): string {
     </section>`;
 }
 
+async function refreshNotificationBadge(): Promise<void> {
+  if (!currentUser || !navigator.onLine) { unreadNotifications = 0; updateNotificationBell(); return; }
+  try { unreadNotifications = await unreadNotificationCount(); }
+  catch (error) { console.warn("Notification badge could not refresh:", error); }
+  updateNotificationBell();
+}
+function updateNotificationBell(): void {
+  const bell = document.querySelector<HTMLButtonElement>(".notification-bell");
+  if (!bell) return;
+  const count = bell.querySelector<HTMLElement>(".notification-count");
+  if (unreadNotifications > 0) {
+    if (count) count.textContent = unreadNotifications > 99 ? "99+" : String(unreadNotifications);
+    else bell.insertAdjacentHTML("beforeend", `<span class="notification-count">${unreadNotifications > 99 ? "99+" : unreadNotifications}</span>`);
+    bell.setAttribute("aria-label", `Notifications, ${unreadNotifications} unread`);
+  } else {
+    count?.remove();
+    bell.setAttribute("aria-label", "Notifications");
+  }
+}
+async function loadNotificationPreferencesForUser(userId: string): Promise<void> {
+  try {
+    notificationPreferences = await loadNotificationPreferences(userId);
+    notificationPreferencesLoadedFor = userId;
+    if (page === "settings" && settingsSection === "notifications") render();
+  } catch (error) { console.warn("Notification preferences could not load:", error); }
+}
+async function loadNotificationPage(): Promise<void> {
+  if (!currentUser) return;
+  notificationsLoading = true; notificationsError = "";
+  render();
+  try {
+    notificationRows = await listNotifications(50);
+    await refreshNotificationBadge();
+  } catch (error) {
+    notificationsError = error instanceof Error ? error.message : "Could not load notifications.";
+  } finally {
+    notificationsLoading = false;
+    if (page === "notifications") render();
+  }
+}
+function notificationsView(): string {
+  return `
+    <section class="notifications-page">
+      <div class="notifications-heading">
+        <div><span class="eyebrow">YOUR WORKSPACE UPDATES</span><h2>Notifications</h2><p>Important academic, account and service updates in one place.</p></div>
+        ${unreadNotifications > 0 ? '<button type="button" class="button button-secondary" data-action="mark-all-notifications-read">Mark all as read</button>' : ""}
+      </div>
+      ${notificationsError ? `<div class="notice notice-error" role="alert">${escapeHtml(notificationsError)}</div>` : ""}
+      ${notificationsLoading && !notificationRows.length ? '<div class="loading-line">Loading notifications…</div>' : ""}
+      ${!notificationsLoading && !notificationsError && !notificationRows.length ? '<div class="notifications-empty"><span class="settings-symbol">${icon("bell",24)}</span><h3>You are all caught up</h3><p>When something important happens in your Lecturenex workspace, it will appear here.</p><button type="button" class="button button-secondary" data-page="settings">Notification settings</button></div>' : ""}
+      <div class="notification-list">
+        ${notificationRows.map((item) => `<button type="button" class="notification-item ${item.read_at ? "is-read" : "is-unread"}" data-action="open-notification" data-id="${escapeHtml(item.id)}">
+          <span class="notification-item-dot" aria-hidden="true"></span>
+          <span class="notification-item-copy"><span class="notification-item-meta">${escapeHtml(item.category)} · ${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.created_at)))}</span><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.body)}</span></span>
+          ${icon("chevron",17)}
+        </button>`).join("")}
+      </div>
+      <div class="notifications-footer"><button type="button" class="button button-secondary" data-page="settings">Manage notification preferences</button></div>
+    </section>`;
+}
+window.addEventListener("lecturenex:notification", () => {
+  void refreshNotificationBadge();
+  if (page === "notifications") void loadNotificationPage();
+});
+window.addEventListener("focus", () => { if (currentUser) void refreshNotificationBadge(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && currentUser) void refreshNotificationBadge();
+});
+window.setInterval(() => {
+  if (currentUser && navigator.onLine && document.visibilityState === "visible") void refreshNotificationBadge();
+}, 60_000);
+
 function renderApp(): string {
   const content: Record<Page, () => string> = {
     home: homeView,
@@ -1629,6 +1737,7 @@ function renderApp(): string {
     usage: () => renderUsagePage(accountUsage, icon, planComparisonPage, usageSection, usageFaqIndex, usageFaqPage),
     guide: guideView,
     settings: settingsView,
+    notifications: notificationsView,
     privacy: privacyView,
     terms: termsView,
     admin: adminView,
@@ -2144,6 +2253,7 @@ async function loadProfile() {
     await restoreCachedWorkspace(currentUser.id);
     render();
     if (profile?.onboarding_completed) void refreshWorkspace();
+  if (currentUser) void loadNotificationPreferencesForUser(currentUser.id);
     return;
   }
   try {
@@ -2198,7 +2308,7 @@ function writeNavigationHistory(mode: "push" | "replace" = "push"): void {
 }
 
 function navigate(next: Page) {
-  const validPages: Page[] = ["home", "courses", "create", "library", "offline", "usage", "guide", "settings", "privacy", "terms", "admin"];
+  const validPages: Page[] = ["home", "courses", "create", "library", "offline", "usage", "guide", "settings", "notifications", "privacy", "terms", "admin"];
   if (!validPages.includes(next)) {
     page = "home";
     selectedCourseId = null;
@@ -2235,6 +2345,7 @@ function navigate(next: Page) {
   writeNavigationHistory("push");
   if (next === "courses") { void loadCourses(); void loadLibrary(); }
   if (next === "library") void loadLibrary();
+  if (next === "notifications") void loadNotificationPage();
   if (next === "offline") {
     offlineDrafts = getOfflineDrafts();
     void hydrateOfflineDrafts().then((drafts) => {
@@ -2535,10 +2646,11 @@ app.addEventListener("click", async (event) => {
       history.back();
       return;
     }
-    if (nextSection !== settingsSection) {
+      if (nextSection !== settingsSection) {
       settingsSection = nextSection;
       writeNavigationHistory("push");
     }
+    if (nextSection === "notifications" && currentUser) void loadNotificationPreferencesForUser(currentUser.id);
     render();
     return;
   }
@@ -2575,7 +2687,76 @@ app.addEventListener("click", async (event) => {
   }
 
   const action = button.dataset.action;
-  if (action === "usage-open-section") {
+  if (action === "enable-push") {
+    if (!currentUser) return;
+    button.setAttribute("disabled", "true");
+    try {
+      await enablePushNotifications(currentUser.id);
+      notificationPreferences = await loadNotificationPreferences(currentUser.id);
+      notificationPreferencesLoadedFor = currentUser.id;
+      await refreshNotificationBadge();
+      render();
+      setNotice("Notifications are enabled on this device. You can now send a test notification.", "success");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "We could not enable notifications on this device.", "error");
+      button.removeAttribute("disabled");
+    }
+    return;
+  } else if (action === "disable-push") {
+    if (!currentUser) return;
+    try {
+      await disablePushNotifications(currentUser.id);
+      notificationPreferences = await loadNotificationPreferences(currentUser.id);
+      render();
+      setNotice("Push notifications are turned off for this device.", "success");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Could not turn off push notifications.", "error"); }
+    return;
+  } else if (action === "save-notification-preferences") {
+    if (!currentUser) return;
+    const read = (id: string) => Boolean(document.querySelector<HTMLInputElement>(id)?.checked);
+    const nextPreferences: NotificationPreferences = {
+      in_app_enabled: read("#pref-in-app"),
+      push_enabled: notificationPreferences.push_enabled,
+      billing_enabled: read("#pref-billing"),
+      academic_enabled: read("#pref-academic"),
+      product_updates_enabled: read("#pref-product"),
+      weekly_digest_enabled: read("#pref-weekly"),
+    };
+    try {
+      await saveNotificationPreferences(currentUser.id, nextPreferences);
+      notificationPreferences = nextPreferences;
+      render();
+      setNotice("Your notification preferences have been saved.", "success");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Could not save notification preferences.", "error"); }
+    return;
+  } else if (action === "test-notification") {
+    if (!currentUser) return;
+    try {
+      const result = await sendTestNotification();
+      await loadNotificationPage();
+      setNotice(result.sent > 0
+        ? "Test notification sent. Check your phone's notification shade and the Lecturenex notification centre."
+        : "The in-app test was created, but no push device received it. Check device permission and function logs.", result.sent > 0 ? "success" : "info");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "The test notification could not be sent.", "error"); }
+    return;
+  } else if (action === "mark-all-notifications-read") {
+    try { await markAllNotificationsRead(); await loadNotificationPage(); }
+    catch (error) { setNotice(error instanceof Error ? error.message : "Could not update notifications.", "error"); }
+    return;
+  } else if (action === "open-notification") {
+    const item = notificationRows.find((row) => row.id === button.dataset.id);
+    if (!item) return;
+    if (!item.read_at) { try { await markNotificationRead(item.id); } catch { /* The list can still be opened. */ } }
+    await refreshNotificationBadge();
+    if (item.action_url) {
+      try {
+        const url = new URL(item.action_url, window.location.origin);
+        if (url.origin === window.location.origin) { window.location.assign(url.href); return; }
+      } catch { /* Ignore unsafe or malformed action links. */ }
+    }
+    await loadNotificationPage();
+    return;
+  } else if (action === "usage-open-section") {
     const next = button.dataset.section as UsageSection;
     if (!["allowance","workspace","my-plan","plans","faq-list"].includes(next)) return;
     usageSection = next; writeNavigationHistory("push"); render(); return;
@@ -2660,6 +2841,7 @@ app.addEventListener("click", async (event) => {
     offlineAccess = false;
     page = "home";
     settingsSection = "overview";
+    notificationRows = []; unreadNotifications = 0; notificationPreferencesLoadedFor = null;
     authMode = "signin";
     writeNavigationHistory("replace");
     notice = "Sign in to verify your account and sync your saved workspace. Your offline copy will remain on this device.";
@@ -3907,6 +4089,14 @@ supabase.auth.onAuthStateChange((event, session) => {
   if (event === "SIGNED_OUT") recoveryMode = false;
 
   currentUser = nextUser;
+  if (currentUser) {
+    void initialiseNotificationForegroundListener();
+    void refreshNotificationBadge();
+  } else {
+    unreadNotifications = 0;
+    notificationRows = [];
+    notificationPreferencesLoadedFor = null;
+  }
   if (identityChanged) {
     exportTarget = null;
     pendingShareFile = null;
