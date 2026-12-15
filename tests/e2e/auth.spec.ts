@@ -158,19 +158,35 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator("#auth-form")).toBeVisible();
 });
 
-test("Free application language selector keeps English and locks additional languages", async ({ page }) => {
+test("Free application language selector exposes every supported interface language", async ({ page }) => {
   const selector = page.locator("#auth-ui-language");
   await expect(selector).toBeVisible();
   await expect(selector).toHaveValue("en");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   await expect(page.locator(".auth-mode-switch").getByRole("button", { name: "Sign in" })).toBeVisible();
-  await expect(selector.locator('option[value="en"]')).toHaveText("English");
   for (const [code, label] of [["ha","Hausa"],["ar","Arabic"],["es","Spanish"],["fr","French"],["zh","Chinese"]] as const) {
     const option = selector.locator(`option[value="${code}"]`);
-    await expect(option).toHaveText(`${label} · Pro`);
-    await expect(option).toBeDisabled();
+    await expect(option).toHaveText(label);
+    await expect(option).toBeEnabled();
   }
+  await selector.selectOption("ha");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ha");
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(page.locator(".auth-mode-switch").getByRole("button", { name: "Shiga" })).toBeVisible();
+  await selector.selectOption("ar");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await selector.selectOption("en");
+});
+
+test("Free interface localisation is independent from the English-only exam question entitlement", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const edge = readFileSync("supabase/functions/lecturnex-ai/index.ts", "utf8");
+  expect(application).toContain("function isUiLanguageAvailable(language: string): boolean");
+  expect(application).toContain("const englishOnlyForFree = taskType === \"exam_questions\" && accountUsage.planKey === \"free\";");
+  expect(edge).toContain('planKey === "free" && task === "exam_questions" && preferredLanguageCode !== "en"');
+  expect(edge).not.toContain('planKey === "free" && preferredLanguageCode !== "en"');
 });
 
 test("light and dark secondary text meet WCAG AA contrast", async ({ page }) => {
@@ -1138,8 +1154,16 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await creditPill.click();
   await expect(page.getByRole("heading", { name: "Know your allowance before you work." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Plans available in LECTURENEX" })).toBeVisible();
+  await expect(page.locator(".usage-plan-grid")).toContainText("Free access is available now.");
+  await expect(page.locator(".usage-plan-card")).toHaveCount(1);
+  await page.locator('[data-action="plan-page-next"]').click();
+  await expect(page.locator(".usage-plan-card")).toContainText("Pro");
   await expect(page.locator(".usage-plan-grid")).toContainText("Paid activation is not available yet.");
-  await expect(page.locator(".usage-plan-card")).toHaveCount(3);
+  await page.locator('[data-action="plan-page-next"]').click();
+  await expect(page.locator(".usage-plan-card")).toContainText("Extended Pro");
+  await expect(page.locator('[data-action="plan-page-next"]')).toBeDisabled();
+  await page.locator('[data-action="plan-page-prev"]').click();
+  await expect(page.locator(".usage-plan-card")).toContainText("Pro");
 });
 
 
