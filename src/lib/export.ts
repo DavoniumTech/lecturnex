@@ -306,7 +306,8 @@ export function buildHandoutHtml(metadata: AcademicExportMetadata): string {
     .content .markdown-table-wrap{width:100%;max-width:100%;overflow:visible;border:0;border-radius:0;background:transparent}
     .content .markdown-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse}
     .content .markdown-table th,.content .markdown-table td{padding:7px 8px;font-size:11px;overflow-wrap:anywhere}
-    .content p,.content li{orphans:2;widows:2;break-inside:auto;page-break-inside:auto;overflow-wrap:anywhere}
+    /* Keep each paragraph/list item together so html2pdf never slices the final lines at a page boundary. */
+    .content p,.content li{orphans:2;widows:2;break-inside:avoid;page-break-inside:avoid;overflow-wrap:anywhere}
     .content h1,.content h2,.content h3{break-after:avoid;page-break-after:avoid}
     .content img,.content figure,.content blockquote,.content pre,.keep-together{max-width:100%;break-inside:avoid;page-break-inside:avoid}
     .content img{height:auto}
@@ -369,7 +370,9 @@ export async function downloadHandoutPdf(metadata: AcademicExportMetadata): Prom
         pagebreak: {
           mode: ["css", "legacy"],
           // Keep short academic units intact; longer blocks can flow onto the next page.
-          avoid: ["tr", "img", "figure", "blockquote", "pre", ".keep-together"],
+          // Prevent short text blocks from being split between A4 pages.
+          // This is especially important for the final lines of lesson plans.
+          avoid: ["p", "li", "h1", "h2", "h3", "tr", "img", "figure", "blockquote", "pre", ".keep-together"],
         },
         filename,
         image: { type: "jpeg", quality: 0.94 },
