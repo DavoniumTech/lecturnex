@@ -18,6 +18,18 @@ test("LECTURENEX handout export is professionally styled and always carries its 
   expect(hostile).toContain("&lt;img");
 });
 
+test("PDF handouts are generated locally and prepared for native phone sharing", () => {
+  const exporter = readFileSync("src/lib/export.ts", "utf8");
+  const application = readFileSync("src/main.ts", "utf8");
+  const headers = readFileSync("public/_headers", "utf8");
+
+  expect(exporter).toContain('await import("html2pdf.js")');
+  expect(exporter).toContain('new File([blob], filename, { type: "application/pdf" })');
+  expect(application).toContain('data-action="export-pdf"');
+  expect(application).toContain('navigator.share({ files: [pendingShareFile], title: pendingShareFile.name })');
+  expect(headers).toContain("web-share=(self)");
+});
+
 test("PowerPoint export creates a valid OOXML ZIP presentation", async () => {
   const blob = await createPowerPointBlob({
     title: "Foundations of Learning",
