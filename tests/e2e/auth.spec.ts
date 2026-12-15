@@ -4,6 +4,30 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { getLegacyHostRedirect } from "../../src/lib/canonicalHost";
 import { markdownToHtml } from "../../src/lib/format";
+import { buildHandoutHtml, createPowerPointBlob } from "../../src/lib/export";
+
+test("LECTURENEX handout export is professionally styled and supports removing branding", () => {
+  const branded = buildHandoutHtml({ title: "Foundations of Learning", documentType: "lecture_notes", institutionName: "Test University", content: "# Learning outcomes\n\n- Explain the concept\n- Apply the framework" });
+  const clean = buildHandoutHtml({ title: "Foundations of Learning", content: "A clean handout.", includeBranding: false });
+  expect(branded).toContain("LECTURENEX · ACADEMIC WORKSPACE");
+  expect(branded).toContain("@page{size:A4");
+  expect(branded).toContain("Learning outcomes");
+  expect(clean).not.toContain("LECTURENEX · ACADEMIC WORKSPACE");
+});
+
+test("PowerPoint export creates a valid OOXML ZIP presentation", async () => {
+  const blob = await createPowerPointBlob({
+    title: "Foundations of Learning",
+    documentType: "lecture_notes",
+    lecturerName: "Dr. Test Lecturer",
+    institutionName: "Test University",
+    content: "# Introduction\n\nLearning is a process of change.\n\n## Learning outcomes\n\n- Explain learning\n- Apply the model\n- Evaluate evidence",
+    includeBranding: true,
+  });
+  expect(blob.size).toBeGreaterThan(5000);
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  expect(String.fromCharCode(bytes[0], bytes[1])).toBe("PK");
+});
 
 test("academic document renderer creates real tables and escapes unsafe markup", () => {
   const html = markdownToHtml([
