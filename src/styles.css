@@ -155,6 +155,16 @@ a:hover { text-decoration: underline; }
 .section-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 15px; margin-bottom: 15px; }
 .section-heading h2 { margin: 5px 0 0; font: 750 calc(max(0.8125rem, 1.125rem) * var(--text-scale, 1)) Manrope, sans-serif; letter-spacing: -.04em; }
 .action-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; }
+/* Home actions share one consistent, theme-aware button system. */
+.action-grid { grid-auto-rows: 1fr; align-items: stretch; }
+.action-card { width: 100%; height: 100%; min-height: 174px; color: var(--text); border-color: var(--line-strong); background: var(--surface); }
+.action-card:focus-visible { outline: 3px solid color-mix(in srgb, var(--blue) 45%, transparent); outline-offset: 3px; }
+.action-card .action-icon { color: var(--blue); background: var(--blue-soft); }
+.action-card strong { line-height: 1.35; }
+.action-card small { display: block; color: var(--muted); line-height: 1.5; font-size: calc(max(0.8125rem, 0.625rem) * var(--text-scale, 1)); }
+.button-primary { background: var(--blue); color: var(--surface); border-color: var(--blue); box-shadow: 0 5px 12px color-mix(in srgb, var(--blue) 18%, transparent); }
+.button-primary:hover:not(:disabled) { background: var(--blue-strong); border-color: var(--blue-strong); color: var(--surface); box-shadow: var(--shadow-small); }
+
 .action-card { display: flex; flex-direction: column; text-align: left; align-items: flex-start; min-height: 178px; border: 1px solid var(--line); background: var(--surface); border-radius: 13px; padding: 16px; box-shadow: var(--shadow-small); transition: border .15s, transform .15s, box-shadow .15s; }
 .action-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--blue) 45%, var(--line)); box-shadow: var(--shadow); }
 .action-icon { width: 39px; height: 39px; display: grid; place-items: center; border-radius: 11px; margin-bottom: 14px; }
