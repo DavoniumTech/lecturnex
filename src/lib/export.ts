@@ -223,7 +223,7 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
       slide.addText(block.text, {
         x: x + 0.36, y: y + 0.15, w: cardW - 0.58, h: cardH - 0.3,
         fontFace: "Aptos", fontSize: block.kind === "paragraph" && block.text.length > 250 ? 14 : 16,
-        color: "33465A", breakLine: false, valign: "mid", margin: 0.04, paraSpaceAfterPt: 7, fit: "shrink",
+        color: "33465A", breakLine: false, valign: "middle", margin: 0.04, paraSpaceAfterPt: 7, fit: "shrink",
         bullet: false,
       });
     });
