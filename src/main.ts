@@ -2777,6 +2777,7 @@ app.addEventListener("click", async (event) => {
     }
   } else if (action === "export-pdf" && exportTarget) {
     const targetForExport = { ...exportTarget };
+    const originalButtonContent = button.innerHTML;
     button.setAttribute("disabled", "");
     button.innerHTML = '<span class="spinner"></span> Preparing PDF…';
     try {
@@ -2785,6 +2786,8 @@ app.addEventListener("click", async (event) => {
       exportTarget = null;
       setNotice("Your PDF handout is ready. Tap the share icon to send it to WhatsApp or another app.", "success");
     } catch (error) {
+      button.removeAttribute("disabled");
+      button.innerHTML = originalButtonContent;
       setNotice(error instanceof Error ? error.message : "The PDF could not be created. Please try again.", "error");
     }
   } else if (action === "dismiss-notice") {
