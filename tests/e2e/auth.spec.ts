@@ -579,11 +579,10 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   expect(homeHeadingSizes.greeting).toBeGreaterThan(homeHeadingSizes.tagline);
   const workflowSteps = await page.locator(".action-grid .action-card strong").allTextContents();
   expect(workflowSteps).toEqual([
-    "Understand research",
+    "Build a complete teaching pack",
     "Plan a lesson",
     "Prepare lecture notes",
     "Create exam questions",
-    "Build a complete teaching pack",
   ]);
   const iconStyles = await page.locator(".action-card .action-icon svg").evaluateAll((icons) =>
     icons.map((element) => ({
@@ -591,7 +590,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       color: getComputedStyle(element.parentElement as HTMLElement).color,
     }))
   );
-  expect(iconStyles).toHaveLength(5);
+  expect(iconStyles).toHaveLength(4);
   for (const style of iconStyles) {
     expect(style.stroke).not.toBe("none");
     expect(style.color).not.toBe("rgb(0, 0, 0)");
