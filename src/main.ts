@@ -3441,7 +3441,7 @@ window.addEventListener("offline", () => {
 window.addEventListener("online", () => {
   if (!currentUser) return;
   if (offlineAccess) {
-    void supabase.auth.refreshSession().then(({ data, error }) => {
+    void supabase.auth.refreshSession().then(async ({ data, error }) => {
       if (!error && data.session && data.session.user.id === currentUser?.id) {
         currentUser = { id: data.session.user.id, email: data.session.user.email };
         offlineAccess = false;
