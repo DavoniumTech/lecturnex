@@ -326,6 +326,7 @@ export async function downloadHandoutPdf(metadata: AcademicExportMetadata): Prom
   parsed.querySelectorAll("style").forEach((source) => {
     const style = document.createElement("style");
     style.textContent = source.textContent || "";
+    style.setAttribute("data-lecturenex-pdf-styles", "true");
     document.head.append(style);
     addedStyles.push(style);
   });
@@ -363,6 +364,11 @@ export async function downloadHandoutPdf(metadata: AcademicExportMetadata): Prom
           scrollX: 0,
           scrollY: 0,
           logging: false,
+          // Keep html2canvas away from unrelated app styles. Its CSS parser
+          // does not support color-mix(); this handout has its own full theme.
+          onclone: (clonedDocument: Document) => {
+            clonedDocument.querySelectorAll('style:not([data-lecturenex-pdf-styles]), link[rel="stylesheet"]').forEach((node) => node.remove());
+          },
         },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
       })
