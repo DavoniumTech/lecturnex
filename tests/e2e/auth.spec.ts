@@ -1149,6 +1149,7 @@ test("workspace capacity is plan-aware, visible and enforced by the server", () 
   const capacityMigration = readFileSync("supabase/migrations/20261215162538_lecturenex_workspace_capacity_limits.sql", "utf8");
   const cleanupMigration = readFileSync("supabase/migrations/20261215163026_lecturnex_capacity_and_ai_guard_cleanup.sql", "utf8");
   const platformGuardMigration = readFileSync("supabase/migrations/20261215163514_lecturnex_free_database_capacity_guard.sql", "utf8");
+  const idempotencyMigration = readFileSync("supabase/migrations/20261215163753_lecturnex_ai_idempotency_race_guard.sql", "utf8");
   const usage = readFileSync("src/lib/usage.ts", "utf8");
   const data = readFileSync("src/lib/data.ts", "utf8");
   const application = readFileSync("src/main.ts", "utf8");
@@ -1163,6 +1164,7 @@ test("workspace capacity is plan-aware, visible and enforced by the server", () 
   expect(cleanupMigration).toContain("interval '30 days'");
   expect(platformGuardMigration).toContain("419430400");
   expect(platformGuardMigration).toContain("platform_capacity_available");
+  expect(idempotencyMigration).toContain("Recheck after acquiring the per-user lock");
   expect(usage).toContain("dailyCredits: 20");
   expect(usage).toContain("dailyCredits: 50");
   expect(usage).toContain('rpc("get_lecturnex_workspace_usage")');
