@@ -97,8 +97,38 @@ Deno.serve(async (req: Request) => {
       .select("push_enabled")
       .eq("owner_user_id", userData.user.id)
       .maybeSingle();
-    if (prefs && prefs.push_enabled === false) {
-      return reply({ error: "push_notifications_disabled" }, 403);
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceRoleKey) throw new Error("notification_admin_not_configured");
+    const admin = createClient(url, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    let inAppCreated = false;
+    if (prefs?.in_app_enabled !== false) {
+      const { error: notificationError } = await admin.from("notifications").insert({
+        owner_user_id: userData.user.id,
+        category: "system",
+        title: "LECTURENEX notification test",
+        body: "Your in-app notification centre is connected. This is a test message.",
+        action_url: "https://lecturenex.davoniumtech.com/#notifications",
+      });
+      if (notificationError) {
+        console.error("In-app test notification insert failed:", notificationError.message);
+        throw new Error("in_app_notification_create_failed");
+      }
+      inAppCreated = true;
+    }
+
+    if (prefs?.push_enabled !== true) {
+      return reply({
+        success: inAppCreated,
+        sent: 0,
+        failed: 0,
+        inAppCreated,
+        message: inAppCreated
+          ? "In-app test created. Enable outside-app notifications in Settings to test browser push."
+          : "In-app notifications are disabled in your preferences.",
+      });
     }
 
     const { data: devices, error: deviceError } = await supabase
@@ -107,7 +137,15 @@ Deno.serve(async (req: Request) => {
       .eq("owner_user_id", userData.user.id)
       .eq("enabled", true);
     if (deviceError) throw new Error("device_lookup_failed");
-    if (!devices?.length) return reply({ error: "no_registered_devices", message: "Enable notifications on this device in LECTURENEX first." }, 409);
+    if (!devices?.length) {
+      return reply({
+        success: inAppCreated,
+        sent: 0,
+        failed: 0,
+        inAppCreated,
+        message: "The in-app test was created, but this account has no registered push device yet. Enable notifications on this browser first.",
+      });
+    }
 
     const serviceAccount = JSON.parse(serviceJson);
     if (serviceAccount.project_id !== "lecturenex" || !serviceAccount.client_email || !serviceAccount.private_key) {
@@ -153,12 +191,13 @@ Deno.serve(async (req: Request) => {
       success: sent > 0,
       sent,
       failed: results.length - sent,
-      message: sent > 0 ? "Test notification sent." : "FCM could not deliver the test notification. Check the function logs.",
+      inAppCreated,
+      message: sent > 0 ? "Test notification sent." : "The in-app test was created, but FCM could not deliver the push. Check the function logs.",
     }, sent > 0 ? 200 : 502);
   } catch (error) {
     const message = error instanceof Error ? error.message : "unexpected_error";
     console.error("lecturenex-push error:", message);
-    const safe = ["fcm_service_account_not_configured", "fcm_authentication_failed", "invalid_fcm_service_account", "supabase_environment_missing"].includes(message)
+    const safe = ["fcm_service_account_not_configured", "fcm_authentication_failed", "invalid_fcm_service_account", "supabase_environment_missing", "notification_admin_not_configured", "in_app_notification_create_failed"].includes(message)
       ? message
       : "notification_send_failed";
     return reply({ error: safe }, 500);
