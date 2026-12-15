@@ -286,7 +286,19 @@ function aiLanguageSelect(id: string, name: string, selected: string): string {
   return `<select class="form-control" id="${id}" name="${name}">${AI_GENERATION_LANGUAGES.map((item) => `<option value="${item.value}" ${selected === item.value ? "selected" : ""}>${item.nativeLabel}</option>`).join("")}</select>`;
 }
 function topbarLanguageControl(): string {
-  return `<label class="topbar-language-picker"><span class="sr-only">Application language</span><select id="topbar-ui-language" aria-label="Application language">${UI_LANGUAGES.map((item) => `<option value="${item.value}" ${uiLanguage === item.value ? "selected" : ""}>${item.label}</option>`).join("")}</select></label>`;
+  return `<label class="topbar-language-picker"><span class="sr-only">Application language</span><select id="topbar-ui-language" aria-label="Application language" title="Change application language">${UI_LANGUAGES.map((item) => `<option value="${item.value}" ${uiLanguage === item.value ? "selected" : ""}>${item.label}</option>`).join("")}</select></label>`;
+}
+
+function syncLanguageControlSize(): void {
+  const profileButton = document.querySelector<HTMLElement>(".profile-chip");
+  const languageSelect = document.querySelector<HTMLSelectElement>("#topbar-ui-language");
+  if (!profileButton || !languageSelect) return;
+  const bounds = profileButton.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) return;
+  languageSelect.style.width = `${Math.round(bounds.width)}px`;
+  languageSelect.style.height = `${Math.round(bounds.height)}px`;
+  languageSelect.style.minHeight = `${Math.round(bounds.height)}px`;
+  languageSelect.style.borderRadius = getComputedStyle(profileButton).borderRadius;
 }
 
 function applyTheme() {
@@ -1468,7 +1480,7 @@ function render() {
   applyTheme();
   let view: string;
   if (appBootstrapping) {
-    view = `<div class="boot-screen" role="status" aria-live="polite"><div class="boot-mark">${brandMark()}</div><div class="boot-name">LECTURENEX</div><div class="boot-caption">Restoring your academic workspace…</div></div>`;
+    view = `<div class="boot-screen" role="status" aria-live="polite"><div class="boot-mark">${brandMark()}</div><div class="boot-name">LECTURENEX</div><span class="spinner boot-spinner" aria-hidden="true"></span><div class="boot-caption">Loading LECTURENEX…</div></div>`;
   } else if (currentUser && recoveryMode) {
     view = passwordResetView();
   } else if (page === "admin") {
@@ -1485,6 +1497,7 @@ function render() {
   document.querySelector<HTMLElement>("body > .notice")?.remove();
   app!.innerHTML = view + (appBootstrapping ? "" : cookieConsentView());
   applyUiLanguage();
+  syncLanguageControlSize();
   const viewportToast = app!.querySelector<HTMLElement>(".notice");
   if (viewportToast) document.body.appendChild(viewportToast);
   document.body.classList.toggle("workflow-dialog-open", workflowPromptOpen);
@@ -1682,19 +1695,35 @@ async function restoreCachedWorkspace(userId: string): Promise<void> {
   if (cachedDocuments) documents = cachedDocuments;
 }
 
+function restoreLocalWorkspace(userId: string): void {
+  const cachedProfile = readCachedProfile(userId);
+  if (cachedProfile) {
+    profile = cachedProfile;
+    hydrateAppearanceFromProfile(cachedProfile);
+  }
+  try {
+    const rawCourses = localStorage.getItem(coursesCacheKey(userId));
+    if (rawCourses) courses = JSON.parse(rawCourses) as Course[];
+  } catch {
+    // Keep any in-memory courses if the compatibility cache is unavailable.
+  }
+  activeWorkflows = readCachedWorkflows(userId);
+}
+
 function restoreOfflineAccount(): boolean {
   const remembered = readRememberedUser();
   if (!remembered) return false;
   const cachedProfile = readCachedProfile(remembered.id);
   if (!cachedProfile?.onboarding_completed) return false;
   currentUser = remembered;
-  profile = cachedProfile;
+  restoreLocalWorkspace(remembered.id);
   offlineAccess = true;
-  activeWorkflows = readCachedWorkflows(remembered.id);
   appBootstrapping = false;
-  notice = "Showing your saved workspace from this device. It is read-only until your account is verified with Supabase.";
+  notice = "You are offline. Your last-synced workspace is available on this device.";
   noticeType = "info";
-  void restoreCachedWorkspace(remembered.id).then(() => render());
+  render();
+  // IndexedDB may be slow or unavailable. Never make the first screen wait for it.
+  void restoreCachedWorkspace(remembered.id).then(() => render()).catch(() => undefined);
   return true;
 }
 
@@ -3229,39 +3258,64 @@ app.addEventListener("input", (event) => {
 // deferred outside the auth callback to avoid blocking Supabase's lock.
 
 let initialAuthStateResolved = false;
+const initialAuthFallbackTimer = window.setTimeout(() => {
+  if (initialAuthStateResolved) return;
+  initialAuthStateResolved = true;
+  // Do not leave a lecturer staring at a boot screen if auth/network never answers.
+  if (!restoreOfflineAccount()) {
+    appBootstrapping = false;
+    render();
+  }
+}, 8_000);
 
 async function completeInitialBootstrap(sessionUser: { id: string; email?: string } | null): Promise<void> {
   if (sessionUser) {
     currentUser = sessionUser;
     offlineAccess = !navigator.onLine;
     rememberSignedInUser(currentUser);
-    await restoreCachedWorkspace(sessionUser.id);
+    restoreLocalWorkspace(sessionUser.id);
+    if (!navigator.onLine) {
+      notice = "You are offline. Your last-synced workspace is available on this device.";
+      noticeType = "info";
+    }
     appBootstrapping = false;
     render();
+    // Read the larger IndexedDB snapshots after the shell is already interactive.
+    void restoreCachedWorkspace(sessionUser.id).then(() => render()).catch(() => undefined);
     if (navigator.onLine) void loadProfile();
     return;
   }
 
   const remembered = readRememberedUser();
-  if (remembered && navigator.onLine) {
-    try {
-      const { data, error } = await supabase.auth.refreshSession();
-      const refreshed = data.session?.user;
-      if (!error && refreshed && refreshed.id === remembered.id) {
+  if (remembered) {
+    // Prefer an immediate local workspace over waiting for a network refresh.
+    if (restoreOfflineAccount()) {
+      if (navigator.onLine) {
+        void supabase.auth.refreshSession().then(({ data, error }) => {
+          const refreshed = data.session?.user;
+          if (error || !refreshed || refreshed.id !== remembered.id) return;
+          currentUser = { id: refreshed.id, email: refreshed.email };
+          offlineAccess = false;
+          rememberSignedInUser(currentUser);
+          void loadProfile();
+        }).catch(() => undefined);
+      }
+      return;
+    }
+    // No local copy: show sign-in immediately, then try to recover the session quietly.
+    appBootstrapping = false;
+    render();
+    if (navigator.onLine) {
+      void supabase.auth.refreshSession().then(({ data, error }) => {
+        const refreshed = data.session?.user;
+        if (error || !refreshed || refreshed.id !== remembered.id) return;
         currentUser = { id: refreshed.id, email: refreshed.email };
         offlineAccess = false;
         rememberSignedInUser(currentUser);
-        await restoreCachedWorkspace(refreshed.id);
-        appBootstrapping = false;
         render();
         void loadProfile();
-        return;
-      }
-    } catch {
-      // Fall through to the local read-only workspace if the session cannot be verified.
+      }).catch(() => undefined);
     }
-    if (restoreOfflineAccount()) return;
-  } else if (restoreOfflineAccount()) {
     return;
   }
 
@@ -3280,6 +3334,7 @@ supabase.auth.onAuthStateChange((event, session) => {
   if (event === "INITIAL_SESSION") {
     if (initialAuthStateResolved) return;
     initialAuthStateResolved = true;
+    window.clearTimeout(initialAuthFallbackTimer);
     void completeInitialBootstrap(currentUser);
     return;
   }
@@ -3304,6 +3359,7 @@ supabase.auth.onAuthStateChange((event, session) => {
 void supabase.auth.getSession().then(({ data }) => {
   if (initialAuthStateResolved) return;
   initialAuthStateResolved = true;
+  window.clearTimeout(initialAuthFallbackTimer);
   const user = data.session?.user;
   void completeInitialBootstrap(user ? { id: user.id, email: user.email } : null);
 }).catch(() => {
