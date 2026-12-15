@@ -3413,7 +3413,7 @@ html[dir=rtl] .document-reading,html[dir=rtl] .generated-compact-card .markdown-
 .button-primary:hover:not(:disabled) {
   background:var(--blue-strong) !important;
   border-color:var(--blue-strong) !important;
-  color:var(--surface) !important;
+  color:#fff !important;
 }
 :root[data-theme="dark"] .button-primary {
   background:color-mix(in srgb,var(--blue) 76%,#10243a) !important;
@@ -3423,7 +3423,7 @@ html[dir=rtl] .document-reading,html[dir=rtl] .generated-compact-card .markdown-
 :root[data-theme="dark"] .button-primary:hover:not(:disabled) {
   background:var(--blue-strong) !important;
   border-color:var(--blue-strong) !important;
-  color:var(--surface) !important;
+  color:#fff !important;
 }
 .action-grid { grid-auto-rows:1fr !important; align-items:stretch !important; }
 .action-grid .action-card { width:100% !important; height:100% !important; min-height:148px !important; padding:15px !important; gap:9px !important; }
