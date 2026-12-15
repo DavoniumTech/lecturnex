@@ -164,7 +164,7 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
     slideNumber: { x: 12.3, y: 7.12, w: 0.45, h: 0.18, color: "738197", fontFace: "Aptos", fontSize: 8, align: "right" },
   });
 
-  const brand = metadata.includeBranding !== false;
+  const brand = true;
   const cover = pptx.addSlide();
   cover.background = { color: "10243A" };
   cover.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.18, h: 7.5, line: { color: "27A7A1", transparency: 100 }, fill: { color: "27A7A1" } });
@@ -232,23 +232,40 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
     });
   }
 
-  return await pptx.write({ outputType: "blob" }) as Blob;
+  const generated = await pptx.write({ outputType: "blob" }) as Blob;
+  return new Blob([generated], { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });
 }
 
 export async function downloadPowerPoint(metadata: AcademicExportMetadata): Promise<void> {
-  const blob = await createPowerPointBlob(metadata);
+  const blob = await createPowerPointBlob({ ...metadata, includeBranding: true });
+  const filename = safeFilename(metadata.title) + ".pptx";
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = safeFilename(metadata.title) + ".pptx";
+  link.download = filename;
   document.body.append(link);
   link.click();
   link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+  window.setTimeout(() => URL.revokeObjectURL(url), 120000);
+
+  // Offer the file to compatible phone apps when the browser supports file sharing.
+  // The download remains available if sharing is unsupported or dismissed.
+  if (typeof navigator.share === "function" && typeof navigator.canShare === "function") {
+    const file = new File([blob], filename, { type: blob.type });
+    if (navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: metadata.title });
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === "AbortError")) {
+          // Keep the completed download if the platform share sheet fails.
+        }
+      }
+    }
+  }
 }
 
 export function buildHandoutHtml(metadata: AcademicExportMetadata): string {
-  const brand = metadata.includeBranding !== false;
+  const brand = true;
   const safeTitle = metadata.title.replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[character] || character));
   const details = [metadata.courseTitle, metadata.institutionName, metadata.lecturerName].filter(Boolean).join(" · ");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeTitle}</title><style>
