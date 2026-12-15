@@ -621,6 +621,7 @@ function header() {
       <div class="topbar-brand">
         ${brandMark()}
         <span class="topbar-brand-copy"><strong>LECTURENEX</strong></span>
+        <span class="connection-indicator ${connectionState === "online" ? "is-online" : "is-offline"}" data-connection-indicator role="img" aria-label="${connectionState === "online" ? "Online" : "Offline"}" title="${connectionState === "online" ? "Online" : "Offline"}"></span>
       </div>
       <div class="topbar-heading">
         <span class="eyebrow">THE ACADEMIC NEXUS · ${page.toUpperCase()}</span>
@@ -3968,9 +3969,20 @@ window.addEventListener("beforeinstallprompt", (event) => {
   if (currentUser && profile?.onboarding_completed) render();
 });
 
+function syncConnectionIndicator(): void {
+  const online = connectionState === "online";
+  document.querySelectorAll<HTMLElement>("[data-connection-indicator]").forEach((indicator) => {
+    indicator.classList.toggle("is-online", online);
+    indicator.classList.toggle("is-offline", !online);
+    indicator.setAttribute("aria-label", online ? "Online" : "Offline");
+    indicator.setAttribute("title", online ? "Online" : "Offline");
+  });
+}
+
 window.addEventListener("offline", () => {
   if (connectionState === "offline") return;
   connectionState = "offline";
+  syncConnectionIndicator();
   reconnectInProgress = false;
   if (!currentUser) return;
   offlineAccess = true;
@@ -3979,6 +3991,7 @@ window.addEventListener("offline", () => {
 window.addEventListener("online", () => {
   if (connectionState === "online" && Date.now() - lastReconnectAttemptAt < 5000) return;
   connectionState = "online";
+  syncConnectionIndicator();
   if (!currentUser || reconnectInProgress) return;
   lastReconnectAttemptAt = Date.now();
   reconnectInProgress = true;
