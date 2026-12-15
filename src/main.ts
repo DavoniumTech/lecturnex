@@ -698,6 +698,8 @@ function adminView(): string {
 function homeView() {
   const name = profile?.preferred_name || profile?.full_name || "Lecturer";
   const active = courses.filter((course) => course.is_active).length;
+  const courseLimitReached = courses.length >= accountUsage.maxCourses;
+  const courseCreationUnavailable = courseLimitReached || offlineAccess || !navigator.onLine;
   const recent = documents.slice(0, 1);
   return `
     <section class="welcome-row">
@@ -707,7 +709,7 @@ function homeView() {
         <p>Pick up where you left off or start something new.</p>
       </div>
       <div class="welcome-actions">
-        <button type="button" class="button button-secondary welcome-course-cta" data-action="open-course-modal">${icon("plus", 18)} Add a course</button>
+        <button type="button" class="button button-secondary welcome-course-cta" data-action="open-course-modal" ${courseCreationUnavailable ? "disabled" : ""}>${courseLimitReached ? icon("lock", 18) + " Course limit reached" : icon("plus", 18) + " Add a course"}</button>
         <button type="button" class="button button-primary welcome-cta" data-page="create">${icon("sparkles", 18)} Create with AI</button>
       </div>
     </section>
