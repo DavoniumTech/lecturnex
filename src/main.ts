@@ -2254,7 +2254,6 @@ async function loadProfile() {
     await restoreCachedWorkspace(currentUser.id);
     render();
     if (profile?.onboarding_completed) void refreshWorkspace();
-  if (currentUser) void loadNotificationPreferencesForUser(currentUser.id);
     return;
   }
   try {
@@ -4099,6 +4098,7 @@ supabase.auth.onAuthStateChange((event, session) => {
   if (currentUser) {
     void initialiseNotificationForegroundListener();
     void refreshNotificationBadge();
+    if (identityChanged || event === "INITIAL_SESSION") void loadNotificationPreferencesForUser(currentUser.id);
   } else {
     unreadNotifications = 0;
     notificationRows = [];
