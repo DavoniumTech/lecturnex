@@ -527,9 +527,9 @@ function sidebar() {
       <div class="sidebar-spacer"></div>
       <div class="sidebar-help">
         <div class="help-orb">${icon("sparkles", 20)}</div>
-        <strong>Make more room for teaching.</strong>
-        <p>Prepare, organise and revisit your academic work in one place.</p>
-        <button type="button" class="text-action" data-page="create">Start creating ${icon("arrow", 15)}</button>
+        <strong>Need a quick guide?</strong>
+        <p>Follow simple steps to create, save, export and share your academic work.</p>
+        <button type="button" class="text-action" data-page="guide">Guidance & insights ${icon("arrow", 15)}</button>
       </div>
       <div class="sidebar-bottom">
         <div class="user-mini">
@@ -569,6 +569,7 @@ function header() {
         <button type="button" class="topbar-credit-pill" data-page="usage" aria-label="View AI credits"><span>${icon("sparkles", 14)}</span><strong>${accountUsage.available ? accountUsage.remaining : "—"}</strong><small>credits</small></button>
         ${topbarLanguageControl()}
         <span class="connection-indicator ${navigator.onLine ? "is-online" : "is-offline"}" title="${navigator.onLine ? "Connected" : "Offline"}" aria-label="${navigator.onLine ? "Connected" : "Offline"}"></span>
+        <button type="button" class="icon-button guide-shortcut" data-page="guide" aria-label="Guidance and insights" title="Guidance & insights">${icon("book", 17)}</button>
         <button type="button" class="icon-button install-button ${installPrompt ? "" : "hidden"}" data-action="install" aria-label="Install app" title="Install LECTURENEX">${icon("download")}</button>
         <button type="button" class="profile-chip" data-page="settings" aria-label="Open settings">
           <span class="avatar small-avatar">${initials(name)}</span><span>${escapeHtml(firstName(name))}</span>
@@ -578,16 +579,17 @@ function header() {
 }
 function flashNotice() {
   if (notice) queueNoticeDismissal();
+  const floating = exportInProgress || Boolean(pendingShareFile);
   return notice ? `
-    <div class="notice notice-${noticeType}" role="${noticeType === "error" ? "alert" : "status"}" aria-live="${noticeType === "error" ? "assertive" : "polite"}">
-      <span>${noticeType === "success" ? icon("check-circle", 17) : noticeType === "error" ? icon("alert-circle", 17) : icon("info", 17)}</span>
-      <span>${escapeHtml(notice)}</span>
-      ${pendingShareFile ? `<button type="button" class="button button-secondary notice-sync-button notice-share-button" data-action="share-export" aria-label="${translateUiText("Share file", uiLanguage)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg></button>` : ""}
+    <div class="notice notice-${noticeType} ${floating ? "notice-floating" : ""} ${exportInProgress ? "notice-export-progress" : ""}" role="${noticeType === "error" ? "alert" : "status"}" aria-live="${noticeType === "error" ? "assertive" : "polite"}">
+      <span class="notice-symbol">${noticeType === "success" ? icon("check-circle", 17) : noticeType === "error" ? icon("alert-circle", 17) : icon("info", 17)}</span>
+      ${floating ? '<span class="notice-drag-handle" title="Drag to move" aria-label="Move notification" role="img"><svg width="14" height="18" viewBox="0 0 14 18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1.3"/><circle cx="10" cy="4" r="1.3"/><circle cx="4" cy="9" r="1.3"/><circle cx="10" cy="9" r="1.3"/><circle cx="4" cy="14" r="1.3"/><circle cx="10" cy="14" r="1.3"/></svg></span>' : ""}
+      <span class="notice-copy">${escapeHtml(notice)}</span>
+      ${pendingShareFile ? `<button type="button" class="button button-secondary notice-sync-button notice-share-button" data-action="share-export" aria-label="${translateUiText("Share file", uiLanguage)}" title="${translateUiText("Share file", uiLanguage)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg></button>` : ""}
       ${offlineAccess && navigator.onLine ? '<button type="button" class="button button-secondary notice-sync-button" data-action="sign-in-to-sync">Sign in to sync</button>' : ""}
       <button type="button" class="icon-button small" data-action="dismiss-notice" aria-label="Dismiss">${icon("close", 15)}</button>
     </div>` : "";
 }
-
 function emptyState(glyph: string, heading: string, text: string, action?: Page | "open-course-modal", label?: string) {
   const actionAttribute = action === "open-course-modal"
     ? `data-action="${action}"`
@@ -1482,6 +1484,33 @@ function exportDialogView(): string {
   if (!exportTarget) return "";
   return '<div class="export-dialog-backdrop" role="presentation" data-action="close-export"><section class="export-dialog" role="dialog" aria-modal="true" aria-labelledby="export-dialog-title"><div class="export-dialog-top"><span class="export-dialog-icon">'+icon("presentation",22)+'</span><button type="button" class="icon-button small" data-action="close-export" aria-label="Close export options">'+icon("close",17)+'</button></div><span class="eyebrow">LECTURENEX PUBLISHING</span><h2 id="export-dialog-title">Export your academic work</h2><p class="export-dialog-copy">Choose a polished format ready to present, print or share with students.</p><div class="export-target-preview"><span>'+icon("file-text",17)+'</span><div><strong>'+escapeHtml(exportTarget.title)+'</strong><small>'+escapeHtml((exportTarget.documentType || "Academic material").replaceAll("_"," "))+'</small></div></div><div class="export-brand-choice"><span><strong>LECTURENEX identity included</strong><small>A discreet brand mark appears on every exported presentation and handout.</small></span></div><div class="export-format-list"><button type="button" class="export-format-option" data-action="export-slides"><span class="export-format-icon pptx">'+icon("presentation",21)+'</span><span><strong>PowerPoint slide deck</strong><small>Editable .pptx · 16:9 teaching slides</small></span><span class="export-format-arrow">'+icon("arrow",17)+'</span></button><button type="button" class="export-format-option" data-action="export-pdf"><span class="export-format-icon pdf">'+icon("file-text",21)+'</span><span><strong>PDF handout</strong><small>'+translateUiText("Multi-page A4 handout · Ready to print or share", uiLanguage)+'</small></span><span class="export-format-arrow">'+icon("arrow",17)+'</span></button></div><p class="export-dialog-footnote">Your content stays on this device while the file is prepared. Review academic content before sharing.</p></section></div>';
 }
+function guideView(): string {
+  const t = (value: string) => translateUiText(value, uiLanguage);
+  return `
+    <section class="guide-page">
+      <header class="guide-hero">
+        <div><span class="eyebrow">${t("LECTURENEX LEARNING CENTRE")}</span><h2>${t("Guidance & insights")}</h2><p>${t("A simple, step-by-step guide to creating, saving, exporting and sharing your academic work.")}</p></div>
+        <button type="button" class="button button-primary" data-page="create">${icon("sparkles",16)} ${t("Start creating")}</button>
+      </header>
+      <div class="guide-step-grid">
+        <article class="guide-step-card"><span class="guide-step-number">01</span><div><h3>${t("Set up your workspace")}</h3><p>${t("Complete your academic profile and add the courses you teach. This helps LECTURENEX keep your work organised around your teaching.")}</p></div></article>
+        <article class="guide-step-card"><span class="guide-step-number">02</span><div><h3>${t("Create academic work")}</h3><p>${t("Open Create, choose a task such as a lesson plan, lecture notes or assessment, then provide the course, topic and instructions.")}</p></div></article>
+        <article class="guide-step-card"><span class="guide-step-number">03</span><div><h3>${t("Review and save")}</h3><p>${t("Read the generated material, make any corrections, and save it. Your saved documents are kept in My Library so you can return to them.")}</p></div></article>
+        <article class="guide-step-card"><span class="guide-step-number">04</span><div><h3>${t("Export and share")}</h3><p>${t("Open Export and choose PowerPoint for editable teaching slides or PDF for a print-ready handout. After the file is prepared, tap the share icon to open your device's app chooser.")}</p></div></article>
+      </div>
+      <section class="guide-phone-panel">
+        <div class="guide-panel-icon">${icon("smartphone",22)}</div>
+        <div><span class="eyebrow">${t("ON YOUR PHONE")}</span><h3>${t("Opening and sharing PowerPoint")}</h3><p>${t("Android may download a .pptx file instead of opening it automatically. This is normal. Install Microsoft PowerPoint or WPS Office to open and edit the presentation on your phone.")}</p><p>${t("To send it to someone, export the presentation, tap the share icon on the notification, then choose WhatsApp, Gmail or another app. Send it as a document attachment.")}</p></div>
+      </section>
+      <div class="guide-tip-grid">
+        <article class="guide-tip-card"><span class="guide-tip-icon">${icon("file-text",19)}</span><h3>${t("PDF handouts")}</h3><p>${t("PDF is best for printing and sharing a consistent handout. It may open in your browser or a PDF reader; both are normal.")}</p></article>
+        <article class="guide-tip-card"><span class="guide-tip-icon">${icon("presentation",19)}</span><h3>${t("PowerPoint presentations")}</h3><p>${t("PowerPoint is editable. If your phone's file manager cannot open it, choose Open with PowerPoint or WPS Office, or share the file to one of those apps.")}</p></article>
+        <article class="guide-tip-card"><span class="guide-tip-icon">${icon("library",19)}</span><h3>${t("Your library and offline work")}</h3><p>${t("Use My Library for saved academic documents. Offline drafts remain on your device; AI generation and cloud synchronisation need an internet connection.")}</p></article>
+      </div>
+      <div class="guide-bottom-actions"><button type="button" class="button button-secondary" data-page="home">${icon("arrow-left",16)} ${t("Back to home")}</button><button type="button" class="button button-primary" data-page="library">${icon("library",16)} ${t("Open my library")}</button></div>
+    </section>`;
+}
+
 function renderApp(): string {
   const content: Record<Page, () => string> = {
     home: homeView,
