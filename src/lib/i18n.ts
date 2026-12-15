@@ -340,3 +340,57 @@ const libraryNavigationTranslations: Record<Exclude<UiLanguage,"en">,Record<stri
 for (const language of Object.keys(libraryNavigationTranslations) as Array<Exclude<UiLanguage,"en">>) Object.assign(dictionaries[language], libraryNavigationTranslations[language]);
 
 for (const language of Object.keys(addedUiTranslations) as Array<Exclude<UiLanguage,"en">>) Object.assign(dictionaries[language], addedUiTranslations[language]);
+
+const planLimitTranslations: Record<Exclude<UiLanguage,"en">,Record<string,string>> = {
+  ha: {
+    "5 slides":"Shafukan gabatarwa 5","8 slides":"Shafukan gabatarwa 8","10 slides":"Shafukan gabatarwa 10","15 slides":"Shafukan gabatarwa 15","30 slides":"Shafukan gabatarwa 30",
+    "3 questions":"Tambayoyi 3","5 questions":"Tambayoyi 5","10 questions":"Tambayoyi 10","20 questions":"Tambayoyi 20","30 questions":"Tambayoyi 30","50 questions":"Tambayoyi 50","75 questions":"Tambayoyi 75","100 questions":"Tambayoyi 100",
+    "Course limit reached":"An kai iyakar darussan","Your current plan allows up to 5 slides. Locked options show what Pro unlocks.":"Tsarin yanzu yana ba ka damar shafukan gabatarwa 5. Zaɓuɓɓukan da ke da makulli suna nuna abin da Pro zai buɗe.",
+    "Your current plan allows up to 15 slides. Locked options show what Pro unlocks.":"Tsarin yanzu yana ba ka damar shafukan gabatarwa 15. Zaɓuɓɓukan da ke da makulli suna nuna abin da Extended Pro zai buɗe.",
+    "Your current plan allows up to 30 slides. Locked options show what Pro unlocks.":"Tsarin yanzu yana ba ka damar shafukan gabatarwa 30.",
+    "Your current plan allows up to 5 questions per paper. Locked options show what Pro unlocks.":"Tsarin yanzu yana ba ka damar tambayoyi 5 a kowace takarda. Zaɓuɓɓukan da ke da makulli suna nuna abin da Pro zai buɗe.",
+    "Your current plan allows up to 50 questions per paper. Locked options show what Pro unlocks.":"Tsarin yanzu yana ba ka damar tambayoyi 50 a kowace takarda.",
+    "Your current plan allows up to 100 questions per paper. Locked options show what Pro unlocks.":"Tsarin yanzu yana ba ka damar tambayoyi 100 a kowace takarda."
+  },
+  ar: {
+    "5 slides":"5 شرائح","8 slides":"8 شرائح","10 slides":"10 شرائح","15 slides":"15 شريحة","30 slides":"30 شريحة",
+    "3 questions":"3 أسئلة","5 questions":"5 أسئلة","10 questions":"10 أسئلة","20 questions":"20 سؤالًا","30 questions":"30 سؤالًا","50 questions":"50 سؤالًا","75 questions":"75 سؤالًا","100 questions":"100 سؤال",
+    "Course limit reached":"تم بلوغ حد المقررات","Your current plan allows up to 5 slides. Locked options show what Pro unlocks.":"تتيح خطتك الحالية 5 شرائح. تعرض الخيارات المقفلة ما تتيحه خطة Pro.",
+    "Your current plan allows up to 15 slides. Locked options show what Pro unlocks.":"تتيح خطتك الحالية 15 شريحة. تعرض الخيارات المقفلة ما تتيحه خطة Pro.",
+    "Your current plan allows up to 30 slides. Locked options show what Pro unlocks.":"تتيح خطتك الحالية 30 شريحة.",
+    "Your current plan allows up to 5 questions per paper. Locked options show what Pro unlocks.":"تتيح خطتك الحالية 5 أسئلة لكل اختبار. تعرض الخيارات المقفلة ما تتيحه خطة Pro.",
+    "Your current plan allows up to 50 questions per paper. Locked options show what Pro unlocks.":"تتيح خطتك الحالية 50 سؤالًا لكل اختبار.",
+    "Your current plan allows up to 100 questions per paper. Locked options show ما تتيحه Extended Pro.":"تتيح خطتك الحالية 100 سؤال لكل اختبار."
+  },
+  es: {
+    "5 slides":"5 diapositivas","8 slides":"8 diapositivas","10 slides":"10 diapositivas","15 slides":"15 diapositivas","30 slides":"30 diapositivas",
+    "3 questions":"3 preguntas","5 questions":"5 preguntas","10 questions":"10 preguntas","20 questions":"20 preguntas","30 questions":"30 preguntas","50 questions":"50 preguntas","75 questions":"75 preguntas","100 questions":"100 preguntas",
+    "Course limit reached":"Límite de cursos alcanzado","Your current plan allows up to 5 slides. Locked options show what Pro unlocks.":"Tu plan actual permite hasta 5 diapositivas. Las opciones bloqueadas muestran lo que desbloquea Pro.",
+    "Your current plan allows up to 15 slides. Locked options show what Pro unlocks.":"Tu plan actual permite hasta 15 diapositivas. Las opciones bloqueadas muestran lo que desbloquea Pro.",
+    "Your current plan allows up to 30 slides. Locked options show what Pro unlocks.":"Tu plan actual permite hasta 30 diapositivas.",
+    "Your current plan allows up to 5 questions per paper. Locked options show what Pro unlocks.":"Tu plan actual permite hasta 5 preguntas por examen. Las opciones bloqueadas muestran lo que desbloquea Pro.",
+    "Your current plan allows up to 50 questions per paper. Locked options show what Pro unlocks.":"Tu plan actual permite hasta 50 preguntas por examen.",
+    "Your current plan allows up to 100 questions per paper. Locked options show what Pro unlocks.":"Tu plan actual permite hasta 100 preguntas por examen."
+  },
+  fr: {
+    "5 slides":"5 diapositives","8 slides":"8 diapositives","10 slides":"10 diapositives","15 slides":"15 diapositives","30 slides":"30 diapositives",
+    "3 questions":"3 questions","5 questions":"5 questions","10 questions":"10 questions","20 questions":"20 questions","30 questions":"30 questions","50 questions":"50 questions","75 questions":"75 questions","100 questions":"100 questions",
+    "Course limit reached":"Limite de cours atteinte","Your current plan allows up to 5 slides. Locked options show what Pro unlocks.":"Votre offre actuelle permet jusqu’à 5 diapositives. Les options verrouillées indiquent ce que Pro débloque.",
+    "Your current plan allows up to 15 slides. Locked options show what Pro unlocks.":"Votre offre actuelle permet jusqu’à 15 diapositives. Les options verrouillées indiquent ce que Pro débloque.",
+    "Your current plan allows up to 30 slides. Locked options show what Pro unlocks.":"Votre offre actuelle permet jusqu’à 30 diapositives.",
+    "Your current plan allows up to 5 questions per paper. Locked options show what Pro unlocks.":"Votre offre actuelle permet jusqu’à 5 questions par sujet. Les options verrouillées indiquent ce que Pro débloque.",
+    "Your current plan allows up to 50 questions per paper. Locked options show what Pro unlocks.":"Votre offre actuelle permet jusqu’à 50 questions par sujet.",
+    "Your current plan allows up to 100 questions per paper. Locked options show what Pro unlocks.":"Votre offre actuelle permet jusqu’à 100 questions par sujet."
+  },
+  zh: {
+    "5 slides":"5 张幻灯片","8 slides":"8 张幻灯片","10 slides":"10 张幻灯片","15 slides":"15 张幻灯片","30 slides":"30 张幻灯片",
+    "3 questions":"3 道题","5 questions":"5 道题","10 questions":"10 道题","20 questions":"20 道题","30 questions":"30 道题","50 questions":"50 道题","75 questions":"75 道题","100 questions":"100 道题",
+    "Course limit reached":"已达到课程数量上限","Your current plan allows up to 5 slides. Locked options show what Pro unlocks.":"当前方案最多支持 5 张幻灯片。锁定选项展示 Pro 可解锁的内容。",
+    "Your current plan allows up to 15 slides. Locked options show what Pro unlocks.":"当前方案最多支持 15 张幻灯片。锁定选项展示 Pro 可解锁的内容。",
+    "Your current plan allows up to 30 slides. Locked options show what Pro unlocks.":"当前方案最多支持 30 张幻灯片。",
+    "Your current plan allows up to 5 questions per paper. Locked options show what Pro unlocks.":"当前方案每份试卷最多支持 5 道题。锁定选项展示 Pro 可解锁的内容。",
+    "Your current plan allows up to 50 questions per paper. Locked options show what Pro unlocks.":"当前方案每份试卷最多支持 50 道题。",
+    "Your current plan allows up to 100 questions per paper. Locked options show what Pro unlocks.":"当前方案每份试卷最多支持 100 道题。"
+  }
+};
+for (const language of Object.keys(planLimitTranslations) as Array<Exclude<UiLanguage,"en">>) Object.assign(dictionaries[language], planLimitTranslations[language]);
