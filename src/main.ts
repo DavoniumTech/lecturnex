@@ -2552,7 +2552,8 @@ app.addEventListener("click", async (event) => {
     window.print();
   } else if (action === "download-document" && selectedDocument) {
     button.closest("details")?.removeAttribute("open");
-    downloadText(selectedDocument.title.replace(/[^a-z0-9-_ ]/gi, "").replaceAll(" ", "-"), selectedDocument.content_markdown);
+    exportTarget = { title: selectedDocument.title, content: selectedDocument.content_markdown, documentType: selectedDocument.document_type, courseTitle: courses.find((course) => course.id === selectedDocument?.course_id)?.title };
+    render();
   } else if (action === "save-offline-task") {
     const form = document.querySelector<HTMLFormElement>("#generate-form");
     if (!form) return;
@@ -2587,7 +2588,7 @@ app.addEventListener("click", async (event) => {
     try {
       await saveOfflineDraft({ title: taskTitle, content: taskText, kind: "task", taskPayload });
       offlineDrafts = getOfflineDrafts();
-      setNotice("Your task has been saved on this device and can be resumed later.", "success");
+      setNotice("Task settings saved on this device. Resume later; AI generation and credit use happen only when you generate online.", "success");
     } catch {
       setNotice("This browser could not save the offline task. Check available device storage.", "error");
     }
@@ -2678,7 +2679,10 @@ app.addEventListener("click", async (event) => {
         : "Persistent storage is not supported by this browser.", granted === true ? "success" : "info");
   } else if (action === "download-offline") {
     const draft = getOfflineDrafts().find((item) => item.id === button.dataset.id);
-    if (draft) downloadText(draft.title.replace(/[^a-z0-9-_ ]/gi, "").replaceAll(" ", "-"), draft.content);
+    if (draft) {
+      exportTarget = { title: draft.title, content: draft.content, documentType: draft.kind === "task" ? "saved academic task" : "personal teaching note" };
+      render();
+    }
   } else if (action === "delete-offline") {
     if (button.dataset.id && window.confirm("Delete this offline note from this device?")) {
       await deleteOfflineDraft(button.dataset.id);
@@ -2686,7 +2690,48 @@ app.addEventListener("click", async (event) => {
       render();
     }
   } else if (action === "download-generated" && generatedDocument) {
-    downloadText(generatedDocument.title.replace(/[^a-z0-9-_ ]/gi, "").replaceAll(" ", "-"), generatedDocument.content);
+    exportTarget = { title: generatedDocument.title, content: generatedDocument.content, documentType: generatedTask || "academic material" };
+    render();
+  } else if (action === "close-export") {
+    exportTarget = null;
+    render();
+  } else if (action === "export-slides" && exportTarget) {
+    const targetForExport = { ...exportTarget };
+    button.disabled = true;
+    button.innerHTML = '<span class="spinner"></span> Preparing PowerPoint…';
+    try {
+      const { downloadPowerPoint } = await import("./lib/export");
+      await downloadPowerPoint({ ...targetForExport, lecturerName: profile?.preferred_name || profile?.full_name || undefined, institutionName: profile?.institution_name || undefined, includeBranding: exportBranding });
+      exportTarget = null;
+      setNotice("Your editable PowerPoint slide deck is ready.", "success");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The PowerPoint file could not be created. Please try again.", "error");
+    }
+  } else if (action === "export-html" && exportTarget) {
+    try {
+      const { downloadHandoutHtml } = await import("./lib/export");
+      downloadHandoutHtml({ ...exportTarget, lecturerName: profile?.preferred_name || profile?.full_name || undefined, institutionName: profile?.institution_name || undefined, includeBranding: exportBranding });
+      exportTarget = null;
+      setNotice("Your designed HTML handout has been downloaded.", "success");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The handout could not be exported.", "error");
+    }
+  } else if (action === "print-handout" && exportTarget) {
+    const printWindow = window.open("about:blank", "_blank");
+    if (!printWindow) { setNotice("Allow pop-ups for LECTURENEX to open the print-ready handout.", "error"); return; }
+    printWindow.opener = null;
+    try {
+      const { buildHandoutHtml } = await import("./lib/export");
+      printWindow.document.open();
+      printWindow.document.write(buildHandoutHtml({ ...exportTarget, lecturerName: profile?.preferred_name || profile?.full_name || undefined, institutionName: profile?.institution_name || undefined, includeBranding: exportBranding }));
+      printWindow.document.close();
+      exportTarget = null;
+      printWindow.addEventListener("load", () => { printWindow.focus(); printWindow.print(); }, { once: true });
+      setNotice("Your print-ready handout is open. Choose Save as PDF in the print options.", "success");
+    } catch (error) {
+      printWindow.close();
+      setNotice(error instanceof Error ? error.message : "The handout could not be prepared.", "error");
+    }
   } else if (action === "dismiss-notice") {
     notice = "";
     noticeTimerKey = "";
@@ -3206,6 +3251,11 @@ app.addEventListener("submit", async (event) => {
 // Update task-specific fields in the AI creation form.
 app.addEventListener("change", async (event) => {
   const target = event.target as HTMLInputElement | HTMLSelectElement;
+  if (target.id === "export-branding" && target instanceof HTMLInputElement) {
+    exportBranding = target.checked;
+    try { localStorage.setItem("lecturenex-export-branding", String(exportBranding)); } catch { /* Keep preference for this session. */ }
+    return;
+  }
   if (["auth-ui-language", "onboarding-ui-language", "settings-ui-language", "topbar-ui-language"].includes(target.id)) {
     const selected = target.value as UiLanguage;
     if (!UI_LANGUAGES.some((item) => item.value === selected)) return;
