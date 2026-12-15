@@ -73,7 +73,8 @@ Deno.serve(async (req: Request) => {
       const response = await fetch(`${url}/functions/v1/lecturenex-push`, {
         method: "POST",
         headers: {
-          apikey: Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "",
+          apikey: Deno.env.get("SUPABASE_ANON_KEY") || "",
+          Authorization: `Bearer ${Deno.env.get("SUPABASE_ANON_KEY") || ""}`,
           "x-lecturenex-internal-secret": authRow.secret,
           "Content-Type": "application/json",
         },
