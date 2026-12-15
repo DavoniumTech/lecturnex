@@ -22,6 +22,7 @@ export interface AccountUsage {
   maxExamQuestions: number;
   maxPresentationSlides: number;
   maxCourses: number;
+  coursesUsed: number;
   libraryDocumentsUsed: number;
   maxLibraryDocuments: number;
   libraryBytesUsed: number;
@@ -40,6 +41,7 @@ export const DEFAULT_ACCOUNT_USAGE: AccountUsage = {
   maxExamQuestions: 5,
   maxPresentationSlides: 5,
   maxCourses: 5,
+  coursesUsed: 0,
   libraryDocumentsUsed: 0,
   maxLibraryDocuments: 150,
   libraryBytesUsed: 0,
@@ -111,6 +113,7 @@ export async function loadAccountUsage(userId: string): Promise<AccountUsage> {
     maxExamQuestions: plan.maxExamQuestions,
     maxPresentationSlides: plan.maxPresentationSlides,
     maxCourses: plan.maxCourses,
+    coursesUsed: Math.max(0, Number(((workspace.courses || {}) as Record<string, unknown>).used) || 0),
     libraryDocumentsUsed: Math.max(0, Number(library.used) || 0),
     maxLibraryDocuments: Math.max(1, Number(library.limit) || plan.maxLibraryDocuments),
     libraryBytesUsed: Math.max(0, Number(library.bytes_used) || 0),
