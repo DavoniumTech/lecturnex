@@ -384,6 +384,26 @@ async function countEvents(
   return count ?? 0;
 }
 
+// Public standard-tier token rates, USD per 1M tokens, checked 2026-12-15.
+// Unknown/third-party routes intentionally remain null rather than inventing costs.
+function estimateProviderCostUsd(
+  provider: string,
+  model: string,
+  inputTokens?: number | null,
+  outputTokens?: number | null,
+): number | null {
+  if (inputTokens == null || outputTokens == null) return null;
+  const key = `${provider}:${model}`;
+  const rates: Record<string, { input: number; output: number }> = {
+    "groq:openai/gpt-oss-120b": { input: 0.33, output: 0.71 },
+    "gemini:gemini-3.5-flash-lite": { input: 0.30, output: 2.50 },
+  };
+  const rate = rates[key];
+  if (!rate) return null;
+  const estimate = (inputTokens * rate.input + outputTokens * rate.output) / 1_000_000;
+  return Number.isFinite(estimate) ? Number(estimate.toFixed(8)) : null;
+}
+
 async function recordEvent(
   db: ReturnType<typeof createUserClient>,
   values: {
@@ -397,6 +417,7 @@ async function recordEvent(
     errorCode?: string | null;
     provider?: string | null;
     model?: string | null;
+    estimatedCostUsd?: number | null;
   },
 ): Promise<boolean> {
   const { error } = await db
@@ -410,6 +431,7 @@ async function recordEvent(
       status: values.status,
       input_tokens: values.inputTokens ?? null,
       output_tokens: values.outputTokens ?? null,
+      estimated_cost_usd: values.estimatedCostUsd ?? null,
       duration_ms: values.duration,
       safe_error_code: values.errorCode ?? null,
     });
@@ -459,7 +481,7 @@ async function callOpenAICompatible(
 async function callGemini(
   key: string, systemPrompt: string, userPrompt: string,
 ): Promise<ProviderResult> {
-  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
     body: JSON.stringify({
@@ -484,7 +506,7 @@ async function callGemini(
   return {
     response,
     provider: "gemini",
-    model: "gemini-2.5-flash",
+    model: "gemini-3.5-flash-lite",
     data: { choices: [{ message: { content: text } }], usage: {
       prompt_tokens: typeof usage.promptTokenCount === "number" ? usage.promptTokenCount : null,
       completion_tokens: typeof usage.candidatesTokenCount === "number" ? usage.candidatesTokenCount : null,
@@ -1373,6 +1395,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
       outputTokens,
       provider: providerName,
       model: providerModel,
+      estimatedCostUsd: estimateProviderCostUsd(providerName, providerModel, inputTokens, outputTokens),
     });
 
     if (!eventRecorded) {
