@@ -3288,6 +3288,7 @@ app.addEventListener("submit", async (event) => {
         content: String(data.get("content") || ""),
         kind: "note",
       });
+      offlineDraftPage = 0;
       offlineDrafts = getOfflineDrafts();
       form.reset();
       setNotice("Your note is saved on this device.", "success");
@@ -3462,6 +3463,7 @@ app.addEventListener("submit", async (event) => {
       modal = null;
       editingCourseId = null;
       courses = await listCourses();
+      coursePage = 0;
       if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "courses", courses).catch(() => undefined);
       notice = wasEditingCourse ? "Course details updated." : "Course added to your workspace.";
       noticeType = "success";
