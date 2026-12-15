@@ -245,7 +245,9 @@ Deno.serve(async (req: Request) => {
     const accessToken = await getGoogleAccessToken(serviceAccount);
     const results: Array<{ deviceId: string; success: boolean }> = [];
     for (const device of devices) {
-      const destination = actionUrl;
+      // OS/browser notification clicks always land in the in-app notification centre.
+      // The notification row itself retains its contextual action_url for in-app navigation.
+      const destination = "https://lecturenex.davoniumtech.com/#notifications";
       const response = await fetch(`https://fcm.googleapis.com/v1/projects/${serviceAccount.project_id}/messages:send`, {
         method: "POST",
         headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
