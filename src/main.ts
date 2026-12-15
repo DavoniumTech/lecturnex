@@ -930,7 +930,7 @@ function libraryView() {
   }
   const libraryPages = Math.max(1, Math.ceil(libraryTotal / LIBRARY_PAGE_SIZE));
   const libraryPercent = accountUsage.available ? Math.min(100, Math.round((accountUsage.libraryDocumentsUsed / Math.max(1, accountUsage.maxLibraryDocuments)) * 100)) : 0;
-  const formatLibraryBytes = (bytes: number) => bytes < 1024 * 1024 ? Math.max(1, Math.round(bytes / 1024)) + " KB" : (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  const formatLibraryBytes = (bytes: number) => bytes <= 0 ? "0 KB" : bytes < 1024 * 1024 ? Math.max(1, Math.round(bytes / 1024)) + " KB" : (bytes / (1024 * 1024)).toFixed(1) + " MB";
   const libraryStorageLabel = formatLibraryBytes(accountUsage.libraryBytesUsed) + " of " + formatLibraryBytes(accountUsage.maxLibraryBytes) + " used";
   return `
     <section class="page-intro-row"><div><span class="eyebrow">YOUR ACADEMIC WORK</span><h2>Everything you've saved</h2><p>Return to a teaching document or continue developing an idea.</p></div><button class="button button-primary" data-page="create">${icon("plus", 17)} Create something</button></section>
