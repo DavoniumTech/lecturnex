@@ -133,9 +133,10 @@ Deno.serve(async (req: Request) => {
 
     const { data: devices, error: deviceError } = await supabase
       .from("push_devices")
-      .select("id,fcm_token")
+      .select("id,fcm_token,fcm_fid")
       .eq("owner_user_id", userData.user.id)
-      .eq("enabled", true);
+      .eq("enabled", true)
+      .or("fcm_fid.not.is.null,fcm_token.not.is.null");
     if (deviceError) throw new Error("device_lookup_failed");
     if (!devices?.length) {
       return reply({
@@ -165,7 +166,7 @@ Deno.serve(async (req: Request) => {
           },
           body: JSON.stringify({
             message: {
-              token: device.fcm_token,
+              ...(device.fcm_fid ? { fid: device.fcm_fid } : { token: device.fcm_token }),
               notification: {
                 title: "LECTURENEX notification test",
                 body: "Alhamdulillah! Outside-app notifications are connected on this device.",
