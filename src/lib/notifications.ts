@@ -81,7 +81,6 @@ export async function enablePushNotifications(userId: string): Promise<void> {
   const { error: preferenceError } = await supabase.from("notification_preferences").upsert({
     owner_user_id: userId,
     push_enabled: true,
-    in_app_enabled: true,
   }, { onConflict: "owner_user_id" });
   if (preferenceError) throw new Error(preferenceError.message);
 
