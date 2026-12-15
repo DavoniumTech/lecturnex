@@ -3502,8 +3502,8 @@ app.addEventListener("submit", async (event) => {
   }
 });
 
-// Update task-specific fields in the AI creation form.
-app.addEventListener("change", async (event) => {
+// Handle change events at document level so hidden file inputs outside the app root still import reliably.
+document.addEventListener("change", async (event) => {
   const target = event.target as HTMLInputElement | HTMLSelectElement;
   if (["auth-ui-language", "onboarding-ui-language", "settings-ui-language", "topbar-ui-language"].includes(target.id)) {
     const selected = target.value as UiLanguage;
