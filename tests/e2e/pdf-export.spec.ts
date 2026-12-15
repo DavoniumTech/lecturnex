@@ -10,13 +10,40 @@ test("the browser PDF renderer produces visible, non-empty A4 pages", async ({ p
 
     const root = document.createElement("div");
     root.id = "pdf-export-test-root";
-    root.style.cssText = "display:block;position:relative;width:190mm;min-height:1123px;overflow:visible;pointer-events:none;background:#eaf0f6;margin:0 auto;";
+    root.style.cssText = "display:block;position:relative;width:186mm;min-height:1123px;overflow:visible;pointer-events:none;background:#fff;margin:0 auto;";
     const sheet = document.createElement("main");
     sheet.style.cssText = "width:100%;background:#fff;padding:48px 60px;color:#182b40;font:16px/1.6 Arial,Helvetica,sans-serif;";
     const heading = document.createElement("h1");
     heading.textContent = "LECTURENEX PDF handout verification";
     heading.style.cssText = "font-size:30px;margin:0 0 24px;color:#182b40;";
     sheet.append(heading);
+
+    const table = document.createElement("table");
+    table.style.cssText = "width:100%;table-layout:fixed;border-collapse:collapse;margin:20px 0;";
+    const head = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    for (const label of ["No.", "Topic", "Academic explanation"]) {
+      const cell = document.createElement("th");
+      cell.textContent = label;
+      cell.style.cssText = "padding:8px;border:1px solid #dce5ee;background:#eaf2fa;text-align:left;";
+      headRow.append(cell);
+    }
+    head.append(headRow);
+    table.append(head);
+    const body = document.createElement("tbody");
+    for (let index = 1; index <= 48; index += 1) {
+      const row = document.createElement("tr");
+      for (const value of [String(index), "Academic topic " + index, "A complete table cell with enough academic explanation to test wrapping, pagination and the preservation of content across consecutive A4 pages."]) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        cell.style.cssText = "padding:8px;border:1px solid #dce5ee;overflow-wrap:anywhere;vertical-align:top;";
+        row.append(cell);
+      }
+      row.style.breakInside = "avoid";
+      body.append(row);
+    }
+    table.append(body);
+    sheet.append(table);
 
     for (let index = 1; index <= 75; index += 1) {
       const paragraph = document.createElement("p");
@@ -33,12 +60,13 @@ test("the browser PDF renderer produces visible, non-empty A4 pages", async ({ p
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
       const worker = createPdf()
         .set({
-          margin: [10, 10, 12, 10],
+          margin: [12, 12, 14, 12],
+          pagebreak: { mode: ["css", "legacy"], avoid: ["tr", "img", "figure", "blockquote", "pre", ".keep-together"] },
           image: { type: "jpeg", quality: 0.94 },
           html2canvas: {
-            scale: 1.5,
+            scale: 1.35,
             useCORS: true,
-            backgroundColor: "#eaf0f6",
+            backgroundColor: "#fff",
             windowWidth: 794,
             windowHeight: Math.max(1123, root.scrollHeight),
             scrollX: 0,

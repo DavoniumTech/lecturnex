@@ -24,7 +24,10 @@ test("PDF handouts are generated locally and prepared for native phone sharing",
   const headers = readFileSync("public/_headers", "utf8");
 
   expect(exporter).toContain('await import("html2pdf.js")');
-  expect(exporter).toContain("position:relative;width:190mm");
+  expect(exporter).toContain("position:relative;width:186mm");
+  expect(exporter).toContain('mode: ["css", "legacy"]');
+  expect(exporter).toContain("display:table-header-group");
+  expect(exporter).toContain(".markdown-table-wrap");
   expect(exporter).toContain("visibleInkPixels < 30");
   expect(exporter).toContain('header !== "%PDF-"');
   expect(exporter).toContain('new File([blob], filename, { type: "application/pdf" })');
@@ -152,28 +155,18 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator("#auth-form")).toBeVisible();
 });
 
-test("application language selector switches the interface and Arabic direction", async ({ page }) => {
+test("Free application language selector keeps English and locks additional languages", async ({ page }) => {
   const selector = page.locator("#auth-ui-language");
   await expect(selector).toBeVisible();
-  await selector.selectOption("es");
-  await expect(page.locator("html")).toHaveAttribute("lang", "es");
-  await expect(page.locator(".auth-mode-switch").getByRole("button", { name: "Iniciar sesión" })).toBeVisible();
-  await selector.selectOption("ar");
-  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
-  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.locator(".auth-mode-switch").getByRole("button", { name: "تسجيل الدخول" })).toBeVisible();
-  await selector.selectOption("ha");
-  await expect(page.locator("html")).toHaveAttribute("lang", "ha");
-  await expect(page.locator(".auth-mode-switch").getByRole("button", { name: "Shiga" })).toBeVisible();
-  await selector.selectOption("zh");
-  await expect(page.locator("html")).toHaveAttribute("lang", "zh");
-  await expect(page.locator(".auth-mode-switch").getByRole("button", { name: "登录" })).toBeVisible();
-  await selector.selectOption("en");
+  await expect(selector).toHaveValue("en");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   await expect(page.locator(".auth-mode-switch").getByRole("button", { name: "Sign in" })).toBeVisible();
-  for (const [code, label] of [["en","English"],["ha","Hausa"],["ar","Arabic"],["es","Spanish"],["fr","French"],["zh","Chinese"]] as const) {
-    await expect(selector.locator(`option[value="${code}"]`)).toHaveText(label);
+  await expect(selector.locator('option[value="en"]')).toHaveText("English");
+  for (const [code, label] of [["ha","Hausa"],["ar","Arabic"],["es","Spanish"],["fr","French"],["zh","Chinese"]] as const) {
+    const option = selector.locator(`option[value="${code}"]`);
+    await expect(option).toHaveText(`${label} · Pro`);
+    await expect(option).toBeDisabled();
   }
 });
 
@@ -400,6 +393,28 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     const request = route.request();
     const url = new URL(request.url());
     const resource = url.pathname.split("/").pop();
+
+    if (resource === "user_plan_entitlements" && request.method() === "GET") {
+      await route.fulfill({ status: 200, contentType: "application/vnd.pgrst.object+json", body: JSON.stringify({ owner_user_id: userId, plan_key: "pro", status: "active", ends_at: null }) });
+      return;
+    }
+    if (resource === "ai_generation_events" && request.method() === "HEAD") {
+      await route.fulfill({ status: 200, headers: { "content-range": "0-0/0" }, body: "" });
+      return;
+    }
+    if (resource === "lecturnex_plan_catalog" && request.method() === "GET") {
+      const plans = [
+        { plan_key: "free", display_name: "Free", daily_ai_credits: 5, max_exam_questions: 5, max_presentation_slides: 5, max_courses: 5, max_library_documents: 150, max_library_bytes: 10485760, max_active_workflows: 3, enabled: true },
+        { plan_key: "pro", display_name: "Pro", daily_ai_credits: 20, max_exam_questions: 50, max_presentation_slides: 15, max_courses: 25, max_library_documents: 1000, max_library_bytes: 52428800, max_active_workflows: 25, enabled: true },
+        { plan_key: "extended_pro", display_name: "Extended Pro", daily_ai_credits: 50, max_exam_questions: 100, max_presentation_slides: 30, max_courses: 100, max_library_documents: 3000, max_library_bytes: 104857600, max_active_workflows: 100, enabled: true },
+      ];
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(plans) });
+      return;
+    }
+    if (resource === "get_lecturnex_workspace_usage" && request.method() === "POST") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ plan_key: "pro", plan_name: "Pro", library: { used: 0, limit: 1000, bytes_used: 0, bytes_limit: 52428800 }, courses: { used: 0, limit: 25 }, active_workflows: { used: 0, limit: 25 } }) });
+      return;
+    }
 
     if (resource === "profiles") {
       if (request.method() === "GET") {

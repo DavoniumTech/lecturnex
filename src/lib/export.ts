@@ -299,11 +299,20 @@ export function buildHandoutHtml(metadata: AcademicExportMetadata): string {
     .content h1{font-size:26px}.content h2{font-size:21px}.content h3{font-size:17px}
     .content p{margin:.75em 0}.content ul,.content ol{padding-left:1.5em}.content li{margin:.35em 0}
     .content blockquote{margin:1em 0;padding:12px 18px;border-left:4px solid var(--teal);background:var(--soft)}
-    .content table{width:100%;border-collapse:collapse;margin:1.2em 0;font-size:13px}
-    .content th{background:#eaf2fa;color:var(--ink);text-align:left}.content th,.content td{border:1px solid var(--line);padding:9px 11px;vertical-align:top}
-    .content code{background:var(--soft);padding:2px 5px;border-radius:4px}
-    .footer{border-top:1px solid var(--line);margin-top:42px;padding-top:14px;color:#8291a3;font-size:10px;display:flex;justify-content:space-between}
-    @page{size:A4;margin:18mm} @media print{body{background:#fff}.sheet{width:auto;margin:0;padding:0;border:0;box-shadow:none}.cover{min-height:220px;page-break-after:avoid}.footer{position:fixed;bottom:0;left:0;right:0;background:#fff}.content h1,.content h2,.content h3{break-after:avoid}a{color:inherit;text-decoration:none}}
+    .content table{width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed;margin:1.2em 0;font-size:12px;break-inside:auto}
+    .content thead{display:table-header-group}.content tfoot{display:table-footer-group}
+    .content tr{break-inside:avoid;page-break-inside:avoid}
+    .content th{background:#eaf2fa;color:var(--ink);text-align:left}.content th,.content td{border:1px solid var(--line);padding:8px 9px;vertical-align:top;overflow-wrap:anywhere;word-break:normal}
+    .content .markdown-table-wrap{width:100%;max-width:100%;overflow:visible;border:0;border-radius:0;background:transparent}
+    .content .markdown-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse}
+    .content .markdown-table th,.content .markdown-table td{padding:7px 8px;font-size:11px;overflow-wrap:anywhere}
+    .content p,.content li{orphans:3;widows:3}
+    .content h1,.content h2,.content h3{break-after:avoid;page-break-after:avoid}
+    .content img,.content figure,.content blockquote,.content pre,.keep-together{max-width:100%;break-inside:avoid;page-break-inside:avoid}
+    .content img{height:auto}
+    .content code{background:var(--soft);padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}
+    .footer{border-top:1px solid var(--line);margin-top:28px;padding-top:10px;color:#8291a3;font-size:9px;display:flex;justify-content:space-between}
+    @page{size:A4;margin:14mm} @media print{html,body{width:100%;height:auto;background:#fff}.sheet{width:auto;max-width:none;margin:0;padding:0;border:0;box-shadow:none}.cover{min-height:0;padding:16px 0 24px;margin-bottom:22px;page-break-after:avoid}.footer{position:static;background:#fff}a{color:inherit;text-decoration:none}}
     @media(max-width:640px){.sheet{padding:28px 24px;margin:12px auto;width:calc(100% - 24px)}h1{font-size:29px}}
   </style></head><body><main class="sheet"><header class="cover"><div class="eyebrow">${escapeHtml((metadata.documentType || "Academic teaching material").replaceAll("_", " "))}</div><h1>${safeTitle}</h1><div class="meta">${details.replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[character] || character))}</div>${brand ? '<div class="brand">LECTURENEX · ACADEMIC WORKSPACE</div>' : ""}</header><article class="content">${markdownToHtml(stripPresentationNotesForHandout(metadata.content))}</article><footer class="footer"><span>${brand ? "Prepared with LECTURENEX" : "Academic teaching material"}</span><span>Review content before distribution</span></footer></main></body></html>`;
 }
@@ -334,7 +343,7 @@ export async function downloadHandoutPdf(metadata: AcademicExportMetadata): Prom
   const renderRoot = document.createElement("div");
   renderRoot.id = "lecturenex-pdf-render-root";
   renderRoot.setAttribute("aria-hidden", "true");
-  renderRoot.style.cssText = "display:block;position:relative;width:190mm;min-height:1123px;overflow:visible;pointer-events:none;background:#eaf0f6;margin:0 auto;";
+  renderRoot.style.cssText = "display:block;position:relative;width:186mm;min-height:1123px;overflow:visible;pointer-events:none;background:#ffffff;margin:0 auto;";
   const sheet = document.importNode(sourceSheet, true) as HTMLElement;
   sheet.style.width = "100%";
   sheet.style.maxWidth = "none";
@@ -352,13 +361,17 @@ export async function downloadHandoutPdf(metadata: AcademicExportMetadata): Prom
 
     const worker = (html2pdf() as any)
       .set({
-        margin: [10, 10, 12, 10],
+        margin: [12, 12, 14, 12],
+        pagebreak: {
+          mode: ["css", "legacy"],
+          avoid: ["tr", "img", "figure", "blockquote", "pre", ".keep-together"],
+        },
         filename,
         image: { type: "jpeg", quality: 0.94 },
         html2canvas: {
-          scale: 1.5,
+          scale: 1.35,
           useCORS: true,
-          backgroundColor: "#eaf0f6",
+          backgroundColor: "#ffffff",
           windowWidth: 794,
           windowHeight: Math.max(1123, renderRoot.scrollHeight),
           scrollX: 0,

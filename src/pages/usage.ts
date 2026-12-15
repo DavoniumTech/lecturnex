@@ -68,6 +68,7 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer): s
         <li>${icon("check", 15)}<span>Research, lesson plans and lecture notes</span></li>
         <li>${icon("check", 15)}<span>Assessment and marking-guide workflow</span></li>
         <li>${icon("check", 15)}<span>Private library and offline drafts</span></li>
+        <li>${icon("check", 15)}<span>${plan.planKey === "free" ? "English interface and AI output" : "All currently supported interface and AI output languages"}</span></li>
         <li>${icon("check", 15)}<span>Capacity controls that protect your saved academic work</span></li>
       </ul>
       <div class="usage-plan-price-state">
@@ -101,10 +102,10 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer):
           <article><span>Exam question limit</span><strong>${accountUsage.maxExamQuestions}</strong><small>Maximum questions in one generation</small></article>
           <article><span>Presentation slide limit</span><strong>${accountUsage.maxPresentationSlides}</strong><small>Maximum slides in one generated deck</small></article>
           <article><span>Courses</span><strong>${accountUsage.coursesUsed} / ${accountUsage.maxCourses}</strong><small>Saved courses in your workspace</small></article>
-          <article><span>Saved library</span><strong>${accountUsage.libraryDocumentsUsed} / ${accountUsage.maxLibraryDocuments}</strong><small>Documents retained in your account</small></article>
-          <article><span>Library storage</span><strong>${formatMegabytes(accountUsage.libraryBytesUsed)} / ${formatMegabytes(accountUsage.maxLibraryBytes)}</strong><small>Approximate text and structured content</small></article>
+          <article><span>Saved library</span><strong>${accountUsage.libraryDocumentsUsed} / ${accountUsage.maxLibraryDocuments}</strong><small>Maximum saved documents at one time; not a daily or monthly counter.</small></article>
+          <article><span>Library storage</span><strong>${formatMegabytes(accountUsage.libraryBytesUsed)} / ${formatMegabytes(accountUsage.maxLibraryBytes)}</strong><small>Approximate saved text and structured content. This account allowance does not reset daily or monthly.</small></article>
           <article><span>Active workflows</span><strong>${accountUsage.activeWorkflowsUsed} / ${accountUsage.maxActiveWorkflows}</strong><small>Workflows currently in progress</small></article>
-          <article><span>Allowance period</span><strong>Rolling 24 hours</strong><small>Earlier generations leave the window as time passes</small></article>
+          <article><span>Allowance period</span><strong>Rolling 24 hours</strong><small>Earlier successful generations become available again after 24 hours.</small></article>
         </div>
         <p class="usage-disclaimer">One credit is one successful AI generation request. Saved documents stay in your library until you delete them. The server enforces your document and storage limits; failed AI requests are not counted as successful generations.</p>
         <button type="button" class="button button-secondary" data-action="refresh-usage">${icon("refresh-cw", 16)} Refresh usage</button>
@@ -127,8 +128,10 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer):
 
       <section class="usage-faq">
         <div class="section-heading"><div><span class="eyebrow">CLEAR ANSWERS</span><h3>AI credits and plan questions</h3></div></div>
+        <details><summary>Does my library allowance reset?</summary><p>No. The document count and saved-content storage are account capacity limits, not daily or monthly allowances. They remain in place until you delete saved documents or your plan changes. The storage figure measures approximate text and structured document content, not PDF or PowerPoint file uploads.</p></details>
         <details><summary>What counts as one AI credit?</summary><p>One successful generation request—for example, one research summary, lesson plan, lecture-notes draft, examination paper or marking guide. Editing a saved document does not itself generate a new AI draft.</p></details>
         <details><summary>When do my credits refresh?</summary><p>The current allowance uses a rolling 24-hour window. It is not a midnight reset. As earlier successful generations age out of that window, available credits return.</p></details>
+        <details><summary>Which languages can I use?</summary><p>Free accounts use English for the application interface and AI-generated academic content. Pro and Extended Pro unlock the other currently supported languages. Language availability does not guarantee that every future feature or every generated answer has been professionally translated.</p></details>
         <details><summary>Can I upgrade to Pro or Extended Pro now?</summary><p>Not yet. The plan limits are configured, but payment checkout and paid-plan activation have not been launched. You will not be charged by viewing this page.</p></details>
         <details><summary>What happens if an AI provider is unavailable?</summary><p>The academic service can try configured alternative providers. If the service still cannot complete a request, LECTURENEX should show an actionable error instead of pretending that a draft was created.</p></details>
         <details><summary>Does a larger plan guarantee more accurate academic work?</summary><p>No. A larger allowance provides more generation capacity, not guaranteed accuracy. Always review research, references, questions and marking guidance before using them.</p></details>

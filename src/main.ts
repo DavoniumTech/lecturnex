@@ -62,6 +62,19 @@ let loadingData = false;
 let notice = "";
 let noticeType: "success" | "error" | "info" = "info";
 let accountUsage = { ...DEFAULT_ACCOUNT_USAGE };
+function hasPaidLanguageAccess(): boolean {
+  return accountUsage.available && accountUsage.planKey !== "free";
+}
+function isUiLanguageAvailable(language: string): boolean {
+  return language === "en" || hasPaidLanguageAccess();
+}
+function languageOptionsMarkup(items: Array<{value:string;label:string;nativeLabel?:string}>, selected: string, showNative = false): string {
+  return items.map((item) => {
+    const locked = item.value !== "en" && !hasPaidLanguageAccess();
+    const label = showNative ? (item.nativeLabel || item.label) : item.label;
+    return `<option value="${item.value}" ${selected === item.value ? "selected" : ""} ${locked ? "disabled" : ""}>${label}${locked ? " · Pro" : ""}</option>`;
+  }).join("");
+}
 const LIBRARY_PAGE_SIZE = 50;
 let libraryPage = 0;
 let libraryTotal = 0;
@@ -97,6 +110,10 @@ let installPrompt: BeforeInstallPromptEvent | null = null;
 const storedThemeMode = localStorage.getItem("lecturnex-theme");
 let themeMode: ThemeMode = storedThemeMode === "light" || storedThemeMode === "dark" || storedThemeMode === "system" ? storedThemeMode : "system";
 let uiLanguage: UiLanguage = (localStorage.getItem("lecturnex-ui-language") as UiLanguage) || "en";
+if (!isUiLanguageAvailable(uiLanguage)) {
+  uiLanguage = "en";
+  localStorage.setItem("lecturnex-ui-language", "en");
+}
 let accentColor: AccentColor = (localStorage.getItem("lecturnex-accent") as AccentColor) || "blue";
 let fontScale: FontScale = (localStorage.getItem("lecturnex-font-scale") as FontScale) || "comfortable";
 let onboardingStep = 1;
@@ -242,6 +259,23 @@ async function refreshAccountUsage(force = false): Promise<void> {
     // lecturer's allowance after an account switch.
     if (currentUser?.id !== requestedUserId || offlineAccess || !navigator.onLine) return;
     accountUsage = latestUsage;
+    if (latestUsage.planKey === "free" && (uiLanguage !== "en" || profile?.preferred_language !== "en")) {
+      uiLanguage = "en";
+      localStorage.setItem("lecturnex-ui-language", "en");
+      if (profile) {
+        const preferences = { ...(profile.preferences || {}), uiLanguage: "en" };
+        void saveProfile(requestedUserId, { preferences, preferred_language: "en" }).then((saved) => {
+          if (currentUser?.id === requestedUserId) {
+            profile = saved;
+            localStorage.setItem(profileCacheKey(requestedUserId), JSON.stringify(saved));
+          }
+        }).catch(() => undefined);
+      }
+    } else if (latestUsage.planKey !== "free" && typeof profile?.preferences?.uiLanguage === "string" &&
+      UI_LANGUAGES.some((item) => item.value === profile?.preferences?.uiLanguage)) {
+      uiLanguage = profile.preferences.uiLanguage as UiLanguage;
+      localStorage.setItem("lecturnex-ui-language", uiLanguage);
+    }
   } catch (error) {
     console.warn("Could not refresh LECTURENEX AI allowance:", error);
     if (currentUser?.id !== requestedUserId) return;
@@ -253,7 +287,7 @@ const uiSourceText = new WeakMap<Text, string>();
 const uiSourceAttributes = new WeakMap<HTMLElement, Record<string,string>>();
 let uiLanguageObserver: MutationObserver | null = null;
 function applyUiLanguage(): void {
-  const language = UI_LANGUAGES.some((item) => item.value === uiLanguage) ? uiLanguage : "en";
+  const language = UI_LANGUAGES.some((item) => item.value === uiLanguage) && isUiLanguageAvailable(uiLanguage) ? uiLanguage : "en";
   document.documentElement.lang = language;
   document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
   document.body.dataset.uiLanguage = language;
@@ -290,7 +324,7 @@ function applyUiLanguage(): void {
   });
 }
 function uiLanguageControl(id: string): string {
-  return '<label class="ui-language-control" for="' + id + '"><span>' + translateUiText("Application language", uiLanguage) + '</span><select class="form-control" id="' + id + '" name="ui_language">' + UI_LANGUAGES.map((item) => '<option value="' + item.value + '" ' + (uiLanguage === item.value ? 'selected' : '') + '>' + item.label + '</option>').join('') + '</select></label>';
+  return '<label class="ui-language-control" for="' + id + '"><span>' + translateUiText("Application language", uiLanguage) + '</span><select class="form-control" id="' + id + '" name="ui_language">' + languageOptionsMarkup(UI_LANGUAGES, uiLanguage) + '</select></label>';
 }
 
 const COUNTRY_CODES = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
@@ -318,10 +352,11 @@ const AI_GENERATION_LANGUAGES = [
   { value: "ig", label: "Igbo", nativeLabel: "Asụsụ Igbo" },
 ] as Array<{ value: string; label: string; nativeLabel: string }>;
 function aiLanguageSelect(id: string, name: string, selected: string): string {
-  return `<select class="form-control" id="${id}" name="${name}">${AI_GENERATION_LANGUAGES.map((item) => `<option value="${item.value}" ${selected === item.value ? "selected" : ""}>${item.nativeLabel}</option>`).join("")}</select>`;
+  const effectiveSelected = hasPaidLanguageAccess() || selected === "en" ? selected : "en";
+  return `<select class="form-control" id="${id}" name="${name}">${languageOptionsMarkup(AI_GENERATION_LANGUAGES, effectiveSelected, true)}</select>`;
 }
 function topbarLanguageControl(): string {
-  return `<label class="topbar-language-picker"><span class="sr-only">Application language</span><select id="topbar-ui-language" aria-label="Application language" title="Change application language">${UI_LANGUAGES.map((item) => `<option value="${item.value}" ${uiLanguage === item.value ? "selected" : ""}>${item.label}</option>`).join("")}</select></label>`;
+  return `<label class="topbar-language-picker"><span class="sr-only">Application language</span><select id="topbar-ui-language" aria-label="Application language" title="Change application language">${languageOptionsMarkup(UI_LANGUAGES, uiLanguage)}</select></label>`;
 }
 
 function syncLanguageControlSize(): void {
@@ -394,7 +429,7 @@ function hydrateAppearanceFromProfile(value: LecturerProfile | null): void {
   const savedAccent = preferences.accentColor;
   const savedScale = preferences.fontScale;
   const savedUiLanguage = preferences.uiLanguage;
-  if (typeof savedUiLanguage === "string" && UI_LANGUAGES.some((item) => item.value === savedUiLanguage)) {
+  if (typeof savedUiLanguage === "string" && UI_LANGUAGES.some((item) => item.value === savedUiLanguage) && isUiLanguageAvailable(savedUiLanguage)) {
     uiLanguage = savedUiLanguage as UiLanguage;
     localStorage.setItem("lecturnex-ui-language", uiLanguage);
   }
@@ -934,11 +969,15 @@ function libraryView() {
   const libraryCountLabel = accountUsage.available ? accountUsage.libraryDocumentsUsed + " " + translateUiText("of", uiLanguage) + " " + accountUsage.maxLibraryDocuments + " " + translateUiText("documents", uiLanguage) : libraryCachedTotal + " " + translateUiText("cached documents", uiLanguage);
   const formatLibraryBytes = (bytes: number) => bytes <= 0 ? "0 KB" : bytes < 1024 * 1024 ? Math.max(1, Math.round(bytes / 1024)) + " KB" : (bytes / (1024 * 1024)).toFixed(1) + " MB";
   const libraryStorageLabel = formatLibraryBytes(accountUsage.libraryBytesUsed) + " of " + formatLibraryBytes(accountUsage.maxLibraryBytes) + " used";
+  const libraryStoragePercent = accountUsage.available ? Math.min(100, Math.round((accountUsage.libraryBytesUsed / Math.max(1, accountUsage.maxLibraryBytes)) * 100)) : 0;
   return `
     <section class="page-intro-row"><div><span class="eyebrow">YOUR ACADEMIC WORK</span><h2>Everything you've saved</h2><p>Return to a teaching document or continue developing an idea.</p></div><button class="button button-primary" data-page="create">${icon("plus", 17)} Create something</button></section>
     <section class="library-capacity-panel">
-      <div class="library-capacity-copy"><span class="eyebrow">${translateUiText("YOUR PRIVATE LIBRARY", uiLanguage)}</span><strong>${libraryCountLabel}</strong><small>${accountUsage.available ? libraryStorageLabel : translateUiText("Workspace capacity will appear when your account syncs.", uiLanguage)} · ${translateUiText("Your saved work is never automatically deleted.", uiLanguage)}</small></div>
-      <div class="library-capacity-meter" role="progressbar" aria-label="Saved library capacity" aria-valuemin="0" aria-valuemax="${accountUsage.maxLibraryDocuments}" aria-valuenow="${accountUsage.available ? accountUsage.libraryDocumentsUsed : libraryCachedTotal}"><span style="width:${libraryPercent}%"></span></div>
+      <div class="library-capacity-copy"><span class="eyebrow">${translateUiText("YOUR PRIVATE LIBRARY", uiLanguage)}</span><strong>Workspace capacity</strong><small>Your saved academic work stays in your account until you choose to delete it. These are account capacity limits, not daily or monthly allowances.</small></div>
+      <div class="library-capacity-meters">
+        <div class="library-capacity-metric"><div class="library-capacity-metric-heading"><span>Saved documents</span><strong>${libraryCountLabel}</strong></div><div class="library-capacity-meter" role="progressbar" aria-label="Saved document capacity" aria-valuemin="0" aria-valuemax="${accountUsage.maxLibraryDocuments}" aria-valuenow="${accountUsage.available ? accountUsage.libraryDocumentsUsed : libraryCachedTotal}"><span style="width:${libraryPercent}%"></span></div><small>Maximum documents saved at one time. Delete an old document to free a slot.</small></div>
+        <div class="library-capacity-metric"><div class="library-capacity-metric-heading"><span>Saved content storage</span><strong>${accountUsage.available ? libraryStorageLabel : "Awaiting account sync"}</strong></div><div class="library-capacity-meter" role="progressbar" aria-label="Saved content storage capacity" aria-valuemin="0" aria-valuemax="${accountUsage.maxLibraryBytes}" aria-valuenow="${accountUsage.available ? accountUsage.libraryBytesUsed : 0}"><span style="width:${libraryStoragePercent}%"></span></div><small>Approximate saved titles, text and structured content; not PDF or PowerPoint file uploads. This allowance does not reset.</small></div>
+      </div>
     </section>
     <div class="library-toolbar"><div class="search-box">${icon("search", 17)}<input id="library-search" type="search" value="${escapeHtml(librarySearchQuery)}" placeholder="Search your saved work..." aria-label="Search documents"></div><span class="result-count">${libraryTotal} ${libraryTotal === 1 ? "document" : "documents"}</span></div>
     <div id="library-list">${documents.length ? `<div class="document-list library-list">${documents.map(documentRow).join("")}</div>` : librarySearchQuery ? '<div class="empty-search">No saved work matches that search.</div>' : emptyState("library", "Your library is empty", "When you create lecture notes, plans or assessments, they will be saved here.", "create", "Create your first document")}</div>
@@ -3507,7 +3546,10 @@ document.addEventListener("change", async (event) => {
   const target = event.target as HTMLInputElement | HTMLSelectElement;
   if (["auth-ui-language", "onboarding-ui-language", "settings-ui-language", "topbar-ui-language"].includes(target.id)) {
     const selected = target.value as UiLanguage;
-    if (!UI_LANGUAGES.some((item) => item.value === selected)) return;
+    if (!UI_LANGUAGES.some((item) => item.value === selected) || !isUiLanguageAvailable(selected)) {
+      setNotice("Additional application languages are available on Pro and Extended Pro.", "info");
+      return;
+    }
     uiLanguage = selected;
     localStorage.setItem("lecturnex-ui-language", uiLanguage);
     applyUiLanguage();
