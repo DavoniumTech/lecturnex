@@ -1679,6 +1679,11 @@ async function loadNotificationPreferencesForUser(userId: string): Promise<void>
   try {
     notificationPreferences = await loadNotificationPreferences(userId);
     notificationPreferencesLoadedFor = userId;
+    if (notificationPreferences.push_enabled && typeof Notification !== "undefined" &&
+        Notification.permission === "granted" && navigator.onLine) {
+      // Re-register the current token silently on a returning device; no token copying or manual support is needed.
+      void enablePushNotifications(userId).catch((error) => console.warn("Push device token refresh failed:", error));
+    }
     if (page === "settings" && settingsSection === "notifications") render();
   } catch (error) { console.warn("Notification preferences could not load:", error); }
 }
