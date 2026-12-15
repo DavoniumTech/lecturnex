@@ -118,7 +118,7 @@ function parseBlocks(markdown: string): Array<{ heading?: string; blocks: Conten
   }));
 }
 
-function makeSlideGroups(markdown: string): Array<{ title: string; blocks: ContentBlock[]; notes?: string }> {
+function makeSlideGroups(markdown: string, preserveHeadings = false): Array<{ title: string; blocks: ContentBlock[]; notes?: string }> {
   const sections = parseBlocks(markdown);
   const groups: Array<{ title: string; blocks: ContentBlock[]; notes?: string }> = [];
   for (const section of sections) {
@@ -137,7 +137,7 @@ function makeSlideGroups(markdown: string): Array<{ title: string; blocks: Conte
       if (noteMatch) { notes = [notes, noteMatch[1]].filter(Boolean).join("\n\n"); continue; }
       const items = block.kind === "list" ? block.text.split("\n").map((text) => ({ kind: "paragraph" as const, text })) : [block];
       for (const item of items) {
-        if (batch.length >= 4 || (chars > 0 && chars + item.text.length > 520)) flush();
+        if (!preserveHeadings && (batch.length >= 4 || (chars > 0 && chars + item.text.length > 520))) flush();
         batch.push(item);
         chars += item.text.length;
       }
@@ -197,7 +197,7 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
   if (brand) cover.addText("LECTURENEX", { x: 0.92, y: 6.88, w: 2.4, h: 0.22, fontFace: "Aptos", fontSize: 9, bold: true, charSpacing: 1.7, color: palette.coverMuted, margin: 0 });
   cover.addText("Academic material prepared for teaching and learning", { x: 7.15, y: 6.88, w: 5.15, h: 0.22, fontFace: "Aptos", fontSize: 8, color: palette.coverMuted, align: "right", margin: 0 });
 
-  const groups = makeSlideGroups(slideContent);
+  const groups = makeSlideGroups(slideContent, metadata.documentType === "presentation_deck");
   for (let index = 0; index < groups.length; index += 1) {
     const group = groups[index];
     const slide = pptx.addSlide("LECTURENEX_BODY");
