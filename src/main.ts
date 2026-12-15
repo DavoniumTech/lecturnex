@@ -631,7 +631,7 @@ function header() {
         <div class="topbar-date">${new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date())}</div>
         <button type="button" class="topbar-credit-pill" data-page="usage" aria-label="View AI credits"><span>${icon("sparkles", 14)}</span><strong>${accountUsage.available ? accountUsage.remaining : "—"}</strong><small>credits</small></button>
         ${topbarLanguageControl()}
-        <button type="button" class="icon-button guide-shortcut" data-page="guide" aria-label="Guidance and insights" title="Guidance & insights">${icon("book", 17)}</button>
+        
         <button type="button" class="icon-button install-button ${installPrompt ? "" : "hidden"}" data-action="install" aria-label="Install app" title="Install LECTURENEX">${icon("download")}</button>
         <button type="button" class="profile-chip" data-page="settings" aria-label="Open settings">
           <span class="avatar small-avatar">${initials(name)}</span><span>${escapeHtml(firstName(name))}</span>
@@ -1131,6 +1131,7 @@ function settingsView() {
             <div class="generate-actions"><button class="button button-primary" type="submit">${icon("send", 16)} Send feedback</button></div>
           </form>
           </section>
+          <div class="settings-links settings-help-link"><button type="button" data-page="guide">Open the full LECTURENEX guidance centre ${icon("chevron", 16)}</button></div>
           <div class="help-guide">
             <div class="help-guide-heading"><span class="settings-symbol">${icon("graduation", 20)}</span><div><h3>How to use LECTURENEX</h3><p>A simple guide to your academic workspace.</p></div></div>
             <ol class="help-guide-steps">
