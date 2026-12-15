@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase/app";
 import {
-  getMessaging, register, onRegistered, unregister, isSupported, onMessage,
+  getMessaging, getToken, unregister, isSupported, onMessage,
   type MessagePayload, type Messaging,
 } from "firebase/messaging";
 import { supabase } from "./supabase";
@@ -62,51 +62,22 @@ async function getSupportedMessaging(): Promise<Messaging> {
 }
 
 async function registerFidAndSave(userId: string, messaging: Messaging, registration: ServiceWorkerRegistration): Promise<string> {
-  return await new Promise<string>((resolve, reject) => {
-    let completed = false;
-    let unsubscribe: () => void = () => {};
-    const timeout = window.setTimeout(() => {
-      if (completed) return;
-      completed = true;
-      unsubscribe();
-      reject(new Error("Firebase registration is taking too long. Check your connection and try again."));
-    }, 20000);
-
-    const fail = (error: unknown) => {
-      if (completed) return;
-      completed = true;
-      window.clearTimeout(timeout);
-      unsubscribe();
-      reject(error instanceof Error ? error : new Error("Firebase device registration failed."));
-    };
-
-    unsubscribe = onRegistered(messaging, async (fid: string) => {
-      if (completed) return;
-      completed = true;
-      window.clearTimeout(timeout);
-      unsubscribe();
-      try {
-        const { error } = await supabase.from("push_devices").upsert({
-          owner_user_id: userId,
-          fcm_fid: fid,
-          fcm_token: null,
-          platform: "web",
-          device_label: navigator.userAgent.slice(0, 180),
-          enabled: true,
-          last_seen_at: new Date().toISOString(),
-        }, { onConflict: "fcm_fid" });
-        if (error) throw new Error(error.message);
-        resolve(fid);
-      } catch (error) {
-        reject(error instanceof Error ? error : new Error("Could not save this device registration."));
-      }
-    });
-
-    void register(messaging, {
-      vapidKey: VAPID_PUBLIC_KEY,
-      serviceWorkerRegistration: registration,
-    }).catch(fail);
+  const token = await getToken(messaging, {
+    vapidKey: VAPID_PUBLIC_KEY,
+    serviceWorkerRegistration: registration,
   });
+  if (!token) throw new Error("Firebase did not return a push registration token. Please try again.");
+  const { error } = await supabase.from("push_devices").upsert({
+    owner_user_id: userId,
+    fcm_token: token,
+    fcm_fid: null,
+    platform: "web",
+    device_label: navigator.userAgent.slice(0, 180),
+    enabled: true,
+    last_seen_at: new Date().toISOString(),
+  }, { onConflict: "fcm_token" });
+  if (error) throw new Error(error.message);
+  return token;
 }
 
 export async function enablePushNotifications(userId: string): Promise<void> {
