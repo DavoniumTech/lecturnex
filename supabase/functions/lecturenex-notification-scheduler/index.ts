@@ -1,0 +1,129 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "https://lecturenex.davoniumtech.com",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "no-store",
+};
+
+function reply(body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: cors });
+}
+
+function isoWeekKey(date: Date): string {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const week = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return reply({ error: "method_not_allowed" }, 405);
+
+  try {
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !serviceKey) return reply({ error: "server_configuration_missing" }, 500);
+
+    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: authRow, error: authError } = await admin.from("notification_cron_auth")
+      .select("secret").eq("id", true).maybeSingle();
+    if (authError || !authRow?.secret || req.headers.get("Authorization") !== `Bearer ${authRow.secret}`) {
+      return reply({ error: "unauthorized" }, 401);
+    }
+
+    const now = new Date();
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 86400000).toISOString();
+    const fourteenDaysAgo = new Date(now.getTime() - 14 * 86400000).toISOString();
+    const oneDayAgo = new Date(now.getTime() - 86400000).toISOString();
+    const weekKey = isoWeekKey(now);
+
+    const [profilesResult, documentsResult, entitlementsResult] = await Promise.all([
+      admin.from("profiles").select("id,preferred_name,created_at").limit(10000),
+      admin.from("generated_documents").select("owner_user_id,title,created_at").gte("created_at", sevenDaysAgo).limit(10000),
+      admin.from("user_plan_entitlements").select("owner_user_id,plan_key,ends_at,status").eq("status", "active").not("ends_at", "is", null).lte("ends_at", now.toISOString()).limit(10000),
+    ]);
+    if (profilesResult.error || documentsResult.error || entitlementsResult.error) {
+      console.error("Notification scheduler database query failed:", profilesResult.error?.message, documentsResult.error?.message, entitlementsResult.error?.message);
+      return reply({ error: "scheduler_data_lookup_failed" }, 500);
+    }
+
+    const documentsByUser = new Map<string, Array<{ title: string; created_at: string }>>();
+    for (const doc of documentsResult.data || []) {
+      const list = documentsByUser.get(doc.owner_user_id) || [];
+      list.push({ title: doc.title, created_at: doc.created_at });
+      documentsByUser.set(doc.owner_user_id, list);
+    }
+
+    const users = new Map<string, { created_at: string; last_sign_in_at: string | null }>();
+    for (let page = 1; page <= 10; page++) {
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) throw new Error("auth_user_lookup_failed");
+      for (const user of data.users) users.set(user.id, { created_at: user.created_at, last_sign_in_at: user.last_sign_in_at || null });
+      if (data.users.length < 1000) break;
+    }
+
+    let welcome = 0, weekly = 0, engagement = 0, expired = 0, skipped = 0, failed = 0;
+    const send = async (userId: string, event: string, key: string, payload: Record<string, unknown>) => {
+      const response = await fetch(`${url}/functions/v1/lecturenex-push`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${serviceKey}`, apikey: Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "system_event", userId, event, idempotencyKey: key, ...payload }),
+      });
+      if (!response.ok) {
+        const body = await response.text();
+        console.error("Scheduled notification failed", event, userId, response.status, body.slice(0, 300));
+        failed++;
+        return;
+      }
+      const result = await response.json();
+      if (result.skipped || result.duplicate) skipped++;
+      else if (event === "welcome") welcome++;
+      else if (event === "weekly_digest") weekly++;
+      else if (event === "academic_engagement") engagement++;
+      else if (event === "subscription_expired") expired++;
+    };
+
+    const profiles = profilesResult.data || [];
+    for (const profile of profiles) {
+      const authUser = users.get(profile.id);
+      if (!authUser) continue;
+      const createdAt = new Date(authUser.created_at);
+      if (createdAt >= new Date(oneDayAgo)) {
+        await send(profile.id, "welcome", `welcome:${profile.id}`, { message: `Welcome to LECTURENEX${profile.preferred_name ? `, ${profile.preferred_name}` : ""}. Your academic workspace is ready. Create a course or prepare your next teaching resource whenever you are ready.` });
+      }
+
+      const docs = documentsByUser.get(profile.id) || [];
+      if (now.getUTCDay() === 1 && docs.length) {
+        const latest = docs.sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+        await send(profile.id, "weekly_digest", `weekly:${profile.id}:${weekKey}`, {
+          message: `You saved ${docs.length} academic ${docs.length === 1 ? "resource" : "resources"} in the last seven days. Your latest is “${latest.title}”. Open your library to continue.`,
+        });
+      }
+
+      if (authUser.last_sign_in_at) {
+        const lastSignIn = new Date(authUser.last_sign_in_at);
+        if (lastSignIn <= new Date(sevenDaysAgo) && lastSignIn >= new Date(fourteenDaysAgo) && docs.length === 0) {
+          await send(profile.id, "academic_engagement", `engagement:${profile.id}:${weekKey}`, {
+            message: "Your teaching workspace is here whenever you need it. You can pick up where you left off or prepare your next lecture in LECTURENEX.",
+          });
+        }
+      }
+    }
+
+    for (const entitlement of entitlementsResult.data || []) {
+      await send(entitlement.owner_user_id, "subscription_expired", `expired:${entitlement.owner_user_id}:${entitlement.ends_at}`, { planName: entitlement.plan_key });
+      expired++;
+    }
+
+    return reply({ success: true, processed: profiles.length, welcome, weekly, engagement, expired, skipped, failed, week: weekKey });
+  } catch (error) {
+    console.error("lecturenex-notification-scheduler failed:", error);
+    return reply({ error: error instanceof Error ? error.message : "scheduler_failed" }, 500);
+  }
+});
