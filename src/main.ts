@@ -2160,7 +2160,7 @@ document.addEventListener("keydown", (event) => {
 
 app.addEventListener("click", async (event) => {
   const target = event.target instanceof Element ? event.target : null;
-  const button = target?.closest<HTMLElement>("[data-page], [data-settings-page], [data-action], button[data-theme], button[data-accent], button[data-font-scale]");
+  const button = target?.closest<HTMLElement>("[data-page], [data-settings-page], button[data-action], .export-dialog-backdrop, button[data-theme], button[data-accent], button[data-font-scale]");
   if (!target?.closest(".document-actions-menu")) {
     document.querySelectorAll<HTMLDetailsElement>(".document-actions-menu[open]").forEach((menu) => menu.removeAttribute("open"));
   }
@@ -3432,6 +3432,7 @@ supabase.auth.onAuthStateChange((event, session) => {
 
   currentUser = nextUser;
   if (identityChanged) {
+    exportTarget = null;
     // Never carry a previous account's credit balance into another account.
     accountUsage = { ...DEFAULT_ACCOUNT_USAGE, remaining: 0, available: false };
     lastAccountUsageRefreshAt = 0;
