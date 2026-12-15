@@ -72,7 +72,7 @@ export async function listLibraryDocuments(
 ): Promise<{ documents: AcademicDocument[]; count: number }> {
   const safePage = Math.max(0, Math.floor(page));
   const safeSize = Math.max(10, Math.min(100, Math.floor(pageSize)));
-  const safeSearch = search.trim().slice(0, 80).replace(/[,%()\\]/g, " ").replace(/\\s+/g, " ");
+  const safeSearch = search.trim().slice(0, 80).replace(/[,%()\\]/g, " ").replace(/\s+/g, " ");
   let query = supabase
     .from("generated_documents")
     .select("id, title, document_type, content_markdown, structured_content, input_summary, status, created_at, ai_provider, ai_model, course_id, document_metadata", { count: "exact" })
