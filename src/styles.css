@@ -3636,3 +3636,9 @@ body > .notice.notice-floating {
 @media(prefers-reduced-motion:reduce) {
   .notice,.notice.is-leaving,.guide-insight-progress > span { transition:none !important; animation:none !important; }
 }
+
+
+.guide-insights-grid { align-items:stretch; }
+.guide-workspace-insight .guide-insight-row { margin-top:13px; }
+.guide-workspace-insight .guide-insight-row + .guide-insight-row { margin-top:12px; }
+.guide-workspace-insight > p { min-height:3.2em; }

@@ -1590,6 +1590,15 @@ function guideView(): string {
           <p>${t("These are account capacity limits, not daily or monthly counters. Saved work remains until you delete it or your plan changes. Storage measures saved titles, text and structured content; it is not PDF or PowerPoint file storage.")}</p>
           <button type="button" class="button button-secondary" data-page="usage">${icon("settings",15)} ${t("View all workspace limits")}</button>
         </article>
+        <article class="guide-insight-card guide-workspace-insight">
+          <div class="guide-insight-heading"><span class="guide-insight-icon">${icon("graduation-cap",19)}</span><div><span class="eyebrow">${t("YOUR TEACHING WORKSPACE")}</span><h3>${t("Courses and creation limits")}</h3></div></div>
+          <div class="guide-insight-metric"><div class="guide-insight-row"><span>${t("Courses")}</span><strong>${accountUsage.available ? accountUsage.coursesUsed + " / " + accountUsage.maxCourses : t("Awaiting sync")}</strong></div><div class="guide-insight-progress" role="progressbar" aria-label="Course capacity" aria-valuemin="0" aria-valuemax="${accountUsage.maxCourses}" aria-valuenow="${accountUsage.available ? accountUsage.coursesUsed : 0}"><span style="width:${accountUsage.available ? Math.min(100,Math.round(accountUsage.coursesUsed/Math.max(1,accountUsage.maxCourses)*100)) : 0}%"></span></div></div>
+          <div class="guide-insight-row"><span>${t("Active AI workflows")}</span><strong>${accountUsage.available ? accountUsage.activeWorkflowsUsed + " / " + accountUsage.maxActiveWorkflows : "—"}</strong></div>
+          <div class="guide-insight-row"><span>${t("Questions per exam")}</span><strong>${accountUsage.available ? accountUsage.maxExamQuestions : "—"}</strong></div>
+          <div class="guide-insight-row"><span>${t("Slides per presentation")}</span><strong>${accountUsage.available ? accountUsage.maxPresentationSlides : "—"}</strong></div>
+          <p>${t("Your plan controls these creation limits. Larger options remain visible in the forms and are marked when they require a higher plan.")}</p>
+          <button type="button" class="button button-secondary" data-page="usage">${icon("settings",15)} ${t("View complete plan limits")}</button>
+        </article>
       </section>
       <section class="guide-phone-panel">
         <div class="guide-panel-icon">${icon("smartphone",22)}</div>
@@ -1695,7 +1704,103 @@ function cookieConsentView(): string {
 
 window.setInterval(updateUsageCountdownDisplays, 15_000);
 
+type GenerateFormFieldSnapshot = {
+  id: string;
+  name: string;
+  type: string;
+  value: string;
+  checked?: boolean;
+  selectedValues?: string[];
+  index: number;
+};
+
+type GenerateFormSnapshot = {
+  fields: GenerateFormFieldSnapshot[];
+  focusedId: string;
+  selectionStart: number | null;
+  selectionEnd: number | null;
+  scrollTop: number;
+};
+
+function captureGenerateFormSnapshot(): GenerateFormSnapshot | null {
+  const form = app?.querySelector<HTMLFormElement>("#generate-form");
+  if (!form) return null;
+  const fields = Array.from(form.elements).filter((field): field is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement =>
+    field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement
+  );
+  const active = document.activeElement;
+  const focused = active && form.contains(active) ? active as HTMLElement : null;
+  const selectionControl = focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement ? focused : null;
+  return {
+    fields: fields.map((field, index) => ({
+      id: field.id,
+      name: field.name,
+      type: field instanceof HTMLInputElement ? field.type : field instanceof HTMLSelectElement ? "select" : "textarea",
+      value: field.value,
+      ...(field instanceof HTMLInputElement && (field.type === "checkbox" || field.type === "radio") ? { checked: field.checked } : {}),
+      ...(field instanceof HTMLSelectElement && field.multiple ? { selectedValues: Array.from(field.selectedOptions).map((option) => option.value) } : {}),
+      index,
+    })),
+    focusedId: focused?.id || "",
+    selectionStart: selectionControl?.selectionStart ?? null,
+    selectionEnd: selectionControl?.selectionEnd ?? null,
+    scrollTop: app?.querySelector<HTMLElement>(".page-content")?.scrollTop ?? 0,
+  };
+}
+
+function restoreGenerateFormSnapshot(snapshot: GenerateFormSnapshot | null): void {
+  if (!snapshot) return;
+  const form = app?.querySelector<HTMLFormElement>("#generate-form");
+  if (!form) return;
+  const controls = (): Array<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement> =>
+    Array.from(form.elements).filter((field): field is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement =>
+      field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement
+    );
+
+  // Restore task/course first: their change handlers recreate conditional fields
+  // and the document picker before all remaining input values are restored.
+  for (const id of ["taskType", "courseId"]) {
+    const saved = snapshot.fields.find((field) => field.id === id);
+    const control = controls().find((field) => field.id === id);
+    if (saved && control) {
+      control.value = saved.value;
+      control.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  }
+
+  controls().forEach((control, index) => {
+    const type = control instanceof HTMLInputElement ? control.type : control instanceof HTMLSelectElement ? "select" : "textarea";
+    const saved = snapshot.fields.find((field) => !!field.id && field.id === control.id) ||
+      snapshot.fields.find((field) => field.name === control.name && field.type === type &&
+        (!(control instanceof HTMLInputElement) || (control.type !== "checkbox" && control.type !== "radio") || field.value === control.value)) ||
+      snapshot.fields.find((field) => field.index === index);
+    if (!saved) return;
+    if (control instanceof HTMLInputElement && (control.type === "checkbox" || control.type === "radio")) {
+      control.checked = saved.checked === true;
+    } else if (control instanceof HTMLSelectElement && control.multiple) {
+      const selected = new Set(saved.selectedValues || []);
+      Array.from(control.options).forEach((option) => { option.selected = selected.has(option.value); });
+    } else {
+      control.value = saved.value;
+    }
+  });
+
+  const pageContent = app?.querySelector<HTMLElement>(".page-content");
+  if (pageContent) pageContent.scrollTop = snapshot.scrollTop;
+  if (snapshot.focusedId) {
+    const focused = controls().find((field) => field.id === snapshot.focusedId);
+    if (focused) {
+      focused.focus({ preventScroll: true });
+      if ((focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) &&
+          snapshot.selectionStart !== null && snapshot.selectionEnd !== null) {
+        try { focused.setSelectionRange(snapshot.selectionStart, snapshot.selectionEnd); } catch { /* Some input types do not support text selection. */ }
+      }
+    }
+  }
+}
+
 function render() {
+  const generateFormSnapshot = captureGenerateFormSnapshot();
   applyTheme();
   let view: string;
   if (appBootstrapping) {
@@ -1722,6 +1827,7 @@ function render() {
   const backupInput = app!.querySelector<HTMLInputElement>("#offline-backup-file");
   backupInput?.addEventListener("change", () => { void handleOfflineBackupImport(backupInput); });
   updateUsageCountdownDisplays();
+  restoreGenerateFormSnapshot(generateFormSnapshot);
   document.body.classList.toggle("workflow-dialog-open", workflowPromptOpen);
   if (workflowPromptOpen) window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("#workflow-prompt-continue")?.focus());
 }

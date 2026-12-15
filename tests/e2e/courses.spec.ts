@@ -220,6 +220,9 @@ test("offline task drafts survive reload, can be resumed and exported", async ({
   await expect(page.locator("#generate-form")).toBeVisible();
   await page.locator("#taskType").selectOption("research_summary");
   await page.locator("#topic").fill("Comparative public policy");
+  await page.waitForTimeout(150);
+  await expect(page.locator("#taskType")).toHaveValue("research_summary");
+  await expect(page.locator("#research-fields")).toBeVisible();
   await page.locator("#academicLevel").selectOption({ label: "Undergraduate — Year 2" });
   await page.locator("#depth").selectOption("detailed");
   await page.locator("#targetAudience").fill("Second-year political science students");
@@ -266,6 +269,8 @@ test("offline task drafts survive reload, can be resumed and exported", async ({
 test("exam learning outcomes and cognitive focus survive offline save and resume", async ({ page }) => {
   await page.locator('[data-page="create"]:visible').first().click();
   await page.locator("#taskType").selectOption("exam_questions");
+  await page.waitForTimeout(150);
+  await expect(page.locator("#taskType")).toHaveValue("exam_questions");
   await expect(page.locator("#exam-fields")).toBeVisible();
   await page.locator("#topic").fill("Introduction to public policy");
   await page.locator("#academicLevel").selectOption({ label: "Undergraduate — Year 2" });
@@ -302,6 +307,8 @@ test("exam setup respects the plan question cap and lets the lecturer set total 
 test("Free plan keeps larger presentation sizes visible with Pro locks", async ({ page }) => {
   await page.locator('[data-page="create"]:visible').first().click();
   await page.locator("#taskType").selectOption("presentation_deck");
+  await page.waitForTimeout(150);
+  await expect(page.locator("#taskType")).toHaveValue("presentation_deck");
   await expect(page.locator("#presentation-fields")).toBeVisible();
   await expect(page.locator("#slideCount option[value='5']")).toBeEnabled();
   for (const size of ["8", "10", "15", "30"]) {
