@@ -76,8 +76,12 @@ function languageOptionsMarkup(items: Array<{value:string;label:string;nativeLab
     return `<option value="${item.value}" ${selected === item.value ? "selected" : ""} ${locked ? "disabled" : ""}>${label}${locked ? " · Pro" : ""}</option>`;
   }).join("");
 }
-const LIBRARY_PAGE_SIZE = 50;
+const LIBRARY_PAGE_SIZE = 8;
+const COURSE_PAGE_SIZE = 4;
+const OFFLINE_DRAFT_PAGE_SIZE = 6;
 let libraryPage = 0;
+let coursePage = 0;
+let offlineDraftPage = 0;
 let libraryTotal = 0;
 let libraryCachedTotal = 0;
 let librarySearchQuery = "";
@@ -849,9 +853,13 @@ function coursesView() {
         <p class="course-desk-footnote">Choose the saved course materials you want to reuse when creating new work.</p>
       </section>`;
   }
+  const coursePages = Math.max(1, Math.ceil(courses.length / COURSE_PAGE_SIZE));
+  coursePage = Math.min(coursePage, coursePages - 1);
+  const visibleCourses = courses.slice(coursePage * COURSE_PAGE_SIZE, (coursePage + 1) * COURSE_PAGE_SIZE);
   return `
     <section class="page-intro-row"><div><span class="eyebrow">YOUR TEACHING</span><h2>Your courses</h2><p>Each course has its own workspace for research, lesson plans, lecture notes and assessments.</p><p class="field-help">${courses.length} of ${accountUsage.maxCourses} courses used on your current plan.${courseLimitReached ? " Review Plans & Usage to compare workspace limits." : ""}</p></div>${courseLimitAction}</section>
-    ${courses.length ? `<div class="course-grid">${courses.map(course => `<article class="course-card"><div class="course-card-top"><span class="course-symbol">${icon("book",21)}</span><span class="course-active">${course.is_active?"Active":"Archived"}</span></div><div class="course-code">${escapeHtml(course.course_code||"COURSE")}</div><h3>${escapeHtml(course.title)}</h3><p>${escapeHtml(course.description||"Course teaching resources and academic work.")}</p><div class="course-meta"><span>${icon("graduation",15)} ${escapeHtml(course.academic_level||"Academic level not set")}</span><span>${documents.filter(doc=>doc.course_id===course.id).length} saved items</span></div><div class="course-card-actions"><button class="course-open" data-action="open-course" data-id="${course.id}">Open course workspace ${icon("arrow",15)}</button><button class="course-archive" data-action="edit-course" data-id="${course.id}">Edit</button><button class="course-archive" data-action="toggle-course" data-id="${course.id}">${course.is_active?"Archive":"Restore"}</button></div></article>`).join("")}</div>` : emptyState("book","Add your first course","Add a course to create a dedicated workspace for its academic work.","open-course-modal","Add a course")}
+    ${courses.length ? `<div class="course-grid">${visibleCourses.map(course => `<article class="course-card"><div class="course-card-top"><span class="course-symbol">${icon("book",21)}</span><span class="course-active">${course.is_active?"Active":"Archived"}</span></div><div class="course-code">${escapeHtml(course.course_code||"COURSE")}</div><h3>${escapeHtml(course.title)}</h3><p>${escapeHtml(course.description||"Course teaching resources and academic work.")}</p><div class="course-meta"><span>${icon("graduation",15)} ${escapeHtml(course.academic_level||"Academic level not set")}</span><span>${documents.filter(doc=>doc.course_id===course.id).length} saved items</span></div><div class="course-card-actions"><button class="course-open" data-action="open-course" data-id="${course.id}">Open course workspace ${icon("arrow",15)}</button><button class="course-archive" data-action="edit-course" data-id="${course.id}">Edit</button><button class="course-archive" data-action="toggle-course" data-id="${course.id}">${course.is_active?"Archive":"Restore"}</button></div></article>`).join("")}</div>` : emptyState("book","Add your first course","Add a course to create a dedicated workspace for its academic work.","open-course-modal","Add a course")}
+    ${courses.length > COURSE_PAGE_SIZE ? `<nav class="library-pagination" aria-label="Course pages"><span>${translateUiText("Page", uiLanguage)} ${coursePage + 1} ${translateUiText("of", uiLanguage)} ${coursePages}</span><div><button class="button button-secondary" type="button" data-action="course-page-prev" ${coursePage <= 0 ? "disabled" : ""}>Previous</button><button class="button button-secondary" type="button" data-action="course-page-next" ${coursePage + 1 >= coursePages ? "disabled" : ""}>Next</button></div></nav>` : ""}
     ${suggestions.length ? `<section class="section-block course-suggestions"><div class="section-heading"><div><span class="eyebrow">SUGGESTED STARTING POINTS</span><h2>${profile?.primary_discipline ? "Common courses in " + escapeHtml(profile.primary_discipline) : "Popular academic course templates"}</h2><p>Choose a starting point, then edit the title and details before saving.</p></div></div><div class="suggested-course-grid">${suggestions.map(title => `<button class="suggested-course" data-action="suggest-course" data-course-title="${escapeHtml(title)}"><span>${icon("book",18)}</span><strong>${escapeHtml(title)}</strong><em>Add course ${icon("arrow",14)}</em></button>`).join("")}</div></section>` : ""}
   `;
 }
@@ -979,6 +987,9 @@ function libraryView() {
 
 function offlineView() {
   offlineDrafts = getOfflineDrafts();
+  const offlinePages = Math.max(1, Math.ceil(offlineDrafts.length / OFFLINE_DRAFT_PAGE_SIZE));
+  offlineDraftPage = Math.min(offlineDraftPage, offlinePages - 1);
+  const visibleOfflineDrafts = offlineDrafts.slice(offlineDraftPage * OFFLINE_DRAFT_PAGE_SIZE, (offlineDraftPage + 1) * OFFLINE_DRAFT_PAGE_SIZE);
   return `
     <section class="page-intro-row">
       <div><span class="eyebrow">PRIVATE · THIS DEVICE ONLY</span><h2>Your offline space</h2><p>A private place for unfinished AI task forms and quick teaching notes you want to continue later.</p></div>
@@ -995,7 +1006,7 @@ function offlineView() {
     </section>
     <section class="section-block">
       <div class="section-heading"><div><span class="eyebrow">YOUR LOCAL WORK</span><h2>Saved for later</h2><p class="field-help">These items are not in My Library until you create and save a cloud document.</p></div><span class="result-count">${offlineDrafts.length} saved</span></div>
-      ${offlineDrafts.length ? `<div class="offline-draft-list">${offlineDrafts.map((draft) => `
+      ${offlineDrafts.length ? `<div class="offline-draft-list">${visibleOfflineDrafts.map((draft) => `
         <article class="offline-draft-card">
           <div class="offline-draft-icon">${icon(draft.kind === "task" ? "sparkles" : "file", 19)}</div>
           <div class="offline-draft-main"><strong>${escapeHtml(draft.title)}</strong><small>${draft.kind === "task" ? "Unsent academic task" : "Personal note"} · ${dateLabel(draft.savedAt)}</small><p>${escapeHtml(draft.content.slice(0, 150))}${draft.content.length > 150 ? "…" : ""}</p></div>
@@ -1005,6 +1016,7 @@ function offlineView() {
             <button type="button" class="icon-button small" data-action="delete-offline" data-id="${draft.id}" title="Delete note">${icon("close", 16)}</button>
           </div>
         </article>`).join("")}</div>` : emptyState("file", "Nothing saved offline yet", "Use the note box above to keep ideas on this device. You can download them later.", undefined)}
+      ${offlineDrafts.length > OFFLINE_DRAFT_PAGE_SIZE ? `<nav class="library-pagination" aria-label="Offline draft pages"><span>${translateUiText("Page", uiLanguage)} ${offlineDraftPage + 1} ${translateUiText("of", uiLanguage)} ${offlinePages}</span><div><button class="button button-secondary" type="button" data-action="offline-page-prev" ${offlineDraftPage <= 0 ? "disabled" : ""}>Previous</button><button class="button button-secondary" type="button" data-action="offline-page-next" ${offlineDraftPage + 1 >= offlinePages ? "disabled" : ""}>Next</button></div></nav>` : ""}
     </section>`;
 }
 
@@ -2561,6 +2573,22 @@ app.addEventListener("click", async (event) => {
     const maxPage = Math.max(0, Math.ceil(libraryTotal / LIBRARY_PAGE_SIZE) - 1);
     if (libraryPage < maxPage) { libraryPage += 1; void loadLibrary(); }
     return;
+  } else if (action === "course-page-prev") {
+    coursePage = Math.max(0, coursePage - 1);
+    render();
+    return;
+  } else if (action === "course-page-next") {
+    coursePage = Math.min(Math.max(0, Math.ceil(courses.length / COURSE_PAGE_SIZE) - 1), coursePage + 1);
+    render();
+    return;
+  } else if (action === "offline-page-prev") {
+    offlineDraftPage = Math.max(0, offlineDraftPage - 1);
+    render();
+    return;
+  } else if (action === "offline-page-next") {
+    offlineDraftPage = Math.min(Math.max(0, Math.ceil(offlineDrafts.length / OFFLINE_DRAFT_PAGE_SIZE) - 1), offlineDraftPage + 1);
+    render();
+    return;
   }
   if (action === "dismiss-workflow-prompt" && button.classList.contains("workflow-prompt-backdrop") && target !== button) return;
   if (action === "dismiss-workflow-prompt") {
@@ -2956,6 +2984,7 @@ app.addEventListener("click", async (event) => {
     ].join("\n");
     try {
       await saveOfflineDraft({ title: taskTitle, content: taskText, kind: "task", taskPayload });
+      offlineDraftPage = 0;
       offlineDrafts = getOfflineDrafts();
       setNotice("Your task has been saved on this device and can be resumed later. AI generation and credit use happen only when you generate online.", "success");
     } catch {
@@ -3671,6 +3700,7 @@ async function handleOfflineBackupImport(input: HTMLInputElement): Promise<void>
   }
   try {
     const importedCount = await importOfflineDraftBackup(JSON.parse(await file.text()));
+    offlineDraftPage = 0;
     offlineDrafts = getOfflineDrafts();
     setNotice(importedCount + " offline drafts imported to this browser. They have not been uploaded to Supabase.", "success");
   } catch (error) {
