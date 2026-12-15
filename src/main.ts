@@ -66,7 +66,7 @@ function hasPaidLanguageAccess(): boolean {
   return accountUsage.available && accountUsage.planKey !== "free";
 }
 function isUiLanguageAvailable(language: string): boolean {
-  return language === "en" || (!!currentUser && (!accountUsage.available || accountUsage.planKey !== "free"));
+  return language === "en" || hasPaidLanguageAccess();
 }
 function languageOptionsMarkup(items: Array<{value:string;label:string;nativeLabel?:string}>, selected: string, showNative = false): string {
   return items.map((item) => {
@@ -271,6 +271,10 @@ async function refreshAccountUsage(force = false): Promise<void> {
           }
         }).catch(() => undefined);
       }
+    } else if (latestUsage.planKey !== "free" && typeof profile?.preferences?.uiLanguage === "string" &&
+      UI_LANGUAGES.some((item) => item.value === profile?.preferences?.uiLanguage)) {
+      uiLanguage = profile.preferences.uiLanguage as UiLanguage;
+      localStorage.setItem("lecturnex-ui-language", uiLanguage);
     }
   } catch (error) {
     console.warn("Could not refresh LECTURENEX AI allowance:", error);
