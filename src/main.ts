@@ -16,7 +16,7 @@ import {
   DEFAULT_NOTIFICATION_PREFERENCES, enablePushNotifications, disablePushNotifications,
   loadNotificationPreferences, saveNotificationPreferences, listNotifications,
   unreadNotificationCount, markNotificationRead, markAllNotificationsRead, deleteNotification,
-  initialiseNotificationForegroundListener,
+  sendTestNotification, initialiseNotificationForegroundListener,
   type NotificationPreferences, type LecturerNotification,
 } from "./lib/notifications";
 import "./styles.css";
@@ -1126,6 +1126,11 @@ function settingsView() {
             <button type="button" class="button button-primary" data-action="save-notification-preferences">Save preferences</button>
             <button type="button" class="button button-secondary" data-action="enable-push">${notificationPreferences.push_enabled && typeof Notification !== "undefined" && Notification.permission === "granted" ? "Refresh this device" : "Enable notifications on this device"}</button>
           </div>
+          ${notificationPreferences.push_enabled && typeof Notification !== "undefined" && Notification.permission === "granted" && !localStorage.getItem(`lecturenex:notification-welcome-tested:${currentUser?.id || ""}`) ? `
+          <div class="notification-first-test">
+            <p class="field-help"><strong>Try your notifications</strong> — send a one-time welcome notification to this device and see how LECTURENEX keeps you informed.</p>
+            <button type="button" class="button button-secondary" data-action="test-notification">Send a welcome notification</button>
+          </div>` : ""}
           <p class="field-help">Your browser asks for permission once on this device. Lecturers do not need to share tokens or contact the Lecturenex team to register devices. They can turn push notifications off here or in their browser settings.</p>
           <p class="field-help" id="notification-device-status">${typeof Notification !== "undefined" && Notification.permission === "granted" ? "This browser has granted notification permission." : typeof Notification !== "undefined" && Notification.permission === "denied" ? "Notifications are blocked in this browser. Change the site permission in your browser settings." : "Notifications have not been enabled in this browser yet."}</p>
         </div>
@@ -2744,6 +2749,23 @@ app.addEventListener("click", async (event) => {
       setNotice("You’re all set. LECTURENEX will keep you informed about important academic and account updates.", "success");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "We could not enable notifications on this device.", "error");
+      button.removeAttribute("disabled");
+    }
+    return;
+  } else if (action === "test-notification") {
+    if (!currentUser) return;
+    button.setAttribute("disabled", "true");
+    try {
+      const result = await sendTestNotification();
+      if (!result.inAppCreated || result.sent < 1) {
+        throw new Error(result.failed > 0 ? "The in-app welcome was created, but the outside-app notification could not be delivered. Please check browser permission and try again." : "No registered device received the welcome notification. Please enable notifications on this device first.");
+      }
+      localStorage.setItem(`lecturenex:notification-welcome-tested:${currentUser.id}`, "1");
+      await loadNotificationPage();
+      render();
+      setNotice("Welcome to LECTURENEX notifications. You’re ready to receive important academic and account updates.", "success");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "We could not send your welcome notification. Please try again.", "error");
       button.removeAttribute("disabled");
     }
     return;
