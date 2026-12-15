@@ -341,7 +341,6 @@ export async function downloadHandoutPdf(metadata: AcademicExportMetadata): Prom
         image: { type: "jpeg", quality: 0.94 },
         html2canvas: { scale: 1.5, useCORS: true, backgroundColor: "#eaf0f6", windowWidth: 794, scrollX: 0, scrollY: 0 },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        pagebreak: { mode: ["css", "legacy"], avoid: [".cover", "h1", "h2", "h3", "tr"] },
       })
       .from(renderRoot)
       .outputPdf("blob") as Blob;
