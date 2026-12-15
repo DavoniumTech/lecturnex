@@ -3,8 +3,8 @@
 let lecturenexFirebaseMessaging = null;
 try {
   importScripts(
-    "https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js",
-    "https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging-compat.js"
+    "https://www.gstatic.com/firebasejs/13.5.0/firebase-app-compat.js",
+    "https://www.gstatic.com/firebasejs/13.5.0/firebase-messaging-compat.js"
   );
   firebase.initializeApp({
     apiKey: "AIzaSyBIgyw6natSbuhUtDkSYITNYUuRq90mpbc",
