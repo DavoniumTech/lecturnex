@@ -207,14 +207,28 @@ function setNotice(message: string, type: "success" | "error" | "info" = "info")
 }
 
 
-async function refreshAccountUsage(): Promise<void> {
-  if (!currentUser || offlineAccess || !navigator.onLine) return;
+let lastAccountUsageRefreshAt = 0;
+async function refreshAccountUsage(force = false): Promise<void> {
+  if (!currentUser || offlineAccess || !navigator.onLine) {
+    accountUsage = { ...DEFAULT_ACCOUNT_USAGE, remaining: 0, available: false };
+    return;
+  }
+  const requestedUserId = currentUser.id;
+  const now = Date.now();
+  if (!force && now - lastAccountUsageRefreshAt < 3000) return;
+  lastAccountUsageRefreshAt = now;
   try {
-    accountUsage = await loadAccountUsage(currentUser.id);
+    const latestUsage = await loadAccountUsage(requestedUserId);
+    // A slow response for a previous account must never overwrite the new
+    // lecturer's allowance after an account switch.
+    if (currentUser?.id !== requestedUserId || offlineAccess || !navigator.onLine) return;
+    accountUsage = latestUsage;
   } catch (error) {
     console.warn("Could not refresh LECTURENEX AI allowance:", error);
-    accountUsage = { ...DEFAULT_ACCOUNT_USAGE };
+    if (currentUser?.id !== requestedUserId) return;
+    accountUsage = { ...DEFAULT_ACCOUNT_USAGE, remaining: 0, available: false };
   }
+  if (currentUser?.id === requestedUserId) render();
 }
 const uiSourceText = new WeakMap<Text, string>();
 const uiSourceAttributes = new WeakMap<HTMLElement, Record<string,string>>();
@@ -292,20 +306,28 @@ function topbarLanguageControl(): string {
 }
 
 function syncLanguageControlSize(): void {
-  const profileButton = document.querySelector<HTMLElement>(".profile-chip");
+  // Match the language control to the circular avatar itself, not the wider
+  // desktop profile chip that also contains the lecturer's name.
+  const profileAvatar = document.querySelector<HTMLElement>(".profile-chip .small-avatar");
   const languageSelect = document.querySelector<HTMLSelectElement>("#topbar-ui-language");
-  if (!profileButton || !languageSelect) return;
-  const bounds = profileButton.getBoundingClientRect();
+  if (!profileAvatar || !languageSelect) return;
+  const bounds = profileAvatar.getBoundingClientRect();
   if (!bounds.width || !bounds.height) return;
-  languageSelect.style.width = `${Math.round(bounds.width)}px`;
-  languageSelect.style.height = `${Math.round(bounds.height)}px`;
-  languageSelect.style.minHeight = `${Math.round(bounds.height)}px`;
-  const profileStyle = getComputedStyle(profileButton);
-  languageSelect.style.borderRadius = profileStyle.borderRadius;
+  const size = Math.round(Math.min(bounds.width, bounds.height));
+  languageSelect.style.width = `${size}px`;
+  languageSelect.style.height = `${size}px`;
+  languageSelect.style.minWidth = `${size}px`;
+  languageSelect.style.minHeight = `${size}px`;
+  languageSelect.style.maxWidth = `${size}px`;
+  languageSelect.style.maxHeight = `${size}px`;
+  languageSelect.style.borderRadius = "50%";
+  const avatarStyle = getComputedStyle(profileAvatar);
+  const profileStyle = getComputedStyle(document.querySelector<HTMLElement>(".profile-chip")!);
   languageSelect.style.borderColor = profileStyle.borderColor;
   languageSelect.style.backgroundColor = profileStyle.backgroundColor;
   languageSelect.style.color = profileStyle.color;
   languageSelect.style.boxShadow = profileStyle.boxShadow;
+  languageSelect.style.font = avatarStyle.font;
 }
 
 function applyTheme() {
@@ -1836,7 +1858,7 @@ async function loadProfile() {
       noticeType = "error";
     }
   }
-  if (profile?.onboarding_completed && navigator.onLine && !offlineAccess) await refreshAccountUsage();
+  if (profile?.onboarding_completed && navigator.onLine && !offlineAccess) await refreshAccountUsage(true);
   render();
   if (profile?.onboarding_completed) void refreshWorkspace();
 }
@@ -2240,7 +2262,7 @@ app.addEventListener("click", async (event) => {
     void loadAdminFeedback();
     return;
   } else if (action === "refresh-usage") {
-    await refreshAccountUsage();
+    await refreshAccountUsage(true);
     render();
     setNotice(accountUsage.available ? "Your AI allowance has been refreshed." : "We could not refresh your AI allowance. Check your connection and try again.", accountUsage.available ? "success" : "error");
   } else if (action === "signout") {
@@ -2256,6 +2278,8 @@ app.addEventListener("click", async (event) => {
     localStorage.removeItem(LAST_SIGNED_IN_USER_KEY);
     courses = [];
     documents = [];
+    accountUsage = { ...DEFAULT_ACCOUNT_USAGE, remaining: 0, available: false };
+    lastAccountUsageRefreshAt = 0;
     offlineAccess = false;
     currentUser = null;
     profile = null;
@@ -3063,7 +3087,7 @@ app.addEventListener("submit", async (event) => {
         sourceText: String(data.get("sourceText") || ""),
         sourceDocumentIds: data.getAll("sourceDocumentIds").map(String),
       });
-      await refreshAccountUsage();
+      await refreshAccountUsage(true);
       generatedDocument = {
         id: result.document!.id,
         title: result.document!.title,
@@ -3341,11 +3365,24 @@ async function completeInitialBootstrap(sessionUser: { id: string; email?: strin
 
 supabase.auth.onAuthStateChange((event, session) => {
   const previousUserId = currentUser?.id ?? null;
+  const nextUser = session?.user ? { id: session.user.id, email: session.user.email } : null;
+  const identityChanged = previousUserId !== (nextUser?.id ?? null);
 
   if (event === "PASSWORD_RECOVERY") recoveryMode = true;
   if (event === "SIGNED_OUT") recoveryMode = false;
 
-  currentUser = session?.user ? { id: session.user.id, email: session.user.email } : null;
+  currentUser = nextUser;
+  if (identityChanged) {
+    // Never carry a previous account's credit balance into another account.
+    accountUsage = { ...DEFAULT_ACCOUNT_USAGE, remaining: 0, available: false };
+    lastAccountUsageRefreshAt = 0;
+    profile = null;
+    courses = [];
+    documents = [];
+    activeWorkflows = [];
+    offlineAccess = Boolean(currentUser && !navigator.onLine);
+    render();
+  }
 
   if (event === "INITIAL_SESSION") {
     if (initialAuthStateResolved) return;
@@ -3409,6 +3446,9 @@ window.addEventListener("online", () => {
         currentUser = { id: data.session.user.id, email: data.session.user.email };
         offlineAccess = false;
         rememberSignedInUser(currentUser);
+        // Restore the account-specific allowance before displaying the synced
+        // workspace, so a zero-credit account never inherits an old balance.
+        await refreshAccountUsage(true);
         setNotice("Connection restored. Your workspace is syncing.", "success");
         void refreshWorkspace();
       } else {
@@ -3419,9 +3459,21 @@ window.addEventListener("online", () => {
     });
     return;
   }
+  void refreshAccountUsage(true);
   setNotice("Connection restored. Refreshing your academic workspace…", "success");
   void refreshWorkspace();
 });
+let lastForegroundUsageRefreshAt = 0;
+function refreshUsageOnForeground(): void {
+  if (!currentUser || offlineAccess || !navigator.onLine || document.visibilityState === "hidden") return;
+  const now = Date.now();
+  if (now - lastForegroundUsageRefreshAt < 2500) return;
+  lastForegroundUsageRefreshAt = now;
+  void refreshAccountUsage();
+}
+document.addEventListener("visibilitychange", refreshUsageOnForeground);
+window.addEventListener("focus", refreshUsageOnForeground);
+
 window.addEventListener("appinstalled", () => {
   installPrompt = null;
   if (currentUser) setNotice("LECTURENEX has been installed on this device.", "success");
