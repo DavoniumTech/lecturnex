@@ -308,6 +308,59 @@ export function buildHandoutHtml(metadata: AcademicExportMetadata): string {
   </style></head><body><main class="sheet"><header class="cover"><div class="eyebrow">${escapeHtml((metadata.documentType || "Academic teaching material").replaceAll("_", " "))}</div><h1>${safeTitle}</h1><div class="meta">${details.replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[character] || character))}</div>${brand ? '<div class="brand">LECTURENEX · ACADEMIC WORKSPACE</div>' : ""}</header><article class="content">${markdownToHtml(stripPresentationNotesForHandout(metadata.content))}</article><footer class="footer"><span>${brand ? "Prepared with LECTURENEX" : "Academic teaching material"}</span><span>Review content before distribution</span></footer></main></body></html>`;
 }
 
+/**
+ * Build a branded PDF handout locally in the browser. The document is never
+ * uploaded to Supabase or sent to a remote PDF conversion service.
+ */
+export async function downloadHandoutPdf(metadata: AcademicExportMetadata): Promise<File> {
+  const { default: html2pdf } = await import("html2pdf.js");
+  const filename = safeFilename(metadata.title) + "-handout.pdf";
+  const parsed = new DOMParser().parseFromString(buildHandoutHtml(metadata), "text/html");
+  const sourceSheet = parsed.querySelector<HTMLElement>(".sheet");
+  if (!sourceSheet) throw new Error("The handout could not be prepared for PDF export.");
+
+  const addedStyles: HTMLStyleElement[] = [];
+  parsed.querySelectorAll("style").forEach((source) => {
+    const style = document.createElement("style");
+    style.textContent = source.textContent || "";
+    document.head.append(style);
+    addedStyles.push(style);
+  });
+
+  const renderRoot = document.createElement("div");
+  renderRoot.setAttribute("aria-hidden", "true");
+  renderRoot.style.cssText = "position:absolute;left:-12000px;top:0;width:794px;background:#eaf0f6;pointer-events:none;";
+  renderRoot.append(document.importNode(sourceSheet, true));
+  document.body.append(renderRoot);
+
+  try {
+    const blob = await html2pdf()
+      .set({
+        margin: [10, 10, 12, 10],
+        filename,
+        image: { type: "jpeg", quality: 0.94 },
+        html2canvas: { scale: 1.5, useCORS: true, backgroundColor: "#eaf0f6", windowWidth: 794, scrollX: 0, scrollY: 0 },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        pagebreak: { mode: ["css", "legacy"], avoid: [".cover", "h1", "h2", "h3", "tr"] },
+      })
+      .from(renderRoot)
+      .outputPdf("blob") as Blob;
+
+    const file = new File([blob], filename, { type: "application/pdf" });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 120000);
+    return file;
+  } finally {
+    renderRoot.remove();
+    addedStyles.forEach((style) => style.remove());
+  }
+}
 export function downloadHandoutHtml(metadata: AcademicExportMetadata): File {
   const blob = new Blob([buildHandoutHtml(metadata)], { type: "text/html;charset=utf-8" });
   const url = URL.createObjectURL(blob);
