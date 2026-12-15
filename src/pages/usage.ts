@@ -79,7 +79,7 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer): s
         <li>${icon("check", 15)}<span>Research, lesson plans and lecture notes</span></li>
         <li>${icon("check", 15)}<span>Assessment and marking-guide workflow</span></li>
         <li>${icon("check", 15)}<span>Private library and offline drafts</span></li>
-        <li>${icon("check", 15)}<span>${plan.planKey === "free" ? "English interface and AI output" : "All currently supported interface and AI output languages"}</span></li>
+        <li>${icon("check", 15)}<span>${plan.planKey === "free" ? "All supported app interface languages; exam questions in English" : "All currently supported interface and AI generation languages"}</span></li>
         <li>${icon("check", 15)}<span>Capacity controls that protect your saved academic work</span></li>
       </ul>
       <div class="usage-plan-price-state">
@@ -89,9 +89,11 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer): s
     </article>`;
 }
 
-export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer): string {
+export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, selectedPlanPage = 0): string {
   const currentPlan = accountUsage.plans.find((plan) => plan.planKey === accountUsage.planKey);
   const plans = [...accountUsage.plans].sort((a, b) => a.dailyCredits - b.dailyCredits);
+  const safePlanPage = Math.max(0, Math.min(plans.length - 1, selectedPlanPage));
+  const selectedPlan = plans[safePlanPage];
   const nextCreditLabel = !accountUsage.available
     ? "Usage has not synced"
     : accountUsage.remaining >= accountUsage.dailyLimit
@@ -138,7 +140,12 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer):
             <p>Compare the limits currently configured for each plan. Paid pricing and checkout will be published before Pro or Extended Pro can be activated.</p>
           </div>
         </div>
-        <div class="usage-plan-grid">${plans.map((plan) => planCard(plan, accountUsage.planKey, icon)).join("")}</div>
+        <div class="usage-plan-pager" aria-label="Plan comparison pages">
+          <button type="button" class="button button-secondary" data-action="plan-page-prev" ${safePlanPage === 0 ? "disabled" : ""}>Previous plan</button>
+          <span><span>Plan</span> ${safePlanPage + 1} <span>of</span> ${plans.length}</span>
+          <button type="button" class="button button-secondary" data-action="plan-page-next" ${safePlanPage >= plans.length - 1 ? "disabled" : ""}>Next plan</button>
+        </div>
+        <div class="usage-plan-grid">${selectedPlan ? planCard(selectedPlan, accountUsage.planKey, icon) : ""}</div>
         <div class="usage-pricing-note">
           <span>${icon("info", 17)}</span>
           <p><strong>No paid subscription is being sold from this page.</strong> Pro and Extended Pro are plan foundations only. We will show the exact price, billing period, payment method, renewal and cancellation terms before enabling checkout.</p>
@@ -150,7 +157,7 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer):
         <details><summary>Does my library allowance reset?</summary><p>No. The document count and saved-content storage are account capacity limits, not daily or monthly allowances. They remain in place until you delete saved documents or your plan changes. The storage figure measures approximate text and structured document content, not PDF or PowerPoint file uploads.</p></details>
         <details><summary>What counts as one AI credit?</summary><p>One successful generation request—for example, one research summary, lesson plan, lecture-notes draft, examination paper or marking guide. Editing a saved document does not itself generate a new AI draft.</p></details>
         <details><summary>When do my credits refresh?</summary><p>The current allowance uses a rolling 24-hour window. It is not a midnight reset. As earlier successful generations age out of that window, available credits return.</p></details>
-        <details><summary>Which languages can I use?</summary><p>Free accounts use English for the application interface and AI-generated academic content. Pro and Extended Pro unlock the other currently supported languages. Language availability does not guarantee that every future feature or every generated answer has been professionally translated.</p></details>
+        <details><summary>Which languages can I use?</summary><p>Every plan can use all six supported application-interface languages: English, Hausa, Arabic, Spanish, French and Chinese. Free accounts generate examination questions in English; other academic tasks can use any supported generation language. Pro and Extended Pro retain access to all supported generation languages, including Yoruba and Igbo. Translation coverage is being expanded feature by feature, so academic output should always be reviewed.</p></details>
         <details><summary>Can I upgrade to Pro or Extended Pro now?</summary><p>Not yet. The plan limits are configured, but payment checkout and paid-plan activation have not been launched. You will not be charged by viewing this page.</p></details>
         <details><summary>What happens if an AI provider is unavailable?</summary><p>The academic service can try configured alternative providers. If the service still cannot complete a request, LECTURENEX should show an actionable error instead of pretending that a draft was created.</p></details>
         <details><summary>Does a larger plan guarantee more accurate academic work?</summary><p>No. A larger allowance provides more generation capacity, not guaranteed accuracy. Always review research, references, questions and marking guidance before using them.</p></details>

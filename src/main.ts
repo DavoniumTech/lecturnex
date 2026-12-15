@@ -62,15 +62,16 @@ let loadingData = false;
 let notice = "";
 let noticeType: "success" | "error" | "info" = "info";
 let accountUsage = { ...DEFAULT_ACCOUNT_USAGE };
+let planComparisonPage = 0;
 function hasPaidLanguageAccess(): boolean {
   return accountUsage.available && accountUsage.planKey !== "free";
 }
 function isUiLanguageAvailable(language: string): boolean {
-  return language === "en" || hasPaidLanguageAccess();
+  return UI_LANGUAGES.some((item) => item.value === language);
 }
-function languageOptionsMarkup(items: Array<{value:string;label:string;nativeLabel?:string}>, selected: string, showNative = false): string {
+function languageOptionsMarkup(items: Array<{value:string;label:string;nativeLabel?:string}>, selected: string, showNative = false, englishOnlyForFree = false): string {
   return items.map((item) => {
-    const locked = item.value !== "en" && !hasPaidLanguageAccess();
+    const locked = englishOnlyForFree && item.value !== "en" && !hasPaidLanguageAccess();
     const label = showNative ? (item.nativeLabel || item.label) : item.label;
     return `<option value="${item.value}" ${selected === item.value ? "selected" : ""} ${locked ? "disabled" : ""}>${label}${locked ? " · Pro" : ""}</option>`;
   }).join("");
@@ -273,21 +274,11 @@ async function refreshAccountUsage(force = false): Promise<void> {
     // lecturer's allowance after an account switch.
     if (currentUser?.id !== requestedUserId || offlineAccess || !navigator.onLine) return;
     accountUsage = latestUsage;
-    if (latestUsage.planKey === "free" && (uiLanguage !== "en" || profile?.preferred_language !== "en")) {
-      uiLanguage = "en";
-      localStorage.setItem("lecturnex-ui-language", "en");
-      if (profile) {
-        const preferences = { ...(profile.preferences || {}), uiLanguage: "en" };
-        void saveProfile(requestedUserId, { preferences, preferred_language: "en" }).then((saved) => {
-          if (currentUser?.id === requestedUserId) {
-            profile = saved;
-            localStorage.setItem(profileCacheKey(requestedUserId), JSON.stringify(saved));
-          }
-        }).catch(() => undefined);
-      }
-    } else if (latestUsage.planKey !== "free" && typeof profile?.preferences?.uiLanguage === "string" &&
-      UI_LANGUAGES.some((item) => item.value === profile?.preferences?.uiLanguage)) {
-      uiLanguage = profile.preferences.uiLanguage as UiLanguage;
+    // Interface language is a basic accessibility feature on every plan.
+    // Only the selected AI task may have a generation-language restriction.
+    const savedUiLanguage = profile?.preferences?.uiLanguage;
+    if (typeof savedUiLanguage === "string" && UI_LANGUAGES.some((item) => item.value === savedUiLanguage)) {
+      uiLanguage = savedUiLanguage as UiLanguage;
       localStorage.setItem("lecturnex-ui-language", uiLanguage);
     }
   } catch (error) {
@@ -365,9 +356,10 @@ const AI_GENERATION_LANGUAGES = [
   { value: "yo", label: "Yoruba", nativeLabel: "Yorùbá" },
   { value: "ig", label: "Igbo", nativeLabel: "Asụsụ Igbo" },
 ] as Array<{ value: string; label: string; nativeLabel: string }>;
-function aiLanguageSelect(id: string, name: string, selected: string): string {
-  const effectiveSelected = hasPaidLanguageAccess() || selected === "en" ? selected : "en";
-  return `<select class="form-control" id="${id}" name="${name}">${languageOptionsMarkup(AI_GENERATION_LANGUAGES, effectiveSelected, true)}</select>`;
+function aiLanguageSelect(id: string, name: string, selected: string, examQuestionsTask = false): string {
+  const englishOnlyForFree = examQuestionsTask && !hasPaidLanguageAccess();
+  const effectiveSelected = englishOnlyForFree ? "en" : selected;
+  return `<select class="form-control" id="${id}" name="${name}">${languageOptionsMarkup(AI_GENERATION_LANGUAGES, effectiveSelected, true, englishOnlyForFree)}</select>`;
 }
 function topbarLanguageControl(): string {
   return `<label class="topbar-language-picker"><span class="sr-only">Application language</span><select id="topbar-ui-language" aria-label="Application language" title="Change application language">${languageOptionsMarkup(UI_LANGUAGES, uiLanguage)}</select></label>`;
@@ -917,7 +909,7 @@ function createView() {
           <label class="field-label" for="topic">Topic or subject</label>
           <input id="topic" name="topic" class="form-control" required maxlength="250" value="${escapeHtml(workflowSourceTitle)}" placeholder="e.g. The Social Contract Theory" />
           <div class="field-row">
-            <div class="field-grow"><label class="field-label" for="preferredLanguage">Language of generated content</label>${aiLanguageSelect("preferredLanguage", "preferredLanguage", profile?.preferred_language || "en")}<span class="field-help">Choose the language for this document. This does not change your application language.</span></div>
+            <div class="field-grow"><label class="field-label" for="preferredLanguage">Language of generated content</label>${aiLanguageSelect("preferredLanguage", "preferredLanguage", profile?.preferred_language || "en", chosen === "exam_questions")}<span class="field-help">Choose the language for this document. This does not change your application language.</span></div>
             <div class="field-grow"><label class="field-label" for="depth">Level of detail</label><select id="depth" name="depth" class="form-control"><option value="standard">Standard</option><option value="detailed">Detailed</option><option value="concise">Concise</option></select></div>
             <div class="field-grow"><label class="field-label" for="targetAudience">Who is it for?</label><input id="targetAudience" name="targetAudience" class="form-control" placeholder="e.g. Year 2 students" /></div>
           </div>
@@ -1620,7 +1612,7 @@ function renderApp(): string {
     create: createView,
     library: libraryView,
     offline: offlineView,
-    usage: () => renderUsagePage(accountUsage, icon),
+    usage: () => renderUsagePage(accountUsage, icon, planComparisonPage),
     guide: guideView,
     settings: settingsView,
     privacy: privacyView,
@@ -2626,8 +2618,17 @@ app.addEventListener("click", async (event) => {
     adminAccessStatus = "idle";
     void loadAdminFeedback();
     return;
+  } else if (action === "plan-page-prev") {
+    planComparisonPage = Math.max(0, planComparisonPage - 1);
+    render();
+    return;
+  } else if (action === "plan-page-next") {
+    planComparisonPage = Math.min(Math.max(0, accountUsage.plans.length - 1), planComparisonPage + 1);
+    render();
+    return;
   } else if (action === "refresh-usage") {
     await refreshAccountUsage(true);
+    planComparisonPage = 0;
     render();
     setNotice(accountUsage.available ? "Your AI allowance has been refreshed." : "We could not refresh your AI allowance. Check your connection and try again.", accountUsage.available ? "success" : "error");
   } else if (action === "signout") {
@@ -3716,6 +3717,18 @@ document.addEventListener("change", async (event) => {
     if (lesson) lesson.hidden = taskType !== "lesson_plan";
     if (research) research.hidden = taskType !== "research_summary";
     if (presentation) presentation.hidden = taskType !== "presentation_deck";
+    const generationLanguage = document.querySelector<HTMLSelectElement>("#preferredLanguage");
+    const generationLanguageHelp = document.querySelector<HTMLElement>("#generation-language-help");
+    const englishOnlyForFree = taskType === "exam_questions" && accountUsage.planKey === "free";
+    if (generationLanguage) {
+      Array.from(generationLanguage.options).forEach((option) => { option.disabled = englishOnlyForFree && option.value !== "en"; });
+      if (englishOnlyForFree && generationLanguage.value !== "en") generationLanguage.value = "en";
+    }
+    if (generationLanguageHelp) {
+      generationLanguageHelp.textContent = englishOnlyForFree
+        ? "Free plan: exam questions are generated in English. Other academic tasks support all available languages."
+        : "Choose the language for this document. This does not change your application language.";
+    }
     const sourceSlot = document.querySelector<HTMLElement>("#source-document-panel-slot");
     if (sourceSlot) sourceSlot.innerHTML = sourceDocumentPicker(courseId, taskType);
     return;

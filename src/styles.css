@@ -2156,7 +2156,11 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .usage-detail-grid article strong { font-size:1.35rem; letter-spacing:-.025em; }
 .usage-disclaimer { color:var(--muted); font-size:.78rem; line-height:1.6; margin:14px 0; }
 .usage-plans-section .section-heading p { color:var(--muted); line-height:1.6; font-size:.86rem; }
-.usage-plan-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; margin-top:18px; }
+.usage-plan-grid { display:grid; grid-template-columns:minmax(0,760px); justify-content:center; gap:13px; margin-top:12px; }
+.usage-plan-pager { display:flex; align-items:center; justify-content:center; gap:16px; margin:18px 0 4px; }
+.usage-plan-pager > span { min-width:76px; text-align:center; color:var(--muted); font-size:.8rem; font-weight:700; font-variant-numeric:tabular-nums; }
+.usage-plan-pager button { min-width:118px; }
+.usage-plan-pager button:disabled { opacity:.45; cursor:not-allowed; }
 .usage-plan-card { border:1px solid var(--line); border-radius:15px; padding:17px; background:var(--surface-2); min-width:0; }
 .usage-plan-card.is-current { border-color:color-mix(in srgb,var(--green) 60%,var(--line)); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--green) 20%,transparent); background:color-mix(in srgb,var(--green-soft) 28%,var(--surface)); }
 .usage-plan-top { color:var(--text); font-weight:800; }
@@ -2173,7 +2177,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .usage-help-note > span { color:var(--blue); }
 .usage-help-note strong { font-size:.88rem; }
 .usage-help-note p { margin:5px 0 0; color:var(--muted); font-size:.8rem; line-height:1.6; }
-@media(max-width:800px) { .usage-plan-grid { grid-template-columns:1fr; } .usage-plan-card p { min-height:0; } }
+@media(max-width:800px) { .usage-plan-grid { grid-template-columns:minmax(0,1fr); } .usage-plan-card p { min-height:0; } }
+@media(max-width:420px) { .usage-plan-pager { gap:8px; } .usage-plan-pager button { min-width:0; padding-inline:10px; } }
 @media(max-width:520px) { .usage-detail-grid { grid-template-columns:1fr; } .usage-panel-heading { align-items:flex-start; flex-direction:column; } }
 
 @media print {

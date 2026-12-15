@@ -728,3 +728,50 @@ const guidanceUsageTranslations: Record<Exclude<UiLanguage,"en">,Record<string,s
 };
 for (const language of Object.keys(guidanceUsageTranslations) as Array<Exclude<UiLanguage,"en">>) Object.assign(dictionaries[language], guidanceUsageTranslations[language]);
 
+
+
+// Application language access is available on every plan. AI generation language
+// entitlements are enforced by the selected task on the server.
+const languagePolicyTranslations: Record<Exclude<UiLanguage,"en">,Record<string,string>> = {
+  ha: {
+    "All supported app interface languages; exam questions in English":"Dukkan harsunan manhajar da ake tallafawa; tambayoyin jarabawa da Turanci",
+    "All currently supported interface and AI generation languages":"Dukkan harsunan manhaja da ƙirƙirar AI da ake tallafawa a yanzu",
+    "Free accounts can generate examination questions in English. Other academic tasks support all currently available generation languages.":"Masu asusun Free za su iya ƙirƙirar tambayoyin jarabawa da Turanci. Sauran ayyukan ilimi suna tallafa wa duk harsunan ƙirƙirar da ake da su yanzu.",
+    "Every plan can use all six supported application-interface languages: English, Hausa, Arabic, Spanish, French and Chinese. Free accounts generate examination questions in English; other academic tasks can use any supported generation language. Pro and Extended Pro retain access to all supported generation languages, including Yoruba and Igbo. Translation coverage is being expanded feature by feature, so academic output should always be reviewed.":"Dukkan tsare-tsare suna tallafa wa harsunan manhaja guda shida: Turanci, Hausa, Larabci, Sifaniyanci, Faransanci da Sinanci. Masu Free suna ƙirƙirar tambayoyin jarabawa da Turanci; sauran ayyukan ilimi na iya amfani da duk harshen ƙirƙira da ake tallafawa. Pro da Extended Pro suna da duk harsunan ƙirƙira, har da Yarbanci da Igbo. Ana ƙara fassarar sassa a hankali, don haka a duba duk aikin ilimi kafin amfani.",
+    "Free plan: exam questions are generated in English. Other academic tasks support all available languages.":"Tsarin Free: ana ƙirƙirar tambayoyin jarabawa da Turanci. Sauran ayyukan ilimi suna tallafa wa duk harsunan da ake da su.",
+    "Previous plan":"Tsarin da ya gabata","Next plan":"Tsari na gaba","Plan":"Tsari","of":"na"
+  },
+  ar: {
+    "All supported app interface languages; exam questions in English":"جميع لغات واجهة التطبيق المدعومة؛ أسئلة الامتحان باللغة الإنجليزية",
+    "All currently supported interface and AI generation languages":"جميع لغات الواجهة وتوليد الذكاء الاصطناعي المدعومة حاليًا",
+    "Free accounts can generate examination questions in English. Other academic tasks support all currently available generation languages.":"يمكن للحسابات المجانية إنشاء أسئلة الامتحانات باللغة الإنجليزية. وتدعم المهام الأكاديمية الأخرى جميع لغات التوليد المتاحة حاليًا.",
+    "Every plan can use all six supported application-interface languages: English, Hausa, Arabic, Spanish, French and Chinese. Free accounts generate examination questions in English; other academic tasks can use any supported generation language. Pro and Extended Pro retain access to all supported generation languages, including Yoruba and Igbo. Translation coverage is being expanded feature by feature, so academic output should always be reviewed.":"يمكن لجميع الخطط استخدام لغات واجهة التطبيق الست المدعومة: الإنجليزية والهوسا والعربية والإسبانية والفرنسية والصينية. تنشئ الحسابات المجانية أسئلة الامتحانات بالإنجليزية، بينما يمكن للمهام الأكاديمية الأخرى استخدام أي لغة توليد مدعومة. وتحتفظ خطتا Pro وExtended Pro بإمكانية استخدام جميع لغات التوليد المدعومة، بما فيها اليوروبا والإيغبو. يجري توسيع الترجمة ميزةً بعد أخرى، لذا ينبغي دائمًا مراجعة المحتوى الأكاديمي.",
+    "Free plan: exam questions are generated in English. Other academic tasks support all available languages.":"الخطة المجانية: تُنشأ أسئلة الامتحانات باللغة الإنجليزية. وتدعم المهام الأكاديمية الأخرى جميع اللغات المتاحة.",
+    "Previous plan":"الخطة السابقة","Next plan":"الخطة التالية","Plan":"الخطة","of":"من"
+  },
+  es: {
+    "All supported app interface languages; exam questions in English":"Todos los idiomas compatibles de la interfaz; preguntas de examen en inglés",
+    "All currently supported interface and AI generation languages":"Todos los idiomas compatibles actualmente para la interfaz y la generación con IA",
+    "Free accounts can generate examination questions in English. Other academic tasks support all currently available generation languages.":"Las cuentas gratuitas pueden generar preguntas de examen en inglés. Las demás tareas académicas admiten todos los idiomas de generación disponibles.",
+    "Every plan can use all six supported application-interface languages: English, Hausa, Arabic, Spanish, French and Chinese. Free accounts generate examination questions in English; other academic tasks can use any supported generation language. Pro and Extended Pro retain access to all supported generation languages, including Yoruba and Igbo. Translation coverage is being expanded feature by feature, so academic output should always be reviewed.":"Todos los planes pueden usar los seis idiomas compatibles de la interfaz: inglés, hausa, árabe, español, francés y chino. Las cuentas gratuitas generan preguntas de examen en inglés; las demás tareas académicas pueden usar cualquier idioma de generación compatible. Pro y Extended Pro mantienen el acceso a todos los idiomas de generación compatibles, incluidos yoruba e igbo. La cobertura de traducción se amplía función por función, por lo que siempre se debe revisar el contenido académico.",
+    "Free plan: exam questions are generated in English. Other academic tasks support all available languages.":"Plan gratuito: las preguntas de examen se generan en inglés. Las demás tareas académicas admiten todos los idiomas disponibles.",
+    "Previous plan":"Plan anterior","Next plan":"Plan siguiente","Plan":"Plan","of":"de"
+  },
+  fr: {
+    "All supported app interface languages; exam questions in English":"Toutes les langues d’interface prises en charge ; questions d’examen en anglais",
+    "All currently supported interface and AI generation languages":"Toutes les langues actuellement prises en charge pour l’interface et la génération par IA",
+    "Free accounts can generate examination questions in English. Other academic tasks support all currently available generation languages.":"Les comptes gratuits peuvent générer des questions d’examen en anglais. Les autres tâches académiques prennent en charge toutes les langues de génération disponibles.",
+    "Every plan can use all six supported application-interface languages: English, Hausa, Arabic, Spanish, French and Chinese. Free accounts generate examination questions in English; other academic tasks can use any supported generation language. Pro and Extended Pro retain access to all supported generation languages, including Yoruba and Igbo. Translation coverage is being expanded feature by feature, so academic output should always be reviewed.":"Toutes les offres peuvent utiliser les six langues d’interface prises en charge : anglais, haoussa, arabe, espagnol, français et chinois. Les comptes gratuits génèrent les questions d’examen en anglais ; les autres tâches académiques peuvent utiliser toute langue de génération prise en charge. Pro et Extended Pro conservent l’accès à toutes les langues de génération prises en charge, y compris le yoruba et l’igbo. La couverture de traduction s’étend fonctionnalité par fonctionnalité ; les contenus académiques doivent donc toujours être relus.",
+    "Free plan: exam questions are generated in English. Other academic tasks support all available languages.":"Offre gratuite : les questions d’examen sont générées en anglais. Les autres tâches académiques prennent en charge toutes les langues disponibles.",
+    "Previous plan":"Offre précédente","Next plan":"Offre suivante","Plan":"Offre","of":"sur"
+  },
+  zh: {
+    "All supported app interface languages; exam questions in English":"支持的所有应用界面语言；考试题目使用英语",
+    "All currently supported interface and AI generation languages":"目前支持的所有界面和 AI 生成语言",
+    "Free accounts can generate examination questions in English. Other academic tasks support all currently available generation languages.":"免费账户可以使用英语生成考试题目。其他学术任务支持目前提供的所有生成语言。",
+    "Every plan can use all six supported application-interface languages: English, Hausa, Arabic, Spanish, French and Chinese. Free accounts generate examination questions in English; other academic tasks can use any supported generation language. Pro and Extended Pro retain access to all supported generation languages, including Yoruba and Igbo. Translation coverage is being expanded feature by feature, so academic output should always be reviewed.":"所有套餐均可使用六种受支持的应用界面语言：英语、豪萨语、阿拉伯语、西班牙语、法语和中文。免费账户的考试题目生成仅支持英语；其他学术任务可使用任何受支持的生成语言。Pro 和 Extended Pro 仍可使用所有受支持的生成语言，包括约鲁巴语和伊博语。我们正在逐项扩展翻译覆盖范围，因此学术内容仍应始终由教师审核。",
+    "Free plan: exam questions are generated in English. Other academic tasks support all available languages.":"免费套餐：考试题目使用英语生成。其他学术任务支持所有可用语言。",
+    "Previous plan":"上一个套餐","Next plan":"下一个套餐","Plan":"套餐","of":"共"
+  }
+};
+for (const language of Object.keys(languagePolicyTranslations) as Array<Exclude<UiLanguage,"en">>) Object.assign(dictionaries[language], languagePolicyTranslations[language]);

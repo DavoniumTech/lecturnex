@@ -13,7 +13,8 @@ All limits are account-level entitlements loaded from `public.lecturnex_plan_cat
 | Saved library documents at one time | 150 | 1,000 | 3,000 |
 | Saved text and structured-content capacity | 10 MB | 50 MB | 100 MB |
 | Active workflows | 3 | 25 | 100 |
-| Application and AI languages | English | All currently supported | All currently supported |
+| Application interface languages | All six supported UI languages | All six supported UI languages | All six supported UI languages |
+| AI generation languages | English for examination questions; other academic tasks use all supported generation languages | All currently supported | All currently supported |
 
 ## How limits work
 
@@ -39,7 +40,7 @@ Free access is active. Pro and Extended Pro are configured as entitlement tiers,
 
 ## Commercial operating model
 
-LECTURENEX uses a useful freemium entry plan with paid capacity expansion and multilingual access. Before launch, define monthly and annual prices, currency and local payment options, taxes, renewal notices, failed-payment grace periods, refunds, cancellation timing, support commitments and the exact downgrade behavior. Keep AI usage bounded by plan and monitor provider cost per successful generation so plan prices can sustain a positive gross margin.
+LECTURENEX uses a useful freemium entry plan with paid capacity expansion and multilingual AI generation. Keep the application interface multilingual on every plan: navigation, onboarding, settings, help, accessibility and account controls are core usability rather than a premium feature. Reserve paid language differentiation for AI generation costs and higher-value academic workflows; Free exam-question generation remains English-only, while other Free academic tasks can use supported generation languages. This makes the product globally usable without giving away unlimited provider spend. Before launch, define monthly and annual prices, currency and local payment options, taxes, renewal notices, failed-payment grace periods, refunds, cancellation timing, support commitments and the exact downgrade behavior. Keep AI usage bounded by plan and monitor provider cost per successful generation so plan prices can sustain a positive gross margin.
 
 ## Metrics to monitor before scaling
 
