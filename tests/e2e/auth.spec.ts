@@ -1181,7 +1181,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await navTo("settings").click();
   await expect(page.getByText("Choisissez un domaine à modifier. Chaque section s’ouvre sur une page dédiée.", { exact: true })).toBeVisible();
   await page.locator(".topbar-credit-pill").click();
-  await expect(page.getByText("Offre actuelle", { exact: true })).toBeVisible();
+  await expect(page.getByText("Mon offre actuelle", { exact: true })).toBeVisible();
   await page.locator("#topbar-ui-language").selectOption("en");
 });
 
@@ -1276,7 +1276,7 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        headers: { "content-range": "0-1/2" },
+        headers: { "content-range": "0-1/2", "access-control-expose-headers": "Content-Range, Prefer" },
         body: request.method() === "HEAD" ? "" : JSON.stringify(rows),
       });
       return;
@@ -1374,6 +1374,7 @@ test("workspace capacity is plan-aware, visible and enforced by the server", () 
   expect(data).toContain("query.range(start, start + safeSize - 1)");
   expect(application).toContain('data-action="library-page-next"');
   expect(application).toContain("YOUR PRIVATE LIBRARY");
-  expect(usagePage).toContain("Saved library");
+  expect(usagePage).toContain("Saved documents");
+  expect(usagePage).toContain("Library storage");
   expect(usagePage).toContain("Active workflows");
 });
