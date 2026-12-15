@@ -65,6 +65,13 @@ type EventTemplate = {
 };
 
 const templates: Record<string, EventTemplate> = {
+  welcome: {
+    category: "account",
+    preference: "security_enabled",
+    title: "Welcome to LECTURENEX",
+    body: (p) => String(p.message || "Your academic workspace is ready. Start by setting up a course or preparing your next teaching resource."),
+    actionUrl: "https://lecturenex.davoniumtech.com/#home",
+  },
   academic_completed: {
     category: "academic",
     preference: "academic_enabled",
