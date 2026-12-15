@@ -242,10 +242,10 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: devices, error: deviceError } = await admin.from("push_devices")
-      .select("id,fcm_token,fcm_fid")
+      .select("id,fcm_token")
       .eq("owner_user_id", userId)
       .eq("enabled", true)
-      .or("fcm_fid.not.is.null,fcm_token.not.is.null");
+      .not("fcm_token", "is", null);
     if (deviceError) throw new Error("device_lookup_failed");
     if (!devices?.length) {
       return reply({ success: inAppCreated, sent: 0, failed: 0, inAppCreated, message: "No registered push device was found for this account." });
@@ -267,7 +267,7 @@ Deno.serve(async (req: Request) => {
         headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           message: {
-            ...(device.fcm_fid ? { fid: device.fcm_fid } : { token: device.fcm_token }),
+            token: device.fcm_token,
             notification: { title, body: messageBody },
             data: { type: action === "test" ? "test" : category, url: destination },
             webpush: {
