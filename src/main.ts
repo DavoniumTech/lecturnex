@@ -80,7 +80,8 @@ let offlineDrafts: OfflineDraft[] = getOfflineDrafts();
 let offlineStorageUsageLabel = "Not checked yet";
 let offlineStoragePersistenceLabel = "Not checked yet";
 let installPrompt: BeforeInstallPromptEvent | null = null;
-let themeMode: ThemeMode = (localStorage.getItem("lecturnex-theme") as ThemeMode) || "dark";
+const storedThemeMode = localStorage.getItem("lecturnex-theme");
+let themeMode: ThemeMode = storedThemeMode === "light" || storedThemeMode === "dark" || storedThemeMode === "system" ? storedThemeMode : "system";
 let uiLanguage: UiLanguage = (localStorage.getItem("lecturnex-ui-language") as UiLanguage) || "en";
 let accentColor: AccentColor = (localStorage.getItem("lecturnex-accent") as AccentColor) || "blue";
 let fontScale: FontScale = (localStorage.getItem("lecturnex-font-scale") as FontScale) || "comfortable";
@@ -298,7 +299,12 @@ function syncLanguageControlSize(): void {
   languageSelect.style.width = `${Math.round(bounds.width)}px`;
   languageSelect.style.height = `${Math.round(bounds.height)}px`;
   languageSelect.style.minHeight = `${Math.round(bounds.height)}px`;
-  languageSelect.style.borderRadius = getComputedStyle(profileButton).borderRadius;
+  const profileStyle = getComputedStyle(profileButton);
+  languageSelect.style.borderRadius = profileStyle.borderRadius;
+  languageSelect.style.borderColor = profileStyle.borderColor;
+  languageSelect.style.backgroundColor = profileStyle.backgroundColor;
+  languageSelect.style.color = profileStyle.color;
+  languageSelect.style.boxShadow = profileStyle.boxShadow;
 }
 
 function applyTheme() {
@@ -3170,6 +3176,8 @@ app.addEventListener("change", async (event) => {
     uiLanguage = selected;
     localStorage.setItem("lecturnex-ui-language", uiLanguage);
     applyUiLanguage();
+    const greeting = app?.querySelector<HTMLElement>(".welcome-greeting strong");
+    if (greeting && profile) greeting.textContent = lecturerGreeting(profile, uiLanguage);
     if (currentUser && profile && navigator.onLine && !offlineAccess) {
       try {
         const preferences = { ...(profile.preferences || {}), uiLanguage };
@@ -3414,6 +3422,7 @@ window.addEventListener("appinstalled", () => {
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
   if (themeMode === "system") applyTheme();
 });
+window.addEventListener("resize", () => window.requestAnimationFrame(syncLanguageControlSize));
 
 document.addEventListener("focusin", () => window.setTimeout(updateMobileKeyboardState, 80));
 document.addEventListener("focusout", () => window.setTimeout(updateMobileKeyboardState, 120));
