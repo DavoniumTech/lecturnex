@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
   "Access-Control-Allow-Origin": "https://lecturenex.davoniumtech.com",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-lecturenex-internal-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
@@ -142,7 +142,8 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return reply({ error: "method_not_allowed" }, 405);
 
   const authorization = req.headers.get("Authorization") || "";
-  if (!authorization.startsWith("Bearer ")) return reply({ error: "unauthorized" }, 401);
+  const internalSecret = req.headers.get("x-lecturenex-internal-secret") || "";
+  if (!authorization.startsWith("Bearer ") && !internalSecret) return reply({ error: "unauthorized" }, 401);
 
   try {
     const url = Deno.env.get("SUPABASE_URL");
@@ -151,20 +152,29 @@ Deno.serve(async (req: Request) => {
     const serviceJson = Deno.env.get("FCM_SERVICE_ACCOUNT_JSON");
     if (!url || !anon || !serviceRoleKey) throw new Error("supabase_environment_missing");
 
-    const isSystemCall = authorization === `Bearer ${serviceRoleKey}`;
+    const admin = createClient(url, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    let isSystemCall = false;
+    if (internalSecret) {
+      const { data: cronAuth, error: cronAuthError } = await admin.from("notification_cron_auth")
+        .select("secret").eq("id", true).maybeSingle();
+      if (cronAuthError || !cronAuth?.secret || cronAuth.secret !== internalSecret) return reply({ error: "unauthorized" }, 401);
+      isSystemCall = true;
+    }
     const body = await req.json().catch(() => ({}));
     const action = String(body?.action || "");
     if (!["test", "event", "system_event"].includes(action)) return reply({ error: "unsupported_action" }, 400);
     if (action === "system_event" && !isSystemCall) return reply({ error: "forbidden" }, 403);
     if (action !== "system_event" && isSystemCall) return reply({ error: "forbidden" }, 403);
 
-    const supabase = createClient(url, anon, {
+    const supabase = !isSystemCall ? createClient(url, anon, {
       global: { headers: { Authorization: authorization } },
       auth: { persistSession: false, autoRefreshToken: false },
-    });
+    }) : null;
     let userId = "";
     if (!isSystemCall) {
-      const { data: userData, error: userError } = await supabase.auth.getUser();
+      const { data: userData, error: userError } = await supabase!.auth.getUser();
       if (userError || !userData.user) return reply({ error: "unauthorized" }, 401);
       userId = userData.user.id;
     } else {
@@ -172,9 +182,6 @@ Deno.serve(async (req: Request) => {
       if (!/^[0-9a-f-]{36}$/i.test(userId)) return reply({ error: "invalid_user_id" }, 400);
     }
 
-    const admin = createClient(url, serviceRoleKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
     const { data: prefs, error: prefsError } = await admin.from("notification_preferences")
       .select("in_app_enabled,push_enabled,billing_enabled,academic_enabled,product_updates_enabled,weekly_digest_enabled,security_enabled,engagement_enabled")
       .eq("owner_user_id", userId)
