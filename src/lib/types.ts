@@ -57,7 +57,8 @@ export type AcademicTask =
   | "exam_questions"
   | "marking_guide"
   | "course_outline"
-  | "research_summary";
+  | "research_summary"
+  | "presentation_deck";
 
 export type ThemeMode = "light" | "dark" | "system";
 export type AccentColor = "blue" | "teal" | "violet" | "amber" | "rose" | "emerald" | "indigo" | "cyan" | "coral" | "slate";
