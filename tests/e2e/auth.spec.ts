@@ -583,6 +583,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     "Plan a lesson",
     "Prepare lecture notes",
     "Create exam questions",
+    "Build a complete teaching pack",
   ]);
   const iconStyles = await page.locator(".action-card .action-icon svg").evaluateAll((icons) =>
     icons.map((element) => ({
