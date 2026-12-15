@@ -2592,7 +2592,7 @@ app.addEventListener("click", async (event) => {
   } else if (action === "usage-plan-next") { planComparisonPage = Math.min(Math.max(0,accountUsage.plans.length-1),planComparisonPage+1); render(); return;
   } else if (action === "usage-back") { if (history.state?.app === "lecturnex" && history.state.page === "usage" && history.length>1) { history.back(); return; } usageSection = usageSection === "faq-answer" ? "faq-list" : "overview"; render(); return;
   } else if (action === "view-plans") { usageSection="plans"; planComparisonPage=0; page="usage"; writeNavigationHistory("push"); render(); return;
-  } else if (action === "dismiss-generated") { generatedResultVisible=false; render(); return;
+  } else if (action === "dismiss-generated") { generatedResultVisible=false; workflowPromptOpen=false; render(); return;
   }
   if (action === "library-page-prev") {
     if (libraryPage > 0) { libraryPage -= 1; void loadLibrary(); }
