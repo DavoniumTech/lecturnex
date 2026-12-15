@@ -72,7 +72,7 @@ export async function loadAccountUsage(userId: string): Promise<AccountUsage> {
       .eq("status", "succeeded")
       .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
       .order("created_at", { ascending: true })
-      .limit(1),
+      .limit(1000),
     supabase.from("lecturnex_plan_catalog")
       .select("plan_key,display_name,daily_ai_credits,max_exam_questions,max_presentation_slides,max_courses,max_library_documents,max_library_bytes,max_active_workflows")
       .eq("enabled", true)
@@ -106,10 +106,14 @@ export async function loadAccountUsage(userId: string): Promise<AccountUsage> {
   if (!plan) throw new Error("No enabled LECTURENEX plans are available.");
 
   const dailyLimit = plan.dailyCredits;
-  const used = Math.max(0, Math.min(dailyLimit, eventsResult.count || 0));
-  const oldestLiveGeneration = eventsResult.data?.[0]?.created_at;
-  const nextCreditAt = oldestLiveGeneration
-    ? new Date(new Date(oldestLiveGeneration).getTime() + 24 * 60 * 60 * 1000).toISOString()
+  const totalLiveGenerations = Math.max(0, eventsResult.count || 0);
+  const used = Math.min(dailyLimit, totalLiveGenerations);
+  // If a plan was downgraded, earlier expiries may only bring usage down to
+  // the new allowance. Wait for the next event after that point to unlock one.
+  const nextUnlockIndex = Math.max(0, totalLiveGenerations - dailyLimit);
+  const nextUnlockGeneration = eventsResult.data?.[nextUnlockIndex]?.created_at;
+  const nextCreditAt = nextUnlockGeneration
+    ? new Date(new Date(nextUnlockGeneration).getTime() + 24 * 60 * 60 * 1000).toISOString()
     : null;
   const workspace = (workspaceResult.data || {}) as Record<string, unknown>;
   const library = (workspace.library || {}) as Record<string, unknown>;

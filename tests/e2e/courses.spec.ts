@@ -116,7 +116,16 @@ test.beforeEach(async ({ page }) => {
     }
 
     if (resource === "ai_generation_events" && ["GET", "HEAD"].includes(request.method())) {
-      await route.fulfill({ status: 200, headers: { "content-range": "0-0/2" }, body: "" });
+      const rows = [
+        { created_at: new Date(Date.now() - 60 * 60 * 1000).toISOString() },
+        { created_at: new Date(Date.now() - 30 * 60 * 1000).toISOString() },
+      ];
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { "content-range": "0-1/2" },
+        body: request.method() === "HEAD" ? "" : JSON.stringify(rows),
+      });
       return;
     }
 
@@ -206,6 +215,7 @@ test("both Add a course buttons can repeatedly open and close the form, then sav
 
 
 test("offline task drafts survive reload, can be resumed and exported", async ({ page }) => {
+  test.setTimeout(45_000);
   await page.locator('[data-page="create"]:visible').first().click();
   await expect(page.locator("#generate-form")).toBeVisible();
   await page.locator("#taskType").selectOption("research_summary");

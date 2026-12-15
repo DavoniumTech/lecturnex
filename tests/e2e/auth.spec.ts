@@ -36,7 +36,10 @@ test("PDF handouts are generated locally and prepared for native phone sharing",
   expect(application).not.toContain('action === "export-html"');
   expect(application).toContain("navigator.canShare({ files: [file] })");
   expect(application).toContain("navigator.share(shareData)");
-  expect(application).toContain("notice-drag-handle");
+  expect(application).not.toContain("notice-drag-handle");
+  expect(application).not.toContain("noticeDragState");
+  expect(application).toContain("const duration = 30_000;");
+  expect(application).toContain('aria-atomic="true"');
   expect(application).toContain("Android phones and tablets");
   expect(application).toContain("iPhone and iPad");
   expect(application).toContain("Windows PCs");
@@ -398,8 +401,12 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       await route.fulfill({ status: 200, contentType: "application/vnd.pgrst.object+json", body: JSON.stringify({ owner_user_id: userId, plan_key: "pro", status: "active", ends_at: null }) });
       return;
     }
-    if (resource === "ai_generation_events" && request.method() === "HEAD") {
-      await route.fulfill({ status: 200, headers: { "content-range": "0-0/0" }, body: "" });
+    if (resource === "ai_generation_events" && ["GET", "HEAD"].includes(request.method())) {
+      await route.fulfill({
+        status: 200,
+        headers: { "content-range": "0-0/0" },
+        body: request.method() === "HEAD" ? "" : "[]",
+      });
       return;
     }
     if (resource === "lecturnex_plan_catalog" && request.method() === "GET") {
@@ -1106,7 +1113,16 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
       return;
     }
     if (resource === "ai_generation_events") {
-      await route.fulfill({ status:200, headers:{ "content-range":"0-0/2" }, body:"" });
+      const rows = [
+        { created_at: new Date(Date.now() - 60 * 60 * 1000).toISOString() },
+        { created_at: new Date(Date.now() - 30 * 60 * 1000).toISOString() },
+      ];
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { "content-range": "0-1/2" },
+        body: request.method() === "HEAD" ? "" : JSON.stringify(rows),
+      });
       return;
     }
     if (resource === "lecturnex_plan_catalog") {

@@ -2863,7 +2863,10 @@ app.addEventListener("click", async (event) => {
       const link = document.createElement("a");
       link.href = url;
       link.download = "lecturenex-offline-drafts-" + new Date().toISOString().slice(0, 10) + ".json";
+      link.style.display = "none";
+      document.body.append(link);
       link.click();
+      link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setNotice("Your offline notes and task drafts have been exported. This file does not include your Supabase courses or library. Keep it somewhere private.", "success");
     } catch {
