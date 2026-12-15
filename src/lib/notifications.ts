@@ -110,6 +110,9 @@ async function registerFidAndSave(userId: string, messaging: Messaging, registra
 }
 
 export async function enablePushNotifications(userId: string): Promise<void> {
+  if (typeof Notification === "undefined" || !("serviceWorker" in navigator)) {
+    throw new Error("This browser does not support outside-app notifications.");
+  }
   const permission = Notification.permission === "granted"
     ? "granted"
     : await Notification.requestPermission();
