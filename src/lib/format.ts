@@ -229,6 +229,7 @@ export function friendlyError(error: unknown): string {
   if (/library_document_limit_reached/i.test(message)) return "Your saved library has reached its document limit. Remove a document you no longer need or review Plans & Usage for more capacity.";
   if (/library_storage_limit_reached/i.test(message)) return "Your saved library has reached its storage allowance. Remove older documents or review Plans & Usage for more capacity.";
   if (/active_workflow_limit_reached/i.test(message)) return "You have reached the active workflow limit for your current plan. Complete or pause an existing workflow before starting another.";
+  if (/platform_database_capacity_reached/i.test(message)) return "LECTURENEX is temporarily at its saved-work capacity. Please try again later.";
   if (/Invalid login credentials/i.test(message)) return "The email or password is incorrect.";
   if (/Email address not authorized/i.test(message)) return "Supabase's default email sender cannot send to this address yet. For this private test, we can temporarily turn off email confirmation, or configure a custom email sender.";
   if (/Signups not allowed|signup is disabled/i.test(message)) return "New account creation is currently disabled. Turn on Allow new users to sign up in Supabase Authentication settings.";
