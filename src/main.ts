@@ -15,7 +15,7 @@ import { UI_LANGUAGES, translateUiText, type UiLanguage } from "./lib/i18n";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES, enablePushNotifications, disablePushNotifications,
   loadNotificationPreferences, saveNotificationPreferences, listNotifications,
-  unreadNotificationCount, markNotificationRead, markAllNotificationsRead,
+  unreadNotificationCount, markNotificationRead, markAllNotificationsRead, deleteNotification,
   sendTestNotification, initialiseNotificationForegroundListener,
   type NotificationPreferences, type LecturerNotification,
 } from "./lib/notifications";
@@ -1714,11 +1714,14 @@ function notificationsView(): string {
       ${notificationsLoading && !notificationRows.length ? '<div class="loading-line">Loading notifications…</div>' : ""}
       ${!notificationsLoading && !notificationsError && !notificationRows.length ? `<div class="notifications-empty"><span class="settings-symbol">\${icon("bell",24)}</span><h3>You are all caught up</h3><p>When something important happens in your Lecturenex workspace, it will appear here.</p><button type="button" class="button button-secondary" data-page="settings">Notification settings</button></div>` : ""}
       <div class="notification-list">
-        ${notificationRows.map((item) => `<button type="button" class="notification-item ${item.read_at ? "is-read" : "is-unread"}" data-action="open-notification" data-id="${escapeHtml(item.id)}">
+        ${notificationRows.map((item) => `<article class="notification-item ${item.read_at ? "is-read" : "is-unread"}">
           <span class="notification-item-dot" aria-hidden="true"></span>
-          <span class="notification-item-copy"><span class="notification-item-meta">${escapeHtml(item.category)} · ${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.created_at)))}</span><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.body)}</span></span>
-          ${icon("chevron",17)}
-        </button>`).join("")}
+          <button type="button" class="notification-item-open" data-action="open-notification" data-id="${escapeHtml(item.id)}">
+            <span class="notification-item-copy"><span class="notification-item-meta">${escapeHtml(item.category)} · ${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.created_at)))}</span><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.body)}</span></span>
+            ${icon("chevron",17)}
+          </button>
+          <button type="button" class="icon-button notification-delete" data-action="delete-notification" data-id="${escapeHtml(item.id)}" aria-label="Delete notification" title="Delete notification">${icon("trash",17)}</button>
+        </article>`).join("")}
       </div>
       <div class="notifications-footer"><button type="button" class="button button-secondary" data-page="settings">Manage notification preferences</button></div>
     </section>`;
@@ -1734,6 +1737,21 @@ document.addEventListener("visibilitychange", () => {
 window.setInterval(() => {
   if (currentUser && navigator.onLine && document.visibilityState === "visible") void refreshNotificationBadge();
 }, 60_000);
+
+function notificationOptInPrompt(): string {
+  if (!currentUser || !notificationPreferencesLoadedFor || notificationPreferencesLoadedFor !== currentUser.id) return "";
+  if (notificationPreferences.push_enabled && typeof Notification !== "undefined" && Notification.permission === "granted") return "";
+  if (typeof Notification !== "undefined" && Notification.permission === "denied") return "";
+  const key = `lecturenex:push-prompt-dismissed:${currentUser.id}`;
+  const dismissedAt = Number(localStorage.getItem(key) || 0);
+  if (dismissedAt && Date.now() - dismissedAt < 24 * 60 * 60 * 1000) return "";
+  return `<aside class="push-optin-toast" role="status" aria-label="Enable notifications">
+    <span class="push-optin-icon">${icon("bell",20)}</span>
+    <span class="push-optin-copy"><strong>Stay updated with LECTURENEX</strong><small>Get important updates about your academic work and account, even when this tab is closed.</small></span>
+    <button type="button" class="button button-primary push-optin-enable" data-action="prompt-enable-push">Enable</button>
+    <button type="button" class="icon-button push-optin-dismiss" data-action="dismiss-push-prompt" aria-label="Not now">${icon("close",16)}</button>
+  </aside>`;
+}
 
 function renderApp(): string {
   const content: Record<Page, () => string> = {
@@ -1783,7 +1801,8 @@ function renderApp(): string {
       ${workflowDecisionSheet()}
       ${exportDialogView()}
     </div>
-    ${flashNotice()}`;
+    ${flashNotice()}
+    ${notificationOptInPrompt()}`;
 }
 
 function readCookieConsent(): CookieConsentChoice | null {
@@ -2694,7 +2713,25 @@ app.addEventListener("click", async (event) => {
   }
 
   const action = button.dataset.action;
-  if (action === "enable-push") {
+  if (action === "dismiss-push-prompt") {
+    if (currentUser) localStorage.setItem(`lecturenex:push-prompt-dismissed:${currentUser.id}`, String(Date.now()));
+    button.closest(".push-optin-toast")?.remove();
+    return;
+  } else if (action === "prompt-enable-push") {
+    if (!currentUser) return;
+    try {
+      await enablePushNotifications(currentUser.id);
+      notificationPreferences = await loadNotificationPreferences(currentUser.id);
+      notificationPreferencesLoadedFor = currentUser.id;
+      button.closest(".push-optin-toast")?.remove();
+      await refreshNotificationBadge();
+      render();
+      setNotice("Notifications are now enabled on this device.", "success");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "We could not enable notifications on this device.", "error");
+    }
+    return;
+  } else if (action === "enable-push") {
     if (!currentUser) return;
     button.setAttribute("disabled", "true");
     try {
@@ -2757,6 +2794,19 @@ app.addEventListener("click", async (event) => {
   } else if (action === "mark-all-notifications-read") {
     try { await markAllNotificationsRead(); await loadNotificationPage(); }
     catch (error) { setNotice(error instanceof Error ? error.message : "Could not update notifications.", "error"); }
+    return;
+  } else if (action === "delete-notification") {
+    const id = button.dataset.id;
+    if (!id) return;
+    try {
+      await deleteNotification(id);
+      notificationRows = notificationRows.filter((row) => row.id !== id);
+      await refreshNotificationBadge();
+      if (page === "notifications") render();
+      setNotice("Notification deleted.", "success");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not delete this notification.", "error");
+    }
     return;
   } else if (action === "open-notification") {
     const item = notificationRows.find((row) => row.id === button.dataset.id);
