@@ -3679,3 +3679,8 @@ body > .notice.notice-floating {
 @media(max-width:760px){.welcome-row{display:grid;grid-template-columns:minmax(0,1fr)}.welcome-row>.welcome-cta{grid-column:1/-1;width:100%!important;max-width:none!important;min-width:0!important;justify-self:stretch!important;align-self:stretch!important;box-sizing:border-box;flex:1 1 auto;}}
 .topbar-language-picker{width:40px;height:40px;}
 .topbar-language-picker::after{font-size:.7rem;}
+
+/* Keep the live connection state beside the brand, away from navigation controls. */
+.topbar-brand .connection-indicator{margin-left:2px;width:8px;height:8px;box-shadow:0 0 0 3px color-mix(in srgb,#16a36b 12%,transparent);}
+.topbar-brand .connection-indicator.is-offline{box-shadow:0 0 0 3px color-mix(in srgb,#d28a28 13%,transparent);}
+@media(max-width:480px){.topbar-brand .connection-indicator{width:7px;height:7px;margin-left:0;}}
