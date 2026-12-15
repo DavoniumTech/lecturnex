@@ -3402,3 +3402,30 @@ html[dir=rtl] .document-reading,html[dir=rtl] .generated-compact-card .markdown-
 .offline-purpose-card p{margin:0;color:var(--muted);font-size:.73rem;line-height:1.6}
 @media(max-width:760px){.offline-purpose-grid{grid-template-columns:1fr}.export-dialog{padding:20px;border-radius:17px}.export-dialog-backdrop{padding:10px}}
 @media print{.export-dialog-backdrop{display:none!important}}
+
+/* Final theme tokens: keep primary actions vivid and consistent in both modes. */
+.button-primary {
+  background:var(--blue) !important;
+  border:1px solid var(--blue) !important;
+  color:var(--surface) !important;
+  box-shadow:0 5px 14px color-mix(in srgb,var(--blue) 20%,transparent) !important;
+}
+.button-primary:hover:not(:disabled) {
+  background:var(--blue-strong) !important;
+  border-color:var(--blue-strong) !important;
+  color:var(--surface) !important;
+}
+:root[data-theme="dark"] .button-primary {
+  background:var(--blue) !important;
+  border-color:var(--blue) !important;
+  color:var(--surface) !important;
+}
+:root[data-theme="dark"] .button-primary:hover:not(:disabled) {
+  background:var(--blue-strong) !important;
+  border-color:var(--blue-strong) !important;
+  color:var(--surface) !important;
+}
+.action-grid { grid-auto-rows:1fr !important; align-items:stretch !important; }
+.action-grid .action-card { width:100% !important; height:100% !important; min-height:174px !important; }
+.action-grid .action-card strong { line-height:1.35 !important; }
+.action-grid .action-card small { display:block; color:var(--muted) !important; line-height:1.5 !important; }
