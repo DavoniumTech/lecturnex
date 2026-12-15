@@ -184,8 +184,8 @@ begin
 
   return pg_catalog.jsonb_build_object(
     'plan_key', v_plan_key, 'unlimited', false,
-    'pdf', pg_catalog.jsonb_build_object('used', v_pdf_used, 'daily_limit', 5, 'remaining', pg_catalog.greatest(0, 5 - v_pdf_used)),
-    'pptx', pg_catalog.jsonb_build_object('used', v_pptx_used, 'daily_limit', 3, 'remaining', pg_catalog.greatest(0, 3 - v_pptx_used)),
+    'pdf', pg_catalog.jsonb_build_object('used', v_pdf_used, 'daily_limit', 5, 'remaining', greatest(0, 5 - v_pdf_used)),
+    'pptx', pg_catalog.jsonb_build_object('used', v_pptx_used, 'daily_limit', 3, 'remaining', greatest(0, 3 - v_pptx_used)),
     'resets_at', v_resets_at
   );
 end;
