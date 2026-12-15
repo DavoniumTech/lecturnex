@@ -76,6 +76,8 @@ let workflowPreviousDocumentId: string | null = null;
 let workflowSourceText = "";
 let workflowSourceTitle = "";
 let workflowPromptOpen = false;
+let exportTarget: { title: string; content: string; documentType?: string; courseTitle?: string } | null = null;
+let exportBranding = localStorage.getItem("lecturenex-export-branding") !== "false";
 let offlineDrafts: OfflineDraft[] = getOfflineDrafts();
 let offlineStorageUsageLabel = "Not checked yet";
 let offlineStoragePersistenceLabel = "Not checked yet";
@@ -472,7 +474,7 @@ function navItems(): Array<{ id: Page; label: string; glyph: string }> {
     { id: "courses", label: "My courses", glyph: "book" },
     { id: "create", label: "Create", glyph: "plusCircle" },
     { id: "library", label: "My library", glyph: "library" },
-    { id: "offline", label: "Offline drafts", glyph: "file" },
+    { id: "offline", label: "Offline", glyph: "file" },
     { id: "settings", label: "Settings", glyph: "settings" },
   ];
 }
@@ -483,7 +485,7 @@ function titleForPage(): string {
     courses: "My courses",
     create: "Create academic work",
     library: "My library",
-    offline: "Offline drafts",
+    offline: "Offline workspace",
     usage: "Plans and AI usage",
     settings: settingsSection === "overview" ? "Settings" : ({ profile: "Academic profile", appearance: "Appearance", privacy: "Account and privacy", offline: "Offline and storage", support: "Help and support" } as Record<Exclude<SettingsSection, "overview">, string>)[settingsSection],
     privacy: "Privacy",
@@ -859,7 +861,7 @@ function createView() {
           <div class="conditional-fields" id="research-fields" ${chosen === "research_summary" ? "" : "hidden"}><label class="field-label" for="sourceText">Research text to analyse</label><textarea class="form-control textarea" id="sourceText" name="sourceText" rows="6" placeholder="Paste an abstract, article excerpt or research notes here. Use material you are permitted to share."></textarea><span class="field-help">At least 100 characters. LECTURENEX analyses what you provide; it does not invent citations.</span></div>
           <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
           <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>
-          <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Your work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save for later</button><button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
+          <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Your work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save task offline</button><button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
           <div class="usage-note">Your ${accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to ${accountUsage.dailyLimit} AI generations in a rolling 24-hour window. A short cooldown also applies between requests.</div>
         </form>
       </div>
@@ -890,7 +892,7 @@ function libraryView() {
   if (selectedDocument) {
     return `
       <section class="document-detail">
-        <div class="detail-toolbar"><button class="icon-button back-icon-button" type="button" data-action="back-library" aria-label="Back to library" title="Back to library">${icon("arrow-left", 18)}</button><div class="detail-toolbar-actions"><details class="document-actions-menu"><summary aria-label="More document actions" title="More actions">${icon("more-horizontal", 21)}</summary><div class="document-actions-popover" role="menu" aria-label="Document actions"><button type="button" role="menuitem" data-action="edit-document" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("notebook-pen", 16)} Edit</button><button type="button" role="menuitem" data-action="delete-document" class="danger-menu-item" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("trash-2", 16)} Delete</button><button type="button" role="menuitem" data-action="download-document">${icon("download", 16)} Download</button></div></details></div></div>
+        <div class="detail-toolbar"><button class="icon-button back-icon-button" type="button" data-action="back-library" aria-label="Back to library" title="Back to library">${icon("arrow-left", 18)}</button><div class="detail-toolbar-actions"><details class="document-actions-menu"><summary aria-label="More document actions" title="More actions">${icon("more-horizontal", 21)}</summary><div class="document-actions-popover" role="menu" aria-label="Document actions"><button type="button" role="menuitem" data-action="edit-document" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("notebook-pen", 16)} Edit</button><button type="button" role="menuitem" data-action="delete-document" class="danger-menu-item" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("trash-2", 16)} Delete</button><button type="button" role="menuitem" data-action="download-document">${icon("download", 16)} Export and download</button></div></details></div></div>
         <div class="document-detail-header"><span class="eyebrow">${escapeHtml(selectedDocument.document_type.replaceAll("_", " "))} · ${dateLabel(selectedDocument.created_at)}</span><h2>${escapeHtml(selectedDocument.title)}</h2><span class="saved-pill">${icon("check", 14)} Saved draft</span></div>
         ${!editingDocument ? (() => { const nextSteps: Record<string,{task:string;heading:string;copy:string;label:string}> = { research_summary:{task:"lesson_plan",heading:"Continue your research",copy:"Turn this saved research into a structured lesson plan.",label:"Create lesson plan"}, course_outline:{task:"lesson_plan",heading:"Build from this course outline",copy:"Use this outline to prepare a structured lesson plan.",label:"Create lesson plan"}, lesson_plan:{task:"lecture_notes",heading:"Continue your teaching workflow",copy:"Expand this lesson plan into detailed lecture notes.",label:"Create lecture notes"}, lecture_notes:{task:"exam_questions",heading:"Prepare an assessment",copy:"Build assessment questions from these lecture notes.",label:"Create exam questions"}, exam_questions:{task:"marking_guide",heading:"Complete the assessment",copy:"Prepare a structured marking guide for this question paper.",label:"Create marking guide"} }; const next = nextSteps[selectedDocument.document_type]; return next ? `<section class="research-follow-on"><div><strong>${next.heading}</strong><p>${next.copy}</p></div><button type="button" class="button button-primary" data-action="workflow-next" data-task="${next.task}">${icon("sparkles",16)} ${next.label}</button></section>` : ""; })() : ""}
         ${editingDocument ? `<form id="document-edit-form" class="document-edit-form"><label class="field-label" for="edit-document-title">Document title</label><input class="form-control" id="edit-document-title" name="title" required maxlength="180" value="${escapeHtml(selectedDocument.title)}"/><label class="field-label" for="edit-document-content">Your document</label><textarea class="form-control textarea document-editor" id="edit-document-content" name="content_markdown" required rows="20">${escapeHtml(selectedDocument.content_markdown)}</textarea><p class="field-help">You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.</p><div class="modal-actions"><button type="button" class="button button-secondary" data-action="cancel-document-edit">Cancel</button><button type="submit" class="button button-primary" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save changes"}</button></div></form>` : `<article class="markdown-content document-reading" dir="auto">${markdownToHtml(selectedDocument.content_markdown)}</article>${sourceDocumentsView(selectedDocument)}`}
@@ -906,10 +908,10 @@ function offlineView() {
   offlineDrafts = getOfflineDrafts();
   return `
     <section class="page-intro-row">
-      <div><span class="eyebrow">AVAILABLE ON THIS DEVICE</span><h2>Your offline space</h2><p>Write and keep private notes even when your internet connection is unavailable.</p></div>
+      <div><span class="eyebrow">PRIVATE · THIS DEVICE ONLY</span><h2>Your offline workspace</h2><p>A private place for unfinished AI task forms and quick teaching notes you want to continue later.</p></div>
       <div class="offline-page-actions"><span class="offline-status-pill">${navigator.onLine ? "Online" : "Offline"} · Saved on this device</span><button type="button" class="button button-secondary" data-action="export-offline-backup">${icon("download", 16)} Export drafts</button><button type="button" class="button button-secondary" data-action="import-offline-backup">${icon("upload", 16)} Import drafts</button><input id="offline-backup-file" type="file" accept=".json,application/json" hidden /></div>
     </section>
-    <div class="offline-info"><span>${icon("lock", 17)}</span><div><strong>Only stored in this browser</strong><p>Offline notes are saved on this device, not uploaded to your account or sent to the AI. Avoid storing confidential student information or unpublished examination papers here.</p></div></div>
+    <div class="offline-purpose-grid"><article class="offline-purpose-card"><strong>Save a task offline</strong><p>Stores task settings only. Resume later and generate when online. Saving does not use AI credits.</p></article><article class="offline-purpose-card"><strong>Keep quick notes</strong><p>Capture ideas and reminders privately. They do not automatically sync to My Library.</p></article><article class="offline-purpose-card"><strong>My Library is different</strong><p>Completed documents are saved to your account. Previously synced Library items can be read offline; cloud edits need internet.</p></article></div><div class="offline-info"><span>${icon("shield-check", 17)}</span><div><strong>Private local storage</strong><p>Drafts stay in this browser and are not sent to AI. This storage is not encrypted by LECTURENEX. Avoid confidential student records or unpublished examinations. Signing out clears local drafts.</p></div></div>
     <section class="offline-editor-card">
       <div class="section-heading"><div><span class="eyebrow">QUICK NOTES</span><h2>Capture an idea</h2></div></div>
       <form id="offline-note-form" class="form-stack">
@@ -919,7 +921,7 @@ function offlineView() {
       </form>
     </section>
     <section class="section-block">
-      <div class="section-heading"><div><span class="eyebrow">ON THIS DEVICE</span><h2>Saved offline drafts</h2></div><span class="result-count">${offlineDrafts.length} saved</span></div>
+      <div class="section-heading"><div><span class="eyebrow">YOUR LOCAL WORK</span><h2>Saved for later</h2><p class="field-help">These items are not in My Library until you create and save a cloud document.</p></div><span class="result-count">${offlineDrafts.length} saved</span></div>
       ${offlineDrafts.length ? `<div class="offline-draft-list">${offlineDrafts.map((draft) => `
         <article class="offline-draft-card">
           <div class="offline-draft-icon">${icon(draft.kind === "task" ? "sparkles" : "file", 19)}</div>
