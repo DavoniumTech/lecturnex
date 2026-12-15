@@ -25,10 +25,7 @@ function pemToBytes(pem: string): Uint8Array {
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
 
-async function getGoogleAccessToken(serviceAccount: {
-  client_email: string;
-  private_key: string;
-}): Promise<string> {
+async function getGoogleAccessToken(serviceAccount: { client_email: string; private_key: string }): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const header = base64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const claims = base64url(JSON.stringify({
@@ -39,18 +36,9 @@ async function getGoogleAccessToken(serviceAccount: {
     exp: now + 3600,
   }));
   const unsigned = header + "." + claims;
-  const key = await crypto.subtle.importKey(
-    "pkcs8",
-    pemToBytes(serviceAccount.private_key),
-    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const signature = new Uint8Array(await crypto.subtle.sign(
-    "RSASSA-PKCS1-v1_5",
-    key,
-    new TextEncoder().encode(unsigned),
-  ));
+  const key = await crypto.subtle.importKey("pkcs8", pemToBytes(serviceAccount.private_key),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const signature = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned)));
   const assertion = unsigned + "." + base64url(signature);
   const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -68,6 +56,80 @@ async function getGoogleAccessToken(serviceAccount: {
   return tokenData.access_token;
 }
 
+type EventTemplate = {
+  category: string;
+  preference: string;
+  title: string;
+  body: (payload: Record<string, unknown>) => string;
+  actionUrl: string;
+};
+
+const templates: Record<string, EventTemplate> = {
+  academic_completed: {
+    category: "academic",
+    preference: "academic_enabled",
+    title: "Your academic work is ready",
+    body: (p) => `${String(p.documentTitle || "Your academic document")} has been generated and saved to My Library.`,
+    actionUrl: "https://lecturenex.davoniumtech.com/#library",
+  },
+  payment_success: {
+    category: "billing",
+    preference: "billing_enabled",
+    title: "Payment confirmed",
+    body: (p) => `Your ${String(p.planName || "LECTURENEX plan")} payment has been confirmed.`,
+    actionUrl: "https://lecturenex.davoniumtech.com/#settings",
+  },
+  payment_failed: {
+    category: "billing",
+    preference: "billing_enabled",
+    title: "Payment needs attention",
+    body: (p) => `We could not confirm your ${String(p.planName || "subscription")} payment. Please review your billing details.`,
+    actionUrl: "https://lecturenex.davoniumtech.com/#settings",
+  },
+  subscription_renewal: {
+    category: "billing",
+    preference: "billing_enabled",
+    title: "Your subscription was renewed",
+    body: (p) => `Your ${String(p.planName || "LECTURENEX")} subscription has been renewed successfully.`,
+    actionUrl: "https://lecturenex.davoniumtech.com/#settings",
+  },
+  subscription_expired: {
+    category: "billing",
+    preference: "billing_enabled",
+    title: "Your subscription has expired",
+    body: (p) => `Your ${String(p.planName || "LECTURENEX")} subscription has expired. Review Plans & Usage to choose what works for you.`,
+    actionUrl: "https://lecturenex.davoniumtech.com/#usage",
+  },
+  account_security: {
+    category: "security",
+    preference: "security_enabled",
+    title: "Important account security update",
+    body: (p) => String(p.message || "There has been an important change to your LECTURENEX account. Review your account if you do not recognise this activity."),
+    actionUrl: "https://lecturenex.davoniumtech.com/#settings",
+  },
+  academic_engagement: {
+    category: "engagement",
+    preference: "engagement_enabled",
+    title: "A gentle academic reminder",
+    body: (p) => String(p.message || "Your academic workspace is ready whenever you want to continue your teaching preparation."),
+    actionUrl: "https://lecturenex.davoniumtech.com/#home",
+  },
+  weekly_digest: {
+    category: "digest",
+    preference: "weekly_digest_enabled",
+    title: "Your weekly LECTURENEX digest",
+    body: (p) => String(p.message || "Here is your weekly academic workspace summary. Open LECTURENEX to review your recent work."),
+    actionUrl: "https://lecturenex.davoniumtech.com/#home",
+  },
+  product_update: {
+    category: "product",
+    preference: "product_updates_enabled",
+    title: "A LECTURENEX update",
+    body: (p) => String(p.message || "There is a new LECTURENEX improvement to explore."),
+    actionUrl: "https://lecturenex.davoniumtech.com/",
+  },
+};
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ error: "method_not_allowed" }, 405);
@@ -78,42 +140,78 @@ Deno.serve(async (req: Request) => {
   try {
     const url = Deno.env.get("SUPABASE_URL");
     const anon = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const serviceJson = Deno.env.get("FCM_SERVICE_ACCOUNT_JSON");
-    if (!url || !anon) throw new Error("supabase_environment_missing");
-    if (!serviceJson) throw new Error("fcm_service_account_not_configured");
+    if (!url || !anon || !serviceRoleKey) throw new Error("supabase_environment_missing");
+
+    const isSystemCall = authorization === `Bearer ${serviceRoleKey}`;
+    const body = await req.json().catch(() => ({}));
+    const action = String(body?.action || "");
+    if (!["test", "event", "system_event"].includes(action)) return reply({ error: "unsupported_action" }, 400);
+    if (action === "system_event" && !isSystemCall) return reply({ error: "forbidden" }, 403);
+    if (action !== "system_event" && isSystemCall) return reply({ error: "forbidden" }, 403);
 
     const supabase = createClient(url, anon, {
       global: { headers: { Authorization: authorization } },
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data: userData, error: userError } = await supabase.auth.getUser();
-    if (userError || !userData.user) return reply({ error: "unauthorized" }, 401);
+    let userId = "";
+    if (!isSystemCall) {
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError || !userData.user) return reply({ error: "unauthorized" }, 401);
+      userId = userData.user.id;
+    } else {
+      userId = String(body.userId || "");
+      if (!/^[0-9a-f-]{36}$/i.test(userId)) return reply({ error: "invalid_user_id" }, 400);
+    }
 
-    const body = await req.json().catch(() => ({}));
-    if (body?.action !== "test") return reply({ error: "unsupported_action" }, 400);
-
-    const { data: prefs } = await supabase
-      .from("notification_preferences")
-      .select("push_enabled")
-      .eq("owner_user_id", userData.user.id)
-      .maybeSingle();
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!serviceRoleKey) throw new Error("notification_admin_not_configured");
     const admin = createClient(url, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    const { data: prefs, error: prefsError } = await admin.from("notification_preferences")
+      .select("in_app_enabled,push_enabled,billing_enabled,academic_enabled,product_updates_enabled,weekly_digest_enabled,security_enabled,engagement_enabled")
+      .eq("owner_user_id", userId)
+      .maybeSingle();
+    if (prefsError) throw new Error("notification_preferences_lookup_failed");
+
+    let title = "LECTURENEX notification test";
+    let messageBody = "Your notification centre is connected. This is a test message.";
+    let category = "system";
+    let actionUrl = "https://lecturenex.davoniumtech.com/#notifications";
+    let dedupeKey: string | null = null;
+    let preferenceKey: string | null = null;
+
+    if (action === "event" || action === "system_event") {
+      const eventName = String(body.event || "");
+      const template = templates[eventName];
+      if (!template) return reply({ error: "unsupported_notification_event" }, 400);
+      if (action === "event" && eventName !== "academic_completed") return reply({ error: "event_requires_trusted_backend" }, 403);
+      if (prefs?.[template.preference] === false) return reply({ success: true, skipped: true, reason: "category_disabled" });
+      title = template.title;
+      messageBody = template.body(body as Record<string, unknown>).slice(0, 500);
+      category = template.category;
+      actionUrl = template.actionUrl;
+      preferenceKey = template.preference;
+      const suppliedKey = String(body.idempotencyKey || "");
+      if (!suppliedKey || suppliedKey.length > 180) return reply({ error: "idempotency_key_required" }, 400);
+      dedupeKey = `${eventName}:${suppliedKey}`;
+    }
 
     let inAppCreated = false;
     if (prefs?.in_app_enabled !== false) {
       const { error: notificationError } = await admin.from("notifications").insert({
-        owner_user_id: userData.user.id,
-        category: "system",
-        title: "LECTURENEX notification test",
-        body: "Your in-app notification centre is connected. This is a test message.",
-        action_url: "https://lecturenex.davoniumtech.com/#notifications",
+        owner_user_id: userId,
+        category,
+        title,
+        body: messageBody,
+        action_url: actionUrl,
+        dedupe_key: dedupeKey,
       });
+      if (notificationError?.code === "23505" && dedupeKey) {
+        return reply({ success: true, duplicate: true, sent: 0, failed: 0, inAppCreated: false });
+      }
       if (notificationError) {
-        console.error("In-app test notification insert failed:", notificationError.message);
+        console.error("In-app notification insert failed:", notificationError.message);
         throw new Error("in_app_notification_create_failed");
       }
       inAppCreated = true;
@@ -125,29 +223,20 @@ Deno.serve(async (req: Request) => {
         sent: 0,
         failed: 0,
         inAppCreated,
-        message: inAppCreated
-          ? "In-app test created. Enable outside-app notifications in Settings to test browser push."
-          : "In-app notifications are disabled in your preferences.",
+        message: inAppCreated ? "In-app notification created. Push is disabled in preferences." : "Notifications are disabled in preferences.",
       });
     }
 
-    const { data: devices, error: deviceError } = await supabase
-      .from("push_devices")
+    const { data: devices, error: deviceError } = await admin.from("push_devices")
       .select("id,fcm_token,fcm_fid")
-      .eq("owner_user_id", userData.user.id)
+      .eq("owner_user_id", userId)
       .eq("enabled", true)
       .or("fcm_fid.not.is.null,fcm_token.not.is.null");
     if (deviceError) throw new Error("device_lookup_failed");
     if (!devices?.length) {
-      return reply({
-        success: inAppCreated,
-        sent: 0,
-        failed: 0,
-        inAppCreated,
-        message: "The in-app test was created, but this account has no registered push device yet. Enable notifications on this browser first.",
-      });
+      return reply({ success: inAppCreated, sent: 0, failed: 0, inAppCreated, message: "No registered push device was found for this account." });
     }
-
+    if (!serviceJson) throw new Error("fcm_service_account_not_configured");
     const serviceAccount = JSON.parse(serviceJson);
     if (serviceAccount.project_id !== "lecturenex" || !serviceAccount.client_email || !serviceAccount.private_key) {
       throw new Error("invalid_fcm_service_account");
@@ -156,49 +245,44 @@ Deno.serve(async (req: Request) => {
     const accessToken = await getGoogleAccessToken(serviceAccount);
     const results: Array<{ deviceId: string; success: boolean }> = [];
     for (const device of devices) {
-      const response = await fetch(
-        `https://fcm.googleapis.com/v1/projects/${serviceAccount.project_id}/messages:send`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            message: {
-              ...(device.fcm_fid ? { fid: device.fcm_fid } : { token: device.fcm_token }),
-              notification: {
-                title: "LECTURENEX notification test",
-                body: "Alhamdulillah! Outside-app notifications are connected on this device.",
-              },
-              data: { type: "test", url: "https://lecturenex.davoniumtech.com/" },
-              webpush: {
-                fcm_options: { link: "https://lecturenex.davoniumtech.com/" },
-                notification: { icon: "https://lecturenex.davoniumtech.com/icons/lecturenex-icon-192.png" },
-              },
+      const destination = actionUrl;
+      const response = await fetch(`https://fcm.googleapis.com/v1/projects/${serviceAccount.project_id}/messages:send`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: {
+            ...(device.fcm_fid ? { fid: device.fcm_fid } : { token: device.fcm_token }),
+            notification: { title, body: messageBody },
+            data: { type: action === "test" ? "test" : category, url: destination },
+            webpush: {
+              fcm_options: { link: destination },
+              notification: { icon: "https://lecturenex.davoniumtech.com/icons/lecturenex-icon-192.png" },
             },
-          }),
-        },
-      );
+          },
+        }),
+      });
       results.push({ deviceId: device.id, success: response.ok });
       if (!response.ok) {
         const errorBody = await response.text();
         console.error("FCM send failed for device", device.id, response.status, errorBody.slice(0, 500));
+        if (response.status === 404 || errorBody.includes("UNREGISTERED")) {
+          await admin.from("push_devices").update({ enabled: false }).eq("id", device.id);
+        }
       }
     }
 
     const sent = results.filter((result) => result.success).length;
     return reply({
-      success: sent > 0,
+      success: sent > 0 || inAppCreated,
       sent,
       failed: results.length - sent,
       inAppCreated,
-      message: sent > 0 ? "Test notification sent." : "The in-app test was created, but FCM could not deliver the push. Check the function logs.",
-    }, sent > 0 ? 200 : 502);
+      message: sent > 0 ? "Notification sent." : inAppCreated ? "In-app notification created, but push delivery failed." : "No notification could be delivered.",
+    }, sent > 0 || inAppCreated ? 200 : 502);
   } catch (error) {
     const message = error instanceof Error ? error.message : "unexpected_error";
     console.error("lecturenex-push error:", message);
-    const safe = ["fcm_service_account_not_configured", "fcm_authentication_failed", "invalid_fcm_service_account", "supabase_environment_missing", "notification_admin_not_configured", "in_app_notification_create_failed"].includes(message)
+    const safe = ["fcm_service_account_not_configured", "fcm_authentication_failed", "invalid_fcm_service_account", "supabase_environment_missing", "in_app_notification_create_failed", "notification_preferences_lookup_failed"].includes(message)
       ? message
       : "notification_send_failed";
     return reply({ error: safe }, 500);
