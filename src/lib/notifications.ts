@@ -60,7 +60,7 @@ async function getSupportedMessaging(): Promise<Messaging> {
 async function registerFidAndSave(userId: string, messaging: Messaging, registration: ServiceWorkerRegistration): Promise<string> {
   return await new Promise<string>((resolve, reject) => {
     let completed = false;
-    let unsubscribe = () => undefined;
+    let unsubscribe: () => void = () => {};
     const timeout = window.setTimeout(() => {
       if (completed) return;
       completed = true;
