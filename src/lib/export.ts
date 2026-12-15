@@ -133,8 +133,8 @@ function makeSlideGroups(markdown: string): Array<{ title: string; blocks: Conte
       notes = "";
     };
     for (const block of section.blocks) {
-      const noteMatch = block.text.match(/^presenter notes?:\\s*([\\s\\S]*)$/i);
-      if (noteMatch) { notes = [notes, noteMatch[1]].filter(Boolean).join("\\n\\n"); continue; }
+      const noteMatch = block.text.match(/^presenter notes?:\s*([\\s\S]*)$/i);
+      if (noteMatch) { notes = [notes, noteMatch[1]].filter(Boolean).join("\n\n"); continue; }
       const items = block.kind === "list" ? block.text.split("\n").map((text) => ({ kind: "paragraph" as const, text })) : [block];
       for (const item of items) {
         if (batch.length >= 4 || (chars > 0 && chars + item.text.length > 520)) flush();
