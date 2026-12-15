@@ -1,5 +1,11 @@
 import type { AccountUsage, PlanSummary } from "../lib/usage";
 
+function formatMegabytes(bytes: number): string {
+  const value = Math.max(0, bytes) / (1024 * 1024);
+  return value < 1 ? Math.max(1, Math.round(value * 1024)) + " KB" : value.toFixed(value >= 100 ? 0 : 1) + " MB";
+}
+
+
 export type IconRenderer = (name: string, size?: number) => string;
 
 const planDescriptions: Record<PlanSummary["planKey"], string> = {
@@ -37,6 +43,9 @@ export function renderUsageCard(accountUsage: AccountUsage, icon: IconRenderer, 
         <div><span>Exam questions</span><strong>Up to ${accountUsage.maxExamQuestions}</strong></div>
         <div><span>Presentation slides</span><strong>Up to ${accountUsage.maxPresentationSlides}</strong></div>
         <div><span>Courses</span><strong>Up to ${accountUsage.maxCourses}</strong></div>
+        <div><span>Saved library</span><strong>${accountUsage.maxLibraryDocuments} documents</strong></div>
+        <div><span>Library storage</span><strong>${formatMegabytes(accountUsage.maxLibraryBytes)}</strong></div>
+        <div><span>Active workflows</span><strong>Up to ${accountUsage.maxActiveWorkflows}</strong></div>
         <div><span>Account status</span><strong>${accountUsage.available ? "Synced" : "Awaiting sync"}</strong></div>
       </div>
     </section>`;
@@ -52,12 +61,13 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer): s
       </div>
       <strong class="usage-plan-credits">${plan.dailyCredits}<small> successful AI generations / 24h</small></strong>
       <p>${planDescriptions[plan.planKey]}</p>
-      <div class="usage-plan-exams">Up to ${plan.maxExamQuestions} examination questions · ${plan.maxPresentationSlides} presentation slides · ${plan.maxCourses} courses</div>
+      <div class="usage-plan-exams">Up to ${plan.maxExamQuestions} examination questions · ${plan.maxPresentationSlides} presentation slides · ${plan.maxCourses} courses · ${plan.maxLibraryDocuments} saved documents · ${formatMegabytes(plan.maxLibraryBytes)} library storage · ${plan.maxActiveWorkflows} active workflows</div>
       <ul>
         <li>${icon("check", 15)}<span>Course-aware academic workspace</span></li>
         <li>${icon("check", 15)}<span>Research, lesson plans and lecture notes</span></li>
         <li>${icon("check", 15)}<span>Assessment and marking-guide workflow</span></li>
         <li>${icon("check", 15)}<span>Private library and offline drafts</span></li>
+        <li>${icon("check", 15)}<span>Capacity controls that protect your saved academic work</span></li>
       </ul>
       <div class="usage-plan-price-state">
         <strong>Launch pricing to be announced</strong>
@@ -74,7 +84,7 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer):
       <header class="usage-page-intro">
         <span class="eyebrow">ACCOUNT / PLANS & USAGE</span>
         <h2>Know your allowance before you work.</h2>
-        <p>Your AI balance, usage period and plan limits are visible here. There are no hidden credit deductions or paid upgrades active in this release.</p>
+        <p>Your AI balance, saved-library capacity, workspace limits and plan allowances are visible here. There are no hidden credit deductions or paid upgrades active in this release.</p>
       </header>
 
       ${renderUsageCard(accountUsage, icon)}
