@@ -32,6 +32,7 @@ const DATABASE_VERSION = 1;
 const STORE_NAME = "drafts";
 const MAX_DRAFTS = 100;
 const MAX_CONTENT_LENGTH = 12000;
+const INDEXED_DB_OPERATION_TIMEOUT_MS = 2500;
 let cachedDrafts: OfflineDraft[] | null = null;
 let databasePromise: Promise<IDBDatabase> | null = null;
 
@@ -94,14 +95,18 @@ function openDatabase(): Promise<IDBDatabase> {
   if (typeof indexedDB === "undefined") return Promise.reject(new Error("IndexedDB is not available."));
   databasePromise = new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
+    const timeout = window.setTimeout(() => {
+      databasePromise = null;
+      reject(new Error("Offline storage is taking too long. The device-only backup will be used where available."));
+    }, INDEXED_DB_OPERATION_TIMEOUT_MS);
     request.onupgradeneeded = () => {
       if (!request.result.objectStoreNames.contains(STORE_NAME)) {
         request.result.createObjectStore(STORE_NAME, { keyPath: "id" });
       }
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error("Could not open offline storage."));
-    request.onblocked = () => reject(new Error("Offline storage is busy in another tab."));
+    request.onsuccess = () => { window.clearTimeout(timeout); resolve(request.result); };
+    request.onerror = () => { window.clearTimeout(timeout); reject(request.error || new Error("Could not open offline storage.")); };
+    request.onblocked = () => { window.clearTimeout(timeout); reject(new Error("Offline storage is busy in another tab.")); };
   }).catch((error) => {
     databasePromise = null;
     throw error;
@@ -112,12 +117,26 @@ function openDatabase(): Promise<IDBDatabase> {
 async function readIndexedDrafts(): Promise<OfflineDraft[]> {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
-    const request = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).getAll();
-    request.onsuccess = () => {
-      const rows = Array.isArray(request.result) ? request.result : [];
-      resolve(rows.map(normalizeDraft).filter((item): item is OfflineDraft => item !== null));
+    const tx = db.transaction(STORE_NAME, "readonly");
+    const request = tx.objectStore(STORE_NAME).getAll();
+    let rows: unknown[] = [];
+    let settled = false;
+    const finish = (error?: Error) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeout);
+      if (error) reject(error);
+      else resolve(rows.map(normalizeDraft).filter((item): item is OfflineDraft => item !== null));
     };
-    request.onerror = () => reject(request.error || new Error("Could not read offline drafts."));
+    const timeout = window.setTimeout(() => {
+      try { tx.abort(); } catch { /* transaction may already be complete */ }
+      finish(new Error("Offline storage read timed out."));
+    }, INDEXED_DB_OPERATION_TIMEOUT_MS);
+    request.onsuccess = () => { rows = Array.isArray(request.result) ? request.result : []; };
+    request.onerror = () => finish(request.error || new Error("Could not read offline drafts."));
+    tx.oncomplete = () => finish();
+    tx.onerror = () => finish(tx.error || new Error("Could not read offline drafts."));
+    tx.onabort = () => finish(tx.error || new Error("Offline storage read was cancelled."));
   });
 }
 
@@ -126,11 +145,23 @@ async function writeIndexedDrafts(drafts: OfflineDraft[]): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, "readwrite");
     const store = tx.objectStore(STORE_NAME);
+    let settled = false;
+    const finish = (error?: Error) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeout);
+      if (error) reject(error);
+      else resolve();
+    };
+    const timeout = window.setTimeout(() => {
+      try { tx.abort(); } catch { /* transaction may already be complete */ }
+      finish(new Error("Offline storage write timed out."));
+    }, INDEXED_DB_OPERATION_TIMEOUT_MS);
     store.clear();
     for (const draft of drafts) store.put(draft);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error || new Error("Could not save offline drafts."));
-    tx.onabort = () => reject(tx.error || new Error("Offline draft save was cancelled."));
+    tx.oncomplete = () => finish();
+    tx.onerror = () => finish(tx.error || new Error("Could not save offline drafts."));
+    tx.onabort = () => finish(tx.error || new Error("Offline draft save was cancelled."));
   });
 }
 

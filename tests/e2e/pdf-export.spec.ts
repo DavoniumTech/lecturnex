@@ -52,6 +52,11 @@ test("the browser PDF renderer produces visible, non-empty A4 pages", async ({ p
       sheet.append(paragraph);
     }
 
+    const finalLines = document.createElement("p");
+    finalLines.textContent = "FINAL CONTENT CHECK — the last academic lines must remain in the exported handout. This block represents the lecturer's final three lines and must not disappear at the bottom of the final A4 page.";
+    finalLines.style.cssText = "margin:0 0 28px;padding:12px;border:1px solid #dce5ee;color:#182b40;font-weight:700;";
+    sheet.append(finalLines);
+
     root.append(sheet);
     document.body.append(root);
     try {
@@ -60,8 +65,8 @@ test("the browser PDF renderer produces visible, non-empty A4 pages", async ({ p
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
       const worker = createPdf()
         .set({
-          margin: [12, 12, 14, 12],
-          pagebreak: { mode: ["css", "legacy"], avoid: ["tr", "img", "figure", "blockquote", "pre", ".keep-together"] },
+          margin: [13, 12, 18, 12],
+          pagebreak: { mode: ["css", "legacy"], avoid: ["p", "li", "tr", "img", "figure", "blockquote", "pre", ".keep-together"] },
           image: { type: "jpeg", quality: 0.94 },
           html2canvas: {
             scale: 1.35,
@@ -99,7 +104,21 @@ test("the browser PDF renderer produces visible, non-empty A4 pages", async ({ p
       const header = await blob.slice(0, 5).text();
       const preview = await blob.slice(0, Math.min(blob.size, 2_000_000)).text();
       const pages = (preview.match(new RegExp("/Type\\s*/Page\\b", "g")) || []).length;
-      return { width: canvas.width, height: canvas.height, inkPixels, size: blob.size, header, pages };
+      let lastInkY = 0;
+      if (pixels) {
+        for (let y = Math.max(0, canvas.height - 320); y < canvas.height; y += 1) {
+          let rowHasInk = false;
+          for (let x = 0; x < canvas.width; x += 2) {
+            const index = (y * canvas.width + x) * 4;
+            if (pixels[index + 3] > 0 && pixels[index] < 175 && pixels[index + 1] < 185 && pixels[index + 2] < 195) {
+              rowHasInk = true;
+              break;
+            }
+          }
+          if (rowHasInk) lastInkY = y;
+        }
+      }
+      return { width: canvas.width, height: canvas.height, inkPixels, lastInkY, size: blob.size, header, pages };
     } finally {
       root.remove();
     }
@@ -108,6 +127,7 @@ test("the browser PDF renderer produces visible, non-empty A4 pages", async ({ p
   expect(result.width).toBeGreaterThan(100);
   expect(result.height).toBeGreaterThan(100);
   expect(result.inkPixels).toBeGreaterThanOrEqual(30);
+  expect(result.lastInkY).toBeGreaterThan(result.height - 260);
   expect(result.header).toBe("%PDF-");
   expect(result.size).toBeGreaterThan(1500);
   expect(result.pages).toBeGreaterThan(1);

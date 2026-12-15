@@ -19,6 +19,8 @@ export interface AccountUsage {
   dailyLimit: number;
   used: number;
   remaining: number;
+  /** Next successful request to leave the rolling 24-hour window. */
+  nextCreditAt: string | null;
   maxExamQuestions: number;
   maxPresentationSlides: number;
   maxCourses: number;
@@ -38,6 +40,7 @@ export const DEFAULT_ACCOUNT_USAGE: AccountUsage = {
   dailyLimit: 5,
   used: 0,
   remaining: 5,
+  nextCreditAt: null,
   maxExamQuestions: 5,
   maxPresentationSlides: 5,
   maxCourses: 5,
@@ -64,10 +67,12 @@ export async function loadAccountUsage(userId: string): Promise<AccountUsage> {
       .eq("owner_user_id", userId)
       .maybeSingle(),
     supabase.from("ai_generation_events")
-      .select("id", { count: "exact", head: true })
+      .select("created_at", { count: "exact" })
       .eq("owner_user_id", userId)
       .eq("status", "succeeded")
-      .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()),
+      .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+      .order("created_at", { ascending: true })
+      .limit(1),
     supabase.from("lecturnex_plan_catalog")
       .select("plan_key,display_name,daily_ai_credits,max_exam_questions,max_presentation_slides,max_courses,max_library_documents,max_library_bytes,max_active_workflows")
       .eq("enabled", true)
@@ -102,6 +107,10 @@ export async function loadAccountUsage(userId: string): Promise<AccountUsage> {
 
   const dailyLimit = plan.dailyCredits;
   const used = Math.max(0, Math.min(dailyLimit, eventsResult.count || 0));
+  const oldestLiveGeneration = eventsResult.data?.[0]?.created_at;
+  const nextCreditAt = oldestLiveGeneration
+    ? new Date(new Date(oldestLiveGeneration).getTime() + 24 * 60 * 60 * 1000).toISOString()
+    : null;
   const workspace = (workspaceResult.data || {}) as Record<string, unknown>;
   const library = (workspace.library || {}) as Record<string, unknown>;
   const workflows = (workspace.active_workflows || {}) as Record<string, unknown>;
@@ -110,6 +119,7 @@ export async function loadAccountUsage(userId: string): Promise<AccountUsage> {
     dailyLimit,
     used,
     remaining: Math.max(0, dailyLimit - used),
+    nextCreditAt,
     maxExamQuestions: plan.maxExamQuestions,
     maxPresentationSlides: plan.maxPresentationSlides,
     maxCourses: plan.maxCourses,
@@ -123,4 +133,20 @@ export async function loadAccountUsage(userId: string): Promise<AccountUsage> {
     available: true,
     plans,
   };
+}
+
+
+/** Format the next rolling-window credit unlock in lecturer-friendly units. */
+export function formatCreditCountdown(timestamp: string, now = Date.now()): string {
+  const unlockAt = Date.parse(timestamp);
+  if (!Number.isFinite(unlockAt)) return "Time unavailable";
+  const milliseconds = unlockAt - now;
+  if (milliseconds <= 0) return "Available now";
+  const totalMinutes = Math.ceil(milliseconds / 60_000);
+  const days = Math.floor(totalMinutes / 1_440);
+  const hours = Math.floor((totalMinutes % 1_440) / 60);
+  const minutes = totalMinutes % 60;
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  return `${Math.max(1, minutes)}m`;
 }

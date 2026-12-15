@@ -1,4 +1,4 @@
-import type { AccountUsage, PlanSummary } from "../lib/usage";
+import { formatCreditCountdown, type AccountUsage, type PlanSummary } from "../lib/usage";
 
 function formatMegabytes(bytes: number): string {
   const value = Math.max(0, bytes) / (1024 * 1024);
@@ -20,6 +20,13 @@ export function renderUsageCard(accountUsage: AccountUsage, icon: IconRenderer, 
   const percent = accountUsage.available
     ? Math.min(100, Math.round((accountUsage.used / Math.max(1, accountUsage.dailyLimit)) * 100))
     : 0;
+  const nextCreditLabel = !accountUsage.available
+    ? "Usage has not synced"
+    : accountUsage.remaining >= accountUsage.dailyLimit
+      ? "Your full allowance is available"
+      : accountUsage.nextCreditAt
+        ? formatCreditCountdown(accountUsage.nextCreditAt)
+        : "Checking next unlock…";
   return `
     <section class="usage-card ${compact ? "usage-card-compact" : ""}" aria-label="AI credit usage">
       <div class="usage-card-main">
@@ -38,6 +45,10 @@ export function renderUsageCard(accountUsage: AccountUsage, icon: IconRenderer, 
         <div class="usage-card-foot">
           <span>${accountUsage.available ? accountUsage.used + " successful generations used" : "Usage has not synced"}</span>
           <span>Rolling 24-hour allowance</span>
+        </div>
+        <div class="usage-next-credit" aria-live="off">
+          <span>Next credit unlocks in</span>
+          <strong ${accountUsage.nextCreditAt && accountUsage.remaining < accountUsage.dailyLimit ? `data-usage-countdown data-next-credit-at="${accountUsage.nextCreditAt}"` : ""}>${nextCreditLabel}</strong>
         </div>
       </div>
       <div class="usage-card-detail">
@@ -106,6 +117,7 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer):
           <article><span>Library storage</span><strong>${formatMegabytes(accountUsage.libraryBytesUsed)} / ${formatMegabytes(accountUsage.maxLibraryBytes)}</strong><small>Approximate saved text and structured content. This account allowance does not reset daily or monthly.</small></article>
           <article><span>Active workflows</span><strong>${accountUsage.activeWorkflowsUsed} / ${accountUsage.maxActiveWorkflows}</strong><small>Workflows currently in progress</small></article>
           <article><span>Allowance period</span><strong>Rolling 24 hours</strong><small>Earlier successful generations become available again after 24 hours.</small></article>
+          <article><span>Next credit unlock</span><strong ${accountUsage.nextCreditAt && accountUsage.remaining < accountUsage.dailyLimit ? `data-usage-countdown data-next-credit-at="${accountUsage.nextCreditAt}"` : ""}>${nextCreditLabel}</strong><small>One credit returns as each successful request reaches 24 hours old.</small></article>
         </div>
         <p class="usage-disclaimer">One credit is one successful AI generation request. Saved documents stay in your library until you delete them. The server enforces your document and storage limits; failed AI requests are not counted as successful generations.</p>
         <button type="button" class="button button-secondary" data-action="refresh-usage">${icon("refresh-cw", 16)} Refresh usage</button>

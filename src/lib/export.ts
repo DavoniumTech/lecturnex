@@ -306,10 +306,12 @@ export function buildHandoutHtml(metadata: AcademicExportMetadata): string {
     .content .markdown-table-wrap{width:100%;max-width:100%;overflow:visible;border:0;border-radius:0;background:transparent}
     .content .markdown-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse}
     .content .markdown-table th,.content .markdown-table td{padding:7px 8px;font-size:11px;overflow-wrap:anywhere}
-    .content p,.content li{orphans:3;widows:3}
+    .content p,.content li{orphans:2;widows:2;break-inside:avoid;page-break-inside:avoid}
     .content h1,.content h2,.content h3{break-after:avoid;page-break-after:avoid}
     .content img,.content figure,.content blockquote,.content pre,.keep-together{max-width:100%;break-inside:avoid;page-break-inside:avoid}
     .content img{height:auto}
+    .content{padding-bottom:24px}
+    .footer{break-inside:avoid;page-break-inside:avoid}
     .content code{background:var(--soft);padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}
     .footer{border-top:1px solid var(--line);margin-top:28px;padding-top:10px;color:#8291a3;font-size:9px;display:flex;justify-content:space-between}
     @page{size:A4;margin:14mm} @media print{html,body{width:100%;height:auto;background:#fff}.sheet{width:auto;max-width:none;margin:0;padding:0;border:0;box-shadow:none}.cover{min-height:0;padding:16px 0 24px;margin-bottom:22px;page-break-after:avoid}.footer{position:static;background:#fff}a{color:inherit;text-decoration:none}}
@@ -349,6 +351,7 @@ export async function downloadHandoutPdf(metadata: AcademicExportMetadata): Prom
   sheet.style.maxWidth = "none";
   sheet.style.margin = "0";
   sheet.style.boxShadow = "none";
+  sheet.style.paddingBottom = "88px";
   renderRoot.append(sheet);
   document.body.append(renderRoot);
 
@@ -356,15 +359,17 @@ export async function downloadHandoutPdf(metadata: AcademicExportMetadata): Prom
     // Wait for the browser to apply the handout styles before capturing it.
     await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     if (document.fonts?.ready) await document.fonts.ready;
-    renderRoot.style.height = `${Math.max(1123, sheet.scrollHeight, sheet.offsetHeight)}px`;
+    // Leave a lower safety area so the final line box is not placed on the canvas edge.
+    renderRoot.style.height = `${Math.max(1123, sheet.scrollHeight, sheet.offsetHeight) + 48}px`;
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
     const worker = (html2pdf() as any)
       .set({
-        margin: [12, 12, 14, 12],
+        margin: [13, 12, 18, 12],
         pagebreak: {
           mode: ["css", "legacy"],
-          avoid: ["tr", "img", "figure", "blockquote", "pre", ".keep-together"],
+          // Keep short academic units intact; longer blocks can flow onto the next page.
+          avoid: ["p", "li", "tr", "img", "figure", "blockquote", "pre", ".keep-together"],
         },
         filename,
         image: { type: "jpeg", quality: 0.94 },

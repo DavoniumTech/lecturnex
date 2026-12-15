@@ -7,7 +7,7 @@ import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
 import { getOfflineDrafts, hydrateOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, clearOfflineDrafts, importOfflineDraftBackup, type OfflineDraft, type OfflineTaskPayload } from "./lib/offline";
 import { readWorkspaceSnapshot, saveWorkspaceSnapshot, clearWorkspaceSnapshots } from "./lib/cache";
-import { DEFAULT_ACCOUNT_USAGE, loadAccountUsage } from "./lib/usage";
+import { DEFAULT_ACCOUNT_USAGE, formatCreditCountdown, loadAccountUsage } from "./lib/usage";
 import { submitLecturerFeedback } from "./lib/feedback";
 import { getResumableWorkflow, listAcademicWorkflows, renderAcademicWorkflowProgress, workflowStageLabel, type AcademicWorkflowSummary } from "./lib/workflow";
 import { renderUsagePage } from "./pages/usage";
@@ -98,7 +98,6 @@ let workflowPromptOpen = false;
 let exportTarget: { title: string; content: string; documentType?: string; courseTitle?: string } | null = null;
 let pendingShareFile: File | null = null;
 let exportInProgress = false;
-let noticeDragState: { pointerId: number; element: HTMLElement; startX: number; startY: number; left: number; top: number } | null = null;
 let connectionState: "online" | "offline" = navigator.onLine ? "online" : "offline";
 let reconnectInProgress = false;
 let lastReconnectAttemptAt = 0;
@@ -244,6 +243,21 @@ function setNotice(message: string, type: "success" | "error" | "info" = "info",
 
 
 let lastAccountUsageRefreshAt = 0;
+let creditExpiryRefreshPending = false;
+function updateUsageCountdownDisplays(): void {
+  const now = Date.now();
+  document.querySelectorAll<HTMLElement>("[data-usage-countdown]").forEach((element) => {
+    const timestamp = element.dataset.nextCreditAt;
+    if (timestamp) element.textContent = formatCreditCountdown(timestamp, now);
+  });
+  const unlockAt = accountUsage.nextCreditAt ? Date.parse(accountUsage.nextCreditAt) : Number.NaN;
+  if (Number.isFinite(unlockAt) && unlockAt <= now && !creditExpiryRefreshPending &&
+      currentUser && navigator.onLine && !offlineAccess) {
+    creditExpiryRefreshPending = true;
+    void refreshAccountUsage(true).finally(() => { creditExpiryRefreshPending = false; });
+  }
+}
+
 async function refreshAccountUsage(force = false): Promise<void> {
   if (!currentUser || offlineAccess || !navigator.onLine) {
     accountUsage = { ...DEFAULT_ACCOUNT_USAGE, remaining: 0, available: false };
@@ -455,7 +469,7 @@ function queueNoticeDismissal(): void {
   if (noticeTimer !== null && noticeTimerKey === key) return;
   if (noticeTimer !== null) window.clearTimeout(noticeTimer);
   noticeTimerKey = key;
-  const duration = noticeType === "error" || pendingShareFile ? 30000 : 10000;
+  const duration = 30_000;
   noticeTimer = window.setTimeout(() => {
     if (noticeType === key.split("::", 1)[0] && notice === key.slice(noticeType.length + 2)) {
       notice = "";
@@ -623,9 +637,8 @@ function flashNotice() {
   if (notice) queueNoticeDismissal();
   const floating = exportInProgress || Boolean(pendingShareFile);
   return notice ? `
-    <div class="notice notice-${noticeType} ${floating ? "notice-floating" : ""} ${exportInProgress ? "notice-export-progress" : ""}" role="${noticeType === "error" ? "alert" : "status"}" aria-live="${noticeType === "error" ? "assertive" : "polite"}">
+    <div class="notice notice-${noticeType} ${floating ? "notice-floating" : ""} ${exportInProgress ? "notice-export-progress" : ""}" role="${noticeType === "error" ? "alert" : "status"}" aria-live="${noticeType === "error" ? "assertive" : "polite"}" aria-atomic="true">
       <span class="notice-symbol">${noticeType === "success" ? icon("check-circle", 17) : noticeType === "error" ? icon("alert-circle", 17) : icon("info", 17)}</span>
-      ${floating ? '<span class="notice-drag-handle" title="Drag to move" aria-label="Move notification" role="img"><svg width="14" height="18" viewBox="0 0 14 18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1.3"/><circle cx="10" cy="4" r="1.3"/><circle cx="4" cy="9" r="1.3"/><circle cx="10" cy="9" r="1.3"/><circle cx="4" cy="14" r="1.3"/><circle cx="10" cy="14" r="1.3"/></svg></span>' : ""}
       <span class="notice-copy">${escapeHtml(notice)}</span>
       ${pendingShareFile ? `<button type="button" class="button button-secondary notice-sync-button notice-share-button" data-action="share-export" aria-label="${translateUiText("Share file", uiLanguage)}" title="${translateUiText("Share file", uiLanguage)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg></button>` : ""}
       ${offlineAccess && navigator.onLine ? '<button type="button" class="button button-secondary notice-sync-button" data-action="sign-in-to-sync">Sign in to sync</button>' : ""}
@@ -965,20 +978,8 @@ function libraryView() {
       </section>`;
   }
   const libraryPages = Math.max(1, Math.ceil(libraryTotal / LIBRARY_PAGE_SIZE));
-  const libraryPercent = accountUsage.available ? Math.min(100, Math.round((accountUsage.libraryDocumentsUsed / Math.max(1, accountUsage.maxLibraryDocuments)) * 100)) : 0;
-  const libraryCountLabel = accountUsage.available ? accountUsage.libraryDocumentsUsed + " " + translateUiText("of", uiLanguage) + " " + accountUsage.maxLibraryDocuments + " " + translateUiText("documents", uiLanguage) : libraryCachedTotal + " " + translateUiText("cached documents", uiLanguage);
-  const formatLibraryBytes = (bytes: number) => bytes <= 0 ? "0 KB" : bytes < 1024 * 1024 ? Math.max(1, Math.round(bytes / 1024)) + " KB" : (bytes / (1024 * 1024)).toFixed(1) + " MB";
-  const libraryStorageLabel = formatLibraryBytes(accountUsage.libraryBytesUsed) + " of " + formatLibraryBytes(accountUsage.maxLibraryBytes) + " used";
-  const libraryStoragePercent = accountUsage.available ? Math.min(100, Math.round((accountUsage.libraryBytesUsed / Math.max(1, accountUsage.maxLibraryBytes)) * 100)) : 0;
   return `
     <section class="page-intro-row"><div><span class="eyebrow">YOUR ACADEMIC WORK</span><h2>Everything you've saved</h2><p>Return to a teaching document or continue developing an idea.</p></div><button class="button button-primary" data-page="create">${icon("plus", 17)} Create something</button></section>
-    <section class="library-capacity-panel">
-      <div class="library-capacity-copy"><span class="eyebrow">${translateUiText("YOUR PRIVATE LIBRARY", uiLanguage)}</span><strong>Workspace capacity</strong><small>Your saved academic work stays in your account until you choose to delete it. These are account capacity limits, not daily or monthly allowances.</small></div>
-      <div class="library-capacity-meters">
-        <div class="library-capacity-metric"><div class="library-capacity-metric-heading"><span>Saved documents</span><strong>${libraryCountLabel}</strong></div><div class="library-capacity-meter" role="progressbar" aria-label="Saved document capacity" aria-valuemin="0" aria-valuemax="${accountUsage.maxLibraryDocuments}" aria-valuenow="${accountUsage.available ? accountUsage.libraryDocumentsUsed : libraryCachedTotal}"><span style="width:${libraryPercent}%"></span></div><small>Maximum documents saved at one time. Delete an old document to free a slot.</small></div>
-        <div class="library-capacity-metric"><div class="library-capacity-metric-heading"><span>Saved content storage</span><strong>${accountUsage.available ? libraryStorageLabel : "Awaiting account sync"}</strong></div><div class="library-capacity-meter" role="progressbar" aria-label="Saved content storage capacity" aria-valuemin="0" aria-valuemax="${accountUsage.maxLibraryBytes}" aria-valuenow="${accountUsage.available ? accountUsage.libraryBytesUsed : 0}"><span style="width:${libraryStoragePercent}%"></span></div><small>Approximate saved titles, text and structured content; not PDF or PowerPoint file uploads. This allowance does not reset.</small></div>
-      </div>
-    </section>
     <div class="library-toolbar"><div class="search-box">${icon("search", 17)}<input id="library-search" type="search" value="${escapeHtml(librarySearchQuery)}" placeholder="Search your saved work..." aria-label="Search documents"></div><span class="result-count">${libraryTotal} ${libraryTotal === 1 ? "document" : "documents"}</span></div>
     <div id="library-list">${documents.length ? `<div class="document-list library-list">${documents.map(documentRow).join("")}</div>` : librarySearchQuery ? '<div class="empty-search">No saved work matches that search.</div>' : emptyState("library", "Your library is empty", "When you create lecture notes, plans or assessments, they will be saved here.", "create", "Create your first document")}</div>
     ${libraryTotal > LIBRARY_PAGE_SIZE ? `<nav class="library-pagination" aria-label="Library pages"><span>${translateUiText("Page", uiLanguage)} ${libraryPage + 1} ${translateUiText("of", uiLanguage)} ${libraryPages}</span><div><button class="button button-secondary" type="button" data-action="library-page-prev" ${libraryPage <= 0 ? "disabled" : ""}>Previous</button><button class="button button-secondary" type="button" data-action="library-page-next" ${libraryPage + 1 >= libraryPages ? "disabled" : ""}>Next</button></div></nav>` : ""}`;
@@ -1547,6 +1548,19 @@ function exportDialogView(): string {
 }
 function guideView(): string {
   const t = (value: string) => translateUiText(value, uiLanguage);
+  const formatLibraryBytes = (bytes: number) => bytes <= 0 ? "0 KB" : bytes < 1024 * 1024 ? Math.max(1, Math.round(bytes / 1024)) + " KB" : (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  const libraryDocumentPercent = accountUsage.available ? Math.min(100, Math.round(accountUsage.libraryDocumentsUsed / Math.max(1, accountUsage.maxLibraryDocuments) * 100)) : 0;
+  const libraryStoragePercent = accountUsage.available ? Math.min(100, Math.round(accountUsage.libraryBytesUsed / Math.max(1, accountUsage.maxLibraryBytes) * 100)) : 0;
+  const nextCreditLabel = !accountUsage.available
+    ? t("Usage has not synced")
+    : accountUsage.remaining >= accountUsage.dailyLimit
+      ? t("Your full allowance is available")
+      : accountUsage.nextCreditAt
+        ? formatCreditCountdown(accountUsage.nextCreditAt)
+        : t("Checking next unlock…");
+  const nextCreditMarkup = accountUsage.nextCreditAt && accountUsage.remaining < accountUsage.dailyLimit
+    ? `<strong data-usage-countdown data-next-credit-at="${escapeHtml(accountUsage.nextCreditAt)}">${escapeHtml(nextCreditLabel)}</strong>`
+    : `<strong>${escapeHtml(nextCreditLabel)}</strong>`;
   return `
     <section class="guide-page">
       <header class="guide-hero">
@@ -1559,6 +1573,24 @@ function guideView(): string {
         <article class="guide-step-card"><span class="guide-step-number">03</span><div><h3>${t("Review and save")}</h3><p>${t("Read the generated material, make any corrections, and save it. Your saved documents are kept in My Library so you can return to them.")}</p></div></article>
         <article class="guide-step-card"><span class="guide-step-number">04</span><div><h3>${t("Export and share")}</h3><p>${t("Open Export and choose PowerPoint for editable teaching slides or PDF for a print-ready handout. After the file is prepared, tap the share icon to open your device's app chooser.")}</p></div></article>
       </div>
+      <section class="guide-insights-grid" aria-label="Your account limits and usage">
+        <article class="guide-insight-card guide-ai-insight">
+          <div class="guide-insight-heading"><span class="guide-insight-icon">${icon("sparkles",19)}</span><div><span class="eyebrow">${t("YOUR AI ALLOWANCE")}</span><h3>${t("Credits and next unlock")}</h3></div></div>
+          <div class="guide-insight-balance"><strong>${accountUsage.available ? accountUsage.remaining : "—"}</strong><span>${t("credits remaining")}</span><small>${t("of")} ${accountUsage.dailyLimit} ${t("per rolling 24 hours")}</small></div>
+          <div class="guide-insight-progress" role="progressbar" aria-label="AI credits used" aria-valuemin="0" aria-valuemax="${accountUsage.dailyLimit}" aria-valuenow="${accountUsage.used}"><span style="width:${accountUsage.available ? Math.min(100, Math.round(accountUsage.used / Math.max(1, accountUsage.dailyLimit) * 100)) : 0}%"></span></div>
+          <div class="guide-insight-row"><span>${t("Successful generations used")}</span><strong>${accountUsage.available ? accountUsage.used + " / " + accountUsage.dailyLimit : "—"}</strong></div>
+          <div class="guide-next-credit"><span>${t("Next credit unlocks in")}</span>${nextCreditMarkup}</div>
+          <p>${t("Each successful generation returns one credit when it reaches 24 hours old. This is a rolling window, not a midnight reset.")}</p>
+          <button type="button" class="button button-secondary" data-page="usage">${icon("refresh-cw",15)} ${t("View all usage and plan limits")}</button>
+        </article>
+        <article class="guide-insight-card guide-library-insight">
+          <div class="guide-insight-heading"><span class="guide-insight-icon">${icon("library",19)}</span><div><span class="eyebrow">${t("YOUR PRIVATE LIBRARY")}</span><h3>${t("Saved work and storage")}</h3></div></div>
+          <div class="guide-insight-metric"><div class="guide-insight-row"><span>${t("Saved documents")}</span><strong>${accountUsage.available ? accountUsage.libraryDocumentsUsed + " / " + accountUsage.maxLibraryDocuments : t("Awaiting sync")}</strong></div><div class="guide-insight-progress" role="progressbar" aria-label="Saved document capacity" aria-valuemin="0" aria-valuemax="${accountUsage.maxLibraryDocuments}" aria-valuenow="${accountUsage.available ? accountUsage.libraryDocumentsUsed : 0}"><span style="width:${libraryDocumentPercent}%"></span></div></div>
+          <div class="guide-insight-metric"><div class="guide-insight-row"><span>${t("Saved content storage")}</span><strong>${accountUsage.available ? formatLibraryBytes(accountUsage.libraryBytesUsed) + " / " + formatLibraryBytes(accountUsage.maxLibraryBytes) : t("Awaiting sync")}</strong></div><div class="guide-insight-progress guide-storage-progress" role="progressbar" aria-label="Saved content storage capacity" aria-valuemin="0" aria-valuemax="${accountUsage.maxLibraryBytes}" aria-valuenow="${accountUsage.available ? accountUsage.libraryBytesUsed : 0}"><span style="width:${libraryStoragePercent}%"></span></div></div>
+          <p>${t("These are account capacity limits, not daily or monthly counters. Saved work remains until you delete it or your plan changes. Storage measures saved titles, text and structured content; it is not PDF or PowerPoint file storage.")}</p>
+          <button type="button" class="button button-secondary" data-page="usage">${icon("settings",15)} ${t("View all workspace limits")}</button>
+        </article>
+      </section>
       <section class="guide-phone-panel">
         <div class="guide-panel-icon">${icon("smartphone",22)}</div>
         <div><span class="eyebrow">${t("ON YOUR PHONE")}</span><h3>${t("Opening and sharing PowerPoint")}</h3><p>${t("Android may download a .pptx file instead of opening it automatically. This is normal. Install Microsoft PowerPoint or WPS Office to open and edit the presentation on your phone.")}</p><p>${t("To send it to someone, export the presentation, tap the share icon on the notification, then choose WhatsApp, Gmail or another app. Send it as a document attachment.")}</p><p>${t("If the share chooser does not appear, open LECTURENEX in Chrome and try again. Some in-app browsers do not support sharing files.")}</p></div>
@@ -1661,6 +1693,8 @@ function cookieConsentView(): string {
   </aside>`;
 }
 
+window.setInterval(updateUsageCountdownDisplays, 15_000);
+
 function render() {
   applyTheme();
   let view: string;
@@ -1685,6 +1719,9 @@ function render() {
   syncLanguageControlSize();
   const viewportToast = app!.querySelector<HTMLElement>(".notice");
   if (viewportToast) document.body.appendChild(viewportToast);
+  const backupInput = app!.querySelector<HTMLInputElement>("#offline-backup-file");
+  backupInput?.addEventListener("change", () => { void handleOfflineBackupImport(backupInput); });
+  updateUsageCountdownDisplays();
   document.body.classList.toggle("workflow-dialog-open", workflowPromptOpen);
   if (workflowPromptOpen) window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("#workflow-prompt-continue")?.focus());
 }
@@ -3042,37 +3079,6 @@ document.addEventListener("click", (event) => {
   }
 });
 
-document.addEventListener("pointerdown", (event) => {
-  const target = event.target instanceof Element ? event.target : null;
-  const handle = target?.closest<HTMLElement>(".notice-drag-handle");
-  if (!handle || noticeDragState) return;
-  const element = handle.closest<HTMLElement>(".notice");
-  if (!element) return;
-  const rect = element.getBoundingClientRect();
-  event.preventDefault();
-  noticeDragState = { pointerId: event.pointerId, element, startX: event.clientX, startY: event.clientY, left: rect.left, top: rect.top };
-  element.classList.add("is-dragging");
-});
-document.addEventListener("pointermove", (event) => {
-  const drag = noticeDragState;
-  if (!drag || drag.pointerId !== event.pointerId) return;
-  const maxLeft = Math.max(8, window.innerWidth - drag.element.offsetWidth - 8);
-  const maxTop = Math.max(8, window.innerHeight - drag.element.offsetHeight - 8);
-  const left = Math.min(maxLeft, Math.max(8, drag.left + event.clientX - drag.startX));
-  const top = Math.min(maxTop, Math.max(8, drag.top + event.clientY - drag.startY));
-  drag.element.style.left = left + "px";
-  drag.element.style.top = top + "px";
-  drag.element.style.right = "auto";
-  drag.element.style.bottom = "auto";
-});
-const finishNoticeDrag = (event: PointerEvent) => {
-  if (!noticeDragState || noticeDragState.pointerId !== event.pointerId) return;
-  noticeDragState.element.classList.remove("is-dragging");
-  noticeDragState = null;
-};
-document.addEventListener("pointerup", finishNoticeDrag);
-document.addEventListener("pointercancel", finishNoticeDrag);
-
 function setFormPending(form: HTMLFormElement, pending: boolean, label = "Please wait…") {
   const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
   if (!button) return;
@@ -3541,6 +3547,23 @@ app.addEventListener("submit", async (event) => {
   }
 });
 
+async function handleOfflineBackupImport(input: HTMLInputElement): Promise<void> {
+  const file = input.files?.[0];
+  if (!file) return;
+  input.value = "";
+  if (file.size > 2 * 1024 * 1024) {
+    setNotice("This backup is larger than 2 MB. Choose a smaller LECTURENEX offline drafts backup.", "error");
+    return;
+  }
+  try {
+    const importedCount = await importOfflineDraftBackup(JSON.parse(await file.text()));
+    offlineDrafts = getOfflineDrafts();
+    setNotice(importedCount + " offline drafts imported to this browser. They have not been uploaded to Supabase.", "success");
+  } catch (error) {
+    setNotice(error instanceof Error ? error.message : "This backup could not be imported.", "error");
+  }
+}
+
 // Handle change events at document level so hidden file inputs outside the app root still import reliably.
 document.addEventListener("change", async (event) => {
   const target = event.target as HTMLInputElement | HTMLSelectElement;
@@ -3563,22 +3586,6 @@ document.addEventListener("change", async (event) => {
       } catch {
         setNotice("The language is saved on this device but could not be synced to your account.", "info");
       }
-    }
-    return;
-  }
-  if (target instanceof HTMLInputElement && target.id === "offline-backup-file" && target.files?.[0]) {
-    const file = target.files[0];
-    target.value = "";
-    if (file.size > 2 * 1024 * 1024) {
-      setNotice("This backup is larger than 2 MB. Choose a smaller LECTURENEX offline drafts backup.", "error");
-      return;
-    }
-    try {
-      const importedCount = await importOfflineDraftBackup(JSON.parse(await file.text()));
-      offlineDrafts = getOfflineDrafts();
-      setNotice(importedCount + " offline drafts imported to this browser. They have not been uploaded to Supabase.", "success");
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "This backup could not be imported.", "error");
     }
     return;
   }
