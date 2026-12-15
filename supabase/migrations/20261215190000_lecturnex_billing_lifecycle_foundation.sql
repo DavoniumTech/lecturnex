@@ -9,7 +9,8 @@ create table if not exists private.billing_customers (
   external_customer_id text not null,
   created_at timestamptz not null default now(),
   unique (provider, external_customer_id),
-  unique (owner_user_id, provider)
+  unique (owner_user_id, provider),
+  unique (id, owner_user_id, provider)
 );
 
 create index if not exists billing_customers_owner_user_id_idx
@@ -17,9 +18,11 @@ create index if not exists billing_customers_owner_user_id_idx
 
 create table if not exists private.billing_subscriptions (
   id uuid primary key default gen_random_uuid(),
-  customer_id uuid not null references private.billing_customers(id) on delete cascade,
+  customer_id uuid not null,
   owner_user_id uuid not null references auth.users(id) on delete cascade,
   provider text not null check (provider in ('stripe', 'paystack', 'flutterwave', 'manual')),
+  foreign key (customer_id, owner_user_id, provider)
+    references private.billing_customers(id, owner_user_id, provider) on delete cascade,
   external_subscription_id text not null,
   plan_key text not null references public.lecturnex_plan_catalog(plan_key),
   status text not null check (status in ('incomplete', 'trialing', 'active', 'past_due', 'unpaid', 'canceled', 'incomplete_expired', 'paused')),
@@ -37,6 +40,9 @@ create table if not exists private.billing_subscriptions (
 
 create index if not exists billing_subscriptions_owner_status_idx
   on private.billing_subscriptions (owner_user_id, status);
+create unique index if not exists billing_subscriptions_one_current_per_owner_idx
+  on private.billing_subscriptions (owner_user_id)
+  where status in ('trialing', 'active', 'past_due');
 create index if not exists billing_subscriptions_period_end_idx
   on private.billing_subscriptions (current_period_end)
   where status in ('active', 'trialing', 'past_due');
