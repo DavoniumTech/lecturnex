@@ -9,7 +9,7 @@ test("the browser PDF renderer produces visible, non-empty A4 pages", async ({ p
     if (!createPdf) throw new Error("The PDF renderer did not load.");
 
     const root = document.createElement("div");
-    root.style.cssText = "position:fixed;left:0;top:0;width:794px;min-height:1123px;z-index:-1;overflow:visible;pointer-events:none;background:#eaf0f6;";
+    root.style.cssText = "position:absolute;left:0;top:0;width:794px;min-height:1123px;z-index:-1;overflow:visible;pointer-events:none;background:#eaf0f6;";
     const sheet = document.createElement("main");
     sheet.style.cssText = "width:794px;background:#fff;padding:48px 60px;color:#182b40;font:16px/1.6 Arial,Helvetica,sans-serif;";
     const heading = document.createElement("h1");
@@ -50,6 +50,9 @@ test("the browser PDF renderer produces visible, non-empty A4 pages", async ({ p
 
       await worker.toCanvas();
       const canvas = await worker.get("canvas") as HTMLCanvasElement;
+      if (!canvas || canvas.width < 100 || canvas.height < 100) {
+        throw new Error(`PDF canvas is ${canvas?.width ?? 0}×${canvas?.height ?? 0}; render root is ${root.getBoundingClientRect().width}×${root.getBoundingClientRect().height}, sheet is ${sheet.offsetWidth}×${sheet.offsetHeight}.`);
+      }
       const context = canvas.getContext("2d", { willReadFrequently: true });
       const pixels = context?.getImageData(0, 0, canvas.width, canvas.height).data;
       let inkPixels = 0;
