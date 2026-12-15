@@ -3531,6 +3531,12 @@ app.addEventListener("submit", async (event) => {
     try {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
+      if (currentUser) {
+        const { error: notificationError } = await supabase.functions.invoke("lecturenex-push", {
+          body: { action: "event", event: "account_security", idempotencyKey: `password-reset-${Date.now()}`, message: "Your LECTURENEX password was updated. If you did not make this change, secure your account immediately." },
+        });
+        if (notificationError) console.warn("Password update notification could not be sent:", notificationError.message);
+      }
       recoveryMode = false;
       page = "home";
       notice = "Your password has been updated. You can continue to your workspace.";
