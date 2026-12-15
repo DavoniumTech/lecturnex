@@ -1,5 +1,8 @@
 import { initializeApp } from "firebase/app";
-import { getMessaging, getToken, isSupported, onMessage, type MessagePayload } from "firebase/messaging";
+import {
+  getMessaging, register, onRegistered, unregister, isSupported, onMessage,
+  type MessagePayload, type Messaging,
+} from "firebase/messaging";
 import { supabase } from "./supabase";
 
 const firebaseApp = initializeApp({
@@ -42,16 +45,64 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   weekly_digest_enabled: false,
 };
 
-let messagingPromise: ReturnType<typeof getMessaging> | null = null;
+let messagingInstance: Messaging | null = null;
 let foregroundListenerStarted = false;
 
-async function getSupportedMessaging() {
+async function getSupportedMessaging(): Promise<Messaging> {
   if (typeof window === "undefined" || !("Notification" in window) || !("serviceWorker" in navigator)) {
     throw new Error("This browser does not support web push notifications.");
   }
   if (!await isSupported()) throw new Error("Push notifications are not supported by this browser.");
-  if (!messagingPromise) messagingPromise = getMessaging(firebaseApp);
-  return messagingPromise;
+  if (!messagingInstance) messagingInstance = getMessaging(firebaseApp);
+  return messagingInstance;
+}
+
+async function registerFidAndSave(userId: string, messaging: Messaging, registration: ServiceWorkerRegistration): Promise<string> {
+  return await new Promise<string>((resolve, reject) => {
+    let completed = false;
+    let unsubscribe = () => undefined;
+    const timeout = window.setTimeout(() => {
+      if (completed) return;
+      completed = true;
+      unsubscribe();
+      reject(new Error("Firebase registration is taking too long. Check your connection and try again."));
+    }, 20000);
+
+    const fail = (error: unknown) => {
+      if (completed) return;
+      completed = true;
+      window.clearTimeout(timeout);
+      unsubscribe();
+      reject(error instanceof Error ? error : new Error("Firebase device registration failed."));
+    };
+
+    unsubscribe = onRegistered(messaging, async (fid: string) => {
+      if (completed) return;
+      completed = true;
+      window.clearTimeout(timeout);
+      unsubscribe();
+      try {
+        const { error } = await supabase.from("push_devices").upsert({
+          owner_user_id: userId,
+          fcm_fid: fid,
+          fcm_token: null,
+          platform: "web",
+          device_label: navigator.userAgent.slice(0, 180),
+          enabled: true,
+          last_seen_at: new Date().toISOString(),
+        }, { onConflict: "fcm_fid" });
+        if (error) throw new Error(error.message);
+        resolve(fid);
+      } catch (error) {
+        reject(error instanceof Error ? error : new Error("Could not save this device registration."));
+      }
+    });
+
+    void register(messaging, {
+      vapidKey: VAPID_PUBLIC_KEY,
+      serviceWorkerRegistration: registration,
+    }).catch(fail);
+  });
 }
 
 export async function enablePushNotifications(userId: string): Promise<void> {
@@ -62,47 +113,31 @@ export async function enablePushNotifications(userId: string): Promise<void> {
 
   const messaging = await getSupportedMessaging();
   const registration = await navigator.serviceWorker.ready;
-  const token = await getToken(messaging, {
-    vapidKey: VAPID_PUBLIC_KEY,
-    serviceWorkerRegistration: registration,
-  });
-  if (!token) throw new Error("Firebase did not return a device token. Check the web push certificate and try again.");
+  await registerFidAndSave(userId, messaging, registration);
 
-  const { error: deviceError } = await supabase.from("push_devices").upsert({
-    owner_user_id: userId,
-    fcm_token: token,
-    platform: "web",
-    device_label: navigator.userAgent.slice(0, 180),
-    enabled: true,
-    last_seen_at: new Date().toISOString(),
-  }, { onConflict: "fcm_token" });
-  if (deviceError) throw new Error(deviceError.message);
-
-  const { error: preferenceError } = await supabase.from("notification_preferences").upsert({
+  const { error } = await supabase.from("notification_preferences").upsert({
     owner_user_id: userId,
     push_enabled: true,
   }, { onConflict: "owner_user_id" });
-  if (preferenceError) throw new Error(preferenceError.message);
-
+  if (error) throw new Error(error.message);
   startForegroundNotifications(messaging);
 }
 
 export async function disablePushNotifications(userId: string): Promise<void> {
   const messaging = await getSupportedMessaging();
-  const { data: sessionData } = await supabase.auth.getSession();
   const registration = await navigator.serviceWorker.ready;
-  const token = await getToken(messaging, { vapidKey: VAPID_PUBLIC_KEY, serviceWorkerRegistration: registration });
-  if (token) {
-    await supabase.from("push_devices")
-      .update({ enabled: false, last_seen_at: new Date().toISOString() })
-      .eq("owner_user_id", userId)
-      .eq("fcm_token", token);
-  }
-  await supabase.from("notification_preferences")
+  const fid = await registerFidAndSave(userId, messaging, registration);
+
+  const { error: deviceError } = await supabase.from("push_devices")
+    .update({ enabled: false, last_seen_at: new Date().toISOString() })
+    .eq("owner_user_id", userId)
+    .eq("fcm_fid", fid);
+  if (deviceError) throw new Error(deviceError.message);
+
+  const { error: preferenceError } = await supabase.from("notification_preferences")
     .upsert({ owner_user_id: userId, push_enabled: false }, { onConflict: "owner_user_id" });
-  if (sessionData.session) {
-    // Keep the browser token so the lecturer can re-enable notifications without re-registering a new device.
-  }
+  if (preferenceError) throw new Error(preferenceError.message);
+  await unregister(messaging);
 }
 
 export async function loadNotificationPreferences(userId: string): Promise<NotificationPreferences> {
@@ -168,7 +203,7 @@ export async function sendTestNotification(): Promise<{ sent: number; failed: nu
   };
 }
 
-function startForegroundNotifications(messaging: ReturnType<typeof getMessaging>): void {
+function startForegroundNotifications(messaging: Messaging): void {
   if (foregroundListenerStarted) return;
   foregroundListenerStarted = true;
   onMessage(messaging, (payload: MessagePayload) => {
@@ -188,6 +223,7 @@ function startForegroundNotifications(messaging: ReturnType<typeof getMessaging>
 }
 
 export async function initialiseNotificationForegroundListener(): Promise<void> {
+  if (foregroundListenerStarted) return;
   try {
     const messaging = await getSupportedMessaging();
     startForegroundNotifications(messaging);
