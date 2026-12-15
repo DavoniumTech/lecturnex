@@ -338,3 +338,5 @@ addedUiTranslations.fr["If the share chooser does not appear, open LECTURENEX in
 addedUiTranslations.zh["If the share chooser does not appear, open LECTURENEX in Chrome and try again. Some in-app browsers do not support sharing files."] = "如果没有出现分享菜单，请在 Chrome 中打开 LECTURENEX 并重试。某些应用内浏览器不支持文件分享。";
 const libraryNavigationTranslations: Record<Exclude<UiLanguage,"en">,Record<string,string>> = {"ha":{"View full library":"Duba cikakkiyar ma'ajiya"},"ar":{"View full library":"عرض المكتبة كاملة"},"es":{"View full library":"Ver biblioteca completa"},"fr":{"View full library":"Voir toute la bibliothèque"},"zh":{"View full library":"查看完整资料库"}};
 for (const language of Object.keys(libraryNavigationTranslations) as Array<Exclude<UiLanguage,"en">>) Object.assign(dictionaries[language], libraryNavigationTranslations[language]);
+
+for (const language of Object.keys(addedUiTranslations) as Array<Exclude<UiLanguage,"en">>) Object.assign(dictionaries[language], addedUiTranslations[language]);
