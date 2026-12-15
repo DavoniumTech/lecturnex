@@ -325,9 +325,11 @@ function syncLanguageControlSize(): void {
   const profileStyle = getComputedStyle(document.querySelector<HTMLElement>(".profile-chip")!);
   languageSelect.style.borderColor = profileStyle.borderColor;
   languageSelect.style.backgroundColor = profileStyle.backgroundColor;
-  languageSelect.style.color = profileStyle.color;
-  languageSelect.style.boxShadow = profileStyle.boxShadow;
+  languageSelect.style.color = "transparent";
   languageSelect.style.font = avatarStyle.font;
+  languageSelect.style.fontSize = "0";
+  languageSelect.style.padding = "0";
+  languageSelect.style.boxShadow = profileStyle.boxShadow;
 }
 
 function applyTheme() {
