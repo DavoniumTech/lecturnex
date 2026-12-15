@@ -65,6 +65,7 @@ let accountUsage = { ...DEFAULT_ACCOUNT_USAGE };
 const LIBRARY_PAGE_SIZE = 50;
 let libraryPage = 0;
 let libraryTotal = 0;
+let libraryCachedTotal = 0;
 let librarySearchQuery = "";
 let librarySearchTimer: number | null = null;
 let modal: "course" | null = null;
@@ -930,13 +931,14 @@ function libraryView() {
   }
   const libraryPages = Math.max(1, Math.ceil(libraryTotal / LIBRARY_PAGE_SIZE));
   const libraryPercent = accountUsage.available ? Math.min(100, Math.round((accountUsage.libraryDocumentsUsed / Math.max(1, accountUsage.maxLibraryDocuments)) * 100)) : 0;
+  const libraryCountLabel = accountUsage.available ? accountUsage.libraryDocumentsUsed + " " + translateUiText("of", uiLanguage) + " " + accountUsage.maxLibraryDocuments + " " + translateUiText("documents", uiLanguage) : libraryCachedTotal + " " + translateUiText("cached documents", uiLanguage);
   const formatLibraryBytes = (bytes: number) => bytes <= 0 ? "0 KB" : bytes < 1024 * 1024 ? Math.max(1, Math.round(bytes / 1024)) + " KB" : (bytes / (1024 * 1024)).toFixed(1) + " MB";
   const libraryStorageLabel = formatLibraryBytes(accountUsage.libraryBytesUsed) + " of " + formatLibraryBytes(accountUsage.maxLibraryBytes) + " used";
   return `
     <section class="page-intro-row"><div><span class="eyebrow">YOUR ACADEMIC WORK</span><h2>Everything you've saved</h2><p>Return to a teaching document or continue developing an idea.</p></div><button class="button button-primary" data-page="create">${icon("plus", 17)} Create something</button></section>
     <section class="library-capacity-panel">
-      <div class="library-capacity-copy"><span class="eyebrow">${translateUiText("YOUR PRIVATE LIBRARY", uiLanguage)}</span><strong>${accountUsage.available ? accountUsage.libraryDocumentsUsed : libraryTotal} ${translateUiText("of", uiLanguage)} ${accountUsage.maxLibraryDocuments} ${translateUiText("documents", uiLanguage)}</strong><small>${accountUsage.available ? libraryStorageLabel : translateUiText("Workspace capacity will appear when your account syncs.", uiLanguage)} · ${translateUiText("Your saved work is never automatically deleted.", uiLanguage)}</small></div>
-      <div class="library-capacity-meter" role="progressbar" aria-label="Saved library capacity" aria-valuemin="0" aria-valuemax="${accountUsage.maxLibraryDocuments}" aria-valuenow="${accountUsage.available ? accountUsage.libraryDocumentsUsed : libraryTotal}"><span style="width:${libraryPercent}%"></span></div>
+      <div class="library-capacity-copy"><span class="eyebrow">${translateUiText("YOUR PRIVATE LIBRARY", uiLanguage)}</span><strong>${libraryCountLabel}</strong><small>${accountUsage.available ? libraryStorageLabel : translateUiText("Workspace capacity will appear when your account syncs.", uiLanguage)} · ${translateUiText("Your saved work is never automatically deleted.", uiLanguage)}</small></div>
+      <div class="library-capacity-meter" role="progressbar" aria-label="Saved library capacity" aria-valuemin="0" aria-valuemax="${accountUsage.maxLibraryDocuments}" aria-valuenow="${accountUsage.available ? accountUsage.libraryDocumentsUsed : libraryCachedTotal}"><span style="width:${libraryPercent}%"></span></div>
     </section>
     <div class="library-toolbar"><div class="search-box">${icon("search", 17)}<input id="library-search" type="search" value="${escapeHtml(librarySearchQuery)}" placeholder="Search your saved work..." aria-label="Search documents"></div><span class="result-count">${libraryTotal} ${libraryTotal === 1 ? "document" : "documents"}</span></div>
     <div id="library-list">${documents.length ? `<div class="document-list library-list">${documents.map(documentRow).join("")}</div>` : librarySearchQuery ? '<div class="empty-search">No saved work matches that search.</div>' : emptyState("library", "Your library is empty", "When you create lecture notes, plans or assessments, they will be saved here.", "create", "Create your first document")}</div>
@@ -2022,7 +2024,7 @@ function navigate(next: Page) {
   }
   if (next === "privacy" || next === "terms") legalReturnPage = page;
   if (next === "settings") settingsSection = "overview";
-  if (next === "library") { libraryPage = 0; librarySearchQuery = ""; libraryTotal = 0; }
+  if (next === "library") { libraryPage = 0; librarySearchQuery = ""; libraryTotal = 0; libraryCachedTotal = 0; }
   page = next;
   selectedCourseId = null;
   createTaskPreset = null;
@@ -2073,8 +2075,26 @@ async function loadLibrary() {
   const requestedUserId = currentUser?.id;
   if (currentUser && (offlineAccess || !navigator.onLine)) {
     await restoreCachedWorkspace(currentUser.id);
-    libraryTotal = documents.length;
+    const cachedDocuments = documents;
+    libraryCachedTotal = cachedDocuments.length;
+    if (page === "library") {
+      const query = librarySearchQuery.trim().toLocaleLowerCase();
+      const filtered = cachedDocuments.filter((doc) =>
+        doc.title.toLocaleLowerCase().includes(query) ||
+        doc.document_type.replaceAll("_", " ").toLocaleLowerCase().includes(query) ||
+        (doc.input_summary || "").toLocaleLowerCase().includes(query),
+      );
+      libraryTotal = filtered.length;
+      documents = filtered.slice(libraryPage * LIBRARY_PAGE_SIZE, (libraryPage + 1) * LIBRARY_PAGE_SIZE);
+    } else {
+      libraryTotal = cachedDocuments.length;
+    }
     if (page === "library" || page === "courses" || page === "create") render();
+    if (preserveSearchFocus && page === "library") {
+      const searchInput = document.getElementById("library-search") as HTMLInputElement | null;
+      searchInput?.focus();
+      if (searchInput && searchCaret !== null) searchInput.setSelectionRange(searchCaret, searchCaret);
+    }
     return;
   }
   if (!requestedUserId) return;
@@ -2095,13 +2115,19 @@ async function loadLibrary() {
         await loadLibrary();
         return;
       }
-      if (usageResult.status === "fulfilled") accountUsage = usageResult.value;
+      if (usageResult.status === "fulfilled") {
+        accountUsage = usageResult.value;
+        libraryCachedTotal = usageResult.value.libraryDocumentsUsed;
+      } else {
+        libraryCachedTotal = Math.max(libraryCachedTotal, pageResult.value.count);
+      }
     } else {
       documents = await listDocuments(100);
       libraryTotal = documents.length;
+      libraryCachedTotal = documents.length;
     }
     if (currentUser?.id !== requestedUserId) return;
-    void saveWorkspaceSnapshot(requestedUserId, "documents", documents).catch(() => undefined);
+    if (page !== "library") void saveWorkspaceSnapshot(requestedUserId, "documents", documents).catch(() => undefined);
     if (page === "library" || page === "courses" || page === "create") render();
     if (preserveSearchFocus && page === "library") {
       const searchInput = document.getElementById("library-search") as HTMLInputElement | null;
