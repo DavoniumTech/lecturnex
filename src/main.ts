@@ -318,7 +318,7 @@ function applyTheme() {
   document.documentElement.style.setProperty("--text-scale", scales[fontScale] || "1.08");
   document.querySelector('meta[name="theme-color"]')?.setAttribute(
     "content",
-    effective === "dark" ? "#050505" : "#f6f8f6",
+    effective === "dark" ? "#101113" : "#f6f8f6",
   );
 }
 
