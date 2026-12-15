@@ -265,22 +265,22 @@ export async function downloadPowerPoint(metadata: AcademicExportMetadata): Prom
 }
 
 function stripPresentationNotesForHandout(markdown: string): string {
-  const source = String(markdown || "").replace(/^\\s*<!--LECTURENEX_THEME:(classic|minimal|vibrant)-->\\s*/i, "");
+  const source = String(markdown || "").replace(/^\s*<!--LECTURENEX_THEME:(classic|minimal|vibrant)-->\s*/i, "");
   const output: string[] = [];
   let skippingNotes = false;
-  for (const line of source.split(/\\r?\\n/)) {
-    if (/^\\s*(?:\\*\\*)?presenter notes?:/i.test(line)) {
+  for (const line of source.split(/\r?\n/)) {
+    if (/^\s*(?:\*\*)?presenter notes?(?:\*\*)?:/i.test(line)) {
       skippingNotes = true;
       continue;
     }
     if (skippingNotes) {
       if (!line.trim()) { skippingNotes = false; continue; }
-      if (/^\\s*#{1,6}\\s/.test(line)) skippingNotes = false;
+      if (/^\s*#{1,6}\s/.test(line)) skippingNotes = false;
       else continue;
     }
     output.push(line);
   }
-  return output.join("\\n");
+  return output.join("\n");
 }
 
 export function buildHandoutHtml(metadata: AcademicExportMetadata): string {
