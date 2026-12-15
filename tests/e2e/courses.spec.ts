@@ -122,9 +122,9 @@ test.beforeEach(async ({ page }) => {
 
     if (resource === "lecturnex_plan_catalog" && request.method() === "GET") {
       const plans = [
-        { plan_key: "free", display_name: "Free", daily_ai_credits: 5, max_exam_questions: 10, enabled: true },
-        { plan_key: "pro", display_name: "Pro", daily_ai_credits: 30, max_exam_questions: 50, enabled: true },
-        { plan_key: "extended_pro", display_name: "Extended Pro", daily_ai_credits: 100, max_exam_questions: 100, enabled: true },
+        { plan_key: "free", display_name: "Free", daily_ai_credits: 5, max_exam_questions: 5, max_presentation_slides: 5, max_courses: 5, enabled: true },
+        { plan_key: "pro", display_name: "Pro", daily_ai_credits: 30, max_exam_questions: 50, max_presentation_slides: 15, max_courses: 25, enabled: true },
+        { plan_key: "extended_pro", display_name: "Extended Pro", daily_ai_credits: 100, max_exam_questions: 100, max_presentation_slides: 30, max_courses: 100, enabled: true },
       ];
       const selectedPlan = url.searchParams.get("plan_key")?.replace("eq.", "") || "free";
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(plans.filter((plan) => plan.plan_key === selectedPlan)) });
@@ -279,11 +279,26 @@ test("exam setup respects the plan question cap and lets the lecturer set total 
   await page.locator('[data-page="create"]:visible').first().click();
   await page.locator("#taskType").selectOption("exam_questions");
   await expect(page.locator("#exam-fields")).toBeVisible();
-  await expect(page.locator("#questionCount option").last()).toHaveAttribute("value", "10");
-  await expect(page.locator("#questionCount option").filter({ hasText: "20" })).toHaveCount(0);
+  await expect(page.locator("#questionCount option").last()).toHaveAttribute("value", "100");
+  await expect(page.locator("#questionCount option[value="5"]")).toBeEnabled();
+  await expect(page.locator("#questionCount option[value="10"]")).toBeDisabled();
+  await expect(page.locator("#questionCount option[value="20"]")).toBeDisabled();
+  await expect(page.locator("#questionCount option[value="100"]")).toContainText("🔒");
   await expect(page.locator("#totalMarks")).toHaveValue("100");
   await page.locator("#totalMarks").fill("80");
   await expect(page.locator("#totalMarks")).toHaveValue("80");
+});
+
+test("Free plan keeps larger presentation sizes visible with Pro locks", async ({ page }) => {
+  await page.locator('[data-page="create"]:visible').first().click();
+  await page.locator("#taskType").selectOption("presentation_deck");
+  await expect(page.locator("#presentation-fields")).toBeVisible();
+  await expect(page.locator("#slideCount option[value="5"]")).toBeEnabled();
+  for (const size of ["8", "10", "15", "30"]) {
+    const option = page.locator(`#slideCount option[value="${size}"]`);
+    await expect(option).toBeDisabled();
+    await expect(option).toContainText("🔒");
+  }
 });
 
 test("workspace navigation uses separate app screens without document-level scrolling", async ({ page }) => {
