@@ -3391,10 +3391,14 @@ app.addEventListener("submit", async (event) => {
         title: result.document!.title,
         content: result.document!.contentMarkdown,
       };
-      if (currentUser) {
-        void listDocuments(100).then((cachedDocuments) =>
-          saveWorkspaceSnapshot(currentUser!.id, "documents", cachedDocuments)
-        ).catch(() => undefined);
+      const cacheOwnerId = currentUser?.id;
+      if (cacheOwnerId) {
+        void listDocuments(100).then((cachedDocuments) => {
+          if (currentUser?.id === cacheOwnerId) {
+            return saveWorkspaceSnapshot(cacheOwnerId, "documents", cachedDocuments);
+          }
+          return undefined;
+        }).catch(() => undefined);
       }
       const completedTask = String(data.get("taskType") || "");
       let workflowPersistenceWarning = "";
