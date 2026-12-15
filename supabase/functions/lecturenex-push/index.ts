@@ -185,7 +185,7 @@ Deno.serve(async (req: Request) => {
       const eventName = String(body.event || "");
       const template = templates[eventName];
       if (!template) return reply({ error: "unsupported_notification_event" }, 400);
-      if (action === "event" && eventName !== "academic_completed") return reply({ error: "event_requires_trusted_backend" }, 403);
+      if (action === "event" && !["academic_completed", "account_security"].includes(eventName)) return reply({ error: "event_requires_trusted_backend" }, 403);
       if (prefs?.[template.preference] === false) return reply({ success: true, skipped: true, reason: "category_disabled" });
       title = template.title;
       messageBody = template.body(body as Record<string, unknown>).slice(0, 500);
