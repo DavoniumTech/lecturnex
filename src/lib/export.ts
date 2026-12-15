@@ -181,7 +181,7 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
     x: 0.92, y: 3.75, w: 10.6, h: 0.55, fontFace: "Aptos", fontSize: 13, color: "D4E1EC", margin: 0, breakLine: false, fit: "shrink",
   });
   cover.addShape(pptx.ShapeType.roundRect, { x: 0.9, y: 5.45, w: 3.25, h: 0.62, rectRadius: 0.08, line: { color: "FFFFFF", transparency: 82 }, fill: { color: "FFFFFF", transparency: 91 } });
-  cover.addText("TEACH • LEARN • GROW", { x: 1.12, y: 5.65, w: 2.8, h: 0.18, fontFace: "Aptos", fontSize: 9, bold: true, charSpacing: 1.1, color: "FFFFFF", align: "center", margin: 0 });
+  cover.addText("MORE TIME FOR TEACHING", { x: 1.12, y: 5.65, w: 2.8, h: 0.18, fontFace: "Aptos", fontSize: 9, bold: true, charSpacing: 1.1, color: "FFFFFF", align: "center", margin: 0 });
   if (brand) cover.addText("LECTURENEX", { x: 0.92, y: 6.88, w: 2.4, h: 0.22, fontFace: "Aptos", fontSize: 9, bold: true, charSpacing: 1.7, color: "C7D7E5", margin: 0 });
   cover.addText("Academic material prepared for teaching and learning", { x: 7.15, y: 6.88, w: 5.15, h: 0.22, fontFace: "Aptos", fontSize: 8, color: "AFC2D3", align: "right", margin: 0 });
 
