@@ -1,7 +1,7 @@
 import { supabase } from "./lib/supabase";
 import { APP_URL, COMPANY_URL, PRIVACY_EMAIL } from "./lib/config";
 import { getLegacyHostRedirect } from "./lib/canonicalHost";
-import { createCourse, deleteDocument, getDashboardData, getProfile, listCourses, listDocuments, saveProfile, setCourseActive, updateCourse, updateDocument } from "./lib/data";
+import { createCourse, deleteDocument, getDashboardData, getProfile, listCourses, listDocuments, listLibraryDocuments, saveProfile, setCourseActive, updateCourse, updateDocument } from "./lib/data";
 import { generateAcademicWork } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
@@ -62,6 +62,11 @@ let loadingData = false;
 let notice = "";
 let noticeType: "success" | "error" | "info" = "info";
 let accountUsage = { ...DEFAULT_ACCOUNT_USAGE };
+const LIBRARY_PAGE_SIZE = 50;
+let libraryPage = 0;
+let libraryTotal = 0;
+let librarySearchQuery = "";
+let librarySearchTimer: number | null = null;
 let modal: "course" | null = null;
 let modalCourseTitle = "";
 let selectedDocument: AcademicDocument | null = null;
@@ -923,10 +928,19 @@ function libraryView() {
         ${editingDocument ? `<form id="document-edit-form" class="document-edit-form"><label class="field-label" for="edit-document-title">Document title</label><input class="form-control" id="edit-document-title" name="title" required maxlength="180" value="${escapeHtml(selectedDocument.title)}"/><label class="field-label" for="edit-document-content">Your document</label><textarea class="form-control textarea document-editor" id="edit-document-content" name="content_markdown" required rows="20">${escapeHtml(selectedDocument.content_markdown)}</textarea><p class="field-help">You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.</p><div class="modal-actions"><button type="button" class="button button-secondary" data-action="cancel-document-edit">Cancel</button><button type="submit" class="button button-primary" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save changes"}</button></div></form>` : `<article class="markdown-content document-reading" dir="auto">${markdownToHtml(selectedDocument.content_markdown)}</article>${sourceDocumentsView(selectedDocument)}`}
       </section>`;
   }
+  const libraryPages = Math.max(1, Math.ceil(libraryTotal / LIBRARY_PAGE_SIZE));
+  const libraryPercent = accountUsage.available ? Math.min(100, Math.round((accountUsage.libraryDocumentsUsed / Math.max(1, accountUsage.maxLibraryDocuments)) * 100)) : 0;
+  const libraryStorageMb = (accountUsage.libraryBytesUsed / (1024 * 1024)).toFixed(1);
+  const libraryStorageLimitMb = (accountUsage.maxLibraryBytes / (1024 * 1024)).toFixed(0);
   return `
     <section class="page-intro-row"><div><span class="eyebrow">YOUR ACADEMIC WORK</span><h2>Everything you've saved</h2><p>Return to a teaching document or continue developing an idea.</p></div><button class="button button-primary" data-page="create">${icon("plus", 17)} Create something</button></section>
-    <div class="library-toolbar"><div class="search-box">${icon("search", 17)}<input id="library-search" type="search" placeholder="Search your saved work..." aria-label="Search documents"></div><span class="result-count">${documents.length} ${documents.length === 1 ? "document" : "documents"}</span></div>
-    <div id="library-list">${documents.length ? `<div class="document-list library-list">${documents.map(documentRow).join("")}</div>` : emptyState("library", "Your library is empty", "When you create lecture notes, plans or assessments, they will be saved here.", "create", "Create your first document")}</div>`;
+    <section class="library-capacity-panel">
+      <div class="library-capacity-copy"><span class="eyebrow">YOUR PRIVATE LIBRARY</span><strong>${accountUsage.available ? accountUsage.libraryDocumentsUsed : libraryTotal} of ${accountUsage.maxLibraryDocuments} documents</strong><small>${accountUsage.available ? libraryStorageMb + " MB of " + libraryStorageLimitMb + " MB used" : "Workspace capacity will appear when your account syncs."} · Your saved work is never automatically deleted.</small></div>
+      <div class="library-capacity-meter" role="progressbar" aria-label="Saved library capacity" aria-valuemin="0" aria-valuemax="${accountUsage.maxLibraryDocuments}" aria-valuenow="${accountUsage.available ? accountUsage.libraryDocumentsUsed : libraryTotal}"><span style="width:${libraryPercent}%"></span></div>
+    </section>
+    <div class="library-toolbar"><div class="search-box">${icon("search", 17)}<input id="library-search" type="search" value="${escapeHtml(librarySearchQuery)}" placeholder="Search your saved work..." aria-label="Search documents"></div><span class="result-count">${libraryTotal} ${libraryTotal === 1 ? "document" : "documents"}</span></div>
+    <div id="library-list">${documents.length ? `<div class="document-list library-list">${documents.map(documentRow).join("")}</div>` : librarySearchQuery ? '<div class="empty-search">No saved work matches that search.</div>' : emptyState("library", "Your library is empty", "When you create lecture notes, plans or assessments, they will be saved here.", "create", "Create your first document")}</div>
+    ${libraryTotal > LIBRARY_PAGE_SIZE ? `<nav class="library-pagination" aria-label="Library pages"><span>Page ${libraryPage + 1} of ${libraryPages}</span><div><button class="button button-secondary" type="button" data-action="library-page-prev" ${libraryPage <= 0 ? "disabled" : ""}>Previous</button><button class="button button-secondary" type="button" data-action="library-page-next" ${libraryPage + 1 >= libraryPages ? "disabled" : ""}>Next</button></div></nav>` : ""}`;
 }
 
 function offlineView() {
@@ -2008,6 +2022,7 @@ function navigate(next: Page) {
   }
   if (next === "privacy" || next === "terms") legalReturnPage = page;
   if (next === "settings") settingsSection = "overview";
+  if (next === "library") { libraryPage = 0; librarySearchQuery = ""; libraryTotal = 0; }
   page = next;
   selectedCourseId = null;
   createTaskPreset = null;
@@ -2053,17 +2068,41 @@ async function loadCourses() {
 }
 
 async function loadLibrary() {
+  const requestedUserId = currentUser?.id;
   if (currentUser && (offlineAccess || !navigator.onLine)) {
     await restoreCachedWorkspace(currentUser.id);
+    libraryTotal = documents.length;
     if (page === "library" || page === "courses" || page === "create") render();
     return;
   }
+  if (!requestedUserId) return;
   try {
-    documents = await listDocuments(100);
-    if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "documents", documents).catch(() => undefined);
+    if (page === "library") {
+      const requestedPage = libraryPage;
+      const requestedSearch = librarySearchQuery;
+      const [pageResult, usageResult] = await Promise.allSettled([
+        listLibraryDocuments(requestedUserId, requestedPage, requestedSearch, LIBRARY_PAGE_SIZE),
+        loadAccountUsage(requestedUserId),
+      ]);
+      if (currentUser?.id !== requestedUserId || page !== "library" || requestedPage !== libraryPage || requestedSearch !== librarySearchQuery) return;
+      if (pageResult.status === "rejected") throw pageResult.reason;
+      documents = pageResult.value.documents;
+      libraryTotal = pageResult.value.count;
+      if (!documents.length && libraryTotal > 0 && libraryPage > 0) {
+        libraryPage = Math.max(0, Math.ceil(libraryTotal / LIBRARY_PAGE_SIZE) - 1);
+        await loadLibrary();
+        return;
+      }
+      if (usageResult.status === "fulfilled") accountUsage = usageResult.value;
+    } else {
+      documents = await listDocuments(100);
+      libraryTotal = documents.length;
+    }
+    if (currentUser?.id !== requestedUserId) return;
+    void saveWorkspaceSnapshot(requestedUserId, "documents", documents).catch(() => undefined);
     if (page === "library" || page === "courses" || page === "create") render();
   } catch (error) {
-    if (currentUser) await restoreCachedWorkspace(currentUser.id);
+    if (currentUser?.id === requestedUserId) await restoreCachedWorkspace(requestedUserId);
     setNotice(friendlyError(error), "error");
   }
 }
@@ -2311,6 +2350,14 @@ app.addEventListener("click", async (event) => {
   }
 
   const action = button.dataset.action;
+  if (action === "library-page-prev") {
+    if (libraryPage > 0) { libraryPage -= 1; void loadLibrary(); }
+    return;
+  } else if (action === "library-page-next") {
+    const maxPage = Math.max(0, Math.ceil(libraryTotal / LIBRARY_PAGE_SIZE) - 1);
+    if (libraryPage < maxPage) { libraryPage += 1; void loadLibrary(); }
+    return;
+  }
   if (action === "dismiss-workflow-prompt" && button.classList.contains("workflow-prompt-backdrop") && target !== button) return;
   if (action === "dismiss-workflow-prompt") {
     workflowPromptOpen = false;
@@ -2639,10 +2686,9 @@ app.addEventListener("click", async (event) => {
     render();
     try {
       await deleteDocument(documentToDelete.id);
-      documents = documents.filter((item) => item.id !== documentToDelete.id);
       selectedDocument = null;
       editingDocument = false;
-      if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "documents", documents).catch(() => undefined);
+      await loadLibrary();
       setNotice("Document deleted from your library.", "success");
     } catch (error) {
       setNotice(friendlyError(error), "error");
@@ -3217,8 +3263,7 @@ app.addEventListener("submit", async (event) => {
         title: String(data.get("title") || "").trim(),
         content_markdown: String(data.get("content_markdown") || "").trim(),
       });
-      documents = await listDocuments(100);
-      if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "documents", documents).catch(() => undefined);
+      await loadLibrary();
       editingDocument = false;
       notice = "Your changes have been saved to your library.";
       noticeType = "success";
@@ -3494,18 +3539,13 @@ app.addEventListener("input", (event) => {
     return;
   }
   if (target.id !== "library-search") return;
-  const query = target.value.toLowerCase();
-  const filtered = documents.filter((doc) =>
-    doc.title.toLowerCase().includes(query) ||
-    doc.document_type.replaceAll("_", " ").includes(query) ||
-    (doc.input_summary || "").toLowerCase().includes(query),
-  );
-  const container = document.querySelector("#library-list");
-  if (container) {
-    container.innerHTML = filtered.length
-      ? `<div class="document-list library-list">${filtered.map(documentRow).join("")}</div>`
-      : '<div class="empty-search">No saved work matches that search.</div>';
-  }
+  librarySearchQuery = target.value;
+  libraryPage = 0;
+  if (librarySearchTimer !== null) window.clearTimeout(librarySearchTimer);
+  librarySearchTimer = window.setTimeout(() => {
+    librarySearchTimer = null;
+    void loadLibrary();
+  }, 300);
 });
 
 // Authentication is enforced by Supabase. Profile loading is deliberately
