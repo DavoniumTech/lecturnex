@@ -1686,7 +1686,7 @@ async function loadNotificationPreferencesForUser(userId: string): Promise<void>
       // Re-register the current token silently on a returning device; no token copying or manual support is needed.
       void enablePushNotifications(userId).catch((error) => console.warn("Push device token refresh failed:", error));
     }
-    if (page === "settings" && settingsSection === "notifications") render();
+    render(); // Refresh the shell so the opt-in toast can appear on every signed-in page.
   } catch (error) { console.warn("Notification preferences could not load:", error); }
 }
 async function loadNotificationPage(): Promise<void> {
@@ -1713,7 +1713,7 @@ function notificationsView(): string {
       ${notificationsError ? `<div class="notice notice-error" role="alert">${escapeHtml(notificationsError)}</div>` : ""}
       ${notificationsLoading && !notificationRows.length ? '<div class="loading-line">Loading notifications…</div>' : ""}
       ${!notificationsLoading && !notificationsError && !notificationRows.length ? `<div class="notifications-empty"><span class="settings-symbol">${icon("bell",24)}</span><h3>You are all caught up</h3><p>When something important happens in your Lecturenex workspace, it will appear here.</p><button type="button" class="button button-secondary" data-page="settings">Notification settings</button></div>` : ""}
-      <div class="notification-list">
+      <div class="notification-list" aria-live="polite" aria-relevant="additions removals">
         ${notificationRows.map((item) => `<article class="notification-item ${item.read_at ? "is-read" : "is-unread"}">
           <span class="notification-item-dot" aria-hidden="true"></span>
           <button type="button" class="notification-item-open" data-action="open-notification" data-id="${escapeHtml(item.id)}">
