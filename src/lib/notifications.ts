@@ -24,6 +24,8 @@ export type NotificationPreferences = {
   academic_enabled: boolean;
   product_updates_enabled: boolean;
   weekly_digest_enabled: boolean;
+  security_enabled: boolean;
+  engagement_enabled: boolean;
 };
 
 export type LecturerNotification = {
@@ -43,6 +45,8 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   academic_enabled: true,
   product_updates_enabled: true,
   weekly_digest_enabled: true,
+  security_enabled: true,
+  engagement_enabled: true,
 };
 
 let messagingInstance: Messaging | null = null;
@@ -142,7 +146,7 @@ export async function disablePushNotifications(userId: string): Promise<void> {
 
 export async function loadNotificationPreferences(userId: string): Promise<NotificationPreferences> {
   const { data, error } = await supabase.from("notification_preferences")
-    .select("in_app_enabled,push_enabled,billing_enabled,academic_enabled,product_updates_enabled,weekly_digest_enabled")
+    .select("in_app_enabled,push_enabled,billing_enabled,academic_enabled,product_updates_enabled,weekly_digest_enabled,security_enabled,engagement_enabled")
     .eq("owner_user_id", userId)
     .maybeSingle();
   if (error) throw new Error(error.message);
