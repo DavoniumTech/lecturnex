@@ -664,6 +664,7 @@ function homeView() {
         <button type="button" class="action-card" data-action="quick-create" data-task="lesson_plan"><span class="action-icon amber"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><strong>Plan a lesson</strong></button>
         <button type="button" class="action-card" data-action="quick-create" data-task="lecture_notes"><span class="action-icon blue"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg></span><strong>Prepare lecture notes</strong></button>
         <button type="button" class="action-card" data-action="quick-create" data-task="exam_questions"><span class="action-icon green"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6a1.5 1.5 0 0 0-3-1 1.5 1.5 0 0 0-3 1ZM9 11h6M9 15h6"/></svg></span><strong>Create exam questions</strong></button>
+        <button type="button" class="action-card" data-action="quick-create" data-task="research_summary"><span class="action-icon mint">${icon("workflow", 18)}</span><strong>Build a complete teaching pack</strong><small>Research → lesson → notes → assessment → marking guide</small></button>
       </div>
     </section>
     <section class="section-block recent-section">
@@ -810,6 +811,7 @@ const taskOptions: Array<{ value: string; label: string; description: string }> 
   { value: "exam_questions", label: "Create exam questions", description: "Prepare assessment questions based on saved lecture notes." },
   { value: "marking_guide", label: "Marking guide", description: "Define clear criteria and partial-credit guidance." },
   { value: "course_outline", label: "Course outline", description: "Organise course aims, outcomes and weekly topics." },
+  { value: "presentation_deck", label: "Create a presentation", description: "Build an editable slide deck with lecturer presenter notes and a selected visual style." },
 ];
 
 function createView() {
@@ -861,6 +863,7 @@ function createView() {
           </div>
           <div class="conditional-fields" id="lesson-fields" ${chosen === "lesson_plan" ? "" : "hidden"}><label class="field-label" for="durationMinutes">Lesson duration</label><select class="form-control" id="durationMinutes" name="durationMinutes"><option value="45">45 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option><option value="120">2 hours</option></select></div>
           <div class="conditional-fields" id="research-fields" ${chosen === "research_summary" ? "" : "hidden"}><label class="field-label" for="sourceText">Research text to analyse</label><textarea class="form-control textarea" id="sourceText" name="sourceText" rows="6" placeholder="Paste an abstract, article excerpt or research notes here. Use material you are permitted to share."></textarea><span class="field-help">At least 100 characters. LECTURENEX analyses what you provide; it does not invent citations.</span></div>
+          <div class="conditional-fields" id="presentation-fields" ${chosen === "presentation_deck" ? "" : "hidden"}><div class="field-row"><div class="field-grow"><label class="field-label" for="slideCount">Number of slides</label><select class="form-control" id="slideCount" name="slideCount"><option value="6">6 slides</option><option value="8" selected>8 slides</option><option value="10">10 slides</option><option value="12">12 slides</option></select><span class="field-help">Choose a focused deck that is easy to teach from.</span></div><div class="field-grow"><label class="field-label" for="presentationStyle">Presentation style</label><select class="form-control" id="presentationStyle" name="presentationStyle"><option value="classic">University professional</option><option value="minimal">Minimal and clean</option><option value="vibrant">Visual and engaging</option></select></div></div><p class="field-help">Each slide includes lecturer-facing presenter notes in the editable PowerPoint. Your institution and lecturer details are added from your academic profile.</p></div>
           <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
           <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>
           <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Your work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save task offline</button><button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
@@ -2583,6 +2586,8 @@ app.addEventListener("click", async (event) => {
       sourceDocumentIds: data.getAll("sourceDocumentIds").map(String).slice(0, 5),
       learningOutcomes: String(data.get("learningOutcomes") || "").split("\n").map((item) => item.trim()).filter(Boolean).slice(0, 8),
       bloomFocus: String(data.get("bloomFocus") || "balanced") as NonNullable<OfflineTaskPayload["bloomFocus"]>,
+      slideCount: Number(data.get("slideCount") || 8),
+      presentationStyle: String(data.get("presentationStyle") || "classic"),
     };
     const taskText = [
       "Task: " + taskPayload.taskType,
@@ -2664,6 +2669,8 @@ app.addEventListener("click", async (event) => {
       setValue("#bloomFocus", task.bloomFocus || "balanced");
       setValue("#difficulty", task.difficulty);
       setValue("#durationMinutes", String(task.durationMinutes));
+      setValue("#slideCount", String(task.slideCount || 8));
+      setValue("#presentationStyle", task.presentationStyle || "classic");
       setValue("#extraContext", task.extraContext);
       const sourceText = form.querySelector<HTMLTextAreaElement>("#sourceText");
       if (sourceText) sourceText.value = "";
@@ -3155,6 +3162,8 @@ app.addEventListener("submit", async (event) => {
         durationMinutes: Number(data.get("durationMinutes") || 60),
         sourceText: String(data.get("sourceText") || ""),
         sourceDocumentIds: data.getAll("sourceDocumentIds").map(String),
+        slideCount: Number(data.get("slideCount") || 8),
+        presentationStyle: String(data.get("presentationStyle") || "classic") as "classic" | "minimal" | "vibrant",
       });
       await refreshAccountUsage(true);
       generatedDocument = {
@@ -3315,9 +3324,11 @@ app.addEventListener("change", async (event) => {
     const exam = document.querySelector<HTMLElement>("#exam-fields");
     const lesson = document.querySelector<HTMLElement>("#lesson-fields");
     const research = document.querySelector<HTMLElement>("#research-fields");
+    const presentation = document.querySelector<HTMLElement>("#presentation-fields");
     if (exam) exam.hidden = taskType !== "exam_questions";
     if (lesson) lesson.hidden = taskType !== "lesson_plan";
     if (research) research.hidden = taskType !== "research_summary";
+    if (presentation) presentation.hidden = taskType !== "presentation_deck";
     const sourceSlot = document.querySelector<HTMLElement>("#source-document-panel-slot");
     if (sourceSlot) sourceSlot.innerHTML = sourceDocumentPicker(courseId, taskType);
     return;
@@ -3574,4 +3585,5 @@ type GenerateInputTask =
   | "exam_questions"
   | "marking_guide"
   | "course_outline"
-  | "research_summary";
+  | "research_summary"
+  | "presentation_deck";
