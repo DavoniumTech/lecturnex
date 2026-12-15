@@ -226,7 +226,7 @@ function startForegroundNotifications(messaging: Messaging): void {
   onMessage(messaging, (payload: MessagePayload) => {
     const title = payload.notification?.title || "LECTURENEX";
     const body = payload.notification?.body || "You have a new notification.";
-    const url = payload.data?.url || "https://lecturenex.davoniumtech.com/#notifications";
+    const url = "https://lecturenex.davoniumtech.com/#notifications";
     if (Notification.permission === "granted") {
       void navigator.serviceWorker.ready.then((registration) => registration.showNotification(title, {
         body,
