@@ -1116,8 +1116,8 @@ function settingsView() {
             <label class="notification-preference"><span><strong>Outside-app push notifications</strong><small>Receive browser notifications on this device after you grant permission.</small></span><input id="pref-push" type="checkbox" ${notificationPreferences.push_enabled ? "checked" : ""}></label>
             <label class="notification-preference"><span><strong>Billing and subscription</strong><small>Receipts, payment updates and renewal reminders.</small></span><input id="pref-billing" type="checkbox" ${notificationPreferences.billing_enabled ? "checked" : ""}></label>
             <label class="notification-preference"><span><strong>Academic work</strong><small>Important updates about generated or processed academic work.</small></span><input id="pref-academic" type="checkbox" ${notificationPreferences.academic_enabled ? "checked" : ""}></label>
-            <label class="notification-preference"><span><strong>Product announcements</strong><small>Occasional important product changes. Off by default.</small></span><input id="pref-product" type="checkbox" ${notificationPreferences.product_updates_enabled ? "checked" : ""}></label>
-            <label class="notification-preference"><span><strong>Weekly digest</strong><small>A useful weekly summary. Off by default.</small></span><input id="pref-weekly" type="checkbox" ${notificationPreferences.weekly_digest_enabled ? "checked" : ""}></label>
+            <label class="notification-preference"><span><strong>Product announcements</strong><small>Occasional important product changes. On by default. You can switch it off anytime.</small></span><input id="pref-product" type="checkbox" ${notificationPreferences.product_updates_enabled ? "checked" : ""}></label>
+            <label class="notification-preference"><span><strong>Weekly digest</strong><small>A useful weekly summary. On by default. You can switch it off anytime.</small></span><input id="pref-weekly" type="checkbox" ${notificationPreferences.weekly_digest_enabled ? "checked" : ""}></label>
           </div>
           <div class="generate-actions notification-actions">
             <button type="button" class="button button-primary" data-action="save-notification-preferences">Save preferences</button>
@@ -1710,7 +1710,7 @@ function notificationsView(): string {
       </div>
       ${notificationsError ? `<div class="notice notice-error" role="alert">${escapeHtml(notificationsError)}</div>` : ""}
       ${notificationsLoading && !notificationRows.length ? '<div class="loading-line">Loading notifications…</div>' : ""}
-      ${!notificationsLoading && !notificationsError && !notificationRows.length ? '<div class="notifications-empty"><span class="settings-symbol">${icon("bell",24)}</span><h3>You are all caught up</h3><p>When something important happens in your Lecturenex workspace, it will appear here.</p><button type="button" class="button button-secondary" data-page="settings">Notification settings</button></div>' : ""}
+      ${!notificationsLoading && !notificationsError && !notificationRows.length ? `<div class="notifications-empty"><span class="settings-symbol">\${icon("bell",24)}</span><h3>You are all caught up</h3><p>When something important happens in your Lecturenex workspace, it will appear here.</p><button type="button" class="button button-secondary" data-page="settings">Notification settings</button></div>` : ""}
       <div class="notification-list">
         ${notificationRows.map((item) => `<button type="button" class="notification-item ${item.read_at ? "is-read" : "is-unread"}" data-action="open-notification" data-id="${escapeHtml(item.id)}">
           <span class="notification-item-dot" aria-hidden="true"></span>
