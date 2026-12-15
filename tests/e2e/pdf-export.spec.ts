@@ -11,7 +11,7 @@ test("the browser PDF renderer produces visible, non-empty A4 pages", async ({ p
     const root = document.createElement("div");
     root.style.cssText = "display:block;position:relative;width:100%;min-height:1123px;overflow:visible;pointer-events:none;background:#eaf0f6;margin:0 auto;visibility:hidden;";
     const sheet = document.createElement("main");
-    sheet.style.cssText = "width:794px;background:#fff;padding:48px 60px;color:#182b40;font:16px/1.6 Arial,Helvetica,sans-serif;";
+    sheet.style.cssText = "width:100%;background:#fff;padding:48px 60px;color:#182b40;font:16px/1.6 Arial,Helvetica,sans-serif;";
     const heading = document.createElement("h1");
     heading.textContent = "LECTURENEX PDF handout verification";
     heading.style.cssText = "font-size:30px;margin:0 0 24px;color:#182b40;";
