@@ -13,6 +13,9 @@ test("LECTURENEX handout export is professionally styled and supports removing b
   expect(branded).toContain("@page{size:A4");
   expect(branded).toContain("Learning outcomes");
   expect(clean).not.toContain("LECTURENEX · ACADEMIC WORKSPACE");
+  const hostile = buildHandoutHtml({ title: "Safe title", documentType: "<img src=x onerror=alert(1)>", content: "Safe content", includeBranding: false });
+  expect(hostile).not.toContain("<img src=x");
+  expect(hostile).toContain("&lt;img");
 });
 
 test("PowerPoint export creates a valid OOXML ZIP presentation", async () => {
