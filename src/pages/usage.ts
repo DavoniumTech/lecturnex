@@ -92,6 +92,13 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer): s
 export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer): string {
   const currentPlan = accountUsage.plans.find((plan) => plan.planKey === accountUsage.planKey);
   const plans = [...accountUsage.plans].sort((a, b) => a.dailyCredits - b.dailyCredits);
+  const nextCreditLabel = !accountUsage.available
+    ? "Usage has not synced"
+    : accountUsage.remaining >= accountUsage.dailyLimit
+      ? "Your full allowance is available"
+      : accountUsage.nextCreditAt
+        ? formatCreditCountdown(accountUsage.nextCreditAt)
+        : "Checking next unlock…";
   return `
     <section class="usage-page">
       <header class="usage-page-intro">
