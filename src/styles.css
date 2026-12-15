@@ -3264,70 +3264,67 @@ html[dir=rtl] .document-reading,html[dir=rtl] .generated-compact-card .markdown-
 }
 
 
-/* LECTURENEX dark mode: neutral graphite controls, never low-contrast blue buttons. */
+/* Graphite dark surfaces with restrained, user-selected accent colour. */
 :root[data-theme="dark"] {
-  --blue: #d1d5da !important;
-  --blue-strong: #edf0f3 !important;
-  --blue-soft: #292d32 !important;
-  --bg: #101113 !important;
-  --surface: #181a1d !important;
-  --surface-2: #202327 !important;
-  --surface-3: #292d32 !important;
-  --text: #f4f5f6 !important;
-  --muted: #c2c6cc !important;
-  --muted-2: #a5abb3 !important;
-  --line: #383d44 !important;
-  --line-strong: #59616b !important;
+  --bg:#101113 !important;
+  --surface:#181a1d !important;
+  --surface-2:#202327 !important;
+  --surface-3:#292d32 !important;
+  --text:#f4f5f6 !important;
+  --muted:#c2c6cc !important;
+  --muted-2:#a5abb3 !important;
+  --line:#383d44 !important;
+  --line-strong:#59616b !important;
 }
 :root[data-theme="dark"] .application-shell,
-:root[data-theme="dark"] .page-content { background:#101113 !important; }
+:root[data-theme="dark"] .page-content { background:var(--bg) !important; }
 :root[data-theme="dark"] .sidebar,
-:root[data-theme="dark"] .topbar { background:#181a1d !important; border-color:#383d44 !important; }
-:root[data-theme="dark"] .mobile-nav { background:rgba(24,26,29,.97) !important; border-color:#454b53 !important; }
+:root[data-theme="dark"] .topbar { background:var(--surface) !important; border-color:var(--line) !important; }
+:root[data-theme="dark"] .mobile-nav { background:color-mix(in srgb,var(--surface) 97%,transparent) !important; border-color:var(--line-strong) !important; }
 :root[data-theme="dark"] .button-primary {
-  color:#f7f8f9 !important;
-  background:#34383e !important;
-  border:1px solid #737a83 !important;
-  box-shadow:0 5px 15px rgba(0,0,0,.24) !important;
+  color:var(--text) !important;
+  background:color-mix(in srgb,var(--blue) 18%,var(--surface)) !important;
+  border:1px solid color-mix(in srgb,var(--blue) 54%,var(--line-strong)) !important;
+  box-shadow:0 5px 15px color-mix(in srgb,var(--blue) 12%,transparent) !important;
 }
 :root[data-theme="dark"] .button-primary:hover:not(:disabled) {
-  color:#fff !important;
-  background:#41464d !important;
-  border-color:#9299a2 !important;
+  color:var(--text) !important;
+  background:color-mix(in srgb,var(--blue) 28%,var(--surface)) !important;
+  border-color:color-mix(in srgb,var(--blue) 72%,var(--line-strong)) !important;
 }
 :root[data-theme="dark"] .button-secondary {
-  color:#f4f5f6 !important;
-  background:#202327 !important;
-  border:1px solid #646c75 !important;
+  color:var(--text) !important;
+  background:var(--surface-2) !important;
+  border:1px solid color-mix(in srgb,var(--blue) 24%,var(--line-strong)) !important;
 }
 :root[data-theme="dark"] .button-secondary:hover:not(:disabled) {
-  background:#2b3036 !important;
-  border-color:#9299a2 !important;
+  background:var(--surface-3) !important;
+  border-color:color-mix(in srgb,var(--blue) 54%,var(--line-strong)) !important;
 }
 :root[data-theme="dark"] .icon-button,
 :root[data-theme="dark"] .profile-chip,
 :root[data-theme="dark"] .topbar-language-picker select {
-  color:#f4f5f6 !important;
-  background:#202327 !important;
-  border-color:#646c75 !important;
+  color:var(--text) !important;
+  background:var(--surface-2) !important;
+  border-color:color-mix(in srgb,var(--blue) 24%,var(--line-strong)) !important;
 }
 :root[data-theme="dark"] .icon-button:hover,
 :root[data-theme="dark"] .profile-chip:hover,
 :root[data-theme="dark"] .topbar-language-picker select:hover {
-  background:#2b3036 !important;
-  border-color:#9299a2 !important;
+  background:var(--surface-3) !important;
+  border-color:color-mix(in srgb,var(--blue) 54%,var(--line-strong)) !important;
 }
 :root[data-theme="dark"] button:focus-visible,
 :root[data-theme="dark"] a:focus-visible,
 :root[data-theme="dark"] input:focus-visible,
 :root[data-theme="dark"] select:focus-visible,
 :root[data-theme="dark"] textarea:focus-visible {
-  outline:3px solid #e2e6ea !important;
+  outline:3px solid var(--blue) !important;
   outline-offset:3px !important;
 }
 :root[data-theme="dark"] .topbar-language-picker select option {
-  color:#f4f5f6;
-  background:#202327;
+  color:var(--text);
+  background:var(--surface-2);
 }
 :root[data-theme="dark"] .welcome-cta {
   width:auto;
@@ -3348,5 +3345,4 @@ html[dir=rtl] .document-reading,html[dir=rtl] .generated-compact-card .markdown-
 @media(max-width:560px) {
   .generate-button { white-space:normal; line-height:1.35; min-height:48px; }
 }
-.boot-screen { background:#101113; }
-.boot-spinner { width:22px; height:22px; margin-top:12px; border-width:2px; border-color:rgba(255,255,255,.24); border-top-color:#f4f5f6; }
+.boot-spinner { width:22px; height:22px; margin-top:12px; border-width:2px; border-color:color-mix(in srgb,var(--text) 22%,transparent); border-top-color:var(--blue); }
