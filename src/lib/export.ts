@@ -308,7 +308,7 @@ export function buildHandoutHtml(metadata: AcademicExportMetadata): string {
   </style></head><body><main class="sheet"><header class="cover"><div class="eyebrow">${escapeHtml((metadata.documentType || "Academic teaching material").replaceAll("_", " "))}</div><h1>${safeTitle}</h1><div class="meta">${details.replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[character] || character))}</div>${brand ? '<div class="brand">LECTURENEX · ACADEMIC WORKSPACE</div>' : ""}</header><article class="content">${markdownToHtml(stripPresentationNotesForHandout(metadata.content))}</article><footer class="footer"><span>${brand ? "Prepared with LECTURENEX" : "Academic teaching material"}</span><span>Review content before distribution</span></footer></main></body></html>`;
 }
 
-export function downloadHandoutHtml(metadata: AcademicExportMetadata): void {
+export function downloadHandoutHtml(metadata: AcademicExportMetadata): File {
   const blob = new Blob([buildHandoutHtml(metadata)], { type: "text/html;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -317,7 +317,8 @@ export function downloadHandoutHtml(metadata: AcademicExportMetadata): void {
   document.body.append(link);
   link.click();
   link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+  window.setTimeout(() => URL.revokeObjectURL(url), 120000);
+  return new File([blob], link.download, { type: "text/html;charset=utf-8" });
 }
 
 export function printHandout(metadata: AcademicExportMetadata): void {
