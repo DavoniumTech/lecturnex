@@ -853,6 +853,16 @@ Deno.serve(async (request: Request): Promise<Response> => {
     maxLibraryDocuments = boundedInteger(plan?.max_library_documents, 150, 1, 10000);
     maxLibraryBytes = boundedInteger(plan?.max_library_bytes, 10 * 1024 * 1024, 1024 * 1024, 2 * 1024 * 1024 * 1024);
 
+    // Enforce language entitlements on the server. Browser controls are not
+    // authorization: a Free account cannot bypass this check with a custom API call.
+    const preferredLanguageCode = cleanText(body.preferredLanguage ?? body.language, 16).toLowerCase() || "en";
+    if (!Object.hasOwn(LANGUAGE_LABELS, preferredLanguageCode)) {
+      return respond({ success: false, error: "Select a supported academic language.", code: "unsupported_generation_language" }, 400);
+    }
+    if (planKey === "free" && preferredLanguageCode !== "en") {
+      return respond({ success: false, error: "Additional AI generation languages are available on Pro and Extended Pro. Free accounts can generate in English.", code: "language_plan_required", requiredPlan: "pro", plan: planKey }, 403);
+    }
+
     // Read authoritative workspace usage before spending a provider request.
     const { data: workspaceUsage, error: workspaceUsageError } = await db.rpc("get_lecturnex_workspace_usage");
     if (workspaceUsageError || !workspaceUsage) {
@@ -1045,10 +1055,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     }
 
     // 10. Build the academic context using columns known to exist in profiles.
-    const preferredLanguageCode = cleanText(
-      body.preferredLanguage ?? body.language,
-      16,
-    ).toLowerCase() || "en";
+    // preferredLanguageCode was validated against the server-side plan above.
 
     const academicContext = {
       lecturer: {
