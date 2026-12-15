@@ -1,4 +1,36 @@
-const CACHE_NAME = "lecturnex-shell-v17";
+// Firebase Messaging shares this existing service worker with the offline app.
+// A CDN failure must never prevent the offline shell from installing.
+let lecturenexFirebaseMessaging = null;
+try {
+  importScripts(
+    "https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js",
+    "https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging-compat.js"
+  );
+  firebase.initializeApp({
+    apiKey: "AIzaSySyw6natSbuhUtDkSYITNYUuRq90mpbc",
+    authDomain: "lecturenex.firebaseapp.com",
+    projectId: "lecturenex",
+    storageBucket: "lecturenex.firebasestorage.app",
+    messagingSenderId: "36204092916",
+    appId: "1:36204092916:web:fa2cdd3643993515082da1",
+    measurementId: "G-ENELXB0E5F"
+  });
+  lecturenexFirebaseMessaging = firebase.messaging();
+  lecturenexFirebaseMessaging.onBackgroundMessage((payload) => {
+    if (payload.notification) return; // FCM displays notification payloads automatically.
+    const title = payload.data?.title || "LECTURENEX";
+    const options = {
+      body: payload.data?.body || "You have a new notification.",
+      icon: new URL("./icons/lecturenex-icon-192.png", self.registration.scope).href,
+      data: { url: payload.data?.url || self.registration.scope }
+    };
+    return self.registration.showNotification(title, options);
+  });
+} catch (error) {
+  console.warn("LECTURENEX Firebase Messaging could not initialise; offline support remains available.", error);
+}
+
+const CACHE_NAME = "lecturnex-shell-v18";
 const SHELL_FILES = [
   "./",
   "./index.html",
@@ -116,5 +148,22 @@ self.addEventListener("fetch", (event) => {
     } catch {
       return Response.error();
     }
+  })());
+});
+
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const destination = event.notification.data?.url || self.registration.scope;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if ("focus" in client) {
+        await client.focus();
+        if ("navigate" in client && client.url !== destination) await client.navigate(destination);
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(destination);
   })());
 });
