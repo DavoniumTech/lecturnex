@@ -234,5 +234,6 @@ export function friendlyError(error: unknown): string {
   if (/rate limit|429/i.test(message)) return "The academic assistant is busy. Please wait a moment and try again.";
   if (/cors|preflight|failed to fetch|networkerror/i.test(message)) return "LECTURNEX could not establish a secure connection to the academic assistant. Check your connection and try again. If this continues, contact support and mention AI-CONNECTION.";
   if (/functionsfetcherror|edge function.*(failed|unavailable)/i.test(message)) return "The academic assistant is temporarily unavailable. Your information has not been lost. Please try again shortly.";
-  return message || "Something went wrong. Please try again.";
+  if (/(unsupported color function|color-mix|html2canvas|html2pdf|json_validate_failed|groq error|postgrest|pgrst|supabase|sql|postgres|function error|typeerror|referenceerror|syntaxerror|http\\s*5\\d\\d|\\b5\\d\\d\\b)/i.test(message)) return "We couldn’t complete that request just now. Your work is safe. Please try again in a moment. If the problem continues, contact LECTURENEX support.";
+  return message && message.length <= 220 ? message : "Something went wrong. Your work is safe. Please try again.";
 }
