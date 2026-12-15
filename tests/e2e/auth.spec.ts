@@ -31,12 +31,25 @@ test("PDF handouts are generated locally and prepared for native phone sharing",
   expect(application).toContain('data-action="export-pdf"');
   expect(application).not.toContain('data-action="export-html"');
   expect(application).not.toContain('action === "export-html"');
-  expect(application).toContain('navigator.share({ files: [pendingShareFile], title: pendingShareFile.name })');
+  expect(application).toContain("navigator.canShare({ files: [file] })");
+  expect(application).toContain("navigator.share(shareData)");
+  expect(application).toContain("notice-drag-handle");
   expect(application).toContain("Android phones and tablets");
   expect(application).toContain("iPhone and iPad");
   expect(application).toContain("Windows PCs");
   expect(application).toContain("Mac computers");
   expect(headers).toContain("web-share=(self)");
+});
+
+test("homepage activity stays compact and guidance explains phone exports", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const styles = readFileSync("src/styles.css", "utf8");
+  expect(application).toContain("documents.slice(0, 1)");
+  expect(application).toContain("View full library");
+  expect(application).toContain("function guideView()");
+  expect(application).toContain("reconnectInProgress");
+  expect(styles).toContain("body > .notice.notice-floating");
+  expect(styles).toContain(".notice.is-dragging");
 });
 
 test("PowerPoint export creates a valid OOXML ZIP presentation", async () => {
