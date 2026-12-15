@@ -118,19 +118,23 @@ function parseBlocks(markdown: string): Array<{ heading?: string; blocks: Conten
   }));
 }
 
-function makeSlideGroups(markdown: string): Array<{ title: string; blocks: ContentBlock[] }> {
+function makeSlideGroups(markdown: string): Array<{ title: string; blocks: ContentBlock[]; notes?: string }> {
   const sections = parseBlocks(markdown);
-  const groups: Array<{ title: string; blocks: ContentBlock[] }> = [];
+  const groups: Array<{ title: string; blocks: ContentBlock[]; notes?: string }> = [];
   for (const section of sections) {
     const title = section.heading || "Key ideas";
     let batch: ContentBlock[] = [];
     let chars = 0;
+    let notes = "";
     const flush = () => {
-      if (batch.length) groups.push({ title, blocks: batch });
+      if (batch.length) groups.push({ title, blocks: batch, ...(notes ? { notes } : {}) });
       batch = [];
       chars = 0;
+      notes = "";
     };
     for (const block of section.blocks) {
+      const noteMatch = block.text.match(/^presenter notes?:\\s*([\\s\\S]*)$/i);
+      if (noteMatch) { notes = [notes, noteMatch[1]].filter(Boolean).join("\\n\\n"); continue; }
       const items = block.kind === "list" ? block.text.split("\n").map((text) => ({ kind: "paragraph" as const, text })) : [block];
       for (const item of items) {
         if (batch.length >= 4 || (chars > 0 && chars + item.text.length > 520)) flush();
@@ -145,6 +149,14 @@ function makeSlideGroups(markdown: string): Array<{ title: string; blocks: Conte
 }
 
 export async function createPowerPointBlob(metadata: AcademicExportMetadata): Promise<Blob> {
+  const themeMatch = metadata.content.match(/^\\s*<!--LECTURENEX_THEME:(classic|minimal|vibrant)-->\\s*/i);
+  const slideContent = themeMatch ? metadata.content.replace(themeMatch[0], "") : metadata.content;
+  const theme = themeMatch?.[1] || "classic";
+  const palette = theme === "minimal"
+    ? { cover: "FFFFFF", ink: "172B3A", canvas: "FFFFFF", accent: "176FC0", teal: "159A98", card: "F5F8FB", text: "33465A", muted: "738197" }
+    : theme === "vibrant"
+      ? { cover: "10243A", ink: "15283D", canvas: "F4F8FC", accent: "176FC0", teal: "18A7A0", card: "FFFFFF", text: "33465A", muted: "738197" }
+      : { cover: "10243A", ink: "15283D", canvas: "F7F9FC", accent: "176FC0", teal: "27A7A1", card: "FFFFFF", text: "33465A", muted: "738197" };
   const pptx = new pptxgen();
   pptx.layout = "LAYOUT_WIDE";
   pptx.author = metadata.lecturerName || "LECTURENEX";
@@ -157,17 +169,17 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
   };
   pptx.defineSlideMaster({
     title: "LECTURENEX_BODY",
-    background: { color: "F7F9FC" },
+    background: { color: palette.canvas },
     objects: [
-      { rect: { x: 0, y: 0, w: 13.333, h: 0.13, line: { color: "176FC0", transparency: 100 }, fill: { color: "176FC0" } } },
+      { rect: { x: 0, y: 0, w: 13.333, h: 0.13, line: { color: palette.accent, transparency: 100 }, fill: { color: palette.accent } } },
     ],
     slideNumber: { x: 12.3, y: 7.12, w: 0.45, h: 0.18, color: "738197", fontFace: "Aptos", fontSize: 8, align: "right" },
   });
 
   const brand = true;
   const cover = pptx.addSlide();
-  cover.background = { color: "10243A" };
-  cover.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.18, h: 7.5, line: { color: "27A7A1", transparency: 100 }, fill: { color: "27A7A1" } });
+  cover.background = { color: palette.cover };
+  cover.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.18, h: 7.5, line: { color: palette.teal, transparency: 100 }, fill: { color: palette.teal } });
   cover.addShape(pptx.ShapeType.ellipse, { x: 9.55, y: -1.55, w: 5.1, h: 5.1, line: { color: "1E4564", transparency: 100 }, fill: { color: "1E4564", transparency: 12 } });
   cover.addShape(pptx.ShapeType.ellipse, { x: 10.7, y: 4.75, w: 3.4, h: 3.4, line: { color: "27A7A1", transparency: 100 }, fill: { color: "27A7A1", transparency: 72 } });
   cover.addText((metadata.documentType || "ACADEMIC TEACHING MATERIAL").replaceAll("_", " ").toUpperCase(), {
@@ -185,15 +197,16 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
   if (brand) cover.addText("LECTURENEX", { x: 0.92, y: 6.88, w: 2.4, h: 0.22, fontFace: "Aptos", fontSize: 9, bold: true, charSpacing: 1.7, color: "C7D7E5", margin: 0 });
   cover.addText("Academic material prepared for teaching and learning", { x: 7.15, y: 6.88, w: 5.15, h: 0.22, fontFace: "Aptos", fontSize: 8, color: "AFC2D3", align: "right", margin: 0 });
 
-  const groups = makeSlideGroups(metadata.content);
+  const groups = makeSlideGroups(slideContent);
   for (let index = 0; index < groups.length; index += 1) {
     const group = groups[index];
     const slide = pptx.addSlide("LECTURENEX_BODY");
+    if (group.notes) slide.addNotes(group.notes);
     slide.addText((metadata.documentType || "LECTURE NOTES").replaceAll("_", " ").toUpperCase(), {
       x: 0.72, y: 0.43, w: 5.8, h: 0.2, fontFace: "Aptos", fontSize: 8, bold: true, charSpacing: 1.4, color: "2879C8", margin: 0,
     });
     slide.addText(group.title, {
-      x: 0.72, y: 0.78, w: 11.9, h: 0.62, fontFace: "Aptos Display", fontSize: 25, bold: true, color: "15283D", margin: 0, fit: "shrink",
+      x: 0.72, y: 0.78, w: 11.9, h: 0.62, fontFace: "Aptos Display", fontSize: 25, bold: true, color: palette.ink, margin: 0, fit: "shrink",
     });
     slide.addShape(pptx.ShapeType.rect, { x: 0.72, y: 1.48, w: 0.72, h: 0.055, line: { color: "27A7A1", transparency: 100 }, fill: { color: "27A7A1" } });
 
@@ -212,7 +225,7 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
         x, y, w: cardW, h: cardH,
         rectRadius: 0.08,
         line: { color: "E2E8F0", width: 0.8 },
-        fill: { color: "FFFFFF" },
+        fill: { color: palette.card },
         shadow: { type: "outer", color: "19324B", opacity: 0.07, blur: 1.5, angle: 45 },
       });
       slide.addShape(pptx.ShapeType.rect, {
@@ -223,7 +236,7 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
       slide.addText(block.text, {
         x: x + 0.36, y: y + 0.15, w: cardW - 0.58, h: cardH - 0.3,
         fontFace: "Aptos", fontSize: block.text.length > 165 ? 17 : 18,
-        color: "33465A", breakLine: false, valign: "middle", margin: 0.04, paraSpaceAfter: 7, fit: "shrink",
+        color: palette.text, breakLine: false, valign: "middle", margin: 0.04, paraSpaceAfter: 7, fit: "shrink",
         bullet: false,
       });
     });
