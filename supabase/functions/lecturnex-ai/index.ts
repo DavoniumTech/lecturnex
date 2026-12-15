@@ -1189,9 +1189,10 @@ Produce the best useful work product for this lecturer, in the lecturer's select
 
     if (task === "presentation_deck") {
       const slideHeadings = contentMarkdown.match(/^#{1,3}\s*Slide\s+\d+\s*[—-]/gim) || [];
-      if (slideHeadings.length !== slideCount - 1) {
-        await recordEvent(db, { userId: user.id, task, status: "failed", duration: Date.now() - startedAt, inputTokens, outputTokens, errorCode: "presentation_slide_count_invalid" });
-        return respond({ success: false, error: "The presentation did not contain the exact number of slides requested. Please try again.", code: "presentation_slide_count_invalid" }, 502);
+      const presenterNotes = contentMarkdown.match(/^\s*(?:\\*\\*)?Presenter notes?(?:\\*\\*)?:/gim) || [];
+      if (slideHeadings.length !== slideCount - 1 || presenterNotes.length !== slideCount - 1) {
+        await recordEvent(db, { userId: user.id, task, status: "failed", duration: Date.now() - startedAt, inputTokens, outputTokens, errorCode: "presentation_structure_invalid" });
+        return respond({ success: false, error: "The presentation did not include the requested slide count and presenter notes. Please try again.", code: "presentation_structure_invalid" }, 502);
       }
     }
 
