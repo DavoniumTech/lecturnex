@@ -1435,7 +1435,7 @@ function workflowDecisionSheet(): string {
 
 function exportDialogView(): string {
   if (!exportTarget) return "";
-  return '<div class="export-dialog-backdrop" role="presentation" data-action="close-export"><section class="export-dialog" role="dialog" aria-modal="true" aria-labelledby="export-dialog-title"><div class="export-dialog-top"><span class="export-dialog-icon">'+icon("presentation",22)+'</span><button type="button" class="icon-button small" data-action="close-export" aria-label="Close export options">'+icon("close",17)+'</button></div><span class="eyebrow">LECTURENEX PUBLISHING</span><h2 id="export-dialog-title">Export your academic work</h2><p class="export-dialog-copy">Choose a polished format ready to present, print or share with students.</p><div class="export-target-preview"><span>'+icon("file-text",17)+'</span><div><strong>'+escapeHtml(exportTarget.title)+'</strong><small>'+escapeHtml((exportTarget.documentType || "Academic material").replaceAll("_"," "))+'</small></div></div><div class="export-brand-choice"><span><strong>LECTURENEX identity included</strong><small>A discreet brand mark appears on every exported presentation and handout.</small></span></div><div class="export-format-list"><button type="button" class="export-format-option" data-action="export-slides"><span class="export-format-icon pptx">'+icon("presentation",21)+'</span><span><strong>PowerPoint slide deck</strong><small>Editable .pptx · 16:9 teaching slides</small></span><span class="export-format-arrow">'+icon("arrow",17)+'</span></button><button type="button" class="export-format-option" data-action="print-handout"><span class="export-format-icon pdf">'+icon("printer",21)+'</span><span><strong>Print handout / Save as PDF</strong><small>Paginated A4 handout for students</small></span><span class="export-format-arrow">'+icon("arrow",17)+'</span></button><button type="button" class="export-format-option" data-action="export-html"><span class="export-format-icon html">'+icon("file-code",21)+'</span><span><strong>Designed HTML handout</strong><small>Portable document you can keep or print later</small></span><span class="export-format-arrow">'+icon("arrow",17)+'</span></button></div><p class="export-dialog-footnote">Your content stays on this device while the file is prepared. Review academic content before sharing.</p></section></div>';
+  return '<div class="export-dialog-backdrop" role="presentation" data-action="close-export"><section class="export-dialog" role="dialog" aria-modal="true" aria-labelledby="export-dialog-title"><div class="export-dialog-top"><span class="export-dialog-icon">'+icon("presentation",22)+'</span><button type="button" class="icon-button small" data-action="close-export" aria-label="Close export options">'+icon("close",17)+'</button></div><span class="eyebrow">LECTURENEX PUBLISHING</span><h2 id="export-dialog-title">Export your academic work</h2><p class="export-dialog-copy">Choose a polished format ready to present, print or share with students.</p><div class="export-target-preview"><span>'+icon("file-text",17)+'</span><div><strong>'+escapeHtml(exportTarget.title)+'</strong><small>'+escapeHtml((exportTarget.documentType || "Academic material").replaceAll("_"," "))+'</small></div></div><div class="export-brand-choice"><span><strong>LECTURENEX identity included</strong><small>A discreet brand mark appears on every exported presentation and handout.</small></span></div><div class="export-format-list"><button type="button" class="export-format-option" data-action="export-slides"><span class="export-format-icon pptx">'+icon("presentation",21)+'</span><span><strong>PowerPoint slide deck</strong><small>Editable .pptx · 16:9 teaching slides</small></span><span class="export-format-arrow">'+icon("arrow",17)+'</span></button><button type="button" class="export-format-option" data-action="export-pdf"><span class="export-format-icon pdf">'+icon("file-text",21)+'</span><span><strong>PDF handout</strong><small>Ready to print or share with students</small></span><span class="export-format-arrow">'+icon("arrow",17)+'</span></button><button type="button" class="export-format-option" data-action="export-html"><span class="export-format-icon html">'+icon("file-code",21)+'</span><span><strong>Designed HTML handout</strong><small>Portable document you can keep or print later</small></span><span class="export-format-arrow">'+icon("arrow",17)+'</span></button></div><p class="export-dialog-footnote">Your content stays on this device while the file is prepared. Review academic content before sharing.</p></section></div>';
 }
 function renderApp(): string {
   const content: Record<Page, () => string> = {
@@ -2723,15 +2723,23 @@ app.addEventListener("click", async (event) => {
       setNotice(error instanceof Error ? error.message : "The PowerPoint file could not be created. Please try again.", "error");
     }
   } else if (action === "share-export" && pendingShareFile) {
-    if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function" || !navigator.canShare({ files: [pendingShareFile] })) {
-      setNotice("This browser cannot share this file directly. You can still find it in Downloads and share it from your device.", "info");
+    if (typeof navigator.share !== "function") {
+      setNotice("This browser does not support the phone share menu. Your file is saved in Downloads.", "info");
     } else {
+      // Invoke the native share sheet directly during this tap; do not await
+      // another task or block PowerPoint behind an incomplete MIME allowlist.
       try {
-        await navigator.share({ files: [pendingShareFile], title: pendingShareFile.name });
-        setNotice("Your file was shared with the app you selected.", "success");
+        const shareRequest = navigator.share({ files: [pendingShareFile], title: pendingShareFile.name });
+        void shareRequest.then(() => {
+          setNotice("Your file was shared with the app you selected.", "success");
+        }).catch((error: unknown) => {
+          if (error instanceof DOMException && error.name === "AbortError") return;
+          console.warn("LECTURENEX native file sharing failed:", error);
+          setNotice("Android could not open sharing here. Your file is still in Downloads; open it there and tap Share.", "info");
+        });
       } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        setNotice("The share menu could not be opened. Your file is still saved in Downloads.", "info");
+        console.warn("LECTURENEX native file sharing failed:", error);
+        setNotice("Android could not open sharing here. Your file is still in Downloads; open it there and tap Share.", "info");
       }
     }
   } else if (action === "export-html" && exportTarget) {
@@ -2742,6 +2750,18 @@ app.addEventListener("click", async (event) => {
       setNotice("Your designed HTML handout has been downloaded. You can share it directly with another app.", "success");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "The handout could not be exported.", "error");
+    }
+  } else if (action === "export-pdf" && exportTarget) {
+    const targetForExport = { ...exportTarget };
+    button.setAttribute("disabled", "");
+    button.innerHTML = '<span class="spinner"></span> Preparing PDF…';
+    try {
+      const { downloadHandoutPdf } = await import("./lib/export");
+      pendingShareFile = await downloadHandoutPdf({ ...targetForExport, lecturerName: profile?.preferred_name || profile?.full_name || undefined, institutionName: profile?.institution_name || undefined, includeBranding: true });
+      exportTarget = null;
+      setNotice("Your PDF handout is ready. Tap the share icon to send it to WhatsApp or another app.", "success");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The PDF could not be created. Please try again.", "error");
     }
   } else if (action === "print-handout" && exportTarget) {
     const printWindow = window.open("about:blank", "_blank");
