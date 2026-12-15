@@ -1050,7 +1050,6 @@ function settingsView() {
     <section class="settings-layout settings-subpage" data-settings-section="${settingsSection}">
       <div class="settings-main">
         <div class="settings-section" data-settings-panel="profile">
-          <div class="settings-title"><span class="settings-symbol">${icon("user", 20)}</span><div><h2>Academic profile</h2></div></div>
           <form id="profile-form" class="form-stack">
             <div class="profile-step-progress"><div class="onboarding-progress-track"><span id="profile-step-progress-fill" style="width:25%"></span></div><div class="onboarding-step-caption"><span id="profile-step-label">STEP 1 OF 4</span><strong id="profile-step-title">About you</strong></div></div><section class="profile-step" data-profile-step="1"><div class="field-row">
               <div class="field-grow"><label class="field-label" for="full_name">Full name</label><input class="form-control" name="full_name" id="full_name" required value="${escapeHtml(profile?.full_name || "")}" /></div>
@@ -1089,7 +1088,6 @@ function settingsView() {
         </div>
 
         <div class="settings-section" data-settings-panel="appearance">
-          <div class="settings-title"><span class="settings-symbol">${icon("monitor", 20)}</span><div><h2>Appearance and accessibility</h2></div></div>
           ${uiLanguageControl("settings-ui-language")}
           <label class="field-label">Colour theme</label>${themeChoices()}
           <label class="field-label settings-sub-label">Accent colour</label>${accentChoices()}
@@ -1098,7 +1096,6 @@ function settingsView() {
         </div>
 
                 <div class="settings-section" data-settings-panel="offline">
-          <div class="settings-title"><span class="settings-symbol">${icon("wifi-off", 20)}</span><div><h2>Offline access on this device</h2><p>Keep a recent copy of your workspace available when the internet is interrupted.</p></div></div>
           <div class="offline-settings-row"><span class="offline-settings-dot ${navigator.onLine ? "online" : "offline"}"></span><div><strong>${navigator.onLine ? "You are connected" : "You are currently offline"}</strong><small>${offlineAccess ? "Read-only offline access is active. Sign in again when connected to sync changes." : "Your latest successful sync is stored on this device for offline reading."}</small></div></div>
           <div class="offline-settings-stats"><div><strong>${courses.length}</strong><span>Cached courses</span></div><div><strong>${documents.length}</strong><span>Cached library items</span></div><div><strong>${getOfflineDrafts().length}</strong><span>Offline drafts</span></div></div>
           <p class="field-help">Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.</p>
@@ -1114,12 +1111,10 @@ function settingsView() {
           <p class="field-help">Your cached profile, courses and library are kept in this browser on this device and are not encrypted by LECTURENEX. Sign out on shared devices; signing out clears those cached workspace items. Signing out also clears the offline drafts stored in this browser, so another person using the device cannot see them.</p>
         </div>
 <div class="settings-section" data-settings-panel="privacy">
-          <div class="settings-title"><span class="settings-symbol">${icon("lock", 20)}</span><div><h2>Account and privacy</h2></div></div>
           <div class="settings-links"><button type="button" data-page="privacy">Read privacy notice ${icon("chevron", 16)}</button><button type="button" data-page="terms">Read terms of service ${icon("chevron", 16)}</button><button type="button" data-action="manage-cookies">Cookies and browser storage ${icon("chevron", 16)}</button></div>
         </div>
 
         <div class="settings-section" data-settings-panel="support">
-          <div class="settings-title"><span class="settings-symbol">${icon("mail", 20)}</span><div><h2>Support and feedback</h2></div></div>
           <section class="feedback-priority" aria-labelledby="feedback-priority-title">
             <div class="feedback-priority-heading"><div><h3 id="feedback-priority-title">Send feedback</h3></div></div>
           <form id="feedback-form" class="form-stack feedback-form">
