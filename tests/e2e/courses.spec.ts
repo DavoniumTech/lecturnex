@@ -280,10 +280,10 @@ test("exam setup respects the plan question cap and lets the lecturer set total 
   await page.locator("#taskType").selectOption("exam_questions");
   await expect(page.locator("#exam-fields")).toBeVisible();
   await expect(page.locator("#questionCount option").last()).toHaveAttribute("value", "100");
-  await expect(page.locator("#questionCount option[value="5"]")).toBeEnabled();
-  await expect(page.locator("#questionCount option[value="10"]")).toBeDisabled();
-  await expect(page.locator("#questionCount option[value="20"]")).toBeDisabled();
-  await expect(page.locator("#questionCount option[value="100"]")).toContainText("🔒");
+  await expect(page.locator("#questionCount option[value='5']"))).toBeEnabled();
+  await expect(page.locator("#questionCount option[value='10']"))).toBeDisabled();
+  await expect(page.locator("#questionCount option[value='20']"))).toBeDisabled();
+  await expect(page.locator("#questionCount option[value='100']"))).toContainText("🔒");
   await expect(page.locator("#totalMarks")).toHaveValue("100");
   await page.locator("#totalMarks").fill("80");
   await expect(page.locator("#totalMarks")).toHaveValue("80");
@@ -293,7 +293,7 @@ test("Free plan keeps larger presentation sizes visible with Pro locks", async (
   await page.locator('[data-page="create"]:visible').first().click();
   await page.locator("#taskType").selectOption("presentation_deck");
   await expect(page.locator("#presentation-fields")).toBeVisible();
-  await expect(page.locator("#slideCount option[value="5"]")).toBeEnabled();
+  await expect(page.locator("#slideCount option[value='5']"))).toBeEnabled();
   for (const size of ["8", "10", "15", "30"]) {
     const option = page.locator(`#slideCount option[value="${size}"]`);
     await expect(option).toBeDisabled();
