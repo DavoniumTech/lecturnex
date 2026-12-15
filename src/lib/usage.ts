@@ -9,6 +9,9 @@ export interface PlanSummary {
   maxExamQuestions: number;
   maxPresentationSlides: number;
   maxCourses: number;
+  maxLibraryDocuments: number;
+  maxLibraryBytes: number;
+  maxActiveWorkflows: number;
 }
 
 export interface AccountUsage {
@@ -19,6 +22,12 @@ export interface AccountUsage {
   maxExamQuestions: number;
   maxPresentationSlides: number;
   maxCourses: number;
+  libraryDocumentsUsed: number;
+  maxLibraryDocuments: number;
+  libraryBytesUsed: number;
+  maxLibraryBytes: number;
+  activeWorkflowsUsed: number;
+  maxActiveWorkflows: number;
   available: boolean;
   plans: PlanSummary[];
 }
@@ -31,17 +40,23 @@ export const DEFAULT_ACCOUNT_USAGE: AccountUsage = {
   maxExamQuestions: 5,
   maxPresentationSlides: 5,
   maxCourses: 5,
+  libraryDocumentsUsed: 0,
+  maxLibraryDocuments: 150,
+  libraryBytesUsed: 0,
+  maxLibraryBytes: 20 * 1024 * 1024,
+  activeWorkflowsUsed: 0,
+  maxActiveWorkflows: 3,
   available: false,
   plans: [
-    { planKey: "free", displayName: "Free", dailyCredits: 5, maxExamQuestions: 5, maxPresentationSlides: 5, maxCourses: 5 },
-    { planKey: "pro", displayName: "Pro", dailyCredits: 30, maxExamQuestions: 50, maxPresentationSlides: 15, maxCourses: 25 },
-    { planKey: "extended_pro", displayName: "Extended Pro", dailyCredits: 100, maxExamQuestions: 100, maxPresentationSlides: 30, maxCourses: 100 },
+    { planKey: "free", displayName: "Free", dailyCredits: 5, maxExamQuestions: 5, maxPresentationSlides: 5, maxCourses: 5, maxLibraryDocuments: 150, maxLibraryBytes: 20 * 1024 * 1024, maxActiveWorkflows: 3 },
+    { planKey: "pro", displayName: "Pro", dailyCredits: 30, maxExamQuestions: 50, maxPresentationSlides: 15, maxCourses: 25, maxLibraryDocuments: 1000, maxLibraryBytes: 100 * 1024 * 1024, maxActiveWorkflows: 25 },
+    { planKey: "extended_pro", displayName: "Extended Pro", dailyCredits: 100, maxExamQuestions: 100, maxPresentationSlides: 30, maxCourses: 100, maxLibraryDocuments: 3000, maxLibraryBytes: 200 * 1024 * 1024, maxActiveWorkflows: 100 },
   ],
 };
 
 /** Read the signed-in lecturer's plan and successful generations in the last 24h. */
 export async function loadAccountUsage(userId: string): Promise<AccountUsage> {
-  const [entitlementResult, eventsResult, plansResult] = await Promise.all([
+  const [entitlementResult, eventsResult, plansResult, workspaceResult] = await Promise.all([
     supabase.from("user_plan_entitlements")
       .select("plan_key,status,ends_at")
       .eq("owner_user_id", userId)
@@ -52,14 +67,16 @@ export async function loadAccountUsage(userId: string): Promise<AccountUsage> {
       .eq("status", "succeeded")
       .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()),
     supabase.from("lecturnex_plan_catalog")
-      .select("plan_key,display_name,daily_ai_credits,max_exam_questions,max_presentation_slides,max_courses")
+      .select("plan_key,display_name,daily_ai_credits,max_exam_questions,max_presentation_slides,max_courses,max_library_documents,max_library_bytes,max_active_workflows")
       .eq("enabled", true)
       .order("daily_ai_credits"),
+    supabase.rpc("get_lecturnex_workspace_usage"),
   ]);
 
   if (entitlementResult.error) throw entitlementResult.error;
   if (eventsResult.error) throw eventsResult.error;
   if (plansResult.error) throw plansResult.error;
+  if (workspaceResult.error) throw workspaceResult.error;
 
   const entitlement = entitlementResult.data;
   const active = entitlement?.status === "active" &&
@@ -74,12 +91,18 @@ export async function loadAccountUsage(userId: string): Promise<AccountUsage> {
     maxExamQuestions: Math.max(1, Math.min(100, Number(plan.max_exam_questions) || 5)),
     maxPresentationSlides: Math.max(5, Math.min(30, Number(plan.max_presentation_slides) || 5)),
     maxCourses: Math.max(1, Math.min(500, Number(plan.max_courses) || 5)),
+    maxLibraryDocuments: Math.max(1, Math.min(10000, Number(plan.max_library_documents) || 150)),
+    maxLibraryBytes: Math.max(1024 * 1024, Math.min(2 * 1024 * 1024 * 1024, Number(plan.max_library_bytes) || 20 * 1024 * 1024)),
+    maxActiveWorkflows: Math.max(1, Math.min(1000, Number(plan.max_active_workflows) || 3)),
   }));
   const plan = plans.find((item) => item.planKey === safePlanKey) || plans[0];
   if (!plan) throw new Error("No enabled LECTURENEX plans are available.");
 
   const dailyLimit = plan.dailyCredits;
   const used = Math.max(0, Math.min(dailyLimit, eventsResult.count || 0));
+  const workspace = (workspaceResult.data || {}) as Record<string, unknown>;
+  const library = (workspace.library || {}) as Record<string, unknown>;
+  const workflows = (workspace.active_workflows || {}) as Record<string, unknown>;
   return {
     planKey: safePlanKey,
     dailyLimit,
@@ -88,6 +111,12 @@ export async function loadAccountUsage(userId: string): Promise<AccountUsage> {
     maxExamQuestions: plan.maxExamQuestions,
     maxPresentationSlides: plan.maxPresentationSlides,
     maxCourses: plan.maxCourses,
+    libraryDocumentsUsed: Math.max(0, Number(library.used) || 0),
+    maxLibraryDocuments: Math.max(1, Number(library.limit) || plan.maxLibraryDocuments),
+    libraryBytesUsed: Math.max(0, Number(library.bytes_used) || 0),
+    maxLibraryBytes: Math.max(1024 * 1024, Number(library.bytes_limit) || plan.maxLibraryBytes),
+    activeWorkflowsUsed: Math.max(0, Number(workflows.used) || 0),
+    maxActiveWorkflows: Math.max(1, Number(workflows.limit) || plan.maxActiveWorkflows),
     available: true,
     plans,
   };
