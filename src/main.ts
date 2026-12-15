@@ -373,7 +373,10 @@ function aiLanguageSelect(id: string, name: string, selected: string): string {
   return `<select class="form-control" id="${id}" name="${name}">${options}</select>`;
 }
 function topbarLanguageControl(): string {
-  return `<label class="topbar-language-picker"><span class="sr-only">Application language</span><select id="topbar-ui-language" aria-label="Application language" title="Change application language">${languageOptionsMarkup(UI_LANGUAGES, uiLanguage)}</select></label>`;
+  const language = UI_LANGUAGES.find((item) => item.value === uiLanguage);
+  const languageCode = (uiLanguage || "en").toUpperCase();
+  const languageName = language?.label || "English";
+  return `<label class="topbar-language-picker" data-language-code="${languageCode}"><span class="sr-only">Application language</span><select id="topbar-ui-language" aria-label="Change application language (${languageName})" title="Change language: ${languageName}">${languageOptionsMarkup(UI_LANGUAGES, uiLanguage)}</select></label>`;
 }
 
 function syncLanguageControlSize(): void {
@@ -627,7 +630,6 @@ function header() {
         <div class="topbar-date">${new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date())}</div>
         <button type="button" class="topbar-credit-pill" data-page="usage" aria-label="View AI credits"><span>${icon("sparkles", 14)}</span><strong>${accountUsage.available ? accountUsage.remaining : "—"}</strong><small>credits</small></button>
         ${topbarLanguageControl()}
-        <span class="connection-indicator ${navigator.onLine ? "is-online" : "is-offline"}" title="${navigator.onLine ? "Connected" : "Offline"}" aria-label="${navigator.onLine ? "Connected" : "Offline"}"></span>
         <button type="button" class="icon-button guide-shortcut" data-page="guide" aria-label="Guidance and insights" title="Guidance & insights">${icon("book", 17)}</button>
         <button type="button" class="icon-button install-button ${installPrompt ? "" : "hidden"}" data-action="install" aria-label="Install app" title="Install LECTURENEX">${icon("download")}</button>
         <button type="button" class="profile-chip" data-page="settings" aria-label="Open settings">
@@ -2581,7 +2583,7 @@ app.addEventListener("click", async (event) => {
   } else if (action === "usage-faq-page-next") { usageFaqPage = Math.min(1,usageFaqPage+1); render(); return;
   } else if (action === "usage-plan-prev") { planComparisonPage = Math.max(0,planComparisonPage-1); render(); return;
   } else if (action === "usage-plan-next") { planComparisonPage = Math.min(Math.max(0,accountUsage.plans.length-1),planComparisonPage+1); render(); return;
-  } else if (action === "usage-back") { if (history.state?.app === "lecturnex" && history.state.page === "usage" && history.length>1) { history.back(); return; } usageSection = usageSection === "faq-answer" ? "faq-list" : "overview"; render(); return;
+  } else if (action === "usage-back") { if (history.state?.app === "lecturnex" && history.state.page === "usage" && history.length>1) { history.back(); return; } if (usageSection === "overview") { page = "home"; writeNavigationHistory("replace"); } else { usageSection = usageSection === "faq-answer" ? "faq-list" : "overview"; } render(); return;
   } else if (action === "view-plans") { usageSection="plans"; planComparisonPage=0; page="usage"; writeNavigationHistory("push"); render(); return;
   } else if (action === "dismiss-generated") { generatedResultVisible=false; workflowPromptOpen=false; render(); return;
   }
