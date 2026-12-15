@@ -1501,7 +1501,7 @@ function guideView(): string {
       </div>
       <section class="guide-phone-panel">
         <div class="guide-panel-icon">${icon("smartphone",22)}</div>
-        <div><span class="eyebrow">${t("ON YOUR PHONE")}</span><h3>${t("Opening and sharing PowerPoint")}</h3><p>${t("Android may download a .pptx file instead of opening it automatically. This is normal. Install Microsoft PowerPoint or WPS Office to open and edit the presentation on your phone.")}</p><p>${t("To send it to someone, export the presentation, tap the share icon on the notification, then choose WhatsApp, Gmail or another app. Send it as a document attachment.")}</p></div>
+        <div><span class="eyebrow">${t("ON YOUR PHONE")}</span><h3>${t("Opening and sharing PowerPoint")}</h3><p>${t("Android may download a .pptx file instead of opening it automatically. This is normal. Install Microsoft PowerPoint or WPS Office to open and edit the presentation on your phone.")}</p><p>${t("To send it to someone, export the presentation, tap the share icon on the notification, then choose WhatsApp, Gmail or another app. Send it as a document attachment.")}</p><p>${t("If the share chooser does not appear, open LECTURENEX in Chrome and try again. Some in-app browsers do not support sharing files.")}</p></div>
       </section>
       <div class="guide-tip-grid">
         <article class="guide-tip-card"><span class="guide-tip-icon">${icon("file-text",19)}</span><h3>${t("PDF handouts")}</h3><p>${t("PDF is best for printing and sharing a consistent handout. It may open in your browser or a PDF reader; both are normal.")}</p></article>
