@@ -345,6 +345,9 @@ export async function downloadHandoutPdf(metadata: AcademicExportMetadata): Prom
   try {
     // Wait for the browser to apply the handout styles before capturing it.
     await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    if (document.fonts?.ready) await document.fonts.ready;
+    renderRoot.style.height = `${Math.max(1123, sheet.scrollHeight, sheet.offsetHeight)}px`;
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
     const worker = (html2pdf() as any)
       .set({
@@ -367,7 +370,8 @@ export async function downloadHandoutPdf(metadata: AcademicExportMetadata): Prom
 
     // Refuse to deliver a blank handout. This catches rendering failures
     // before an empty PDF can be downloaded or shared to students.
-    const canvas = await worker.toCanvas().get("canvas") as HTMLCanvasElement;
+    await worker.toCanvas();
+    const canvas = await worker.get("canvas") as HTMLCanvasElement;
     if (!canvas || canvas.width < 100 || canvas.height < 100) {
       throw new Error("The PDF pages could not be rendered. Please try again.");
     }
@@ -386,7 +390,8 @@ export async function downloadHandoutPdf(metadata: AcademicExportMetadata): Prom
       throw new Error("The PDF preview appears blank, so LECTURENEX did not create or share an empty file. Please try again.");
     }
 
-    const blob = await worker.toPdf().outputPdf("blob") as Blob;
+    await worker.toPdf();
+    const blob = await worker.outputPdf("blob") as Blob;
     const header = await blob.slice(0, 5).text();
     const pdfPreview = await blob.slice(0, Math.min(blob.size, 2_000_000)).text();
     const pageCount = (pdfPreview.match(/\/Type\s*\/Page\b/g) || []).length;
