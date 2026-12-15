@@ -40,7 +40,7 @@ export type LecturerNotification = {
 
 export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   in_app_enabled: true,
-  push_enabled: false,
+  push_enabled: true,
   billing_enabled: true,
   academic_enabled: true,
   product_updates_enabled: true,
