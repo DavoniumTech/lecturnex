@@ -3436,3 +3436,17 @@ html[dir=rtl] .document-reading,html[dir=rtl] .generated-compact-card .markdown-
 @media(max-width:560px) {
   .action-grid .action-card { min-height:132px !important; padding:13px !important; }
 }
+
+/* Compact, readable device instructions inside the existing help guide. */
+.help-guide-export{margin-top:20px;padding-top:18px;border-top:1px solid var(--line);display:grid;gap:14px}
+.help-guide-export-heading h4{margin:0;color:var(--text);font-size:.98rem}
+.help-guide-export-heading p{margin:5px 0 0;color:var(--muted);font-size:.82rem;line-height:1.55}
+.help-guide-device-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.help-guide-device{min-width:0;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.help-guide-device h5{margin:0 0 8px;color:var(--text);font-size:.84rem}
+.help-guide-device p,.help-guide-share p{margin:6px 0 0;color:var(--muted);font-size:.78rem;line-height:1.55}
+.help-guide-device p strong{color:var(--text)}
+.help-guide-share{padding:13px;border-radius:12px;background:var(--blue-soft)}
+.help-guide-share>strong{color:var(--text);font-size:.84rem}
+.help-guide-warning{font-weight:650;color:var(--text)!important}
+@media(max-width:560px){.help-guide-device-grid{grid-template-columns:1fr}.help-guide-device{padding:12px}}
