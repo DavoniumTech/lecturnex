@@ -9,7 +9,4 @@ export default defineConfig({
     sourcemap: false,
     assetsInlineLimit: 4096,
   },
-  server: {
-    host: "0.0.0.0",
-  },
 });
