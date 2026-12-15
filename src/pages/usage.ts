@@ -102,7 +102,7 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer):
           <article><span>Course limit</span><strong>${accountUsage.maxCourses}</strong><small>Maximum courses in your workspace</small></article>
           <article><span>Allowance period</span><strong>Rolling 24 hours</strong><small>Earlier generations leave the window as time passes</small></article>
         </div>
-        <p class="usage-disclaimer">One credit is one successful AI generation request. The server enforces the allowance. Failed requests are not counted as successful generations. Provider availability can vary.</p>
+        <p class="usage-disclaimer">One credit is one successful AI generation request. Saved documents stay in your library until you delete them. The server enforces your document and storage limits; failed AI requests are not counted as successful generations.</p>
         <button type="button" class="button button-secondary" data-action="refresh-usage">${icon("refresh-cw", 16)} Refresh usage</button>
       </section>
 
