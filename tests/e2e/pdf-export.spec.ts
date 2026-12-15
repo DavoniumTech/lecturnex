@@ -66,7 +66,7 @@ test("the browser PDF renderer produces visible, non-empty A4 pages", async ({ p
       const worker = createPdf()
         .set({
           margin: [13, 12, 18, 12],
-          pagebreak: { mode: ["css", "legacy"], avoid: ["p", "li", "tr", "img", "figure", "blockquote", "pre", ".keep-together"] },
+          pagebreak: { mode: ["css", "legacy"], avoid: ["tr", "img", "figure", "blockquote", "pre", ".keep-together"] },
           image: { type: "jpeg", quality: 0.94 },
           html2canvas: {
             scale: 1.35,
@@ -118,7 +118,22 @@ test("the browser PDF renderer produces visible, non-empty A4 pages", async ({ p
           if (rowHasInk) lastInkY = y;
         }
       }
-      return { width: canvas.width, height: canvas.height, inkPixels, lastInkY, size: blob.size, header, pages };
+      const rootRect = root.getBoundingClientRect();
+      const finalRect = finalLines.getBoundingClientRect();
+      const scaleX = canvas.width / Math.max(1, rootRect.width);
+      const scaleY = canvas.height / Math.max(1, rootRect.height);
+      const finalTop = Math.max(0, Math.floor((finalRect.top - rootRect.top) * scaleY));
+      const finalBottom = Math.min(canvas.height, Math.ceil((finalRect.bottom - rootRect.top) * scaleY));
+      let finalBlockInkPixels = 0;
+      if (pixels) {
+        for (let y = finalTop; y < finalBottom; y += 2) {
+          for (let x = 0; x < canvas.width; x += 2) {
+            const index = (y * canvas.width + x) * 4;
+            if (pixels[index + 3] > 0 && pixels[index] < 175 && pixels[index + 1] < 185 && pixels[index + 2] < 195) finalBlockInkPixels += 1;
+          }
+        }
+      }
+      return { width: canvas.width, height: canvas.height, inkPixels, lastInkY, finalBlockInkPixels, size: blob.size, header, pages };
     } finally {
       root.remove();
     }
@@ -128,6 +143,7 @@ test("the browser PDF renderer produces visible, non-empty A4 pages", async ({ p
   expect(result.height).toBeGreaterThan(100);
   expect(result.inkPixels).toBeGreaterThanOrEqual(30);
   expect(result.lastInkY).toBeGreaterThan(result.height - 260);
+  expect(result.finalBlockInkPixels).toBeGreaterThan(25);
   expect(result.header).toBe("%PDF-");
   expect(result.size).toBeGreaterThan(1500);
   expect(result.pages).toBeGreaterThan(1);
