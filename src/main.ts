@@ -16,7 +16,7 @@ import {
   DEFAULT_NOTIFICATION_PREFERENCES, enablePushNotifications, disablePushNotifications,
   loadNotificationPreferences, saveNotificationPreferences, listNotifications,
   unreadNotificationCount, markNotificationRead, markAllNotificationsRead, deleteNotification,
-  sendTestNotification, initialiseNotificationForegroundListener,
+  initialiseNotificationForegroundListener,
   type NotificationPreferences, type LecturerNotification,
 } from "./lib/notifications";
 import "./styles.css";
