@@ -3510,3 +3510,27 @@ body > .notice.notice-floating {
   .guide-step-grid,.guide-tip-grid { grid-template-columns:1fr; }
   .guide-step-card,.guide-phone-panel { padding:16px; }
 }
+
+/* Workspace capacity: compact, readable and consistent with the selected theme. */
+.library-capacity-panel {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(120px,220px); align-items:center;
+  gap:18px; margin:16px 0; padding:16px 18px; border:1px solid var(--line);
+  border-radius:15px; background:var(--surface);
+}
+.library-capacity-copy { display:grid; gap:5px; min-width:0; }
+.library-capacity-copy .eyebrow { color:var(--muted); }
+.library-capacity-copy strong { color:var(--text); font-size:1rem; }
+.library-capacity-copy small { color:var(--muted); line-height:1.45; }
+.library-capacity-meter,.usage-library-meter {
+  height:9px; overflow:hidden; border-radius:999px; background:var(--surface-3);
+}
+.library-capacity-meter span,.usage-library-meter span {
+  display:block; height:100%; border-radius:inherit; background:var(--blue); transition:width .2s ease;
+}
+.library-pagination { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:18px 0 4px; color:var(--muted); }
+.library-pagination > div { display:flex; gap:8px; }
+.library-pagination .button { min-height:38px; padding:8px 13px; }
+@media(max-width:600px) {
+  .library-capacity-panel { grid-template-columns:1fr; gap:12px; padding:14px; }
+  .library-pagination { align-items:flex-start; flex-direction:column; }
+}
