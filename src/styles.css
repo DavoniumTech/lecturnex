@@ -1062,6 +1062,17 @@ button, input, select, textarea { font-size: inherit; }
 :root[data-theme="dark"][data-accent="violet"] { --blue: #b8a0fa; --blue-strong: #cbbcff; --blue-soft: #302544; }
 :root[data-theme="dark"][data-accent="amber"] { --blue: #e7b764; --blue-strong: #f0cc8c; --blue-soft: #3b301d; }
 :root[data-theme="dark"][data-accent="rose"] { --blue: #f28cb0; --blue-strong: #f7a8c4; --blue-soft: #3e2331; }
+:root[data-accent="emerald"] { --blue: #16845b; --blue-strong: #116b49; --blue-soft: #e8f6ef; }
+:root[data-accent="indigo"] { --blue: #5264ce; --blue-strong: #4051b5; --blue-soft: #edf0ff; }
+:root[data-accent="cyan"] { --blue: #0b86ad; --blue-strong: #086b8b; --blue-soft: #e7f7fc; }
+:root[data-accent="coral"] { --blue: #cf624d; --blue-strong: #ad4d3b; --blue-soft: #fff0ec; }
+:root[data-accent="slate"] { --blue: #526578; --blue-strong: #3e5062; --blue-soft: #edf1f5; }
+:root[data-theme="dark"][data-accent="blue"] { --blue: #83bdf4; --blue-strong: #a9d2fa; --blue-soft: #1e3448; }
+:root[data-theme="dark"][data-accent="emerald"] { --blue: #72d6a8; --blue-strong: #91e6bd; --blue-soft: #18382b; }
+:root[data-theme="dark"][data-accent="indigo"] { --blue: #aab5ff; --blue-strong: #c0c8ff; --blue-soft: #252d50; }
+:root[data-theme="dark"][data-accent="cyan"] { --blue: #70d5f2; --blue-strong: #99e4f8; --blue-soft: #153642; }
+:root[data-theme="dark"][data-accent="coral"] { --blue: #ff9b83; --blue-strong: #ffb29f; --blue-soft: #452820; }
+:root[data-theme="dark"][data-accent="slate"] { --blue: #b5c5d6; --blue-strong: #d0dbe6; --blue-soft: #2b3540; }
 
 @media (max-width: 820px) {
   .application-shell { min-height: 100dvh; }
