@@ -2798,63 +2798,33 @@ app.addEventListener("click", async (event) => {
   } else if (action === "export-slides" && exportTarget) {
     const targetForExport = { ...exportTarget };
     pendingShareFile = null;
-    button.setAttribute("disabled", "");
-    button.innerHTML = '<span class="spinner"></span> Preparing PowerPoint…';
+    exportInProgress = true;
+    exportTarget = null;
+    setNotice("Preparing your PowerPoint presentation…", "info", true);
     try {
       const { downloadPowerPoint } = await import("./lib/export");
       pendingShareFile = await downloadPowerPoint({ ...targetForExport, lecturerName: profile?.preferred_name || profile?.full_name || undefined, institutionName: profile?.institution_name || undefined, includeBranding: true });
-      exportTarget = null;
-      setNotice("Your editable PowerPoint is ready. Tap Share file to send it to another app, or open it from Downloads.", "success");
+      exportInProgress = false;
+      setNotice("Your editable PowerPoint is ready. Tap the share icon to send it to WhatsApp or another app.", "success", true);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "The PowerPoint file could not be created. Please try again.", "error");
-    }
-  } else if (action === "share-export" && pendingShareFile) {
-    if (typeof navigator.share !== "function") {
-      setNotice("This browser does not support the phone share menu. Your file is saved in Downloads.", "info");
-    } else {
-      // Invoke the native share sheet directly during this tap; do not await
-      // another task or block PowerPoint behind an incomplete MIME allowlist.
-      try {
-        const shareRequest = navigator.share({ files: [pendingShareFile], title: pendingShareFile.name });
-        void shareRequest.then(() => {
-          setNotice("Your file was shared with the app you selected.", "success");
-        }).catch((error: unknown) => {
-          if (error instanceof DOMException && error.name === "AbortError") return;
-          console.warn("LECTURENEX native file sharing failed:", error);
-          setNotice("Android could not open sharing here. Your file is still in Downloads; open it there and tap Share.", "info");
-        });
-      } catch (error) {
-        console.warn("LECTURENEX native file sharing failed:", error);
-        setNotice("Android could not open sharing here. Your file is still in Downloads; open it there and tap Share.", "info");
-      }
+      exportInProgress = false;
+      setNotice(error instanceof Error ? error.message : "The PowerPoint file could not be created. Please try again.", "error", true);
     }
   } else if (action === "export-pdf" && exportTarget) {
     const targetForExport = { ...exportTarget };
     pendingShareFile = null;
-    const originalButtonContent = button.innerHTML;
-    const originalButtonWidth = button.style.width;
-    const originalButtonMinWidth = button.style.minWidth;
-    const stableButtonWidth = Math.max(156, Math.ceil(button.getBoundingClientRect().width));
-    button.style.width = stableButtonWidth + "px";
-    button.style.minWidth = stableButtonWidth + "px";
-    button.style.justifyContent = "center";
-    button.style.whiteSpace = "nowrap";
-    button.setAttribute("disabled", "");
-    button.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>Preparing PDF…</span>';
+    exportInProgress = true;
+    exportTarget = null;
+    setNotice("Preparing your PDF handout…", "info", true);
     try {
       const { downloadHandoutPdf } = await import("./lib/export");
       pendingShareFile = await downloadHandoutPdf({ ...targetForExport, lecturerName: profile?.preferred_name || profile?.full_name || undefined, institutionName: profile?.institution_name || undefined, includeBranding: true });
-      exportTarget = null;
-      setNotice("Your multi-page PDF handout is ready. Tap the share icon to send it to WhatsApp or another app.", "success");
+      exportInProgress = false;
+      setNotice("Your multi-page PDF handout is ready. Tap the share icon to send it to WhatsApp or another app.", "success", true);
     } catch (error) {
       console.warn("LECTURENEX PDF export failed:", error);
-      button.removeAttribute("disabled");
-      button.innerHTML = originalButtonContent;
-      button.style.width = originalButtonWidth;
-      button.style.minWidth = originalButtonMinWidth;
-      button.style.justifyContent = "";
-      button.style.whiteSpace = "";
-      setNotice("We couldn't prepare this PDF just now. Your original document is safe. Please try again, or use the HTML handout option.", "error");
+      exportInProgress = false;
+      setNotice("We couldn't prepare this PDF just now. Your original document is safe. Please try again.", "error", true);
     }
   } else if (action === "dismiss-notice") {
     notice = "";
@@ -2901,25 +2871,35 @@ document.addEventListener("click", (event) => {
   if (action === "share-export") {
     event.preventDefault();
     const file = pendingShareFile;
-    if (!file || typeof navigator.share !== "function") {
-      setNotice("Your file is saved in Downloads. This browser does not support direct file sharing.", "info");
+    if (!file) return;
+    if (typeof navigator.share !== "function") {
+      setNotice("This browser cannot open the phone share menu. Your file is still saved in Downloads.", "info", true);
       return;
     }
-    // Invoke Web Share immediately inside this real tap so Android opens
-    // its native app chooser instead of requiring a separate file-manager step.
+    const shareData: ShareData = { files: [file], title: file.name, text: file.name };
     try {
-      const sharePromise = navigator.share({ files: [file], title: file.name });
+      // Verify that this browser can attach this exact file type, then call
+      // the native share sheet synchronously within the user's tap.
+      if (typeof navigator.canShare === "function" && !navigator.canShare({ files: [file] })) {
+        setNotice("This browser cannot attach this file to its share menu. Open Downloads and use Share or Open with.", "info", true);
+        return;
+      }
+      const sharePromise = navigator.share(shareData);
       void sharePromise.then(() => {
-        setNotice("Your file was shared with the app you selected.", "success");
+        setNotice("Your file was shared with the app you selected.", "success", true);
       }).catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") return;
-        setNotice("The share menu could not be opened. Your file is still saved in Downloads.", "info");
+        console.warn("LECTURENEX native file sharing failed:", error);
+        setNotice("The phone could not open its share menu. Your file is still saved in Downloads.", "info", true);
       });
-    } catch {
-      setNotice("The share menu could not be opened. Your file is still saved in Downloads.", "info");
+    } catch (error) {
+      console.warn("LECTURENEX native file sharing failed:", error);
+      setNotice("The phone could not open its share menu. Your file is still saved in Downloads.", "info", true);
     }
   } else if (action === "dismiss-notice") {
     notice = "";
+    pendingShareFile = null;
+    exportInProgress = false;
     noticeTimerKey = "";
     if (noticeTimer !== null) window.clearTimeout(noticeTimer);
     noticeTimer = null;
@@ -2938,6 +2918,37 @@ document.addEventListener("click", (event) => {
     render();
   }
 });
+
+document.addEventListener("pointerdown", (event) => {
+  const target = event.target instanceof Element ? event.target : null;
+  const handle = target?.closest<HTMLElement>(".notice-drag-handle");
+  if (!handle || noticeDragState) return;
+  const element = handle.closest<HTMLElement>(".notice");
+  if (!element) return;
+  const rect = element.getBoundingClientRect();
+  event.preventDefault();
+  noticeDragState = { pointerId: event.pointerId, element, startX: event.clientX, startY: event.clientY, left: rect.left, top: rect.top };
+  element.classList.add("is-dragging");
+});
+document.addEventListener("pointermove", (event) => {
+  const drag = noticeDragState;
+  if (!drag || drag.pointerId !== event.pointerId) return;
+  const maxLeft = Math.max(8, window.innerWidth - drag.element.offsetWidth - 8);
+  const maxTop = Math.max(8, window.innerHeight - drag.element.offsetHeight - 8);
+  const left = Math.min(maxLeft, Math.max(8, drag.left + event.clientX - drag.startX));
+  const top = Math.min(maxTop, Math.max(8, drag.top + event.clientY - drag.startY));
+  drag.element.style.left = left + "px";
+  drag.element.style.top = top + "px";
+  drag.element.style.right = "auto";
+  drag.element.style.bottom = "auto";
+});
+const finishNoticeDrag = (event: PointerEvent) => {
+  if (!noticeDragState || noticeDragState.pointerId !== event.pointerId) return;
+  noticeDragState.element.classList.remove("is-dragging");
+  noticeDragState = null;
+};
+document.addEventListener("pointerup", finishNoticeDrag);
+document.addEventListener("pointercancel", finishNoticeDrag);
 
 function setFormPending(form: HTMLFormElement, pending: boolean, label = "Please wait…") {
   const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
