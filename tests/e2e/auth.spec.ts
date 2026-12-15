@@ -130,14 +130,23 @@ test("light and dark secondary text meet WCAG AA contrast", async ({ page }) => 
     const backgrounds = ["--bg","--surface","--surface-2"].map((key) => root.getPropertyValue(key).trim());
     return Math.min(...backgrounds.flatMap((background) => [ratio(muted,background),ratio(muted2,background)]));
   });
-  await page.addInitScript(() => localStorage.setItem("lecturnex-theme","light"));
-  await page.goto("/");
+  // Isolate the theme tokens from profile preferences, which are tested through
+  // the actual Settings controls in the full onboarding flow below.
+  await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
   await expect(page.locator("html")).toHaveAttribute("data-theme","light");
   expect(await readContrast()).toBeGreaterThanOrEqual(4.5);
-  await page.evaluate(() => localStorage.setItem("lecturnex-theme","dark"));
-  await page.reload();
+  await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
   await expect(page.locator("html")).toHaveAttribute("data-theme","dark");
   expect(await readContrast()).toBeGreaterThanOrEqual(4.5);
+  const primaryButton = await page.locator(".button-primary").first().evaluate((element) => {
+    const styles = getComputedStyle(element);
+    return { background: styles.backgroundColor, color: styles.color, border: styles.borderTopColor };
+  });
+  expect(primaryButton).toEqual({
+    background: "rgb(52, 56, 62)",
+    color: "rgb(247, 248, 249)",
+    border: "rgb(115, 122, 131)",
+  });
 });
 
 test("registration fields, floating labels, checkbox and terms navigation are interactive", async ({ page }) => {
@@ -506,6 +515,33 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     preferences: expect.objectContaining({ uiLanguage: "en" }),
   });
   await expect(page.getByText(/Good (morning|afternoon|evening|night), Assoc\. Prof\. Dawud/)).toBeVisible();
+  await expect(page.locator(".welcome-cta")).toBeVisible();
+  const homeControlMetrics = await page.evaluate(() => {
+    const cta = document.querySelector<HTMLElement>(".welcome-cta")!;
+    const row = document.querySelector<HTMLElement>(".welcome-row")!;
+    const language = document.querySelector<HTMLSelectElement>("#topbar-ui-language")!;
+    const profile = document.querySelector<HTMLElement>(".profile-chip")!;
+    const ctaBounds = cta.getBoundingClientRect();
+    const rowBounds = row.getBoundingClientRect();
+    const languageBounds = language.getBoundingClientRect();
+    const profileBounds = profile.getBoundingClientRect();
+    return {
+      ctaWidth: ctaBounds.width,
+      ctaTextWidth: cta.scrollWidth,
+      ctaClientWidth: cta.clientWidth,
+      rowWidth: rowBounds.width,
+      languageWidth: languageBounds.width,
+      profileWidth: profileBounds.width,
+      languageHeight: languageBounds.height,
+      profileHeight: profileBounds.height,
+    };
+  });
+  expect(homeControlMetrics.ctaTextWidth).toBeLessThanOrEqual(homeControlMetrics.ctaClientWidth + 1);
+  if (page.viewportSize()!.width <= 760) {
+    expect(homeControlMetrics.ctaWidth).toBeCloseTo(homeControlMetrics.rowWidth, 0);
+  }
+  expect(homeControlMetrics.languageWidth).toBeCloseTo(homeControlMetrics.profileWidth, 0);
+  expect(homeControlMetrics.languageHeight).toBeCloseTo(homeControlMetrics.profileHeight, 0);
   const homeHeadingSizes = await page.evaluate(() => ({
     greeting: parseFloat(getComputedStyle(document.querySelector(".welcome-greeting strong")!).fontSize),
     tagline: parseFloat(getComputedStyle(document.querySelector(".welcome-row h2")!).fontSize),
@@ -809,9 +845,9 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       muted: styles.getPropertyValue("--muted").trim(),
     };
   });
-  expect(darkPalette.surface).toBe("#0b0b0d");
-  expect(darkPalette.text).toBe("#f4f4f5");
-  expect(darkPalette.muted).toBe("#a1a1aa");
+  expect(darkPalette.surface).toBe("#181a1d");
+  expect(darkPalette.text).toBe("#f4f5f6");
+  expect(darkPalette.muted).toBe("#c2c6cc");
 
   await page.locator('.theme-choice[data-theme="light"]').click();
   const lightPalette = await page.evaluate(() => {
