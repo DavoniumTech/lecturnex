@@ -259,7 +259,7 @@ async function refreshAccountUsage(force = false): Promise<void> {
     // lecturer's allowance after an account switch.
     if (currentUser?.id !== requestedUserId || offlineAccess || !navigator.onLine) return;
     accountUsage = latestUsage;
-    if (latestUsage.planKey === "free" && uiLanguage !== "en") {
+    if (latestUsage.planKey === "free" && (uiLanguage !== "en" || profile?.preferred_language !== "en")) {
       uiLanguage = "en";
       localStorage.setItem("lecturnex-ui-language", "en");
       if (profile) {
