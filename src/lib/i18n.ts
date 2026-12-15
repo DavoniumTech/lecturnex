@@ -394,3 +394,52 @@ const planLimitTranslations: Record<Exclude<UiLanguage,"en">,Record<string,strin
   }
 };
 for (const language of Object.keys(planLimitTranslations) as Array<Exclude<UiLanguage,"en">>) Object.assign(dictionaries[language], planLimitTranslations[language]);
+
+const planLimitCopyTranslations: Record<Exclude<UiLanguage,"en">,Record<string,string>> = {
+  ha: {
+    "Your current plan allows up to 5 slides. 🔒 marks options on a higher plan.":"Tsarin yanzu yana ba ka damar shafukan gabatarwa 5. 🔒 yana nuna zaɓuɓɓukan tsarin da ya fi girma.",
+    "Your current plan allows up to 15 slides. 🔒 marks options on a higher plan.":"Tsarin yanzu yana ba ka damar shafukan gabatarwa 15. 🔒 yana nuna zaɓuɓɓukan tsarin da ya fi girma.",
+    "Your current plan allows up to 30 slides. 🔒 marks options on a higher plan.":"Tsarin yanzu yana ba ka damar shafukan gabatarwa 30.",
+    "Your current plan allows up to 5 questions per paper. 🔒 marks options on a higher plan.":"Tsarin yanzu yana ba ka damar tambayoyi 5 a kowace takarda. 🔒 yana nuna zaɓuɓɓukan tsarin da ya fi girma.",
+    "Your current plan allows up to 50 questions per paper. 🔒 marks options on a higher plan.":"Tsarin yanzu yana ba ka damar tambayoyi 50 a kowace takarda.",
+    "Your current plan allows up to 100 questions per paper. 🔒 marks options on a higher plan.":"Tsarin yanzu yana ba ka damar tambayoyi 100 a kowace takarda.",
+    "Review Plans & Usage to compare workspace limits.":"Duba Tsare-tsare da Amfani don kwatanta iyakokin wurin aiki."
+  },
+  ar: {
+    "Your current plan allows up to 5 slides. 🔒 marks options on a higher plan.":"تتيح خطتك الحالية 5 شرائح. يشير 🔒 إلى الخيارات المتاحة في خطة أعلى.",
+    "Your current plan allows up to 15 slides. 🔒 marks options on a higher plan.":"تتيح خطتك الحالية 15 شريحة. يشير 🔒 إلى الخيارات المتاحة في خطة أعلى.",
+    "Your current plan allows up to 30 slides. 🔒 marks options on a higher plan.":"تتيح خطتك الحالية 30 شريحة.",
+    "Your current plan allows up to 5 questions per paper. 🔒 marks options on a higher plan.":"تتيح خطتك الحالية 5 أسئلة لكل اختبار. يشير 🔒 إلى الخيارات المتاحة في خطة أعلى.",
+    "Your current plan allows up to 50 questions per paper. 🔒 marks options on a higher plan.":"تتيح خطتك الحالية 50 سؤالًا لكل اختبار.",
+    "Your current plan allows up to 100 questions per paper. 🔒 marks options on a higher plan.":"تتيح خطتك الحالية 100 سؤال لكل اختبار.",
+    "Review Plans & Usage to compare workspace limits.":"راجع الخطط والاستخدام لمقارنة حدود مساحة العمل."
+  },
+  es: {
+    "Your current plan allows up to 5 slides. 🔒 marks options on a higher plan.":"Tu plan actual permite hasta 5 diapositivas. 🔒 indica opciones de un plan superior.",
+    "Your current plan allows up to 15 slides. 🔒 marks options on a higher plan.":"Tu plan actual permite hasta 15 diapositivas. 🔒 indica opciones de un plan superior.",
+    "Your current plan allows up to 30 slides. 🔒 marks options on a higher plan.":"Tu plan actual permite hasta 30 diapositivas.",
+    "Your current plan allows up to 5 questions per paper. 🔒 marks options on a higher plan.":"Tu plan actual permite hasta 5 preguntas por examen. 🔒 indica opciones de un plan superior.",
+    "Your current plan allows up to 50 questions per paper. 🔒 marks options on a higher plan.":"Tu plan actual permite hasta 50 preguntas por examen.",
+    "Your current plan allows up to 100 questions per paper. 🔒 marks options on a higher plan.":"Tu plan actual permite hasta 100 preguntas por examen.",
+    "Review Plans & Usage to compare workspace limits.":"Consulta Planes y uso para comparar los límites del espacio de trabajo."
+  },
+  fr: {
+    "Your current plan allows up to 5 slides. 🔒 marks options on a higher plan.":"Votre offre actuelle permet jusqu’à 5 diapositives. 🔒 indique les options d’une offre supérieure.",
+    "Your current plan allows up to 15 slides. 🔒 marks options on a higher plan.":"Votre offre actuelle permet jusqu’à 15 diapositives. 🔒 indique les options d’une offre supérieure.",
+    "Your current plan allows up to 30 slides. 🔒 marks options on a higher plan.":"Votre offre actuelle permet jusqu’à 30 diapositives.",
+    "Your current plan allows up to 5 questions per paper. 🔒 marks options on a higher plan.":"Votre offre actuelle permet jusqu’à 5 questions par sujet. 🔒 indique les options d’une offre supérieure.",
+    "Your current plan allows up to 50 questions per paper. 🔒 marks options on a higher plan.":"Votre offre actuelle permet jusqu’à 50 questions par sujet.",
+    "Your current plan allows up to 100 questions per paper. 🔒 marks options on a higher plan.":"Votre offre actuelle permet jusqu’à 100 questions par sujet.",
+    "Review Plans & Usage to compare workspace limits.":"Consultez les offres et l’utilisation pour comparer les limites de l’espace de travail."
+  },
+  zh: {
+    "Your current plan allows up to 5 slides. 🔒 marks options on a higher plan.":"当前方案最多支持 5 张幻灯片。🔒 表示更高方案中的选项。",
+    "Your current plan allows up to 15 slides. 🔒 marks options on a higher plan.":"当前方案最多支持 15 张幻灯片。🔒 表示更高方案中的选项。",
+    "Your current plan allows up to 30 slides. 🔒 marks options on a higher plan.":"当前方案最多支持 30 张幻灯片。",
+    "Your current plan allows up to 5 questions per paper. 🔒 marks options on a higher plan.":"当前方案每份试卷最多支持 5 道题。🔒 表示更高方案中的选项。",
+    "Your current plan allows up to 50 questions per paper. 🔒 marks options on a higher plan.":"当前方案每份试卷最多支持 50 道题。",
+    "Your current plan allows up to 100 questions per paper. 🔒 marks options on a higher plan.":"当前方案每份试卷最多支持 100 道题。",
+    "Review Plans & Usage to compare workspace limits.":"查看方案与使用情况以比较工作区限制。"
+  }
+};
+for (const language of Object.keys(planLimitCopyTranslations) as Array<Exclude<UiLanguage,"en">>) Object.assign(dictionaries[language], planLimitCopyTranslations[language]);
