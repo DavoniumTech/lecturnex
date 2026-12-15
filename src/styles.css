@@ -3570,3 +3570,13 @@ body > .notice.notice-floating {
   .markdown-content p, .markdown-content li { orphans: 3; widows: 3; }
   .markdown-content img, .markdown-content figure, .markdown-content blockquote, .markdown-content pre { max-width: 100% !important; break-inside: avoid; page-break-inside: avoid; }
 }
+
+.library-capacity-panel { grid-template-columns:minmax(190px,.8fr) minmax(0,2fr); }
+.library-capacity-meters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; min-width:0; }
+.library-capacity-metric { display:grid; gap:7px; min-width:0; }
+.library-capacity-metric-heading { display:flex; justify-content:space-between; align-items:baseline; gap:8px; min-width:0; }
+.library-capacity-metric-heading span { color:var(--muted); font-size:.78rem; font-weight:650; }
+.library-capacity-metric-heading strong { color:var(--text); font-size:.82rem; text-align:right; overflow-wrap:anywhere; }
+.library-capacity-metric small { color:var(--muted); font-size:.72rem; line-height:1.45; }
+@media(max-width:820px) { .library-capacity-panel { grid-template-columns:1fr; } }
+@media(max-width:600px) { .library-capacity-meters { grid-template-columns:1fr; gap:13px; } }
