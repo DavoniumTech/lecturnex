@@ -38,6 +38,7 @@ const TASKS = [
   "marking_guide",
   "course_outline",
   "research_summary",
+  "presentation_deck",
 ] as const;
 
 type TaskType = (typeof TASKS)[number];
@@ -51,6 +52,7 @@ const DOCUMENT_TYPE: Record<TaskType, string> = {
   marking_guide: "marking_guide",
   course_outline: "course_outline",
   research_summary: "research_summary",
+  presentation_deck: "presentation_deck",
 };
 
 const LANGUAGE_LABELS: Record<string, string> = {
@@ -212,6 +214,8 @@ function getTaskInstructions(
     duration: number;
     learningOutcomes: string[];
     bloomFocus: string;
+    slideCount: number;
+    presentationStyle: string;
   },
 ): string {
   switch (task) {
@@ -278,7 +282,25 @@ Required document structure and presentation:
 10. If no outcomes were supplied, draft a clearly labelled "Proposed learning outcomes (for lecturer review)" section from the provided course material and use provisional LO codes. Never present proposed outcomes as approved institutional outcomes.
 11. Add a compact assessment blueprint table showing LO code, outcome, question numbers and cognitive level. Ensure the blueprint agrees with the question table.
 12. Include appropriate authentic or applied contexts where the discipline supports them. Do not claim the assessment is AI-proof. Keep the lecturer responsible for approving the paper.
-13. Never invent citations, source authors or references. The lecturer must review the paper before issuing it.
+13. Include a concise assessment rubric table with criteria, weight/marks, and descriptions of excellent, satisfactory and limited performance. Ensure rubric weights add up to the paper total and align with the supplied learning outcomes.
+14. Never invent citations, source authors or references. The lecturer must review the paper before issuing it.
+`;
+
+    case "presentation_deck":
+      return `
+CREATE AN EDITABLE UNIVERSITY TEACHING PRESENTATION.
+
+Create exactly ${options.slideCount} content slides (not counting a separate cover). Selected visual direction: ${options.presentationStyle} (classic = structured university style; minimal = clean and spacious; vibrant = engaging visual hierarchy without childish decoration).
+
+Output rules:
+- Begin with the exact machine-readable theme marker: <!--LECTURENEX_THEME:${options.presentationStyle}-->.
+- Use one Markdown heading per slide in this exact pattern: ## Slide 1 — Slide title, continuing sequentially through Slide ${options.slideCount}.
+- Give each slide a concise teaching title and 3–5 short, meaningful bullet points. Avoid paragraph-heavy slides.
+- Use clear definitions, examples, comparisons, processes or simple text-based diagrams where they genuinely improve understanding.
+- Make the first slide an opening/context slide and the final slide a recap or discussion slide while keeping the exact requested slide count.
+- After each slide content, include a separate paragraph beginning exactly **Presenter notes:** with lecturer-facing explanation, transitions, examples to say aloud, and a teaching prompt. These notes must not appear as visible slide bullets; they will be embedded in the PowerPoint notes area.
+- Keep factual claims appropriately qualified. Do not invent citations, data or references. Do not add a separate notes slide.
+- Make the deck suitable for a real university lecture and readable on a projector.
 `;
 
     case "marking_guide":
@@ -726,6 +748,9 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const questionCount = boundedInteger(body.questionCount, 5, 3, 100);
     const totalMarks = boundedInteger(body.totalMarks, 100, 1, 500);
     const durationMinutes = boundedInteger(body.durationMinutes, 60, 15, 240);
+    const slideCount = boundedInteger(body.slideCount, 8, 6, 12);
+    const requestedPresentationStyle = cleanText(body.presentationStyle, 20).toLowerCase();
+    const presentationStyle = ["classic", "minimal", "vibrant"].includes(requestedPresentationStyle) ? requestedPresentationStyle : "classic";
 
     const requestedDifficulty = cleanText(body.difficulty, 30).toLowerCase();
     const difficulty = ["introductory", "intermediate", "advanced", "mixed"]
@@ -1020,6 +1045,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
       duration: durationMinutes,
       learningOutcomes,
       bloomFocus,
+      slideCount,
+      presentationStyle,
     });
 
     const systemPrompt = `
@@ -1160,6 +1187,14 @@ Produce the best useful work product for this lecturer, in the lecturer's select
       }, 502);
     }
 
+    if (task === "presentation_deck") {
+      const slideHeadings = contentMarkdown.match(/^#{1,3}\\s*Slide\\s+\\d+\\s*[—-]/gim) || [];
+      if (slideHeadings.length !== slideCount) {
+        await recordEvent(db, { userId: user.id, task, status: "failed", duration: Date.now() - startedAt, inputTokens, outputTokens, errorCode: "presentation_slide_count_invalid" });
+        return respond({ success: false, error: "The presentation did not contain the exact number of slides requested. Please try again.", code: "presentation_slide_count_invalid" }, 502);
+      }
+    }
+
     if (task === "exam_questions") {
       const assessmentIssue = validateAssessmentMarkdown(contentMarkdown, questionCount, totalMarks, learningOutcomes.length);
       if (assessmentIssue) {
@@ -1220,6 +1255,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
       model: providerModel,
           task_type: task,
           depth,
+          presentation: task === "presentation_deck" ? { slide_count: slideCount, style: presentationStyle, presenter_notes: true } : null,
           assessment: task === "exam_questions" ? {
             question_count: questionCount,
             total_marks: totalMarks,
