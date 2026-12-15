@@ -570,7 +570,7 @@ function flashNotice() {
     <div class="notice notice-${noticeType}" role="${noticeType === "error" ? "alert" : "status"}" aria-live="${noticeType === "error" ? "assertive" : "polite"}">
       <span>${noticeType === "success" ? icon("check-circle", 17) : noticeType === "error" ? icon("alert-circle", 17) : icon("info", 17)}</span>
       <span>${escapeHtml(notice)}</span>
-      ${pendingShareFile && typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: [pendingShareFile] }) ? '<button type="button" class="button button-secondary notice-sync-button" data-action="share-export">${translateUiText("Share file", uiLanguage)}</button>' : ""}
+      ${pendingShareFile && typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: [pendingShareFile] }) ? `<button type="button" class="button button-secondary notice-sync-button" data-action="share-export">${translateUiText("Share file", uiLanguage)}</button>` : ""}
       ${offlineAccess && navigator.onLine ? '<button type="button" class="button button-secondary notice-sync-button" data-action="sign-in-to-sync">Sign in to sync</button>' : ""}
       <button type="button" class="icon-button small" data-action="dismiss-notice" aria-label="Dismiss">${icon("close", 15)}</button>
     </div>` : "";
