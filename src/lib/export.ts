@@ -144,7 +144,7 @@ function makeSlideGroups(markdown: string): Array<{ title: string; blocks: Conte
   return groups;
 }
 
-export async function downloadPowerPoint(metadata: AcademicExportMetadata): Promise<void> {
+export async function createPowerPointBlob(metadata: AcademicExportMetadata): Promise<Blob> {
   const pptx = new pptxgen();
   pptx.layout = "LAYOUT_WIDE";
   pptx.author = metadata.lecturerName || "LECTURENEX";
@@ -234,7 +234,19 @@ export async function downloadPowerPoint(metadata: AcademicExportMetadata): Prom
     });
   }
 
-  await pptx.writeFile({ fileName: safeFilename(metadata.title) + ".pptx" });
+  return await pptx.write({ outputType: "blob" }) as Blob;
+}
+
+export async function downloadPowerPoint(metadata: AcademicExportMetadata): Promise<void> {
+  const blob = await createPowerPointBlob(metadata);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = safeFilename(metadata.title) + ".pptx";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
 export function buildHandoutHtml(metadata: AcademicExportMetadata): string {
