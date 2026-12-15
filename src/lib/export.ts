@@ -333,9 +333,9 @@ export async function downloadHandoutPdf(metadata: AcademicExportMetadata): Prom
   const renderRoot = document.createElement("div");
   renderRoot.id = "lecturenex-pdf-render-root";
   renderRoot.setAttribute("aria-hidden", "true");
-  renderRoot.style.cssText = "display:block;position:relative;width:100%;min-height:1123px;overflow:visible;pointer-events:none;background:#eaf0f6;margin:0 auto;visibility:hidden;";
+  renderRoot.style.cssText = "display:block;position:relative;width:190mm;min-height:1123px;overflow:visible;pointer-events:none;background:#eaf0f6;margin:0 auto;visibility:hidden;";
   const sheet = document.importNode(sourceSheet, true) as HTMLElement;
-  sheet.style.width = "794px";
+  sheet.style.width = "100%";
   sheet.style.maxWidth = "none";
   sheet.style.margin = "0";
   sheet.style.boxShadow = "none";
