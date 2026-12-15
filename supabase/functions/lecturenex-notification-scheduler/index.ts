@@ -37,6 +37,8 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "unauthorized" }, 401);
     }
 
+    const requestBody = await req.json().catch(() => ({}));
+    const dryRun = requestBody?.dryRun === true;
     const now = new Date();
     const sevenDaysAgo = new Date(now.getTime() - 7 * 86400000).toISOString();
     const fourteenDaysAgo = new Date(now.getTime() - 14 * 86400000).toISOString();
@@ -70,6 +72,13 @@ Deno.serve(async (req: Request) => {
 
     let welcome = 0, weekly = 0, engagement = 0, expired = 0, skipped = 0, failed = 0;
     const send = async (userId: string, event: string, key: string, payload: Record<string, unknown>) => {
+      if (dryRun) {
+        if (event === "welcome") welcome++;
+        else if (event === "weekly_digest") weekly++;
+        else if (event === "academic_engagement") engagement++;
+        else if (event === "subscription_expired") expired++;
+        return;
+      }
       const response = await fetch(`${url}/functions/v1/lecturenex-push`, {
         method: "POST",
         headers: {
@@ -125,7 +134,7 @@ Deno.serve(async (req: Request) => {
       await send(entitlement.owner_user_id, "subscription_expired", `expired:${entitlement.owner_user_id}:${entitlement.ends_at}`, { planName: entitlement.plan_key });
     }
 
-    return reply({ success: true, processed: profiles.length, welcome, weekly, engagement, expired, skipped, failed, week: weekKey });
+    return reply({ success: true, dryRun, processed: profiles.length, welcome, weekly, engagement, expired, skipped, failed, week: weekKey });
   } catch (error) {
     console.error("lecturenex-notification-scheduler failed:", error);
     return reply({ error: error instanceof Error ? error.message : "scheduler_failed" }, 500);
