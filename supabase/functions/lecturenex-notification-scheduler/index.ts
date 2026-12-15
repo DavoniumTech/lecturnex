@@ -118,7 +118,6 @@ Deno.serve(async (req: Request) => {
 
     for (const entitlement of entitlementsResult.data || []) {
       await send(entitlement.owner_user_id, "subscription_expired", `expired:${entitlement.owner_user_id}:${entitlement.ends_at}`, { planName: entitlement.plan_key });
-      expired++;
     }
 
     return reply({ success: true, processed: profiles.length, welcome, weekly, engagement, expired, skipped, failed, week: weekKey });
