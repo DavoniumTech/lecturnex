@@ -290,11 +290,11 @@ Required document structure and presentation:
       return `
 CREATE AN EDITABLE UNIVERSITY TEACHING PRESENTATION.
 
-Create exactly ${options.slideCount} content slides (not counting a separate cover). Selected visual direction: ${options.presentationStyle} (classic = structured university style; minimal = clean and spacious; vibrant = engaging visual hierarchy without childish decoration).
+Create exactly ${options.slideCount - 1} content slides plus the automatically generated title slide in the PowerPoint, for ${options.slideCount} slides in total. Selected visual direction: ${options.presentationStyle} (classic = structured university style; minimal = clean and spacious; vibrant = engaging visual hierarchy without childish decoration).
 
 Output rules:
 - Begin with the exact machine-readable theme marker: <!--LECTURENEX_THEME:${options.presentationStyle}-->.
-- Use one Markdown heading per slide in this exact pattern: ## Slide 1 — Slide title, continuing sequentially through Slide ${options.slideCount}.
+- Use one Markdown heading per slide in this exact pattern: ## Slide 1 — Slide title, continuing sequentially through Slide ${options.slideCount - 1}.
 - Give each slide a concise teaching title and 3–5 short, meaningful bullet points. Avoid paragraph-heavy slides.
 - Use clear definitions, examples, comparisons, processes or simple text-based diagrams where they genuinely improve understanding.
 - Make the first slide an opening/context slide and the final slide a recap or discussion slide while keeping the exact requested slide count.
@@ -748,7 +748,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const questionCount = boundedInteger(body.questionCount, 5, 3, 100);
     const totalMarks = boundedInteger(body.totalMarks, 100, 1, 500);
     const durationMinutes = boundedInteger(body.durationMinutes, 60, 15, 240);
-    const slideCount = boundedInteger(body.slideCount, 8, 6, 12);
+    const slideCount = boundedInteger(body.slideCount, 8, 6, 10);
     const requestedPresentationStyle = cleanText(body.presentationStyle, 20).toLowerCase();
     const presentationStyle = ["classic", "minimal", "vibrant"].includes(requestedPresentationStyle) ? requestedPresentationStyle : "classic";
 
@@ -1189,7 +1189,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
 
     if (task === "presentation_deck") {
       const slideHeadings = contentMarkdown.match(/^#{1,3}\s*Slide\s+\d+\s*[—-]/gim) || [];
-      if (slideHeadings.length !== slideCount) {
+      if (slideHeadings.length !== slideCount - 1) {
         await recordEvent(db, { userId: user.id, task, status: "failed", duration: Date.now() - startedAt, inputTokens, outputTokens, errorCode: "presentation_slide_count_invalid" });
         return respond({ success: false, error: "The presentation did not contain the exact number of slides requested. Please try again.", code: "presentation_slide_count_invalid" }, 502);
       }
