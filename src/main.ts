@@ -91,6 +91,7 @@ let noticeTimer: number | null = null;
 let noticeTimerKey = "";
 let cookiePreferencesOpen = false;
 const COOKIE_CONSENT_KEY = "lecturenex-cookie-consent-v1";
+const THEME_USER_CHOICE_KEY = "lecturnex-theme-user-choice-v1";
 type CookieConsentChoice = { necessary: true; analytics: boolean; savedAt: string };
 let cookieConsentChoice: CookieConsentChoice | null = readCookieConsent();
 const ACADEMIC_LEVELS = [
@@ -354,7 +355,13 @@ function hydrateAppearanceFromProfile(value: LecturerProfile | null): void {
     uiLanguage = savedUiLanguage as UiLanguage;
     localStorage.setItem("lecturnex-ui-language", uiLanguage);
   }
-  if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "system") themeMode = savedTheme;
+  if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "system") {
+    themeMode = savedTheme;
+    localStorage.setItem(THEME_USER_CHOICE_KEY, "1");
+  } else if (localStorage.getItem(THEME_USER_CHOICE_KEY) !== "1") {
+    // Migrate the previous implicit dark default to the new system default.
+    themeMode = "system";
+  }
   const accents: AccentColor[] = ["blue", "teal", "violet", "amber", "rose", "emerald", "indigo", "cyan", "coral", "slate"];
   if (typeof savedAccent === "string" && accents.includes(savedAccent as AccentColor)) accentColor = savedAccent as AccentColor;
   if (savedScale === "system" || savedScale === "comfortable" || savedScale === "large" || savedScale === "extra-large") fontScale = savedScale;
@@ -2154,6 +2161,7 @@ app.addEventListener("click", async (event) => {
   }
 
   if (button.dataset.theme) {
+    localStorage.setItem(THEME_USER_CHOICE_KEY, "1");
     themeMode = button.dataset.theme as ThemeMode;
     void persistAppearance();
     render();
