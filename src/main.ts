@@ -77,6 +77,7 @@ let workflowSourceText = "";
 let workflowSourceTitle = "";
 let workflowPromptOpen = false;
 let exportTarget: { title: string; content: string; documentType?: string; courseTitle?: string } | null = null;
+let pendingPowerPointFile: File | null = null;
 const exportBranding = true;
 let offlineDrafts: OfflineDraft[] = getOfflineDrafts();
 let offlineStorageUsageLabel = "Not checked yet";
@@ -569,6 +570,7 @@ function flashNotice() {
     <div class="notice notice-${noticeType}" role="${noticeType === "error" ? "alert" : "status"}" aria-live="${noticeType === "error" ? "assertive" : "polite"}">
       <span>${noticeType === "success" ? icon("check-circle", 17) : noticeType === "error" ? icon("alert-circle", 17) : icon("info", 17)}</span>
       <span>${escapeHtml(notice)}</span>
+      ${pendingPowerPointFile && typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: [pendingPowerPointFile] }) ? '<button type="button" class="button button-secondary notice-sync-button" data-action="share-powerpoint">Open / share</button>' : ""}
       ${offlineAccess && navigator.onLine ? '<button type="button" class="button button-secondary notice-sync-button" data-action="sign-in-to-sync">Sign in to sync</button>' : ""}
       <button type="button" class="icon-button small" data-action="dismiss-notice" aria-label="Dismiss">${icon("close", 15)}</button>
     </div>` : "";
@@ -2707,11 +2709,23 @@ app.addEventListener("click", async (event) => {
     button.innerHTML = '<span class="spinner"></span> Preparing PowerPoint…';
     try {
       const { downloadPowerPoint } = await import("./lib/export");
-      await downloadPowerPoint({ ...targetForExport, lecturerName: profile?.preferred_name || profile?.full_name || undefined, institutionName: profile?.institution_name || undefined, includeBranding: exportBranding });
+      pendingPowerPointFile = await downloadPowerPoint({ ...targetForExport, lecturerName: profile?.preferred_name || profile?.full_name || undefined, institutionName: profile?.institution_name || undefined, includeBranding: true });
       exportTarget = null;
-      setNotice("Your PowerPoint is downloaded. If your phone offers an app chooser, select PowerPoint or WPS Office. Otherwise open Downloads and choose Open with.", "success");
+      setNotice("Your editable PowerPoint has been downloaded. Tap Open / share to send it to PowerPoint or WPS Office, or open it from Downloads.", "success");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "The PowerPoint file could not be created. Please try again.", "error");
+    }
+  } else if (action === "share-powerpoint" && pendingPowerPointFile) {
+    if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function" || !navigator.canShare({ files: [pendingPowerPointFile] })) {
+      setNotice("This browser cannot send the PowerPoint directly to another app. Open Downloads, select the .pptx file, then choose Open with PowerPoint or WPS Office.", "info");
+    } else {
+      try {
+        await navigator.share({ files: [pendingPowerPointFile], title: pendingPowerPointFile.name });
+        setNotice("The PowerPoint file was sent to the app you selected.", "success");
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setNotice("The app chooser could not be opened. Your PowerPoint is still saved in Downloads.", "info");
+      }
     }
   } else if (action === "export-html" && exportTarget) {
     try {
