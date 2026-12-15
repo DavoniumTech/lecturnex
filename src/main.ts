@@ -1799,8 +1799,11 @@ function restoreGenerateFormSnapshot(snapshot: GenerateFormSnapshot | null): voi
   }
 }
 
+let discardGenerateFormSnapshotOnNextRender = false;
+
 function render() {
-  const generateFormSnapshot = captureGenerateFormSnapshot();
+  const generateFormSnapshot = discardGenerateFormSnapshotOnNextRender ? null : captureGenerateFormSnapshot();
+  discardGenerateFormSnapshotOnNextRender = false;
   applyTheme();
   let view: string;
   if (appBootstrapping) {
@@ -2788,6 +2791,7 @@ app.addEventListener("click", async (event) => {
     selectedDocument = null;
     editingDocument = false;
     writeNavigationHistory("push");
+    discardGenerateFormSnapshotOnNextRender = true;
     render();
   } else if (action === "pause-workflow") {
     workflowPromptOpen = false;
