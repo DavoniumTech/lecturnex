@@ -844,3 +844,71 @@ export function getMissingUiTranslations(values: readonly string[], language: Ui
   if (language === "en") return [];
   return values.filter((value) => !dictionaries[language][value]);
 }
+
+
+// Additional translations for the Create and Offline workflows.
+const createOfflineTranslations: Array<[string,string,string,string,string,string]> = [
+  ["What are you working on?","Me kake son yi?","ما الذي تعمل عليه؟","¿En qué estás trabajando?","Sur quoi travaillez-vous ?","你正在处理什么？"],
+  ["Choose a task, add a little context and LECTURENEX will prepare a first draft for you to review.","Zaɓi aiki, ƙara ɗan bayani, sannan LECTURENEX zai shirya daftarin farko da za ka duba.","اختر مهمة وأضف بعض السياق، وسيُعدّ LECTURENEX مسودة أولى لمراجعتها.","Elige una tarea, añade algo de contexto y LECTURENEX preparará un primer borrador para que lo revises.","Choisissez une tâche, ajoutez un peu de contexte et LECTURENEX préparera un premier brouillon à relire.","选择任务并补充一些背景信息，LECTURENEX 将准备一份供你审阅的初稿。"],
+  ["I want to create","Ina son ƙirƙirar","أريد إنشاء","Quiero crear","Je souhaite créer","我想创建"],
+  ["Course","Kwas","المقرر","Curso","Cours","课程"],
+  ["Choose a course (or continue without one)","Zaɓi kwas (ko ci gaba ba tare da shi ba)","اختر مقررًا (أو تابع من دونه)","Elige un curso (o continúa sin uno)","Choisissez un cours (ou continuez sans cours)","选择课程（也可以不选择）"],
+  ["Student level","Matakin ɗalibai","المستوى الدراسي","Nivel del alumnado","Niveau des étudiants","学生层次"],
+  ["Topic or subject","Maudu'i ko fanni","الموضوع أو المادة","Tema o asignatura","Sujet ou matière","主题或学科"],
+  ["Language of generated content","Harshen abubuwan da aka ƙirƙira","لغة المحتوى المُنشأ","Idioma del contenido generado","Langue du contenu généré","生成内容的语言"],
+  ["Choose the language for this document. This does not change your application language.","Zaɓi harshen wannan takarda. Wannan ba zai canza harshen manhajar ba.","اختر لغة هذا المستند. لن يغيّر ذلك لغة التطبيق.","Elige el idioma de este documento. Esto no cambia el idioma de la aplicación.","Choisissez la langue de ce document. Cela ne modifie pas la langue de l’application.","选择此文档的语言。这不会更改应用界面语言。"],
+  ["Level of detail","Matsayin cikakken bayani","مستوى التفصيل","Nivel de detalle","Niveau de détail","详细程度"],
+  ["Who is it for?","Ga wa aka shirya?","لمن هذا المحتوى؟","¿Para quién es?","À qui s’adresse ce contenu ?","面向谁？"],
+  ["Number of questions","Adadin tambayoyi","عدد الأسئلة","Número de preguntas","Nombre de questions","题目数量"],
+  ["Total marks","Jimillar maki","مجموع الدرجات","Puntuación total","Total des points","总分"],
+  ["The assessment and marking guide will add up to this total.","Jarabawa da jagorar tantancewa za su kai wannan jimillar maki.","سيكون مجموع درجات التقييم ودليل التصحيح مساويًا لهذا الإجمالي.","La evaluación y la guía de corrección sumarán este total.","L’évaluation et le barème totaliseront ce nombre de points.","试卷和评分指南的总分将与此数值一致。"],
+  ["Difficulty","Matakin wahala","مستوى الصعوبة","Dificultad","Difficulté","难度"],
+  ["Course learning outcomes","Sakamakon koyon kwas","مخرجات تعلم المقرر","Resultados de aprendizaje del curso","Résultats d’apprentissage du cours","课程学习成果"],
+  ["LECTURENEX will map each question to the outcomes you provide. These are your course outcomes, not AI-invented institutional standards.","LECTURENEX zai danganta kowace tambaya da sakamakon koyon da ka bayar. Waɗannan sakamakon kwas ɗinka ne, ba ƙa'idojin makaranta da AI ta ƙirƙira ba.","سيربط LECTURENEX كل سؤال بمخرجات التعلم التي تقدمها. هذه مخرجات مقررك وليست معايير مؤسسية اخترعها الذكاء الاصطناعي.","LECTURENEX vinculará cada pregunta con los resultados que proporciones. Son los resultados de tu curso, no estándares institucionales inventados por la IA.","LECTURENEX associera chaque question aux résultats que vous fournissez. Il s’agit des résultats de votre cours, et non de normes institutionnelles inventées par l’IA.","LECTURENEX 会将每道题对应到你提供的学习成果。这些是你的课程成果，而不是 AI 虚构的机构标准。"],
+  ["Cognitive focus","Mayar da hankali kan tunani","التركيز المعرفي","Enfoque cognitivo","Approche cognitive","认知重点"],
+  ["Question formats","Tsarin tambayoyi","أنواع الأسئلة","Formatos de preguntas","Formats de questions","题型"],
+  ["Lesson duration","Tsawon lokacin darasi","مدة الدرس","Duración de la clase","Durée du cours","课程时长"],
+  ["Research text to analyse","Rubutun bincike don nazari","نص البحث للتحليل","Texto de investigación para analizar","Texte de recherche à analyser","待分析的研究文本"],
+  ["At least 100 characters. LECTURENEX analyses what you provide; it does not invent citations.","Aƙalla haruffa 100. LECTURENEX yana nazarin abin da ka bayar; ba ya ƙirƙirar nassoshi.","100 حرف على الأقل. يحلل LECTURENEX ما تقدمه ولا يختلق المراجع.","Al menos 100 caracteres. LECTURENEX analiza lo que aportas; no inventa citas.","Au moins 100 caractères. LECTURENEX analyse votre texte et n’invente pas de références.","至少 100 个字符。LECTURENEX 会分析你提供的内容，不会编造引用。"],
+  ["Number of slides","Adadin slides","عدد الشرائح","Número de diapositivas","Nombre de diapositives","幻灯片数量"],
+  ["Presentation style","Salon gabatarwa","نمط العرض","Estilo de presentación","Style de présentation","演示风格"],
+  ["University professional","Salon ƙwararrun jami'a","أسلوب جامعي احترافي","Profesional universitario","Professionnel universitaire","大学专业风格"],
+  ["Minimal and clean","Mai sauƙi da tsafta","بسيط ونظيف","Minimalista y limpio","Minimaliste et épuré","简约整洁"],
+  ["Visual and engaging","Mai jan hankali da hotuna","مرئي وجذاب","Visual y atractivo","Visuel et attrayant","视觉丰富且吸引人"],
+  ["Anything else to consider","Wani abu da ya kamata a kula da shi","أي أمر آخر يجب مراعاته","¿Algo más que debamos tener en cuenta?","Autre élément à prendre en compte","还有其他需要考虑的事项吗？"],
+  ["Add teaching preferences, examples, course expectations or other helpful context...","Ƙara abubuwan da ka fi so wajen koyarwa, misalai, bukatun kwas ko wasu bayanai masu taimako...","أضف تفضيلات التدريس أو أمثلة أو توقعات المقرر أو أي سياق مفيد آخر...","Añade preferencias docentes, ejemplos, expectativas del curso u otro contexto útil...","Ajoutez vos préférences pédagogiques, des exemples, les attentes du cours ou tout autre contexte utile...","补充教学偏好、示例、课程要求或其他有帮助的背景信息……"],
+  ["Your draft is ready. Open it from your library whenever you want to review or edit it.","An shirya daftarin ka. Buɗe shi daga ɗakin karatunka duk lokacin da kake son dubawa ko gyarawa.","مسودتك جاهزة. افتحها من مكتبتك متى شئت لمراجعتها أو تعديلها.","Tu borrador está listo. Ábrelo desde tu biblioteca cuando quieras revisarlo o editarlo.","Votre brouillon est prêt. Ouvrez-le depuis votre bibliothèque pour le relire ou le modifier.","草稿已准备就绪。你可以随时从资料库中打开并审阅或编辑。"],
+  ["Your offline space","Wurin aikinka ba tare da intanet ba","مساحتك دون اتصال","Tu espacio sin conexión","Votre espace hors ligne","离线空间"],
+  ["A private place for unfinished AI task forms and quick teaching notes you want to continue later.","Wuri na sirri don fom ɗin ayyukan AI da ba a kammala ba da gajerun bayanan koyarwa da kake son ci gaba da su daga baya.","مكان خاص لنماذج مهام الذكاء الاصطناعي غير المكتملة وملاحظات التدريس السريعة التي تريد متابعتها لاحقًا.","Un espacio privado para formularios de tareas de IA sin terminar y notas docentes que quieras continuar más tarde.","Un espace privé pour les formulaires de tâches IA inachevés et les notes pédagogiques à reprendre plus tard.","用于保存未完成的 AI 任务表单和稍后继续处理的教学笔记的私人空间。"],
+  ["Export drafts","Fitar da daftari","تصدير المسودات","Exportar borradores","Exporter les brouillons","导出草稿"],
+  ["Import drafts","Shigo da daftari","استيراد المسودات","Importar borradores","Importer des brouillons","导入草稿"],
+  ["Keep quick notes","Ajiye gajerun bayanai","احتفظ بملاحظات سريعة","Guardar notas rápidas","Conserver des notes rapides","保存简短笔记"],
+  ["Capture ideas and reminders privately. They do not automatically sync to My Library.","Ajiye ra'ayoyi da tunatarwa cikin sirri. Ba sa haɗuwa kai tsaye da My Library.","احفظ الأفكار والتذكيرات بشكل خاص. لا تتم مزامنتها تلقائيًا مع مكتبتي.","Guarda ideas y recordatorios de forma privada. No se sincronizan automáticamente con Mi biblioteca.","Enregistrez vos idées et rappels en privé. Ils ne sont pas synchronisés automatiquement avec Ma bibliothèque.","私密保存想法和提醒。它们不会自动同步到“我的资料库”。"],
+  ["My Library is different","My Library ya bambanta","مكتبتي مختلفة","Mi biblioteca es diferente","Ma bibliothèque est différente","我的资料库有所不同"],
+  ["Completed documents are saved to your account. Previously synced Library items can be read offline; cloud edits need internet.","Ana ajiye takardun da aka kammala a asusunka. Ana iya karanta abubuwan Library da aka haɗa a baya ba tare da intanet ba; gyaran cloud yana buƙatar intanet.","تُحفظ المستندات المكتملة في حسابك. يمكن قراءة عناصر المكتبة التي تمت مزامنتها سابقًا دون اتصال؛ أما تعديلات السحابة فتحتاج إلى الإنترنت.","Los documentos terminados se guardan en tu cuenta. Los elementos sincronizados de la biblioteca pueden leerse sin conexión; las ediciones en la nube necesitan internet.","Les documents terminés sont enregistrés dans votre compte. Les éléments déjà synchronisés peuvent être consultés hors ligne ; les modifications dans le cloud nécessitent Internet.","已完成的文档会保存到你的账户。之前同步的资料库内容可离线阅读；云端编辑需要联网。"],
+  ["Private local storage","Ajiya ta sirri a na'ura","تخزين محلي خاص","Almacenamiento local privado","Stockage local privé","私人本地存储"],
+  ["Drafts stay in this browser and are not sent to AI. This storage is not encrypted by LECTURENEX. Avoid confidential student records or unpublished examinations. Signing out clears local drafts.","Daftari suna nan a wannan burauza kuma ba a aika su ga AI. LECTURENEX ba ya ɓoye wannan ajiyar. Ka guji bayanan ɗalibai na sirri ko jarabawar da ba a fitar ba. Fita daga asusu zai share daftarin na'urar.","تبقى المسودات في هذا المتصفح ولا تُرسل إلى الذكاء الاصطناعي. لا يقوم LECTURENEX بتشفير هذا التخزين. تجنب حفظ سجلات الطلاب السرية أو الامتحانات غير المنشورة. يؤدي تسجيل الخروج إلى مسح المسودات المحلية.","Los borradores permanecen en este navegador y no se envían a la IA. LECTURENEX no cifra este almacenamiento. Evita guardar expedientes confidenciales de estudiantes o exámenes no publicados. Al cerrar sesión se borran los borradores locales.","Les brouillons restent dans ce navigateur et ne sont pas envoyés à l’IA. LECTURENEX ne chiffre pas ce stockage. Évitez les dossiers confidentiels d’étudiants ou les examens non publiés. La déconnexion efface les brouillons locaux.","草稿保留在此浏览器中，不会发送给 AI。LECTURENEX 不会加密此存储。请勿保存机密学生记录或未发布的考试内容。退出登录会清除本地草稿。"],
+  ["QUICK NOTES","GUNTAYEN BAYANI","ملاحظات سريعة","NOTAS RÁPIDAS","NOTES RAPIDES","快速笔记"],
+  ["Capture an idea","Ajiye ra'ayi","سجّل فكرة","Anotar una idea","Noter une idée","记录想法"],
+  ["Note title","Taken bayani","عنوان الملاحظة","Título de la nota","Titre de la note","笔记标题"],
+  ["Write your idea, teaching reminder or plan…","Rubuta ra'ayinka, tunatarwar koyarwa ko shiri…","اكتب فكرتك أو تذكيرك التدريسي أو خطتك…","Escribe tu idea, recordatorio docente o plan…","Écrivez votre idée, rappel pédagogique ou plan…","写下你的想法、教学提醒或计划……"],
+  ["Stays on this device","Zai kasance a wannan na'urar","يبقى على هذا الجهاز","Permanece en este dispositivo","Reste sur cet appareil","仅保存在此设备上"],
+  ["Save offline note","Ajiye bayani ba tare da intanet ba","حفظ ملاحظة دون اتصال","Guardar nota sin conexión","Enregistrer une note hors ligne","离线保存笔记"],
+  ["YOUR LOCAL WORK","AIKIN DA KE NA'URARKA","عملك المحلي","TU TRABAJO LOCAL","VOTRE TRAVAIL LOCAL","你的本地内容"],
+  ["Saved for later","An ajiye don daga baya","محفوظ لوقت لاحق","Guardado para más tarde","Enregistré pour plus tard","已保存，稍后使用"],
+  ["These items are not in My Library until you create and save a cloud document.","Waɗannan abubuwan ba sa cikin My Library har sai ka ƙirƙira kuma ka ajiye takarda a cloud.","لا تظهر هذه العناصر في مكتبتي حتى تنشئ مستندًا سحابيًا وتحفظه.","Estos elementos no estarán en Mi biblioteca hasta que crees y guardes un documento en la nube.","Ces éléments n’apparaissent pas dans Ma bibliothèque tant que vous n’avez pas créé et enregistré un document dans le cloud.","在创建并保存云端文档之前，这些内容不会出现在“我的资料库”中。"],
+  ["Unsent academic task","Aikin ilimi da ba a aika ba","مهمة أكاديمية غير مرسلة","Tarea académica sin enviar","Tâche académique non envoyée","未提交的学术任务"],
+  ["Personal note","Bayanan kai","ملاحظة شخصية","Nota personal","Note personnelle","个人笔记"],
+  ["Resume task","Ci gaba da aiki","استئناف المهمة","Reanudar tarea","Reprendre la tâche","继续任务"],
+  ["Nothing saved offline yet","Ba a ajiye komai ba tukuna","لم يتم حفظ أي شيء دون اتصال بعد","Todavía no hay nada guardado sin conexión","Aucun élément enregistré hors ligne pour le moment","尚未保存任何离线内容"],
+  ["Use the note box above to keep ideas on this device. You can download them later.","Yi amfani da akwatin bayanin da ke sama don ajiye ra'ayoyi a wannan na'urar. Za ka iya sauke su daga baya.","استخدم مربع الملاحظات أعلاه للاحتفاظ بالأفكار على هذا الجهاز. يمكنك تنزيلها لاحقًا.","Usa el cuadro de notas de arriba para guardar ideas en este dispositivo. Puedes descargarlas más tarde.","Utilisez la zone de notes ci-dessus pour conserver vos idées sur cet appareil. Vous pourrez les télécharger plus tard.","使用上方的笔记框在此设备上保存想法。你可以稍后下载。"],
+  ["Online","Kan layi","متصل","En línea","En ligne","在线"],
+  ["Offline","Ba tare da intanet ba","غير متصل","Sin conexión","Hors ligne","离线"],
+  ["Saved on this device","An ajiye a wannan na'urar","محفوظ على هذا الجهاز","Guardado en este dispositivo","Enregistré sur cet appareil","已保存在此设备上"],
+];
+for (const [key, ha, ar, es, fr, zh] of createOfflineTranslations) {
+  const values = { ha, ar, es, fr, zh };
+  for (const language of coreLocales) {
+    if (!dictionaries[language][key]) dictionaries[language][key] = values[language];
+  }
+}

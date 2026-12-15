@@ -178,6 +178,13 @@ test("Free application language selector exposes every supported interface langu
   await selector.selectOption("ar");
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator(".auth-mode-switch").getByRole("button", { name: "تسجيل الدخول" })).toBeVisible();
+  await selector.selectOption("es");
+  await expect(page.locator(".auth-mode-switch").getByRole("button", { name: "Iniciar sesión" })).toBeVisible();
+  await selector.selectOption("fr");
+  await expect(page.locator(".auth-mode-switch").getByRole("button", { name: "Se connecter" })).toBeVisible();
+  await selector.selectOption("zh");
+  await expect(page.locator(".auth-mode-switch").getByRole("button", { name: "登录" })).toBeVisible();
   await selector.selectOption("en");
 });
 
@@ -253,6 +260,72 @@ test("core workspace screens have translations for every supported interface lan
   "I agree to the terms of use.",
   "SECURE ACCOUNT ACCESS",
   "Set a strong password to protect your academic workspace."
+];
+  for (const language of UI_LANGUAGES) {
+    const missing = getMissingUiTranslations(requiredStrings, language.value);
+    expect(missing, "Missing translations for " + language.value + ": " + missing.join(" | ")).toEqual([]);
+  }
+});
+
+test("Create and Offline workflows have translations for every supported interface language", () => {
+  const requiredStrings = [
+  "What are you working on?",
+  "Choose a task, add a little context and LECTURENEX will prepare a first draft for you to review.",
+  "I want to create",
+  "Course",
+  "Choose a course (or continue without one)",
+  "Student level",
+  "Topic or subject",
+  "Language of generated content",
+  "Choose the language for this document. This does not change your application language.",
+  "Level of detail",
+  "Who is it for?",
+  "Number of questions",
+  "Total marks",
+  "The assessment and marking guide will add up to this total.",
+  "Difficulty",
+  "Course learning outcomes",
+  "LECTURENEX will map each question to the outcomes you provide. These are your course outcomes, not AI-invented institutional standards.",
+  "Cognitive focus",
+  "Question formats",
+  "Lesson duration",
+  "Research text to analyse",
+  "At least 100 characters. LECTURENEX analyses what you provide; it does not invent citations.",
+  "Number of slides",
+  "Presentation style",
+  "University professional",
+  "Minimal and clean",
+  "Visual and engaging",
+  "Anything else to consider",
+  "Add teaching preferences, examples, course expectations or other helpful context...",
+  "Your draft is ready. Open it from your library whenever you want to review or edit it.",
+  "Your offline space",
+  "A private place for unfinished AI task forms and quick teaching notes you want to continue later.",
+  "Export drafts",
+  "Import drafts",
+  "Keep quick notes",
+  "Capture ideas and reminders privately. They do not automatically sync to My Library.",
+  "My Library is different",
+  "Completed documents are saved to your account. Previously synced Library items can be read offline; cloud edits need internet.",
+  "Private local storage",
+  "Drafts stay in this browser and are not sent to AI. This storage is not encrypted by LECTURENEX. Avoid confidential student records or unpublished examinations. Signing out clears local drafts.",
+  "QUICK NOTES",
+  "Capture an idea",
+  "Note title",
+  "Write your idea, teaching reminder or plan…",
+  "Stays on this device",
+  "Save offline note",
+  "YOUR LOCAL WORK",
+  "Saved for later",
+  "These items are not in My Library until you create and save a cloud document.",
+  "Unsent academic task",
+  "Personal note",
+  "Resume task",
+  "Nothing saved offline yet",
+  "Use the note box above to keep ideas on this device. You can download them later.",
+  "Online",
+  "Offline",
+  "Saved on this device"
 ];
   for (const language of UI_LANGUAGES) {
     const missing = getMissingUiTranslations(requiredStrings, language.value);
