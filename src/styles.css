@@ -3722,3 +3722,24 @@ body > .notice.notice-floating {
   .topbar-actions { gap:7px; }
   .notification-bell { width:36px; height:36px; flex-basis:36px; }
 }
+
+
+/* Dismissible browser push opt-in prompt */
+.push-optin-toast { position:fixed; z-index:120; right:18px; bottom:calc(22px + env(safe-area-inset-bottom)); width:min(440px,calc(100vw - 28px)); display:grid; grid-template-columns:40px minmax(0,1fr) auto 34px; align-items:center; gap:12px; padding:14px; border:1px solid var(--line-strong); border-radius:16px; background:var(--surface); color:var(--text); box-shadow:0 16px 48px rgba(0,0,0,.22); animation:pushPromptIn .22s ease-out; }
+.push-optin-icon { width:40px; height:40px; display:grid; place-items:center; border-radius:12px; color:var(--blue); background:var(--blue-soft); }
+.push-optin-copy { display:grid; gap:4px; min-width:0; }
+.push-optin-copy strong { font-size:.9rem; }
+.push-optin-copy small { color:var(--muted); line-height:1.4; }
+.push-optin-enable { min-height:36px; padding:0 13px; }
+.push-optin-dismiss { width:34px; height:34px; }
+.notification-item { grid-template-columns:10px minmax(0,1fr) 36px; }
+.notification-item-open { min-width:0; width:100%; display:grid; grid-template-columns:minmax(0,1fr) 18px; gap:12px; align-items:center; padding:0; border:0; background:transparent; color:inherit; text-align:left; cursor:pointer; }
+.notification-delete { width:34px; height:34px; color:var(--muted); }
+.notification-delete:hover { color:#d94343; background:var(--surface-2); }
+@keyframes pushPromptIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+@media(max-width:560px) {
+  .push-optin-toast { right:12px; bottom:calc(78px + env(safe-area-inset-bottom)); width:calc(100vw - 24px); grid-template-columns:34px minmax(0,1fr) 32px; gap:9px; padding:12px; }
+  .push-optin-icon { width:34px; height:34px; }
+  .push-optin-enable { grid-column:2; justify-self:start; }
+  .push-optin-dismiss { grid-column:3; grid-row:1; }
+}
