@@ -663,7 +663,7 @@ function homeView() {
         <button type="button" class="action-card" data-action="quick-create" data-task="research_summary"><span class="action-icon mint">${icon("workflow", 18)}</span><strong>Build a complete teaching pack</strong><small>Research → lesson → notes → assessment → marking guide</small></button>
         <button type="button" class="action-card" data-action="quick-create" data-task="lesson_plan"><span class="action-icon amber"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><strong>Plan a lesson</strong></button>
         <button type="button" class="action-card" data-action="quick-create" data-task="lecture_notes"><span class="action-icon blue"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg></span><strong>Prepare lecture notes</strong></button>
-        <button type="button" class="action-card" data-action="quick-create" data-task="exam_questions"><span class="action-icon green"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6a1.5 1.5 0 0 0-3-1 1.5 1.5 0 0 0-3 1ZM9 11h6M9 15h6"/></svg></span><strong>Create exam questions</strong></button>
+        <button type="button" class="action-card" data-action="quick-create" data-task="exam_questions"><span class="action-icon green"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6a1.5 1.5 0 0 0-3-1 1.5 1.5 0 0 0-3 1ZM9 11h6M9 15h6"/></svg></span><strong>Create assessment</strong></button>
         </div>
     </section>
     <section class="section-block recent-section">
@@ -808,7 +808,7 @@ const taskOptions: Array<{ value: string; label: string; description: string }> 
   { value: "research_summary", label: "Understand research", description: "Analyse research material you provide and preserve source honesty." },
   { value: "lesson_plan", label: "Plan a lesson", description: "Prepare a teaching session using your course context." },
   { value: "lecture_notes", label: "Prepare lecture notes", description: "Develop structured teaching notes using sources you select." },
-  { value: "exam_questions", label: "Create exam questions", description: "Prepare assessment questions based on saved lecture notes." },
+  { value: "exam_questions", label: "Create assessment", description: "Prepare quizzes, tests, assignments or examination questions based on your teaching materials." },
   { value: "marking_guide", label: "Marking guide", description: "Define clear criteria and partial-credit guidance." },
   { value: "course_outline", label: "Course outline", description: "Organise course aims, outcomes and weekly topics." },
   { value: "presentation_deck", label: "Create a presentation", description: "Build an editable slide deck with lecturer presenter notes and a selected visual style." },
@@ -899,7 +899,7 @@ function libraryView() {
       <section class="document-detail">
         <div class="detail-toolbar"><button class="icon-button back-icon-button" type="button" data-action="back-library" aria-label="Back to library" title="Back to library">${icon("arrow-left", 18)}</button><div class="detail-toolbar-actions"><details class="document-actions-menu"><summary aria-label="More document actions" title="More actions">${icon("more-horizontal", 21)}</summary><div class="document-actions-popover" role="menu" aria-label="Document actions"><button type="button" role="menuitem" data-action="edit-document" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("notebook-pen", 16)} Edit</button><button type="button" role="menuitem" data-action="delete-document" class="danger-menu-item" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("trash-2", 16)} Delete</button><button type="button" role="menuitem" data-action="download-document">${icon("download", 16)} Export and download</button></div></details></div></div>
         <div class="document-detail-header"><span class="eyebrow">${escapeHtml(selectedDocument.document_type.replaceAll("_", " "))} · ${dateLabel(selectedDocument.created_at)}</span><h2>${escapeHtml(selectedDocument.title)}</h2><span class="saved-pill">${icon("check", 14)} Saved to My Library</span></div>
-        ${!editingDocument ? (() => { const nextSteps: Record<string,{task:string;heading:string;copy:string;label:string}> = { research_summary:{task:"lesson_plan",heading:"Continue your research",copy:"Turn this saved research into a structured lesson plan.",label:"Create lesson plan"}, course_outline:{task:"lesson_plan",heading:"Build from this course outline",copy:"Use this outline to prepare a structured lesson plan.",label:"Create lesson plan"}, lesson_plan:{task:"lecture_notes",heading:"Continue your teaching workflow",copy:"Expand this lesson plan into detailed lecture notes.",label:"Create lecture notes"}, lecture_notes:{task:"exam_questions",heading:"Prepare an assessment",copy:"Build assessment questions from these lecture notes.",label:"Create exam questions"}, exam_questions:{task:"marking_guide",heading:"Complete the assessment",copy:"Prepare a structured marking guide for this question paper.",label:"Create marking guide"} }; const next = nextSteps[selectedDocument.document_type]; return next ? `<section class="research-follow-on"><div><strong>${next.heading}</strong><p>${next.copy}</p></div><button type="button" class="button button-primary" data-action="workflow-next" data-task="${next.task}">${icon("sparkles",16)} ${next.label}</button></section>` : ""; })() : ""}
+        ${!editingDocument ? (() => { const nextSteps: Record<string,{task:string;heading:string;copy:string;label:string}> = { research_summary:{task:"lesson_plan",heading:"Continue your research",copy:"Turn this saved research into a structured lesson plan.",label:"Create lesson plan"}, course_outline:{task:"lesson_plan",heading:"Build from this course outline",copy:"Use this outline to prepare a structured lesson plan.",label:"Create lesson plan"}, lesson_plan:{task:"lecture_notes",heading:"Continue your teaching workflow",copy:"Expand this lesson plan into detailed lecture notes.",label:"Create lecture notes"}, lecture_notes:{task:"exam_questions",heading:"Prepare an assessment",copy:"Build assessment questions from these lecture notes.",label:"Create assessment"}, exam_questions:{task:"marking_guide",heading:"Complete the assessment",copy:"Prepare a structured marking guide for this question paper.",label:"Create marking guide"} }; const next = nextSteps[selectedDocument.document_type]; return next ? `<section class="research-follow-on"><div><strong>${next.heading}</strong><p>${next.copy}</p></div><button type="button" class="button button-primary" data-action="workflow-next" data-task="${next.task}">${icon("sparkles",16)} ${next.label}</button></section>` : ""; })() : ""}
         ${editingDocument ? `<form id="document-edit-form" class="document-edit-form"><label class="field-label" for="edit-document-title">Document title</label><input class="form-control" id="edit-document-title" name="title" required maxlength="180" value="${escapeHtml(selectedDocument.title)}"/><label class="field-label" for="edit-document-content">Your document</label><textarea class="form-control textarea document-editor" id="edit-document-content" name="content_markdown" required rows="20">${escapeHtml(selectedDocument.content_markdown)}</textarea><p class="field-help">You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.</p><div class="modal-actions"><button type="button" class="button button-secondary" data-action="cancel-document-edit">Cancel</button><button type="submit" class="button button-primary" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save changes"}</button></div></form>` : `<article class="markdown-content document-reading" dir="auto">${markdownToHtml(selectedDocument.content_markdown)}</article>${sourceDocumentsView(selectedDocument)}`}
       </section>`;
   }
@@ -2780,17 +2780,29 @@ app.addEventListener("click", async (event) => {
     const targetForExport = { ...exportTarget };
     pendingShareFile = null;
     const originalButtonContent = button.innerHTML;
+    const originalButtonWidth = button.style.width;
+    const originalButtonMinWidth = button.style.minWidth;
+    const stableButtonWidth = Math.max(156, Math.ceil(button.getBoundingClientRect().width));
+    button.style.width = stableButtonWidth + "px";
+    button.style.minWidth = stableButtonWidth + "px";
+    button.style.justifyContent = "center";
+    button.style.whiteSpace = "nowrap";
     button.setAttribute("disabled", "");
-    button.innerHTML = '<span class="spinner"></span> Preparing PDF…';
+    button.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>Preparing PDF…</span>';
     try {
       const { downloadHandoutPdf } = await import("./lib/export");
       pendingShareFile = await downloadHandoutPdf({ ...targetForExport, lecturerName: profile?.preferred_name || profile?.full_name || undefined, institutionName: profile?.institution_name || undefined, includeBranding: true });
       exportTarget = null;
       setNotice("Your multi-page PDF handout is ready. Tap the share icon to send it to WhatsApp or another app.", "success");
     } catch (error) {
+      console.warn("LECTURENEX PDF export failed:", error);
       button.removeAttribute("disabled");
       button.innerHTML = originalButtonContent;
-      setNotice(error instanceof Error ? error.message : "The PDF could not be created. Please try again.", "error");
+      button.style.width = originalButtonWidth;
+      button.style.minWidth = originalButtonMinWidth;
+      button.style.justifyContent = "";
+      button.style.whiteSpace = "";
+      setNotice("We couldn't prepare this PDF just now. Your original document is safe. Please try again, or use the HTML handout option.", "error");
     }
   } else if (action === "dismiss-notice") {
     notice = "";
