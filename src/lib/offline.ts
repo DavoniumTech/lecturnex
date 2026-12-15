@@ -14,6 +14,8 @@ export interface OfflineTaskPayload {
   sourceDocumentIds: string[];
   learningOutcomes?: string[];
   bloomFocus?: string;
+  slideCount?: number;
+  presentationStyle?: string;
 }
 export interface OfflineDraft {
   id: string;
