@@ -30,6 +30,12 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Report dependency security findings
+        continue-on-error: true
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const report=require('./npm-audit.json'); for (const [name,item] of Object.entries(report.vulnerabilities||{})) console.log(JSON.stringify({name,severity:item.severity,range:item.range,fixAvailable:item.fixAvailable,via:item.via.map(v=>typeof v==='string'?v:v.title)}))"
+
       - name: Type-check and build
         run: npm run build
 
