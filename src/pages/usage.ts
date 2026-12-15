@@ -6,8 +6,8 @@ function formatMegabytes(bytes: number): string {
   return value < 1 ? Math.max(1, Math.round(value * 1024)) + " KB" : value.toFixed(value >= 100 ? 0 : 1) + " MB";
 }
 
-
 export type IconRenderer = (name: string, size?: number) => string;
+export type UsageSection = "overview" | "allowance" | "workspace" | "my-plan" | "plans" | "faq-list" | "faq-answer";
 
 const planDescriptions: Record<PlanSummary["planKey"], string> = {
   free: "Explore the academic workspace and build a consistent teaching workflow.",
@@ -15,50 +15,30 @@ const planDescriptions: Record<PlanSummary["planKey"], string> = {
   extended_pro: "For intensive academic preparation with a higher generation allowance.",
 };
 
+const faqItems = [
+  { question: "When do my AI credits refresh?", answer: "Your AI allowance uses a rolling 24-hour window, not a midnight reset. Each successful generation returns one credit exactly when that generation reaches 24 hours old. The countdown on your allowance page shows the next expected unlock." },
+  { question: "What counts as one AI credit?", answer: "One successful AI generation request uses one credit, whether it creates lecture notes, a lesson plan, an assessment, a marking guide, a course outline, a research summary or a presentation. Failed requests are not counted as successful generations." },
+  { question: "Does my library allowance reset?", answer: "No. Saved-document count and saved-content storage are account capacity limits, not daily or monthly allowances. They remain until you delete saved documents or your plan changes. Storage measures saved text and structured content, not exported PDF or PowerPoint files." },
+  { question: "Which languages can I use?", answer: "Every plan can use all six application-interface languages: English, Hausa, Arabic, Spanish, French and Chinese. Free AI generation is in English. Pro and Extended Pro unlock the other supported AI generation languages, including Yoruba and Igbo, across lesson plans, lecture notes, assessments and all other academic tasks." },
+  { question: "Can I upgrade to Pro or Extended Pro now?", answer: "The plan limits and upgrade paths are being prepared, but paid checkout and paid-plan activation are not available yet. You will not be charged by viewing plans. We will publish the price, billing period, payment options, renewal and cancellation terms before accepting payment." },
+  { question: "What happens if an AI provider is unavailable?", answer: "LECTURENEX can try configured alternative AI providers. If the service still cannot complete a request, the app should show an actionable error. It must not mark an unfinished generation as successful or charge a credit for a failed request." },
+  { question: "Does a larger plan guarantee more accurate academic work?", answer: "No. A higher plan increases available capacity and unlocks generation options; it does not guarantee factual accuracy. Lecturers should review sources, references, assessment questions and marking guidance before using or distributing academic material." },
+];
+
 export function renderUsageCard(accountUsage: AccountUsage, icon: IconRenderer, compact = false): string {
   const plan = accountUsage.plans.find((item) => item.planKey === accountUsage.planKey);
-  const percent = accountUsage.available
-    ? Math.min(100, Math.round((accountUsage.used / Math.max(1, accountUsage.dailyLimit)) * 100))
-    : 0;
-  const nextCreditLabel = !accountUsage.available
-    ? "Usage has not synced"
-    : accountUsage.remaining >= accountUsage.dailyLimit
-      ? "Your full allowance is available"
-      : accountUsage.nextCreditAt
-        ? formatCreditCountdown(accountUsage.nextCreditAt)
-        : "Checking next unlock…";
+  const percent = accountUsage.available ? Math.min(100, Math.round((accountUsage.used / Math.max(1, accountUsage.dailyLimit)) * 100)) : 0;
+  const nextCreditLabel = !accountUsage.available ? "Usage has not synced"
+    : accountUsage.remaining >= accountUsage.dailyLimit ? "Your full allowance is available"
+    : accountUsage.nextCreditAt ? formatCreditCountdown(accountUsage.nextCreditAt) : "Checking next unlock…";
   return `
     <section class="usage-card ${compact ? "usage-card-compact" : ""}" aria-label="AI credit usage">
       <div class="usage-card-main">
-        <div class="usage-card-heading">
-          <span class="usage-card-icon">${icon("sparkles", 18)}</span>
-          <div><span class="eyebrow">YOUR AI ALLOWANCE</span><strong>${plan?.displayName || "Free"} plan</strong></div>
-        </div>
-        <div class="usage-balance">
-          <strong>${accountUsage.available ? accountUsage.remaining : "—"}</strong>
-          <span>credits remaining</span>
-          <small>of ${accountUsage.dailyLimit} per rolling 24 hours</small>
-        </div>
-        <div class="usage-progress" role="progressbar" aria-label="AI credits used" aria-valuemin="0" aria-valuemax="${accountUsage.dailyLimit}" aria-valuenow="${accountUsage.used}">
-          <span style="width:${percent}%"></span>
-        </div>
-        <div class="usage-card-foot">
-          <span>${accountUsage.available ? accountUsage.used + " successful generations used" : "Usage has not synced"}</span>
-          <span>Rolling 24-hour allowance</span>
-        </div>
-        <div class="usage-next-credit" aria-live="off">
-          <span>Next credit unlocks in</span>
-          <strong ${accountUsage.nextCreditAt && accountUsage.remaining < accountUsage.dailyLimit ? `data-usage-countdown data-next-credit-at="${accountUsage.nextCreditAt}"` : ""}>${nextCreditLabel}</strong>
-        </div>
-      </div>
-      <div class="usage-card-detail">
-        <div><span>Exam questions</span><strong>Up to ${accountUsage.maxExamQuestions}</strong></div>
-        <div><span>Presentation slides</span><strong>Up to ${accountUsage.maxPresentationSlides}</strong></div>
-        <div><span>Courses</span><strong>${accountUsage.coursesUsed} / ${accountUsage.maxCourses}</strong></div>
-        <div><span>Saved library</span><strong>${accountUsage.libraryDocumentsUsed} / ${accountUsage.maxLibraryDocuments}</strong></div>
-        <div><span>Library storage</span><strong>${formatMegabytes(accountUsage.libraryBytesUsed)} / ${formatMegabytes(accountUsage.maxLibraryBytes)}</strong></div>
-        <div><span>Active workflows</span><strong>${accountUsage.activeWorkflowsUsed} / ${accountUsage.maxActiveWorkflows}</strong></div>
-        <div><span>Account status</span><strong>${accountUsage.available ? "Synced" : "Awaiting sync"}</strong></div>
+        <div class="usage-card-heading"><span class="usage-card-icon">${icon("sparkles",18)}</span><div><span class="eyebrow">YOUR AI ALLOWANCE</span><strong>${plan?.displayName || "Free"} plan</strong></div></div>
+        <div class="usage-balance"><strong>${accountUsage.available ? accountUsage.remaining : "—"}</strong><span>credits remaining</span><small>of ${accountUsage.dailyLimit} per rolling 24 hours</small></div>
+        <div class="usage-progress" role="progressbar" aria-label="AI credits used" aria-valuemin="0" aria-valuemax="${accountUsage.dailyLimit}" aria-valuenow="${accountUsage.used}"><span style="width:${percent}%"></span></div>
+        <div class="usage-card-foot"><span>${accountUsage.available ? accountUsage.used + " successful generations used" : "Usage has not synced"}</span><span>Rolling 24-hour allowance</span></div>
+        <div class="usage-next-credit"><span>Next credit unlocks in</span><strong ${accountUsage.nextCreditAt && accountUsage.remaining < accountUsage.dailyLimit ? `data-usage-countdown data-next-credit-at="${accountUsage.nextCreditAt}"` : ""}>${nextCreditLabel}</strong></div>
       </div>
     </section>`;
 }
@@ -67,105 +47,76 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer): s
   const isCurrent = plan.planKey === currentPlan;
   return `
     <article class="usage-plan-card ${isCurrent ? "is-current" : ""}">
-      <div class="usage-plan-top">
-        <span>${plan.displayName}</span>
-        ${isCurrent ? '<span class="current-plan-tag">Your current plan</span>' : ""}
-      </div>
+      <div class="usage-plan-top"><span>${plan.displayName}</span>${isCurrent ? '<span class="current-plan-tag">Your current plan</span>' : ""}</div>
       <strong class="usage-plan-credits">${plan.dailyCredits}<small> successful AI generations / 24h</small></strong>
       <p>${planDescriptions[plan.planKey]}</p>
       <div class="usage-plan-exams">Up to ${plan.maxExamQuestions} examination questions · ${plan.maxPresentationSlides} presentation slides · ${plan.maxCourses} courses · ${plan.maxLibraryDocuments} saved documents · ${formatMegabytes(plan.maxLibraryBytes)} library storage · ${plan.maxActiveWorkflows} active workflows</div>
       <ul>
-        <li>${icon("check", 15)}<span>Course-aware academic workspace</span></li>
-        <li>${icon("check", 15)}<span>Research, lesson plans and lecture notes</span></li>
-        <li>${icon("check", 15)}<span>Assessment and marking-guide workflow</span></li>
-        <li>${icon("check", 15)}<span>Private library and offline drafts</span></li>
-        <li>${icon("check", 15)}<span>${plan.planKey === "free" ? "All supported app interface languages; exam questions in English" : "All currently supported interface and AI generation languages"}</span></li>
-        <li>${icon("check", 15)}<span>Capacity controls that protect your saved academic work</span></li>
+        <li>${icon("check",15)}<span>Course-aware academic workspace</span></li>
+        <li>${icon("check",15)}<span>Research, lesson plans and lecture notes</span></li>
+        <li>${icon("check",15)}<span>Assessment and marking-guide workflow</span></li>
+        <li>${icon("check",15)}<span>Private library and offline drafts</span></li>
+        <li>${icon("check",15)}<span>All supported application-interface languages</span></li>
+        <li>${icon("check",15)}<span>${plan.planKey === "free" ? "English AI generation" : "All supported AI generation languages"}</span></li>
       </ul>
-      <div class="usage-plan-price-state">
-        <strong>Launch pricing to be announced</strong>
-        <small>${plan.planKey === "free" ? "Free access is available now." : "Paid activation is not available yet."}</small>
-      </div>
+      <div class="usage-plan-price-state"><strong>Launch pricing to be announced</strong><small>${plan.planKey === "free" ? "Free access is available now." : "Paid activation is not available yet."}</small></div>
     </article>`;
 }
 
-export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, selectedPlanPage = 0): string {
+function pageHeader(title: string, description: string, icon: IconRenderer): string {
+  return `<header class="usage-subpage-header"><button type="button" class="icon-button usage-back-button" data-action="usage-back" aria-label="Back">${icon("arrow-left",19)}</button><div><span class="eyebrow">ACCOUNT / PLANS & USAGE</span><h2>${title}</h2><p>${description}</p></div></header>`;
+}
+
+export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, selectedPlanPage = 0, section: UsageSection = "overview", faqIndex = 0, faqPage = 0): string {
   const currentPlan = accountUsage.plans.find((plan) => plan.planKey === accountUsage.planKey);
-  const plans = [...accountUsage.plans].sort((a, b) => a.dailyCredits - b.dailyCredits);
+  const plans = [...accountUsage.plans].sort((a,b) => a.dailyCredits - b.dailyCredits);
   const safePlanPage = Math.max(0, Math.min(plans.length - 1, selectedPlanPage));
   const selectedPlan = plans[safePlanPage];
-  const nextCreditLabel = !accountUsage.available
-    ? "Usage has not synced"
-    : accountUsage.remaining >= accountUsage.dailyLimit
-      ? "Your full allowance is available"
-      : accountUsage.nextCreditAt
-        ? formatCreditCountdown(accountUsage.nextCreditAt)
-        : "Checking next unlock…";
-  return `
-    <section class="usage-page">
-      <header class="usage-page-intro">
-        <span class="eyebrow">ACCOUNT / PLANS & USAGE</span>
-        <h2>Know your allowance before you work.</h2>
-        <p>Your AI balance, saved-library capacity, workspace limits and plan allowances are visible here. There are no hidden credit deductions or paid upgrades active in this release.</p>
-      </header>
-
-      ${renderUsageCard(accountUsage, icon)}
-
-      <section class="usage-history-panel">
-        <div class="usage-panel-heading">
-          <div><span class="eyebrow">YOUR ACCOUNT</span><h3>Allowance details</h3></div>
-          <span class="usage-sync-state ${accountUsage.available ? "is-synced" : ""}">${accountUsage.available ? "Live account data" : "Usage not synced"}</span>
-        </div>
-        <div class="usage-detail-grid">
-          <article><span>Current plan</span><strong>${currentPlan?.displayName || "Free"}</strong><small>Plan assigned to your account</small></article>
-          <article><span>Credits remaining</span><strong>${accountUsage.available ? accountUsage.remaining : "—"} / ${accountUsage.dailyLimit}</strong><small>Successful AI generations in the last 24 hours</small></article>
-          <article><span>Exam question limit</span><strong>${accountUsage.maxExamQuestions}</strong><small>Maximum questions in one generation</small></article>
-          <article><span>Presentation slide limit</span><strong>${accountUsage.maxPresentationSlides}</strong><small>Maximum slides in one generated deck</small></article>
-          <article><span>Courses</span><strong>${accountUsage.coursesUsed} / ${accountUsage.maxCourses}</strong><small>Saved courses in your workspace</small></article>
-          <article><span>Saved library</span><strong>${accountUsage.libraryDocumentsUsed} / ${accountUsage.maxLibraryDocuments}</strong><small>Maximum saved documents at one time; not a daily or monthly counter.</small></article>
-          <article><span>Library storage</span><strong>${formatMegabytes(accountUsage.libraryBytesUsed)} / ${formatMegabytes(accountUsage.maxLibraryBytes)}</strong><small>Approximate saved text and structured content. This account allowance does not reset daily or monthly.</small></article>
-          <article><span>Active workflows</span><strong>${accountUsage.activeWorkflowsUsed} / ${accountUsage.maxActiveWorkflows}</strong><small>Workflows currently in progress</small></article>
-          <article><span>Allowance period</span><strong>Rolling 24 hours</strong><small>Earlier successful generations become available again after 24 hours.</small></article>
-          <article><span>Next credit unlock</span><strong ${accountUsage.nextCreditAt && accountUsage.remaining < accountUsage.dailyLimit ? `data-usage-countdown data-next-credit-at="${accountUsage.nextCreditAt}"` : ""}>${nextCreditLabel}</strong><small>One credit returns as each successful request reaches 24 hours old.</small></article>
-        </div>
-        <p class="usage-disclaimer">One credit is one successful AI generation request. Saved documents stay in your library until you delete them. The server enforces your document and storage limits; failed AI requests are not counted as successful generations.</p>
-        <button type="button" class="button button-secondary" data-action="refresh-usage">${icon("refresh-cw", 16)} Refresh usage</button>
-      </section>
-
-      <section class="usage-plans-section">
-        <div class="section-heading">
-          <div>
-            <span class="eyebrow">PLANS & PRICING</span>
-            <h3>Plans available in LECTURENEX</h3>
-            <p>Compare the limits currently configured for each plan. Paid pricing and checkout will be published before Pro or Extended Pro can be activated.</p>
-          </div>
-        </div>
-        <div class="usage-plan-pager" aria-label="Plan comparison pages">
-          <button type="button" class="button button-secondary" data-action="plan-page-prev" ${safePlanPage === 0 ? "disabled" : ""}>Previous plan</button>
-          <span><span>Plan</span> ${safePlanPage + 1} <span>of</span> ${plans.length}</span>
-          <button type="button" class="button button-secondary" data-action="plan-page-next" ${safePlanPage >= plans.length - 1 ? "disabled" : ""}>Next plan</button>
-        </div>
-        <div class="usage-plan-grid">${selectedPlan ? planCard(selectedPlan, accountUsage.planKey, icon) : ""}</div>
-        <div class="usage-pricing-note">
-          <span>${icon("info", 17)}</span>
-          <p><strong>No paid subscription is being sold from this page.</strong> Pro and Extended Pro are plan foundations only. We will show the exact price, billing period, payment method, renewal and cancellation terms before enabling checkout.</p>
-        </div>
-      </section>
-
-      <section class="usage-faq">
-        <div class="section-heading"><div><span class="eyebrow">CLEAR ANSWERS</span><h3>AI credits and plan questions</h3></div></div>
-        <details><summary>Does my library allowance reset?</summary><p>No. The document count and saved-content storage are account capacity limits, not daily or monthly allowances. They remain in place until you delete saved documents or your plan changes. The storage figure measures approximate text and structured document content, not PDF or PowerPoint file uploads.</p></details>
-        <details><summary>What counts as one AI credit?</summary><p>One successful generation request—for example, one research summary, lesson plan, lecture-notes draft, examination paper or marking guide. Editing a saved document does not itself generate a new AI draft.</p></details>
-        <details><summary>When do my credits refresh?</summary><p>The current allowance uses a rolling 24-hour window. It is not a midnight reset. As earlier successful generations age out of that window, available credits return.</p></details>
-        <details><summary>Which languages can I use?</summary><p>Every plan can use all six supported application-interface languages: English, Hausa, Arabic, Spanish, French and Chinese. Free accounts generate examination questions in English; other academic tasks can use any supported generation language. Pro and Extended Pro retain access to all supported generation languages, including Yoruba and Igbo. Translation coverage is being expanded feature by feature, so academic output should always be reviewed.</p></details>
-        <details><summary>Can I upgrade to Pro or Extended Pro now?</summary><p>Not yet. The plan limits are configured, but payment checkout and paid-plan activation have not been launched. You will not be charged by viewing this page.</p></details>
-        <details><summary>What happens if an AI provider is unavailable?</summary><p>The academic service can try configured alternative providers. If the service still cannot complete a request, LECTURENEX should show an actionable error instead of pretending that a draft was created.</p></details>
-        <details><summary>Does a larger plan guarantee more accurate academic work?</summary><p>No. A larger allowance provides more generation capacity, not guaranteed accuracy. Always review research, references, questions and marking guidance before using them.</p></details>
-      </section>
-
-      <section class="usage-help-note">
-        <span>${icon("shield-check", 19)}</span>
-        <div><strong>Your allowance is enforced by the academic service</strong><p>The balance shown here is a readable account view. If it does not match your actual generation history, refresh it and contact support. The server-side limit remains authoritative.</p></div>
-      </section>
-    </section>`;
+  const safeFaqIndex = Math.max(0, Math.min(faqItems.length - 1, faqIndex));
+  const faqStart = faqPage * 4;
+  const visibleFaqs = faqItems.slice(faqStart, faqStart + 4);
+  const menu = [
+    ["allowance","My AI allowance","See credits remaining and exactly when the next credit unlocks.","sparkles"],
+    ["workspace","Workspace limits","Check courses, library capacity, storage and workflow limits.","layers"],
+    ["my-plan","My current plan","Review the plan assigned to this account.","shield-check"],
+    ["plans","View all plans","Compare Free, Pro and Extended Pro one plan at a time.","credit-card"],
+    ["faq-list","Frequently asked questions","Get clear answers about credits, languages and upgrades.","help-circle"],
+  ] as const;
+  let content = "";
+  if (section === "overview") {
+    content = `
+      <header class="usage-page-intro"><span class="eyebrow">ACCOUNT CENTRE</span><h2>Plans, usage and account limits</h2><p>Choose one area to view. Each screen keeps the information focused and easy to read.</p></header>
+      <div class="usage-menu-grid">${menu.map(([key,title,desc,glyph]) => `<button type="button" class="usage-menu-card" data-action="usage-open-section" data-section="${key}"><span class="usage-menu-icon">${icon(glyph,20)}</span><span><strong>${title}</strong><small>${desc}</small></span>${icon("chevron",18)}</button>`).join("")}</div>`;
+  } else if (section === "allowance") {
+    content = pageHeader("My AI allowance","Your live generation balance and next unlock time.",icon) + renderUsageCard(accountUsage,icon) + `
+      <div class="usage-subpage-actions"><button type="button" class="button button-secondary" data-action="refresh-usage">${icon("refresh-cw",16)} Refresh allowance</button><span>Each successful AI generation uses one credit. The allowance rolls over request by request.</span></div>`;
+  } else if (section === "workspace") {
+    const metrics = [
+      ["Courses",`${accountUsage.coursesUsed} / ${accountUsage.maxCourses}`,"Saved courses in your workspace."],
+      ["Saved documents",`${accountUsage.libraryDocumentsUsed} / ${accountUsage.maxLibraryDocuments}`,"Maximum documents stored at one time; this does not reset."],
+      ["Library storage",`${formatMegabytes(accountUsage.libraryBytesUsed)} / ${formatMegabytes(accountUsage.maxLibraryBytes)}`,"Approximate saved text and structured content, not PDF/PPT exports."],
+      ["Active workflows",`${accountUsage.activeWorkflowsUsed} / ${accountUsage.maxActiveWorkflows}`,"Workflows currently in progress."],
+      ["Exam questions",`Up to ${accountUsage.maxExamQuestions}`,"Maximum questions in one generated paper."],
+      ["Presentation slides",`Up to ${accountUsage.maxPresentationSlides}`,"Maximum slides in one generated deck."],
+    ];
+    content = pageHeader("Workspace limits","Account capacity limits are separate from your rolling AI credit allowance.",icon) + `
+      <div class="usage-metric-grid">${metrics.map(([label,value,help]) => `<article class="usage-metric-card"><span>${label}</span><strong>${value}</strong><small>${help}</small></article>`).join("")}</div>
+      <p class="usage-disclaimer">Document count and saved-content storage do not reset daily or monthly. The server checks these limits before accepting a generation.</p>`;
+  } else if (section === "my-plan") {
+    content = pageHeader("My current plan","The plan currently assigned to your account.",icon) + (currentPlan ? planCard(currentPlan,accountUsage.planKey,icon) : '<p class="usage-empty-state">Your plan details have not synced yet.</p>') + `
+      <div class="usage-subpage-actions"><button type="button" class="button button-primary" data-action="usage-open-section" data-section="plans">Compare all plans ${icon("arrow",15)}</button></div>`;
+  } else if (section === "plans") {
+    content = pageHeader("Compare plans","Review one plan at a time. Use the arrows to move between Free, Pro and Extended Pro.",icon) + `
+      <div class="usage-plan-pager" aria-label="Plan comparison pages"><button type="button" class="button button-secondary" data-action="usage-plan-prev" ${safePlanPage===0?"disabled":""}>${icon("arrow-left",15)} Previous</button><span>${selectedPlan?.displayName || "Plan"} · ${safePlanPage+1} of ${plans.length}</span><button type="button" class="button button-secondary" data-action="usage-plan-next" ${safePlanPage>=plans.length-1?"disabled":""}>Next ${icon("arrow",15)}</button></div>
+      <div class="usage-plan-grid">${selectedPlan ? planCard(selectedPlan,accountUsage.planKey,icon) : ""}</div>
+      <div class="usage-pricing-note"><span>${icon("info",17)}</span><p><strong>Paid checkout is not active yet.</strong> Pro and Extended Pro are being prepared. No payment is taken from this screen; exact prices and payment terms will be shown before checkout is enabled.</p></div>`;
+  } else if (section === "faq-list") {
+    content = pageHeader("Frequently asked questions","Choose a question to read a focused answer.",icon) + `
+      <div class="usage-faq-list">${visibleFaqs.map((faq,index) => `<button type="button" class="usage-faq-link" data-action="usage-open-faq" data-index="${faqStart+index}"><span>${faq.question}</span>${icon("chevron",18)}</button>`).join("")}</div>
+      <div class="usage-plan-pager"><button type="button" class="button button-secondary" data-action="usage-faq-page-prev" ${faqPage===0?"disabled":""}>${icon("arrow-left",15)} Previous</button><span>Page ${faqPage+1} of 2</span><button type="button" class="button button-secondary" data-action="usage-faq-page-next" ${faqPage>=1?"disabled":""}>Next ${icon("arrow",15)}</button></div>`;
+  } else {
+    const faq = faqItems[safeFaqIndex];
+    content = pageHeader(faq.question,"Account guidance and plan information.",icon) + `<article class="usage-faq-answer"><span class="usage-menu-icon">${icon("help-circle",22)}</span><p>${faq.answer}</p></article>` + (safeFaqIndex===3 ? '<button type="button" class="button button-primary" data-action="view-plans">View Pro and Extended Pro plans</button>' : "");
+  }
+  return `<section class="usage-page usage-page-${section}">${content}</section>`;
 }
