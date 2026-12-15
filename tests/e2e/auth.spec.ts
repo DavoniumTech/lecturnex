@@ -24,8 +24,7 @@ test("PDF handouts are generated locally and prepared for native phone sharing",
   const headers = readFileSync("public/_headers", "utf8");
 
   expect(exporter).toContain('await import("html2pdf.js")');
-  expect(exporter).toContain("visibility:hidden");
-  expect(exporter).toContain("onclone: (clonedDocument: Document)");
+  expect(exporter).toContain("position:relative;width:190mm");
   expect(exporter).toContain("visibleInkPixels < 30");
   expect(exporter).toContain('header !== "%PDF-"');
   expect(exporter).toContain('new File([blob], filename, { type: "application/pdf" })');
