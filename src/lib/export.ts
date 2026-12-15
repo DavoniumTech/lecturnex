@@ -153,10 +153,10 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
   const slideContent = themeMatch ? metadata.content.replace(themeMatch[0], "") : metadata.content;
   const theme = themeMatch?.[1] || "classic";
   const palette = theme === "minimal"
-    ? { cover: "FFFFFF", ink: "172B3A", canvas: "FFFFFF", accent: "176FC0", teal: "159A98", card: "F5F8FB", text: "33465A", muted: "738197" }
+    ? { cover: "FFFFFF", coverText: "172B3A", coverMuted: "5E6E80", badgeFill: "EAF2FA", badgeText: "176FC0", ink: "172B3A", canvas: "FFFFFF", accent: "176FC0", teal: "159A98", card: "F5F8FB", text: "33465A", muted: "738197" }
     : theme === "vibrant"
-      ? { cover: "10243A", ink: "15283D", canvas: "F4F8FC", accent: "176FC0", teal: "18A7A0", card: "FFFFFF", text: "33465A", muted: "738197" }
-      : { cover: "10243A", ink: "15283D", canvas: "F7F9FC", accent: "176FC0", teal: "27A7A1", card: "FFFFFF", text: "33465A", muted: "738197" };
+      ? { cover: "10243A", coverText: "FFFFFF", coverMuted: "D4E1EC", badgeFill: "FFFFFF", badgeText: "FFFFFF", ink: "15283D", canvas: "F4F8FC", accent: "176FC0", teal: "18A7A0", card: "FFFFFF", text: "33465A", muted: "738197" }
+      : { cover: "10243A", coverText: "FFFFFF", coverMuted: "D4E1EC", badgeFill: "FFFFFF", badgeText: "FFFFFF", ink: "15283D", canvas: "F7F9FC", accent: "176FC0", teal: "27A7A1", card: "FFFFFF", text: "33465A", muted: "738197" };
   const pptx = new pptxgen();
   pptx.layout = "LAYOUT_WIDE";
   pptx.author = metadata.lecturerName || "LECTURENEX";
@@ -186,16 +186,16 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
     x: 0.9, y: 1.1, w: 8.8, h: 0.32, fontFace: "Aptos", fontSize: 11, bold: true, charSpacing: 2.1, color: "70D4CD", margin: 0,
   });
   cover.addText(metadata.title, {
-    x: 0.88, y: 1.75, w: 10.7, h: 1.65, fontFace: "Aptos Display", fontSize: 32, bold: true, color: "FFFFFF", breakLine: false, margin: 0.02, valign: "middle", fit: "shrink",
+    x: 0.88, y: 1.75, w: 10.7, h: 1.65, fontFace: "Aptos Display", fontSize: 32, bold: true, color: palette.coverText, breakLine: false, margin: 0.02, valign: "middle", fit: "shrink",
   });
   const details = [metadata.courseTitle, metadata.institutionName, metadata.lecturerName].filter(Boolean);
   if (details.length) cover.addText(details.join("  ·  "), {
-    x: 0.92, y: 3.75, w: 10.6, h: 0.55, fontFace: "Aptos", fontSize: 13, color: "D4E1EC", margin: 0, breakLine: false, fit: "shrink",
+    x: 0.92, y: 3.75, w: 10.6, h: 0.55, fontFace: "Aptos", fontSize: 13, color: palette.coverMuted, margin: 0, breakLine: false, fit: "shrink",
   });
-  cover.addShape(pptx.ShapeType.roundRect, { x: 0.9, y: 5.45, w: 3.25, h: 0.62, rectRadius: 0.08, line: { color: "FFFFFF", transparency: 82 }, fill: { color: "FFFFFF", transparency: 91 } });
-  cover.addText("MORE TIME FOR TEACHING", { x: 1.12, y: 5.65, w: 2.8, h: 0.18, fontFace: "Aptos", fontSize: 9, bold: true, charSpacing: 1.1, color: "FFFFFF", align: "center", margin: 0 });
-  if (brand) cover.addText("LECTURENEX", { x: 0.92, y: 6.88, w: 2.4, h: 0.22, fontFace: "Aptos", fontSize: 9, bold: true, charSpacing: 1.7, color: "C7D7E5", margin: 0 });
-  cover.addText("Academic material prepared for teaching and learning", { x: 7.15, y: 6.88, w: 5.15, h: 0.22, fontFace: "Aptos", fontSize: 8, color: "AFC2D3", align: "right", margin: 0 });
+  cover.addShape(pptx.ShapeType.roundRect, { x: 0.9, y: 5.45, w: 3.25, h: 0.62, rectRadius: 0.08, line: { color: palette.accent, transparency: 72 }, fill: { color: palette.badgeFill, transparency: 0 } });
+  cover.addText("MORE TIME FOR TEACHING", { x: 1.12, y: 5.65, w: 2.8, h: 0.18, fontFace: "Aptos", fontSize: 9, bold: true, charSpacing: 1.1, color: palette.badgeText, align: "center", margin: 0 });
+  if (brand) cover.addText("LECTURENEX", { x: 0.92, y: 6.88, w: 2.4, h: 0.22, fontFace: "Aptos", fontSize: 9, bold: true, charSpacing: 1.7, color: palette.coverMuted, margin: 0 });
+  cover.addText("Academic material prepared for teaching and learning", { x: 7.15, y: 6.88, w: 5.15, h: 0.22, fontFace: "Aptos", fontSize: 8, color: palette.coverMuted, align: "right", margin: 0 });
 
   const groups = makeSlideGroups(slideContent);
   for (let index = 0; index < groups.length; index += 1) {
