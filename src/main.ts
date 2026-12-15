@@ -1123,8 +1123,8 @@ function settingsView() {
           </div>
           <div class="generate-actions notification-actions">
             <button type="button" class="button button-primary" data-action="save-notification-preferences">Save preferences</button>
-            <button type="button" class="button button-secondary" data-action="enable-push">${notificationPreferences.push_enabled ? "Refresh this device" : "Enable notifications on this device"}</button>
-            <button type="button" class="button button-secondary" data-action="test-notification" ${notificationPreferences.push_enabled ? "" : "disabled"}>Send me a test notification</button>
+            <button type="button" class="button button-secondary" data-action="enable-push">${notificationPreferences.push_enabled && typeof Notification !== "undefined" && Notification.permission === "granted" ? "Refresh this device" : "Enable notifications on this device"}</button>
+            <button type="button" class="button button-secondary" data-action="test-notification" ${notificationPreferences.push_enabled && typeof Notification !== "undefined" && Notification.permission === "granted" ? "" : "disabled"}>Send me a test notification</button>
           </div>
           <p class="field-help">Your browser asks for permission once on this device. Lecturers do not need to share tokens or contact the Lecturenex team to register devices. They can turn push notifications off here or in their browser settings.</p>
           <p class="field-help" id="notification-device-status">${typeof Notification !== "undefined" && Notification.permission === "granted" ? "This browser has granted notification permission." : typeof Notification !== "undefined" && Notification.permission === "denied" ? "Notifications are blocked in this browser. Change the site permission in your browser settings." : "Notifications have not been enabled in this browser yet."}</p>
