@@ -1740,7 +1740,8 @@ window.setInterval(() => {
 
 function notificationOptInPrompt(): string {
   if (!currentUser || !notificationPreferencesLoadedFor || notificationPreferencesLoadedFor !== currentUser.id) return "";
-  if (notificationPreferences.push_enabled && typeof Notification !== "undefined" && Notification.permission === "granted") return "";
+  if (typeof Notification === "undefined" || !("serviceWorker" in navigator)) return "";
+  if (notificationPreferences.push_enabled && Notification.permission === "granted") return "";
   if (typeof Notification !== "undefined" && Notification.permission === "denied") return "";
   const key = `lecturenex:push-prompt-dismissed:${currentUser.id}`;
   const dismissedAt = Number(localStorage.getItem(key) || 0);
