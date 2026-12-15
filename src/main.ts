@@ -204,7 +204,7 @@ function icon(name: string, size = 20): string {
 }
 
 function setNotice(message: string, type: "success" | "error" | "info" = "info") {
-  notice = message;
+  notice = translateUiText(message, uiLanguage);
   noticeType = type;
   render();
 }
@@ -570,7 +570,7 @@ function flashNotice() {
     <div class="notice notice-${noticeType}" role="${noticeType === "error" ? "alert" : "status"}" aria-live="${noticeType === "error" ? "assertive" : "polite"}">
       <span>${noticeType === "success" ? icon("check-circle", 17) : noticeType === "error" ? icon("alert-circle", 17) : icon("info", 17)}</span>
       <span>${escapeHtml(notice)}</span>
-      ${pendingPowerPointFile && typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: [pendingPowerPointFile] }) ? '<button type="button" class="button button-secondary notice-sync-button" data-action="share-powerpoint">Open / share</button>' : ""}
+      ${pendingPowerPointFile && typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: [pendingPowerPointFile] }) ? '<button type="button" class="button button-secondary notice-sync-button" data-action="share-powerpoint">${translateUiText("Open / share", uiLanguage)}</button>' : ""}
       ${offlineAccess && navigator.onLine ? '<button type="button" class="button button-secondary notice-sync-button" data-action="sign-in-to-sync">Sign in to sync</button>' : ""}
       <button type="button" class="icon-button small" data-action="dismiss-notice" aria-label="Dismiss">${icon("close", 15)}</button>
     </div>` : "";
