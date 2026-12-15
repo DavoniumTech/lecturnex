@@ -43,12 +43,12 @@ export const DEFAULT_ACCOUNT_USAGE: AccountUsage = {
   libraryDocumentsUsed: 0,
   maxLibraryDocuments: 150,
   libraryBytesUsed: 0,
-  maxLibraryBytes: 20 * 1024 * 1024,
+  maxLibraryBytes: 10 * 1024 * 1024,
   activeWorkflowsUsed: 0,
   maxActiveWorkflows: 3,
   available: false,
   plans: [
-    { planKey: "free", displayName: "Free", dailyCredits: 5, maxExamQuestions: 5, maxPresentationSlides: 5, maxCourses: 5, maxLibraryDocuments: 150, maxLibraryBytes: 20 * 1024 * 1024, maxActiveWorkflows: 3 },
+    { planKey: "free", displayName: "Free", dailyCredits: 5, maxExamQuestions: 5, maxPresentationSlides: 5, maxCourses: 5, maxLibraryDocuments: 150, maxLibraryBytes: 10 * 1024 * 1024, maxActiveWorkflows: 3 },
     { planKey: "pro", displayName: "Pro", dailyCredits: 30, maxExamQuestions: 50, maxPresentationSlides: 15, maxCourses: 25, maxLibraryDocuments: 1000, maxLibraryBytes: 100 * 1024 * 1024, maxActiveWorkflows: 25 },
     { planKey: "extended_pro", displayName: "Extended Pro", dailyCredits: 100, maxExamQuestions: 100, maxPresentationSlides: 30, maxCourses: 100, maxLibraryDocuments: 3000, maxLibraryBytes: 200 * 1024 * 1024, maxActiveWorkflows: 100 },
   ],
@@ -92,7 +92,7 @@ export async function loadAccountUsage(userId: string): Promise<AccountUsage> {
     maxPresentationSlides: Math.max(5, Math.min(30, Number(plan.max_presentation_slides) || 5)),
     maxCourses: Math.max(1, Math.min(500, Number(plan.max_courses) || 5)),
     maxLibraryDocuments: Math.max(1, Math.min(10000, Number(plan.max_library_documents) || 150)),
-    maxLibraryBytes: Math.max(1024 * 1024, Math.min(2 * 1024 * 1024 * 1024, Number(plan.max_library_bytes) || 20 * 1024 * 1024)),
+    maxLibraryBytes: Math.max(1024 * 1024, Math.min(2 * 1024 * 1024 * 1024, Number(plan.max_library_bytes) || 10 * 1024 * 1024)),
     maxActiveWorkflows: Math.max(1, Math.min(1000, Number(plan.max_active_workflows) || 3)),
   }));
   const plan = plans.find((item) => item.planKey === safePlanKey) || plans[0];
