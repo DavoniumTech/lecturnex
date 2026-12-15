@@ -9,7 +9,7 @@ test("the browser PDF renderer produces visible, non-empty A4 pages", async ({ p
     if (!createPdf) throw new Error("The PDF renderer did not load.");
 
     const root = document.createElement("div");
-    root.style.cssText = "position:absolute;left:0;top:0;width:794px;min-height:1123px;z-index:-1;overflow:visible;pointer-events:none;background:#eaf0f6;";
+    root.style.cssText = "display:block;position:relative;width:100%;min-height:1123px;overflow:visible;pointer-events:none;background:#eaf0f6;margin:0 auto;visibility:hidden;";
     const sheet = document.createElement("main");
     sheet.style.cssText = "width:794px;background:#fff;padding:48px 60px;color:#182b40;font:16px/1.6 Arial,Helvetica,sans-serif;";
     const heading = document.createElement("h1");
@@ -43,6 +43,10 @@ test("the browser PDF renderer produces visible, non-empty A4 pages", async ({ p
             scrollX: 0,
             scrollY: 0,
             logging: false,
+            onclone: (clonedDocument: Document) => {
+              const clonedRoot = clonedDocument.getElementById("pdf-export-test-root");
+              if (clonedRoot) clonedRoot.style.visibility = "visible";
+            },
           },
           jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
         })
