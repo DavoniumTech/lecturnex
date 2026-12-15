@@ -151,11 +151,9 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
   pptx.company = "Davonium Technologies";
   pptx.subject = metadata.documentType || "Academic teaching material";
   pptx.title = metadata.title;
-  pptx.lang = "en-US";
   pptx.theme = {
     headFontFace: "Aptos Display",
     bodyFontFace: "Aptos",
-    lang: "en-US",
   };
   pptx.defineSlideMaster({
     title: "LECTURENEX_BODY",
@@ -176,7 +174,7 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
     x: 0.9, y: 1.1, w: 8.8, h: 0.32, fontFace: "Aptos", fontSize: 11, bold: true, charSpacing: 2.1, color: "70D4CD", margin: 0,
   });
   cover.addText(metadata.title, {
-    x: 0.88, y: 1.75, w: 10.7, h: 1.65, fontFace: "Aptos Display", fontSize: 32, bold: true, color: "FFFFFF", breakLine: false, margin: 0.02, valign: "mid", fit: "shrink",
+    x: 0.88, y: 1.75, w: 10.7, h: 1.65, fontFace: "Aptos Display", fontSize: 32, bold: true, color: "FFFFFF", breakLine: false, margin: 0.02, valign: "middle", fit: "shrink",
   });
   const details = [metadata.courseTitle, metadata.institutionName, metadata.lecturerName].filter(Boolean);
   if (details.length) cover.addText(details.join("  ·  "), {
@@ -215,7 +213,7 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
         rectRadius: 0.08,
         line: { color: "E2E8F0", width: 0.8 },
         fill: { color: "FFFFFF" },
-        shadow: { type: "outer", color: "19324B", opacity: 0.07, blur: 1.5, angle: 45, distance: 1 },
+        shadow: { type: "outer", color: "19324B", opacity: 0.07, blur: 1.5, angle: 45 },
       });
       slide.addShape(pptx.ShapeType.rect, {
         x: x + 0.16, y: y + 0.2, w: 0.055, h: cardH - 0.4,
