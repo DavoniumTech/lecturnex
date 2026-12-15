@@ -3661,24 +3661,15 @@ body > .notice.notice-floating {
 .generated-result-dialog .generated-result-dismiss{display:flex;align-items:center;justify-content:center;gap:5px;width:auto;min-width:82px;height:36px;padding:0 10px;font-size:.74rem;font-weight:750;white-space:nowrap}
 
 
-/* Home and AI actions: full, balanced controls without oversized buttons. */
-.welcome-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex:0 0 auto}
-.welcome-actions .welcome-cta,.welcome-actions .welcome-course-cta{min-width:184px;min-height:48px;padding-inline:20px;justify-content:center;white-space:nowrap}
+/* Keep the Home greeting focused on one primary action. */
+.welcome-cta{min-width:236px;min-height:48px;padding-inline:24px;justify-content:center;white-space:nowrap}
 .generate-footer{align-items:stretch}
 .generate-actions{width:100%;display:flex;flex-direction:column;align-items:stretch;gap:10px}
 .generate-actions .button,.generate-actions .generate-button{width:100%;max-width:none;min-height:48px;flex:1 1 auto;justify-content:center}
 .feedback-priority{display:grid;gap:10px;margin:0 0 22px;padding:16px;border:1px solid color-mix(in srgb,var(--blue) 28%,var(--line));border-radius:16px;background:var(--surface)}
 .feedback-priority-heading h3{margin:0;color:var(--text);font-size:1.05rem;font-weight:800}
-.feedback-priority-heading p{margin:5px 0 0;color:var(--muted);font-size:.84rem;line-height:1.5}
 .feedback-priority .feedback-form{margin:0;padding:0;border:0;background:transparent}
 .feedback-priority .feedback-form .textarea{min-height:88px}
 .feedback-priority .feedback-form .generate-actions{margin-top:4px}
-@media(max-width:820px){
-  .welcome-actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:9px}
-  .welcome-actions .welcome-cta,.welcome-actions .welcome-course-cta{width:100%;min-width:0;min-height:48px;padding-inline:12px}
-}
-@media(max-width:560px){
-  .welcome-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-  .welcome-actions .welcome-cta,.welcome-actions .welcome-course-cta{padding-inline:7px;font-size:.82rem;white-space:normal}
-  .feedback-priority{padding:13px}
-}
+@media(max-width:760px){.welcome-cta{width:100%;min-width:0;min-height:48px;padding-inline:18px}}
+@media(max-width:560px){.feedback-priority{padding:13px}}
