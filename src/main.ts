@@ -110,6 +110,10 @@ let installPrompt: BeforeInstallPromptEvent | null = null;
 const storedThemeMode = localStorage.getItem("lecturnex-theme");
 let themeMode: ThemeMode = storedThemeMode === "light" || storedThemeMode === "dark" || storedThemeMode === "system" ? storedThemeMode : "system";
 let uiLanguage: UiLanguage = (localStorage.getItem("lecturnex-ui-language") as UiLanguage) || "en";
+if (!isUiLanguageAvailable(uiLanguage)) {
+  uiLanguage = "en";
+  localStorage.setItem("lecturnex-ui-language", "en");
+}
 let accentColor: AccentColor = (localStorage.getItem("lecturnex-accent") as AccentColor) || "blue";
 let fontScale: FontScale = (localStorage.getItem("lecturnex-font-scale") as FontScale) || "comfortable";
 let onboardingStep = 1;
@@ -421,7 +425,7 @@ function hydrateAppearanceFromProfile(value: LecturerProfile | null): void {
   const savedAccent = preferences.accentColor;
   const savedScale = preferences.fontScale;
   const savedUiLanguage = preferences.uiLanguage;
-  if (typeof savedUiLanguage === "string" && UI_LANGUAGES.some((item) => item.value === savedUiLanguage)) {
+  if (typeof savedUiLanguage === "string" && UI_LANGUAGES.some((item) => item.value === savedUiLanguage) && isUiLanguageAvailable(savedUiLanguage)) {
     uiLanguage = savedUiLanguage as UiLanguage;
     localStorage.setItem("lecturnex-ui-language", uiLanguage);
   }
