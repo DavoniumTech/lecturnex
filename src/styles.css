@@ -3743,3 +3743,7 @@ body > .notice.notice-floating {
   .push-optin-enable { grid-column:2; justify-self:start; }
   .push-optin-dismiss { grid-column:3; grid-row:1; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .push-optin-toast { animation:none; }
+}
