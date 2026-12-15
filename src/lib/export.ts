@@ -1,5 +1,5 @@
 import pptxgen from "pptxgenjs";
-import { markdownToHtml } from "./format";
+import { escapeHtml, markdownToHtml } from "./format";
 
 export interface AcademicExportMetadata {
   title: string;
@@ -269,7 +269,7 @@ export function buildHandoutHtml(metadata: AcademicExportMetadata): string {
     .footer{border-top:1px solid var(--line);margin-top:42px;padding-top:14px;color:#8291a3;font-size:10px;display:flex;justify-content:space-between}
     @page{size:A4;margin:18mm} @media print{body{background:#fff}.sheet{width:auto;margin:0;padding:0;border:0;box-shadow:none}.cover{min-height:220px;page-break-after:avoid}.footer{position:fixed;bottom:0;left:0;right:0;background:#fff}.content h1,.content h2,.content h3{break-after:avoid}a{color:inherit;text-decoration:none}}
     @media(max-width:640px){.sheet{padding:28px 24px;margin:12px auto;width:calc(100% - 24px)}h1{font-size:29px}}
-  </style></head><body><main class="sheet"><header class="cover"><div class="eyebrow">${(metadata.documentType || "Academic teaching material").replaceAll("_", " ")}</div><h1>${safeTitle}</h1><div class="meta">${details.replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[character] || character))}</div>${brand ? '<div class="brand">LECTURENEX · ACADEMIC WORKSPACE</div>' : ""}</header><article class="content">${markdownToHtml(metadata.content)}</article><footer class="footer"><span>${brand ? "Prepared with LECTURENEX" : "Academic teaching material"}</span><span>Review content before distribution</span></footer></main></body></html>`;
+  </style></head><body><main class="sheet"><header class="cover"><div class="eyebrow">${escapeHtml((metadata.documentType || "Academic teaching material").replaceAll("_", " "))}</div><h1>${safeTitle}</h1><div class="meta">${details.replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[character] || character))}</div>${brand ? '<div class="brand">LECTURENEX · ACADEMIC WORKSPACE</div>' : ""}</header><article class="content">${markdownToHtml(metadata.content)}</article><footer class="footer"><span>${brand ? "Prepared with LECTURENEX" : "Academic teaching material"}</span><span>Review content before distribution</span></footer></main></body></html>`;
 }
 
 export function downloadHandoutHtml(metadata: AcademicExportMetadata): void {
