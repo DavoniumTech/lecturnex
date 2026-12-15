@@ -955,7 +955,7 @@ function createView() {
     </section>
     ${generatedDocument && generatedResultVisible ? `
       <div class="generated-result-backdrop" id="generated-result" role="presentation"><section class="generated-panel generated-compact-card generated-result-dialog" role="dialog" aria-modal="true" aria-labelledby="generated-result-title" aria-describedby="generated-result-description">
-        <button type="button" class="generated-result-dismiss" data-action="dismiss-generated" aria-label="Close document ready panel" title="Close">${icon("close",18)}</button>
+        <button type="button" class="generated-result-dismiss" data-action="dismiss-generated" aria-label="Cancel" title="Cancel">${icon("close",15)}<span>Cancel</span></button>
         <span class="generated-saved-icon">${icon("check",21)}</span><div class="generated-compact-copy"><span class="eyebrow">SAVED AUTOMATICALLY TO MY LIBRARY</span><h2 id="generated-result-title">${escapeHtml(generatedDocument.title)}</h2><p id="generated-result-description">Your academic document is ready and safely saved. Open it now to review, edit or export it. You can close this message and find it later in My Library.</p></div>
         <div class="generated-compact-actions">${generatedTask === "research_summary" ? '<button class="button button-secondary" type="button" data-action="workflow-next" data-task="lesson_plan">Continue to lesson plan</button>' : ""}<button class="button button-primary" type="button" data-action="open-generated">Open document in My Library ${icon("arrow",15)}</button></div>
       </section></div>
