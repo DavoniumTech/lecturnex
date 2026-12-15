@@ -41,8 +41,8 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   push_enabled: false,
   billing_enabled: true,
   academic_enabled: true,
-  product_updates_enabled: false,
-  weekly_digest_enabled: false,
+  product_updates_enabled: true,
+  weekly_digest_enabled: true,
 };
 
 let messagingInstance: Messaging | null = null;
