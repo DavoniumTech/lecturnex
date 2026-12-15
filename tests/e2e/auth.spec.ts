@@ -188,13 +188,15 @@ test("Free application language selector exposes every supported interface langu
   await selector.selectOption("en");
 });
 
-test("Free interface localisation is independent from the English-only exam question entitlement", () => {
+test("Free interface localisation is independent from English-only AI generation on the Free plan", () => {
   const application = readFileSync("src/main.ts", "utf8");
   const edge = readFileSync("supabase/functions/lecturnex-ai/index.ts", "utf8");
   expect(application).toContain("function isUiLanguageAvailable(language: string): boolean");
-  expect(application).toContain("const englishOnlyForFree = taskType === \"exam_questions\" && accountUsage.planKey === \"free\";");
-  expect(edge).toContain('planKey === "free" && task === "exam_questions" && preferredLanguageCode !== "en"');
-  expect(edge).not.toContain('planKey === "free" && preferredLanguageCode !== "en"');
+  expect(application).toContain("const freeAccount = !hasPaidLanguageAccess();");
+  expect(application).toContain('const selectedGenerationLanguage = String(data.get("preferredLanguage") || "en");');
+  expect(application).toContain('if (!hasPaidLanguageAccess() && selectedGenerationLanguage !== "en")');
+  expect(edge).toContain('planKey === "free" && preferredLanguageCode !== "en"');
+  expect(edge).not.toContain('planKey === "free" && task === "exam_questions" && preferredLanguageCode !== "en"');
 });
 
 test("AI Edge Function restricts browser origins without relying on CORS for authentication", () => {
@@ -991,20 +993,15 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.locator("#topic").fill("Democratic governance and public institutions");
   await page.locator("#sourceText").fill("This research examines how public institutions shape democratic governance through accountability, representation, transparency and public oversight. It compares institutional roles and evaluates their implications for policy outcomes and citizen participation.");
   await page.getByRole("button", { name: /Generate academic work/ }).click();
-  await expect(page.getByRole("dialog", { name: "Continue building your teaching materials?" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Continue to lesson plan/ })).toBeVisible();
-  await page.getByRole("button", { name: /Not now, review my document first/ }).click();
   await expect(page.getByRole("dialog", { name: "Continue building your teaching materials?" })).toHaveCount(0);
-  await expect(page.locator(".generated-compact-card")).toBeVisible();
-  await page.getByRole("button", { name: "Open document" }).click();
+  await expect(page.locator("#generated-result .generated-result-dialog")).toBeVisible();
+  await expect(page.locator("#generated-result")).toContainText("SAVED AUTOMATICALLY TO MY LIBRARY");
+  await expect(page.getByRole("button", { name: /Continue to lesson plan/ })).toBeVisible();
+  await page.getByRole("button", { name: /Open document in My Library/ }).click();
   expect(await page.locator(".detail-toolbar").evaluate((element) => getComputedStyle(element).position)).toBe("sticky");
   await expect(page.locator(".research-follow-on")).toBeVisible();
   await expect(page.locator(".research-follow-on")).toContainText("Create lesson plan");
-  await page.getByRole("button", { name: /Back to library/ }).click();
-  await createNav.click();
-  await expect(page.locator(".generated-compact-card")).toHaveCount(0);
-  await expect(page.locator(".workflow-resume-inline")).toBeVisible();
-  await page.getByRole("button", { name: /Turn into lesson plan/ }).click();
+  await page.locator(".research-follow-on").getByRole("button", { name: /Create lesson plan/ }).click();
   await expect(page.locator("#taskType")).toHaveValue("lesson_plan");
   await expect(page.locator('input[type="hidden"][name="sourceText"]')).toHaveValue(/Research Brief: Democratic Governance/);
 
@@ -1014,10 +1011,9 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.locator("#topic").fill("Scientific Research Methods");
   await expect(page.locator("#exam-fields")).toBeVisible();
   await page.getByRole("button", { name: /Generate academic work/ }).click();
-  await expect(page.locator(".generated-compact-card")).toBeVisible();
+  await expect(page.locator("#generated-result .generated-result-dialog")).toBeVisible();
   await expect(page.locator(".generated-compact-card .markdown-content")).toHaveCount(0);
-  await page.getByRole("button", { name: /Not now, review my document first/ }).click();
-  await page.getByRole("button", { name: "Open document" }).click();
+  await page.getByRole("button", { name: /Open document in My Library/ }).click();
   expect(await page.locator(".detail-toolbar").evaluate((element) => getComputedStyle(element).position)).toBe("sticky");
   const toolbarStyle = await page.locator(".detail-toolbar").evaluate((element) => {
     const style = getComputedStyle(element);
@@ -1296,17 +1292,23 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   const creditPill = page.getByRole("button", { name: "View AI credits" });
   await expect(creditPill).toBeVisible();
   await creditPill.click();
-  await expect(page.getByRole("heading", { name: "Know your allowance before you work." })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Plans available in LECTURENEX" })).toBeVisible();
-  await expect(page.locator(".usage-plan-grid")).toContainText("Free access is available now.");
+  await expect(page.getByRole("heading", { name: "Plans, usage and account limits" })).toBeVisible();
+  await page.getByRole("button", { name: /My AI allowance/ }).click();
+  await expect(page.getByRole("heading", { name: "My AI allowance" })).toBeVisible();
+  await expect(page.locator(".usage-card")).toContainText("3");
+  await expect(page.locator(".usage-next-credit")).toContainText("Next credit unlocks in");
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: /View all plans/ }).click();
+  await expect(page.getByRole("heading", { name: "Compare plans" })).toBeVisible();
   await expect(page.locator(".usage-plan-card")).toHaveCount(1);
-  await page.locator('[data-action="plan-page-next"]').click();
+  await expect(page.locator(".usage-plan-card")).toContainText("Free access is available now.");
+  await page.locator('[data-action="usage-plan-next"]').click();
   await expect(page.locator(".usage-plan-card")).toContainText("Pro");
-  await expect(page.locator(".usage-plan-grid")).toContainText("Paid activation is not available yet.");
-  await page.locator('[data-action="plan-page-next"]').click();
+  await expect(page.locator(".usage-pricing-note")).toContainText("Paid checkout is not active yet.");
+  await page.locator('[data-action="usage-plan-next"]').click();
   await expect(page.locator(".usage-plan-card")).toContainText("Extended Pro");
-  await expect(page.locator('[data-action="plan-page-next"]')).toBeDisabled();
-  await page.locator('[data-action="plan-page-prev"]').click();
+  await expect(page.locator('[data-action="usage-plan-next"]')).toBeDisabled();
+  await page.locator('[data-action="usage-plan-prev"]').click();
   await expect(page.locator(".usage-plan-card")).toContainText("Pro");
 });
 

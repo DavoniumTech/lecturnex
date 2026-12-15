@@ -904,6 +904,14 @@ function createView() {
   const preselected = query.get("task") || createTaskPreset;
   const preselectedCourseId = query.get("course") || createCoursePresetId || "";
   const chosen = taskOptions.find((item) => item.value === preselected)?.value || "lecture_notes";
+  const nextWorkflowSteps: Record<string,{task:string;label:string}> = {
+    research_summary:{task:"lesson_plan",label:"Continue to lesson plan"},
+    course_outline:{task:"lesson_plan",label:"Create a lesson plan"},
+    lesson_plan:{task:"lecture_notes",label:"Continue to lecture notes"},
+    lecture_notes:{task:"exam_questions",label:"Create exam questions"},
+    exam_questions:{task:"marking_guide",label:"Create marking guide"},
+  };
+  const nextWorkflowAction = generatedTask ? nextWorkflowSteps[generatedTask] : null;
   return `
     <section class="create-layout">
       <div class="create-main-card">
@@ -956,7 +964,7 @@ function createView() {
       <div class="generated-result-backdrop" id="generated-result" role="presentation"><section class="generated-panel generated-compact-card generated-result-dialog" role="dialog" aria-modal="true" aria-labelledby="generated-result-title" aria-describedby="generated-result-description">
         <button type="button" class="generated-result-dismiss" data-action="dismiss-generated" aria-label="Cancel" title="Cancel">${icon("close",15)}<span>Cancel</span></button>
         <span class="generated-saved-icon">${icon("check",21)}</span><div class="generated-compact-copy"><span class="eyebrow">SAVED AUTOMATICALLY TO MY LIBRARY</span><h2 id="generated-result-title">${escapeHtml(generatedDocument.title)}</h2><p id="generated-result-description">Your academic document is ready and safely saved. Open it now to review, edit or export it. You can close this message and find it later in My Library.</p></div>
-        <div class="generated-compact-actions">${generatedTask === "research_summary" ? '<button class="button button-secondary" type="button" data-action="workflow-next" data-task="lesson_plan">Continue to lesson plan</button>' : ""}<button class="button button-primary" type="button" data-action="open-generated">Open document in My Library ${icon("arrow",15)}</button></div>
+        <div class="generated-compact-actions">${nextWorkflowAction ? `<button class="button button-secondary" type="button" data-action="workflow-next" data-task="${nextWorkflowAction.task}">${nextWorkflowAction.label}</button>` : ""}<button class="button button-primary" type="button" data-action="open-generated">Open document in My Library ${icon("arrow",15)}</button></div>
       </section></div>
     ` : ""}
     `;
@@ -3687,7 +3695,7 @@ app.addEventListener("submit", async (event) => {
       workflowSourceText = "";
       documents = await listDocuments(100);
       if (currentUser) void saveWorkspaceSnapshot(currentUser.id, "documents", documents).catch(() => undefined);
-      workflowPromptOpen = completedTask === "research_summary" || (["lesson_plan","lecture_notes","exam_questions"].includes(completedTask) && (!!activeWorkflowId || workflowLocalOnly));
+      workflowPromptOpen = false; // The persistent document-ready card now owns the next-step action.
       if (currentUser) {
         activeWorkflows = await listAcademicWorkflows(currentUser.id).catch(() => activeWorkflows);
         cacheWorkflows(currentUser.id, activeWorkflows);
