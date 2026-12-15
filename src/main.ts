@@ -82,6 +82,7 @@ let exportInProgress = false;
 let noticeDragState: { pointerId: number; element: HTMLElement; startX: number; startY: number; left: number; top: number } | null = null;
 let connectionState: "online" | "offline" = navigator.onLine ? "online" : "offline";
 let reconnectInProgress = false;
+let lastReconnectAttemptAt = 0;
 const exportBranding = true;
 let offlineDrafts: OfflineDraft[] = getOfflineDrafts();
 let offlineStorageUsageLabel = "Not checked yet";
@@ -3652,9 +3653,10 @@ window.addEventListener("offline", () => {
   setNotice("You are offline. Your last-synced library, courses and on-device notes remain available. AI and cloud changes need a connection.", "info", true);
 });
 window.addEventListener("online", () => {
-  if (connectionState === "online" && !offlineAccess) return;
+  if (connectionState === "online" && Date.now() - lastReconnectAttemptAt < 5000) return;
   connectionState = "online";
   if (!currentUser || reconnectInProgress) return;
+  lastReconnectAttemptAt = Date.now();
   reconnectInProgress = true;
   if (offlineAccess) {
     void supabase.auth.refreshSession().then(async ({ data, error }) => {
