@@ -236,10 +236,11 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
   return new Blob([generated], { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });
 }
 
-export async function downloadPowerPoint(metadata: AcademicExportMetadata): Promise<void> {
+export async function downloadPowerPoint(metadata: AcademicExportMetadata): Promise<File> {
   const blob = await createPowerPointBlob({ ...metadata, includeBranding: true });
   const filename = safeFilename(metadata.title) + ".pptx";
-  const url = URL.createObjectURL(blob);
+  const file = new File([blob], filename, { type: blob.type });
+  const url = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;
@@ -247,21 +248,7 @@ export async function downloadPowerPoint(metadata: AcademicExportMetadata): Prom
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 120000);
-
-  // Offer the file to compatible phone apps when the browser supports file sharing.
-  // The download remains available if sharing is unsupported or dismissed.
-  if (typeof navigator.share === "function" && typeof navigator.canShare === "function") {
-    const file = new File([blob], filename, { type: blob.type });
-    if (navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: metadata.title });
-      } catch (error) {
-        if (!(error instanceof DOMException && error.name === "AbortError")) {
-          // Keep the completed download if the platform share sheet fails.
-        }
-      }
-    }
-  }
+  return file;
 }
 
 export function buildHandoutHtml(metadata: AcademicExportMetadata): string {
