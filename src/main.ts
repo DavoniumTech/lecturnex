@@ -15,7 +15,7 @@ import { UI_LANGUAGES, translateUiText, type UiLanguage } from "./lib/i18n";
 import "./styles.css";
 import "./pwa";
 
-type Page = "home" | "courses" | "create" | "library" | "offline" | "usage" | "settings" | "privacy" | "terms" | "admin";
+type Page = "home" | "courses" | "create" | "library" | "offline" | "usage" | "guide" | "settings" | "privacy" | "terms" | "admin";
 type AuthMode = "signin" | "signup";
 type SettingsSection = "overview" | "profile" | "appearance" | "privacy" | "offline" | "support";
 
@@ -78,6 +78,10 @@ let workflowSourceTitle = "";
 let workflowPromptOpen = false;
 let exportTarget: { title: string; content: string; documentType?: string; courseTitle?: string } | null = null;
 let pendingShareFile: File | null = null;
+let exportInProgress = false;
+let noticeDragState: { pointerId: number; element: HTMLElement; startX: number; startY: number; left: number; top: number } | null = null;
+let connectionState: "online" | "offline" = navigator.onLine ? "online" : "offline";
+let reconnectInProgress = false;
 const exportBranding = true;
 let offlineDrafts: OfflineDraft[] = getOfflineDrafts();
 let offlineStorageUsageLabel = "Not checked yet";
@@ -203,8 +207,13 @@ function icon(name: string, size = 20): string {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name] ?? iconPaths.file}</svg>`;
 }
 
-function setNotice(message: string, type: "success" | "error" | "info" = "info") {
-  notice = translateUiText(message, uiLanguage);
+function setNotice(message: string, type: "success" | "error" | "info" = "info", force = false) {
+  const nextNotice = translateUiText(message, uiLanguage);
+  if (!force && notice === nextNotice && noticeType === type && document.querySelector(".notice")) return;
+  if (noticeTimer !== null) window.clearTimeout(noticeTimer);
+  noticeTimer = null;
+  noticeTimerKey = "";
+  notice = nextNotice;
   noticeType = type;
   render();
 }
@@ -399,24 +408,26 @@ function hydrateAppearanceFromProfile(value: LecturerProfile | null): void {
 }
 
 function queueNoticeDismissal(): void {
-  if (!notice) return;
+  if (!notice || exportInProgress) return;
   const key = noticeType + "::" + notice;
   if (noticeTimer !== null && noticeTimerKey === key) return;
   if (noticeTimer !== null) window.clearTimeout(noticeTimer);
   noticeTimerKey = key;
+  const duration = noticeType === "error" || pendingShareFile ? 30000 : 10000;
   noticeTimer = window.setTimeout(() => {
     if (noticeType === key.split("::", 1)[0] && notice === key.slice(noticeType.length + 2)) {
       notice = "";
       noticeType = "info";
       noticeTimerKey = "";
       noticeTimer = null;
+      pendingShareFile = null;
       const toast = document.querySelector<HTMLElement>(".notice");
       if (toast) {
         toast.classList.add("is-leaving");
         window.setTimeout(() => toast.remove(), 260);
       }
     }
-  }, noticeType === "error" ? 30000 : pendingShareFile ? 120000 : noticeType === "info" ? 10000 : 5000);
+  }, duration);
 }
 
 function brandMark() {
@@ -488,6 +499,7 @@ function titleForPage(): string {
     library: "My library",
     offline: "Offline workspace",
     usage: "Plans and AI usage",
+    guide: "Guidance & insights",
     settings: settingsSection === "overview" ? "Settings" : ({ profile: "Academic profile", appearance: "Appearance", privacy: "Account and privacy", offline: "Offline and storage", support: "Help and support" } as Record<Exclude<SettingsSection, "overview">, string>)[settingsSection],
     privacy: "Privacy",
     terms: "Terms of use",
@@ -626,7 +638,7 @@ function adminView(): string {
 function homeView() {
   const name = profile?.preferred_name || profile?.full_name || "Lecturer";
   const active = courses.filter((course) => course.is_active).length;
-  const recent = documents.slice(0, 4);
+  const recent = documents.slice(0, 1);
   return `
     <section class="welcome-row">
       <div>
@@ -667,7 +679,7 @@ function homeView() {
         </div>
     </section>
     <section class="section-block recent-section">
-      <div class="section-heading"><div><span class="eyebrow">YOUR ACTIVITY</span><h2>Recently saved</h2></div><button type="button" class="text-action" data-page="library">View library ${icon("arrow", 15)}</button></div>
+      <div class="section-heading"><div><span class="eyebrow">YOUR ACTIVITY</span><h2>Recently saved</h2></div><button type="button" class="text-action" data-page="library">View full library ${icon("arrow", 15)}</button></div>
       ${recent.length ? `<div class="document-list">${recent.map(documentRow).join("")}</div>` : emptyState("library", "Your library is ready", "Documents you create will be saved here so you can return to them anytime.", "create", "Create your first document")}
     </section>`;
 }
@@ -1478,6 +1490,7 @@ function renderApp(): string {
     library: libraryView,
     offline: offlineView,
     usage: () => renderUsagePage(accountUsage, icon),
+    guide: guideView,
     settings: settingsView,
     privacy: privacyView,
     terms: termsView,
@@ -1940,7 +1953,7 @@ function writeNavigationHistory(mode: "push" | "replace" = "push"): void {
 }
 
 function navigate(next: Page) {
-  const validPages: Page[] = ["home", "courses", "create", "library", "offline", "usage", "settings", "privacy", "terms", "admin"];
+  const validPages: Page[] = ["home", "courses", "create", "library", "offline", "usage", "guide", "settings", "privacy", "terms", "admin"];
   if (!validPages.includes(next)) {
     page = "home";
     selectedCourseId = null;
@@ -1966,7 +1979,12 @@ function navigate(next: Page) {
   createCoursePresetId = null;
   selectedDocument = null;
   editingDocument = false;
-  notice = "";
+  if (!pendingShareFile && !exportInProgress) {
+    notice = "";
+    if (noticeTimer !== null) window.clearTimeout(noticeTimer);
+    noticeTimer = null;
+    noticeTimerKey = "";
+  }
   writeNavigationHistory("push");
   if (next === "courses") { void loadCourses(); void loadLibrary(); }
   if (next === "library") void loadLibrary();
@@ -2129,7 +2147,12 @@ window.addEventListener("popstate", (event: PopStateEvent) => {
   createCoursePresetId = typeof state.createCoursePresetId === "string" ? state.createCoursePresetId : null;
   selectedDocument = null;
   editingDocument = false;
-  notice = "";
+  if (!pendingShareFile && !exportInProgress) {
+    notice = "";
+    if (noticeTimer !== null) window.clearTimeout(noticeTimer);
+    noticeTimer = null;
+    noticeTimerKey = "";
+  }
 
   if (page === "admin") { adminAccessStatus = "idle"; adminFeedbackRows = []; }
   if (page === "courses") { void loadCourses(); void loadLibrary(); }
@@ -3519,6 +3542,8 @@ supabase.auth.onAuthStateChange((event, session) => {
   currentUser = nextUser;
   if (identityChanged) {
     exportTarget = null;
+    pendingShareFile = null;
+    exportInProgress = false;
     // Never carry a previous account's credit balance into another account.
     accountUsage = { ...DEFAULT_ACCOUNT_USAGE, remaining: 0, available: false };
     lastAccountUsageRefreshAt = 0;
