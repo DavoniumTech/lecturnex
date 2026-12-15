@@ -660,12 +660,11 @@ function homeView() {
     <section class="section-block">
       <div class="section-heading"><div><span class="eyebrow">YOUR TOOLS</span><h2>What would you like to work on?</h2></div></div>
       <div class="action-grid">
-        <button type="button" class="action-card" data-action="quick-create" data-task="research_summary"><span class="action-icon violet"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m6 18 5-5M14 4l4 4M12 6l6 6M8 20h12M4 20h1"/><path d="M13 3 9 7l8 8 4-4zM17 15a5 5 0 0 1-5 5"/></svg></span><strong>Understand research</strong></button>
+        <button type="button" class="action-card" data-action="quick-create" data-task="research_summary"><span class="action-icon mint">${icon("workflow", 18)}</span><strong>Build a complete teaching pack</strong><small>Research → lesson → notes → assessment → marking guide</small></button>
         <button type="button" class="action-card" data-action="quick-create" data-task="lesson_plan"><span class="action-icon amber"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><strong>Plan a lesson</strong></button>
         <button type="button" class="action-card" data-action="quick-create" data-task="lecture_notes"><span class="action-icon blue"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg></span><strong>Prepare lecture notes</strong></button>
         <button type="button" class="action-card" data-action="quick-create" data-task="exam_questions"><span class="action-icon green"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6a1.5 1.5 0 0 0-3-1 1.5 1.5 0 0 0-3 1ZM9 11h6M9 15h6"/></svg></span><strong>Create exam questions</strong></button>
-        <button type="button" class="action-card" data-action="quick-create" data-task="research_summary"><span class="action-icon mint">${icon("workflow", 18)}</span><strong>Build a complete teaching pack</strong><small>Research → lesson → notes → assessment → marking guide</small></button>
-      </div>
+        </div>
     </section>
     <section class="section-block recent-section">
       <div class="section-heading"><div><span class="eyebrow">YOUR ACTIVITY</span><h2>Recently saved</h2></div><button type="button" class="text-action" data-page="library">View library ${icon("arrow", 15)}</button></div>
