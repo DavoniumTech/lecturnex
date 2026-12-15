@@ -369,7 +369,7 @@ const AI_GENERATION_LANGUAGES = [
 function aiLanguageSelect(id: string, name: string, selected: string): string {
   const freeAccount = !hasPaidLanguageAccess();
   const effectiveSelected = freeAccount ? "en" : selected;
-  const options = AI_GENERATION_LANGUAGES.map((item) => `<option value="${item.value}" ${effectiveSelected === item.value ? "selected" : ""}>${item.nativeLabel || item.label}${freeAccount && item.value !== "en" ? " · Pro + Extended Pro" : ""}</option>`).join("");
+  const options = AI_GENERATION_LANGUAGES.map((item) => `<option value="${item.value}" ${effectiveSelected === item.value ? "selected" : ""}>${item.nativeLabel || item.label}${freeAccount && item.value !== "en" ? " (Pro + Extended Pro)" : ""}</option>`).join("");
   return `<select class="form-control" id="${id}" name="${name}">${options}</select>`;
 }
 function topbarLanguageControl(): string {
@@ -698,8 +698,6 @@ function adminView(): string {
 function homeView() {
   const name = profile?.preferred_name || profile?.full_name || "Lecturer";
   const active = courses.filter((course) => course.is_active).length;
-  const courseLimitReached = courses.length >= accountUsage.maxCourses;
-  const courseCreationUnavailable = courseLimitReached || offlineAccess || !navigator.onLine;
   const recent = documents.slice(0, 1);
   return `
     <section class="welcome-row">
@@ -708,10 +706,7 @@ function homeView() {
         <h2>Your academic work, <span>in one place.</span></h2>
         <p>Pick up where you left off or start something new.</p>
       </div>
-      <div class="welcome-actions">
-        <button type="button" class="button button-secondary welcome-course-cta" data-action="open-course-modal" ${courseCreationUnavailable ? "disabled" : ""}>${courseLimitReached ? icon("lock", 18) + " Course limit reached" : icon("plus", 18) + " Add a course"}</button>
-        <button type="button" class="button button-primary welcome-cta" data-page="create">${icon("sparkles", 18)} Create with AI</button>
-      </div>
+      <button type="button" class="button button-primary welcome-cta" data-page="create">${icon("sparkles", 18)} Create with AI</button>
     </section>
     <section class="stat-grid">
       <article class="stat-card"><div class="stat-top"><span>Active courses</span><span class="stat-icon blue">${icon("book", 18)}</span></div><strong>${active}</strong><small>Courses you're teaching</small></article>
@@ -1038,7 +1033,7 @@ function settingsView() {
   };
   if (settingsSection === "overview") return `
     <section class="settings-home">
-      <div class="settings-overview-intro"><span class="eyebrow">MAKE LECTURENEX YOURS</span><h2>Settings</h2><p>Choose one area to update. Each section opens on its own focused page.</p></div>
+      <div class="settings-overview-intro"><h2>Settings</h2></div>
       <div class="settings-navigation-grid">
         <button type="button" class="settings-nav-card" data-settings-page="profile"><span class="settings-nav-icon">${icon("user", 21)}</span><span><strong>Academic profile</strong><small>Your name, institution, discipline and teaching context</small></span>${icon("chevron", 17)}</button>
         <button type="button" class="settings-nav-card" data-page="usage"><span class="settings-nav-icon">${icon("sparkles", 21)}</span><span><strong>Plans and AI usage</strong><small>Credit balance, current plan and feature limits</small></span>${icon("chevron", 17)}</button>
@@ -1051,11 +1046,11 @@ function settingsView() {
     </section>`;
   const meta = settingsInfo[settingsSection];
   return `
-    <div class="settings-subpage-heading"><button type="button" class="icon-button back-icon-button settings-back-link" data-settings-page="overview" aria-label="Back to settings" title="Back to settings">${icon("arrow-left", 18)}</button><span class="eyebrow">SETTINGS / ${settingsSection.toUpperCase()}</span><h2>${meta.title}</h2><p>${meta.description}</p></div>
+    <div class="settings-subpage-heading"><button type="button" class="icon-button back-icon-button settings-back-link" data-settings-page="overview" aria-label="Back to settings" title="Back to settings">${icon("arrow-left", 18)}</button><h2>${meta.title}</h2></div>
     <section class="settings-layout settings-subpage" data-settings-section="${settingsSection}">
       <div class="settings-main">
         <div class="settings-section" data-settings-panel="profile">
-          <div class="settings-title"><span class="settings-symbol">${icon("user", 20)}</span><div><h2>Academic profile</h2><p>Your role, qualifications and teaching context help personalise your workspace.</p></div></div>
+          <div class="settings-title"><span class="settings-symbol">${icon("user", 20)}</span><div><h2>Academic profile</h2></div></div>
           <form id="profile-form" class="form-stack">
             <div class="profile-step-progress"><div class="onboarding-progress-track"><span id="profile-step-progress-fill" style="width:25%"></span></div><div class="onboarding-step-caption"><span id="profile-step-label">STEP 1 OF 4</span><strong id="profile-step-title">About you</strong></div></div><section class="profile-step" data-profile-step="1"><div class="field-row">
               <div class="field-grow"><label class="field-label" for="full_name">Full name</label><input class="form-control" name="full_name" id="full_name" required value="${escapeHtml(profile?.full_name || "")}" /></div>
@@ -1094,7 +1089,7 @@ function settingsView() {
         </div>
 
         <div class="settings-section" data-settings-panel="appearance">
-          <div class="settings-title"><span class="settings-symbol">${icon("monitor", 20)}</span><div><h2>Appearance and accessibility</h2><p>Choose how your workspace looks and how comfortable the text is to read.</p></div></div>
+          <div class="settings-title"><span class="settings-symbol">${icon("monitor", 20)}</span><div><h2>Appearance and accessibility</h2></div></div>
           ${uiLanguageControl("settings-ui-language")}
           <label class="field-label">Colour theme</label>${themeChoices()}
           <label class="field-label settings-sub-label">Accent colour</label>${accentChoices()}
@@ -1119,14 +1114,14 @@ function settingsView() {
           <p class="field-help">Your cached profile, courses and library are kept in this browser on this device and are not encrypted by LECTURENEX. Sign out on shared devices; signing out clears those cached workspace items. Signing out also clears the offline drafts stored in this browser, so another person using the device cannot see them.</p>
         </div>
 <div class="settings-section" data-settings-panel="privacy">
-          <div class="settings-title"><span class="settings-symbol">${icon("lock", 20)}</span><div><h2>Account and privacy</h2><p>Review how your information is used and how to contact us about your data.</p></div></div>
+          <div class="settings-title"><span class="settings-symbol">${icon("lock", 20)}</span><div><h2>Account and privacy</h2></div></div>
           <div class="settings-links"><button type="button" data-page="privacy">Read privacy notice ${icon("chevron", 16)}</button><button type="button" data-page="terms">Read terms of service ${icon("chevron", 16)}</button><button type="button" data-action="manage-cookies">Cookies and browser storage ${icon("chevron", 16)}</button></div>
         </div>
 
         <div class="settings-section" data-settings-panel="support">
-          <div class="settings-title"><span class="settings-symbol">${icon("mail", 20)}</span><div><h2>Support and feedback</h2><p>Your feedback helps us improve LECTURENEX. Send it directly to our team below.</p></div></div>
+          <div class="settings-title"><span class="settings-symbol">${icon("mail", 20)}</span><div><h2>Support and feedback</h2></div></div>
           <section class="feedback-priority" aria-labelledby="feedback-priority-title">
-            <div class="feedback-priority-heading"><div><h3 id="feedback-priority-title">Send feedback</h3><p>Tell us what is working well or what we should improve. You can submit feedback right here.</p></div></div>
+            <div class="feedback-priority-heading"><div><h3 id="feedback-priority-title">Send feedback</h3></div></div>
           <form id="feedback-form" class="form-stack feedback-form">
             <div class="field-row">
               <div class="field-grow"><label class="field-label" for="feedback-type">Feedback type</label><select class="form-control" id="feedback-type" name="feedback_type" required><option value="suggestion">Product feedback</option><option value="problem">Report a problem</option><option value="experience">Share your experience</option><option value="billing">Plans or billing question</option><option value="other">Other</option></select></div>
