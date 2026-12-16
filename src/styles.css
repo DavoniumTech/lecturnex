@@ -4181,3 +4181,100 @@ body > .notice.notice-floating {
 .plan-badge.plan-extended_pro{color:#74511a;border-color:#d8b35d;background:linear-gradient(135deg,#fff8d8,#e6bd59 55%,#fff2c2);box-shadow:0 4px 16px rgba(190,145,43,.24),inset 0 1px 0 #fff}
 .plan-badge.plan-extended_pro .plan-badge-medal{background:radial-gradient(circle at 30% 25%,#fff8ce,#edc75a 42%,#c18a22 78%,#946314);color:#68440d}
 @media(max-width:520px){.welcome-greeting>.plan-badge{min-height:31px;padding:3px 9px 3px 4px;font-size:10px}.plan-badge-medal{width:24px;height:24px;flex-basis:24px}}
+
+
+/* Numbered medal insignia for the three LECTURENEX plan levels. */
+.welcome-greeting > .plan-badge {
+  display:inline-flex;align-items:center;justify-content:flex-start;gap:7px;
+  min-height:40px;padding:2px 7px 2px 1px;border:0;border-radius:999px;
+  background:transparent;color:var(--text);font-size:12px;font-weight:850;
+  letter-spacing:0;text-transform:none;box-shadow:none;line-height:1.1;
+}
+.welcome-greeting > .plan-badge:hover { transform:translateY(-1px);background:var(--surface-2); }
+.plan-medal-emblem {
+  position:relative;isolation:isolate;display:grid;place-items:center;flex:0 0 36px;
+  width:36px;height:42px;filter:drop-shadow(0 3px 3px rgba(18,28,43,.22));
+  transition:transform .2s ease;
+}
+.plan-badge:hover .plan-medal-emblem { transform:rotate(-5deg) scale(1.06); }
+.plan-medal-emblem::before {
+  content:"";position:absolute;z-index:1;top:1px;left:5px;width:26px;height:26px;
+  border-radius:50%;border:1.5px solid rgba(255,255,255,.8);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.8),inset 0 -3px 5px rgba(0,0,0,.16),0 1px 4px rgba(0,0,0,.18);
+}
+.plan-medal-emblem::after {
+  content:"";position:absolute;z-index:0;top:22px;left:8px;width:20px;height:18px;
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%);
+}
+.plan-medal-number {
+  position:relative;z-index:2;margin-top:-13px;color:#fff;font-size:13px;
+  font-weight:1000;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.45);
+}
+.plan-medal-gold::before { background:radial-gradient(circle at 32% 23%,#fff9c6 0 8%,#ffe98b 17%,#f8c83d 43%,#c88716 76%,#8f5709 100%); }
+.plan-medal-gold::after { background:linear-gradient(90deg,#a95d12,#f4c64c 48%,#a95d12); }
+.plan-medal-silver::before { background:radial-gradient(circle at 32% 23%,#fff 0 8%,#f1f4f8 18%,#c7d0dc 48%,#8997a9 78%,#64748b 100%); }
+.plan-medal-silver::after { background:linear-gradient(90deg,#64748b,#d7dee8 48%,#64748b); }
+.plan-medal-bronze::before { background:radial-gradient(circle at 32% 23%,#ffe4c8 0 8%,#eeb88a 18%,#bd7748 48%,#8d4d2b 78%,#63331f 100%); }
+.plan-medal-bronze::after { background:linear-gradient(90deg,#793f28,#d99565 48%,#793f28); }
+.plan-badge-name { white-space:nowrap;font-size:11px;font-weight:900;letter-spacing:.01em; }
+.plan-badge-chevron { opacity:.72; }
+@media(max-width:520px) {
+  .welcome-greeting > .plan-badge { min-height:38px;padding-right:4px;gap:5px; }
+  .plan-medal-emblem { flex-basis:33px;width:33px;height:40px;transform:scale(.94); }
+  .plan-badge-name { font-size:10px; }
+}
+
+/* The guide's hand is positioned over the actual highlighted control. */
+.lecturenex-guide-pointer {
+  position:fixed!important;z-index:1301!important;left:0;top:0;
+  display:block;width:42px;height:48px;color:inherit;font-size:39px;line-height:1;
+  pointer-events:none;text-shadow:0 3px 9px rgba(0,0,0,.28);
+  filter:drop-shadow(0 0 8px rgba(105,235,215,.72));
+  transform-origin:50% 70%;animation:lecturenex-guide-hand-tap 1.05s ease-in-out infinite;
+}
+@keyframes lecturenex-guide-hand-tap {
+  0%,100% { transform:translate3d(0,0,0) scale(1) rotate(-7deg); }
+  38% { transform:translate3d(0,5px,0) scale(.92) rotate(-2deg); }
+  58% { transform:translate3d(0,1px,0) scale(1.02) rotate(-5deg); }
+}
+.lecturenex-guide-highlight { scroll-margin:100px; }
+
+/* Premium showcase is a temporary, independent dialog with a real fade transition. */
+.premium-showcase-backdrop {
+  animation:lecturenex-showcase-fade-in .24s ease both;
+  transition:opacity .24s ease,backdrop-filter .24s ease;
+}
+.premium-showcase-backdrop.is-closing { opacity:0;pointer-events:none;backdrop-filter:blur(0); }
+.premium-showcase-dialog { animation:lecturenex-showcase-dialog-in .32s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes lecturenex-showcase-fade-in { from{opacity:0} to{opacity:1} }
+@keyframes lecturenex-showcase-dialog-in { from{opacity:0;transform:translateY(18px) scale(.975)} to{opacity:1;transform:translateY(0) scale(1)} }
+
+/* Private R2 source-file area in My Library. */
+.source-files-card {
+  margin:0 0 22px;padding:18px;border:1px solid var(--line);
+  border-radius:18px;background:var(--surface);box-shadow:var(--shadow-small);
+}
+.source-files-heading { display:flex;align-items:center;justify-content:space-between;gap:14px; }
+.source-files-heading h3 { margin:4px 0 3px;font-size:16px;font-weight:850;letter-spacing:-.02em; }
+.source-files-heading p { margin:0;color:var(--muted);font-size:12px;line-height:1.45; }
+.source-upload-label { flex:0 0 auto;cursor:pointer; }
+#source-file-input { position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%); }
+.source-files-empty { margin:14px 0 0;padding:13px;border-radius:12px;background:var(--surface-2);color:var(--muted);font-size:12px; }
+.source-files-error { margin:12px 0 0;color:var(--danger);font-size:12px; }
+.source-file-list { display:grid;gap:8px;margin-top:14px; }
+.source-file-row { display:flex;align-items:center;gap:10px;min-width:0;padding:10px 11px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2); }
+.source-file-icon { display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:var(--blue-soft);color:var(--blue); }
+.source-file-copy { display:grid;gap:3px;min-width:0;flex:1; }
+.source-file-copy strong { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:800; }
+.source-file-copy small { color:var(--muted);font-size:10px; }
+.source-file-actions { display:flex;align-items:center;gap:4px; }
+.source-file-actions .icon-button { width:34px;height:34px; }
+@media(max-width:560px) {
+  .source-files-card { padding:14px; }
+  .source-files-heading { align-items:flex-start;flex-direction:column; }
+  .source-upload-label { min-height:36px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .plan-medal-emblem,.plan-medal-emblem::before,.plan-medal-emblem::after,
+  .lecturenex-guide-pointer,.premium-showcase-backdrop,.premium-showcase-dialog { animation:none!important;transition:none!important; }
+}
