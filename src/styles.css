@@ -3817,3 +3817,36 @@ body > .notice.notice-floating {
     font-size: 11px;
   }
 }
+
+
+/* Compact back control for secondary workspace screens. */
+.topbar-heading {
+  flex-direction: row;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.topbar-heading-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.topbar-back-button {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 11px;
+}
+.topbar-back-button:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+@media (max-width: 820px) {
+  .topbar-heading { gap: 7px; }
+  .topbar-back-button { width: 32px; height: 32px; min-width: 32px; }
+}
