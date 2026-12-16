@@ -12,6 +12,7 @@ import { submitLecturerFeedback } from "./lib/feedback";
 import { getResumableWorkflow, listAcademicWorkflows, renderAcademicWorkflowProgress, workflowStageLabel, type AcademicWorkflowSummary } from "./lib/workflow";
 import { renderUsagePage } from "./pages/usage";
 import { UI_LANGUAGES, translateUiText, type UiLanguage } from "./lib/i18n";
+import { listUploadedMaterials, uploadSourceFile, getUploadedMaterialDownload, deleteUploadedMaterial, type UploadedMaterial } from "./lib/storage";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES, enablePushNotifications, disablePushNotifications,
   loadNotificationPreferences, saveNotificationPreferences, listNotifications,
@@ -58,6 +59,11 @@ let currentUser: { id: string; email?: string } | null = null;
 let profile: LecturerProfile | null = null;
 let courses: Course[] = [];
 let documents: AcademicDocument[] = [];
+let uploadedMaterials: UploadedMaterial[] = [];
+let uploadedMaterialsLoading = false;
+let uploadedMaterialsLoadedFor: string | null = null;
+let uploadedMaterialsError = "";
+let sourceFileUploading = false;
 let page: Page = window.location.pathname.replace(/\/+$/, "") === "/admin" ? "admin" : "home";
 type AdminFeedbackRow = { id:string; feedback_type:string; rating:number|null; subject:string; message:string; page_key:string; status:string; created_at:string };
 let adminAccessStatus: "idle" | "loading" | "allowed" | "denied" | "error" = "idle";
@@ -774,12 +780,15 @@ function premiumShowcaseView(): string {
 
 function homeView() {
   const name = profile?.preferred_name || profile?.full_name || "Lecturer";
+  const currentPlanName = accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free";
+  const currentPlanRank = accountUsage.planKey === "extended_pro" ? 1 : accountUsage.planKey === "pro" ? 2 : 3;
+  const currentPlanMetal = accountUsage.planKey === "extended_pro" ? "gold" : accountUsage.planKey === "pro" ? "silver" : "bronze";
   const active = courses.filter((course) => course.is_active).length;
   const recent = documents.slice(0, 1);
   return `
     <section class="welcome-row">
       <div>
-        <div class="welcome-greeting"><strong>${escapeHtml(lecturerGreeting(profile, uiLanguage))}</strong><span class="wave" aria-hidden="true">✦</span><button type="button" class="plan-badge plan-${accountUsage.planKey || "free"}" data-action="open-current-plan" aria-label="View your ${accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free"} plan"><span class="plan-badge-medal" aria-hidden="true">${icon("award",14)}</span><span>${accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free"}</span><span class="plan-badge-chevron">${icon("chevron",11)}</span></button></div>
+        <div class="welcome-greeting"><strong>${escapeHtml(lecturerGreeting(profile, uiLanguage))}</strong><span class="wave" aria-hidden="true">✦</span><button type="button" class="plan-badge plan-${accountUsage.planKey || "free"}" data-action="open-current-plan" aria-label="View your ${currentPlanName} plan, medal number ${currentPlanRank}"><span class="plan-medal-emblem plan-medal-${currentPlanMetal}" aria-hidden="true"><span class="plan-medal-ribbon"></span><span class="plan-medal-number">${currentPlanRank}</span></span><span class="plan-badge-name">${currentPlanName}</span><span class="plan-badge-chevron">${icon("chevron",11)}</span></button></div>
         <h2>Your academic work, <span>in one place.</span></h2>
         <p>Pick up where you left off or start something new.</p>
       </div>
@@ -1056,6 +1065,7 @@ function libraryView() {
   const libraryPages = Math.max(1, Math.ceil(libraryTotal / LIBRARY_PAGE_SIZE));
   return `
     <section class="page-intro-row"><div><span class="eyebrow">YOUR ACADEMIC WORK</span><h2>Everything you've saved</h2><p>Return to a teaching document or continue developing an idea.</p></div><button class="button button-primary" data-page="create">${icon("plus", 17)} Create something</button></section>
+    <section class="source-files-card"><div class="source-files-heading"><div><span class="eyebrow">PRIVATE FILE STORAGE</span><h3>Uploaded source files</h3><p>Keep PDFs and teaching documents in your private LECTURENEX library.</p></div><label class="button button-secondary source-upload-label" for="source-file-input">${icon("upload",16)} ${sourceFileUploading ? "Uploading…" : "Upload a file"}</label><input id="source-file-input" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,application/pdf" ${sourceFileUploading ? "disabled" : ""} /></div>${uploadedMaterialsError ? `<p class="source-files-error">${escapeHtml(uploadedMaterialsError)}</p>` : ""}${uploadedMaterialsLoading ? `<p class="source-files-empty">Loading your uploaded files…</p>` : uploadedMaterials.length ? `<div class="source-file-list">${uploadedMaterials.map((file) => `<article class="source-file-row"><span class="source-file-icon">${icon("file",18)}</span><span class="source-file-copy"><strong>${escapeHtml(file.title)}</strong><small>${escapeHtml(file.original_filename || "Uploaded file")} · ${((file.file_size_bytes || 0) / 1048576).toFixed(2)} MB</small></span><span class="source-file-actions"><button type="button" class="icon-button" data-action="download-source-file" data-id="${escapeHtml(file.id)}" aria-label="Download ${escapeHtml(file.title)}" title="Download">${icon("download",16)}</button><button type="button" class="icon-button" data-action="delete-source-file" data-id="${escapeHtml(file.id)}" aria-label="Delete ${escapeHtml(file.title)}" title="Delete">${icon("trash",16)}</button></span></article>`).join("")}</div>` : `<p class="source-files-empty">No uploaded source files yet. Upload a PDF or teaching document to keep it in your private library.</p>`}</section>
     <div class="library-toolbar"><div class="search-box">${icon("search", 17)}<input id="library-search" type="search" value="${escapeHtml(librarySearchQuery)}" placeholder="Search your saved work..." aria-label="Search documents"></div><span class="result-count">${libraryTotal} ${libraryTotal === 1 ? "document" : "documents"}</span></div>
     <div id="library-list">${documents.length ? `<div class="document-list library-list">${documents.map(documentRow).join("")}</div>` : librarySearchQuery ? '<div class="empty-search">No saved work matches that search.</div>' : emptyState("library", "Your library is empty", "When you create lecture notes, plans or assessments, they will be saved here.", "create", "Create your first document")}</div>
     ${libraryTotal > LIBRARY_PAGE_SIZE ? `<nav class="library-pagination" aria-label="Library pages"><span>${translateUiText("Page", uiLanguage)} ${libraryPage + 1} ${translateUiText("of", uiLanguage)} ${libraryPages}</span><div><button class="button button-secondary" type="button" data-action="library-page-prev" ${libraryPage <= 0 ? "disabled" : ""}>Previous</button><button class="button button-secondary" type="button" data-action="library-page-next" ${libraryPage + 1 >= libraryPages ? "disabled" : ""}>Next</button></div></nav>` : ""}`;
@@ -1846,7 +1856,7 @@ function onboardingTourView(): string {
       </div>
     </div>
     <button type="button" class="lecturenex-guide-close" data-action="guide-tour-dismiss" aria-label="Close guide">${icon("close",16)}</button>
-    <span class="lecturenex-guide-pointer" aria-hidden="true">↗</span>
+    <span class="lecturenex-guide-pointer" aria-hidden="true">👆</span>
   </aside>`;
 }
 
@@ -2055,11 +2065,106 @@ function dismissPremiumShowcase(markSeen = true): void {
   if (premiumShowcaseInterval !== null) window.clearInterval(premiumShowcaseInterval);
   premiumShowcaseTimeout = null;
   premiumShowcaseInterval = null;
-  document.querySelector(".premium-showcase-backdrop")?.remove();
+  const closingShowcase = document.querySelector<HTMLElement>(".premium-showcase-backdrop");
+  if (closingShowcase) {
+    closingShowcase.classList.add("is-closing");
+    window.setTimeout(() => closingShowcase.remove(), 240);
+  }
   if (markSeen && currentUser) {
     try { sessionStorage.setItem(`lecturenex:premium-showcase-seen:${currentUser.id}`, "1"); } catch { /* Session storage is optional. */ }
   }
 }
+
+async function refreshUploadedMaterials(): Promise<void> {
+  if (!currentUser || uploadedMaterialsLoading) return;
+  const ownerId = currentUser.id;
+  uploadedMaterialsLoading = true;
+  uploadedMaterialsLoadedFor = ownerId;
+  uploadedMaterialsError = "";
+  try {
+    const rows = await listUploadedMaterials();
+    if (currentUser?.id === ownerId) uploadedMaterials = rows;
+  } catch (error) {
+    if (currentUser?.id === ownerId) uploadedMaterialsError = error instanceof Error ? error.message : "Uploaded files could not be loaded.";
+  } finally {
+    uploadedMaterialsLoading = false;
+    if (page === "library" && currentUser?.id === ownerId) render();
+  }
+}
+
+async function handleSourceFileUpload(file: File): Promise<void> {
+  if (!currentUser || sourceFileUploading) return;
+  if (file.size > 25 * 1024 * 1024) {
+    notice = "Files must be smaller than 25 MB.";
+    noticeType = "error";
+    render();
+    return;
+  }
+  sourceFileUploading = true;
+  uploadedMaterialsError = "";
+  render();
+  try {
+    await uploadSourceFile(file);
+    uploadedMaterials = await listUploadedMaterials();
+    uploadedMaterialsLoadedFor = currentUser.id;
+    notice = "Your file has been uploaded to your private library.";
+    noticeType = "success";
+  } catch (error) {
+    notice = error instanceof Error ? error.message : "The file could not be uploaded.";
+    noticeType = "error";
+  } finally {
+    sourceFileUploading = false;
+    render();
+  }
+}
+
+async function handleSourceFileDownload(materialId: string): Promise<void> {
+  try {
+    const ticket = await getUploadedMaterialDownload(materialId);
+    const link = document.createElement("a");
+    link.href = ticket.downloadUrl;
+    link.download = ticket.filename;
+    link.rel = "noopener";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  } catch (error) {
+    notice = error instanceof Error ? error.message : "The file could not be downloaded.";
+    noticeType = "error";
+    render();
+  }
+}
+
+async function handleSourceFileDelete(materialId: string): Promise<void> {
+  if (!window.confirm("Delete this uploaded file from your private library? This cannot be undone.")) return;
+  try {
+    await deleteUploadedMaterial(materialId);
+    uploadedMaterials = uploadedMaterials.filter((item) => item.id !== materialId);
+    notice = "The uploaded file has been deleted.";
+    noticeType = "success";
+    render();
+  } catch (error) {
+    notice = error instanceof Error ? error.message : "The file could not be deleted.";
+    noticeType = "error";
+    render();
+  }
+}
+
+function positionGuideHand(): void {
+  const tour = app?.querySelector<HTMLElement>(".lecturenex-guide");
+  const pointer = tour?.querySelector<HTMLElement>(".lecturenex-guide-pointer");
+  if (!tour || !pointer) return;
+  const targets = Array.from(app!.querySelectorAll<HTMLElement>(`[data-guide-target="${tour.dataset.guideTarget}"]`));
+  const target = targets.find((candidate) => candidate.getClientRects().length > 0);
+  if (!target) { pointer.style.display = "none"; return; }
+  const rect = target.getBoundingClientRect();
+  pointer.style.display = "block";
+  pointer.style.left = Math.max(8, Math.min(window.innerWidth - 46, rect.left + rect.width / 2 - 17)) + "px";
+  pointer.style.top = Math.max(8, Math.min(window.innerHeight - 54, rect.bottom - 38)) + "px";
+}
+window.addEventListener("resize", positionGuideHand);
+window.addEventListener("scroll", positionGuideHand, true);
+
 function render() {
   const generateFormSnapshot = discardGenerateFormSnapshotOnNextRender ? null : captureGenerateFormSnapshot();
   discardGenerateFormSnapshotOnNextRender = false;
@@ -2110,10 +2215,20 @@ function render() {
   }
   applyUiLanguage();
   syncLanguageControlSize();
+  if (!currentUser || (uploadedMaterialsLoadedFor && uploadedMaterialsLoadedFor !== currentUser.id)) {
+    uploadedMaterials = [];
+    uploadedMaterialsLoadedFor = null;
+    uploadedMaterialsError = "";
+  }
+  if (currentUser && page === "library" && uploadedMaterialsLoadedFor !== currentUser.id && !uploadedMaterialsLoading) {
+    void refreshUploadedMaterials();
+  }
   const tour = app!.querySelector<HTMLElement>(".lecturenex-guide");
   if (tour) {
-    const target = app!.querySelector<HTMLElement>(`[data-guide-target="${tour.dataset.guideTarget}"]`);
+    const targets = Array.from(app!.querySelectorAll<HTMLElement>(`[data-guide-target="${tour.dataset.guideTarget}"]`));
+    const target = targets.find((candidate) => candidate.getClientRects().length > 0) || targets[0];
     target?.classList.add("lecturenex-guide-highlight");
+    positionGuideHand();
     if (onboardingGuideTimeout === null) {
       onboardingGuideTimeout = window.setTimeout(() => {
         onboardingGuideTimeout = null;
@@ -2131,6 +2246,11 @@ function render() {
   if (viewportToast) document.body.appendChild(viewportToast);
   const backupInput = app!.querySelector<HTMLInputElement>("#offline-backup-file");
   backupInput?.addEventListener("change", () => { void handleOfflineBackupImport(backupInput); });
+  const sourceFileInput = app!.querySelector<HTMLInputElement>("#source-file-input");
+  sourceFileInput?.addEventListener("change", () => {
+    const file = sourceFileInput.files?.[0];
+    if (file) void handleSourceFileUpload(file);
+  });
   updateUsageCountdownDisplays();
   restoreGenerateFormSnapshot(generateFormSnapshot);
   document.body.classList.toggle("workflow-dialog-open", workflowPromptOpen);
@@ -2903,6 +3023,14 @@ app.addEventListener("click", async (event) => {
   }
 
   const action = button.dataset.action;
+  if (action === "download-source-file") {
+    if (button.dataset.id) void handleSourceFileDownload(button.dataset.id);
+    return;
+  }
+  if (action === "delete-source-file") {
+    if (button.dataset.id) void handleSourceFileDelete(button.dataset.id);
+    return;
+  }
   if (action === "premium-showcase-dismiss") {
     if (event.target === button || button.classList.contains("premium-showcase-close")) dismissPremiumShowcase();
     return;
@@ -2929,7 +3057,7 @@ app.addEventListener("click", async (event) => {
       render();
       return;
     }
-    try { localStorage.setItem(`lecturenex:guided-tour:v1:${currentUser.id}`, String(nextStep)); } catch { /* Continue without persistence. */ }
+    try { localStorage.setItem(`lecturenex:guided-tour:v2:${currentUser.id}`, String(nextStep)); } catch { /* Continue without persistence. */ }
     const routes = ["home", "courses", "create", "library", "settings"];
     page = routes[nextStep] as Page;
     if (page === "settings") settingsSection = "overview";
