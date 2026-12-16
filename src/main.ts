@@ -3800,11 +3800,12 @@ app.addEventListener("click", async (event) => {
     setNotice("Preparing your PowerPoint presentation…", "info", true);
     try {
       const { downloadPowerPoint } = await import("./lib/export");
-      pendingShareFile = await downloadPowerPoint({ ...targetForExport, audience: exportAudience, lecturerName: exportIncludeLecturerIdentity ? (profile?.preferred_name || profile?.full_name || undefined) : undefined, institutionName: exportIncludeLecturerIdentity ? (profile?.institution_name || undefined) : undefined, includeLecturerIdentity: exportIncludeLecturerIdentity, includeBranding: true });
+      const exportedFile = await downloadPowerPoint({ ...targetForExport, audience: exportAudience, lecturerName: exportIncludeLecturerIdentity ? (profile?.preferred_name || profile?.full_name || undefined) : undefined, institutionName: exportIncludeLecturerIdentity ? (profile?.institution_name || undefined) : undefined, includeLecturerIdentity: exportIncludeLecturerIdentity, includeBranding: true });
+      pendingShareFile = exportedFile;
       exportInProgress = false;
       if (exportSaveToLibrary) {
         try {
-          await uploadGeneratedExport(pendingShareFile, targetForExport.title + " — " + (exportAudience === "student" ? "Student Edition" : "Lecturer Edition"), exportAudience);
+          await uploadGeneratedExport(exportedFile, targetForExport.title + " — " + (exportAudience === "student" ? "Student Edition" : "Lecturer Edition"), exportAudience);
           if (currentUser) {
             try { uploadedMaterials = await listUploadedMaterials(); uploadedMaterialsLoadedFor = currentUser.id; }
             catch { uploadedMaterialsLoadedFor = null; }
@@ -3828,7 +3829,8 @@ app.addEventListener("click", async (event) => {
     setNotice("Preparing your PDF handout…", "info", true);
     try {
       const { downloadHandoutPdf } = await import("./lib/export");
-      pendingShareFile = await downloadHandoutPdf({ ...targetForExport, audience: exportAudience, lecturerName: exportIncludeLecturerIdentity ? (profile?.preferred_name || profile?.full_name || undefined) : undefined, institutionName: exportIncludeLecturerIdentity ? (profile?.institution_name || undefined) : undefined, includeLecturerIdentity: exportIncludeLecturerIdentity, includeBranding: true });
+      const exportedFile = await downloadHandoutPdf({ ...targetForExport, audience: exportAudience, lecturerName: exportIncludeLecturerIdentity ? (profile?.preferred_name || profile?.full_name || undefined) : undefined, institutionName: exportIncludeLecturerIdentity ? (profile?.institution_name || undefined) : undefined, includeLecturerIdentity: exportIncludeLecturerIdentity, includeBranding: true });
+      pendingShareFile = exportedFile;
       exportInProgress = false;
       if (exportSaveToLibrary) {
         try {
