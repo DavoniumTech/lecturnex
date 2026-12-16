@@ -3867,3 +3867,97 @@ body > .notice.notice-floating {
 .premium-feature-slide{cursor:pointer}
 .premium-feature-slide:focus-visible{outline:3px solid #fff;outline-offset:-6px}
 .premium-feature-slide button{cursor:pointer}
+
+
+/* LECTURENEX premium showcase refinement: each carousel stop must show one
+   complete feature panel. The previous steps(8) timing split the seven
+   intervals into eight increments, leaving the panel between positions. */
+.premium-carousel-viewport {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  contain: layout paint;
+  background: rgba(10, 16, 28, .24);
+}
+.premium-carousel-track {
+  width: 800%;
+  animation: lecturenex-premium-rotate 56s steps(7, end) infinite;
+}
+.premium-feature-slide {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 292px;
+  width: 12.5%;
+  flex: 0 0 12.5%;
+  padding: 30px clamp(20px, 4vw, 42px);
+  border-radius: 22px;
+}
+.premium-slide-copy { max-width: min(68%, 650px); }
+.premium-slide-copy h3 { overflow-wrap: anywhere; }
+.premium-slide-copy p { max-width: 560px; }
+.premium-slide-art { flex-basis: 170px; width: 170px; }
+.premium-showcase {
+  overflow: hidden;
+  border-radius: 26px;
+  background:
+    radial-gradient(ellipse at 95% 5%, rgba(104, 111, 210, .12), transparent 46%),
+    linear-gradient(145deg, rgba(255,255,255,.035), rgba(255,255,255,.012));
+}
+.plan-badge {
+  position: relative;
+  gap: 7px;
+  min-height: 32px;
+  padding: 4px 11px 4px 5px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.24);
+  box-shadow: 0 5px 16px rgba(0,0,0,.16), inset 0 1px rgba(255,255,255,.35);
+  backdrop-filter: blur(12px);
+}
+.plan-badge-medal {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #fff8d8, #e9b84f 60%, #b8791f);
+  color: #55370c;
+  box-shadow: 0 2px 8px rgba(231,177,65,.35), inset 0 1px rgba(255,255,255,.9);
+}
+.plan-badge-chevron { display:inline-flex; opacity:.72; }
+.plan-badge.plan-free { color:#f7d98a; border-color:rgba(229,177,75,.55); background:linear-gradient(120deg,rgba(107,70,17,.42),rgba(49,36,18,.7)); }
+.plan-badge.plan-pro { color:#bceaff; border-color:rgba(69,174,226,.55); background:linear-gradient(120deg,rgba(15,77,112,.5),rgba(17,40,65,.72)); }
+.plan-badge.plan-extended_pro { color:#e5d2ff; border-color:rgba(180,133,242,.58); background:linear-gradient(120deg,rgba(86,47,130,.5),rgba(44,30,75,.72)); }
+@media (max-width: 680px) {
+  .premium-showcase { padding: 18px 16px; }
+  .premium-showcase-head { align-items:flex-start; flex-direction:column; gap:12px; }
+  .premium-carousel-viewport { border-radius:19px; }
+  .premium-feature-slide {
+    min-height: 355px;
+    padding: 24px 20px 64px;
+    align-items:flex-start;
+    justify-content:flex-start;
+  }
+  .premium-slide-copy { max-width:100%; width:100%; }
+  .premium-slide-copy h3 { max-width:100%; font-size:clamp(22px,6vw,29px); }
+  .premium-slide-copy p { max-width:100%; font-size:13px; line-height:1.6; }
+  .premium-slide-art {
+    position:absolute;
+    right:12px;
+    top:10px;
+    width:104px;
+    height:104px;
+    flex:0 0 104px;
+    opacity:.38;
+    transform:scale(.72) rotateY(-12deg) rotateX(7deg) translateZ(24px);
+  }
+  .premium-art-icon { width:66px; height:66px; border-radius:21px; }
+  .premium-art-ring { width:104px; height:104px; }
+  .premium-art-halo { width:96px; height:96px; }
+  .premium-slide-count { right:16px; bottom:16px; }
+  .premium-showcase-foot { align-items:flex-start; flex-wrap:wrap; font-size:10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .premium-carousel-track { animation:none!important; }
+}
