@@ -723,7 +723,7 @@ function homeView() {
   return `
     <section class="welcome-row">
       <div>
-        <div class="welcome-greeting"><strong>${escapeHtml(lecturerGreeting(profile, uiLanguage))}</strong><span class="wave" aria-hidden="true">✦</span></div>
+        <div class="welcome-greeting"><strong>${escapeHtml(lecturerGreeting(profile, uiLanguage))}</strong><span class="wave" aria-hidden="true">✦</span><span class="plan-badge plan-${accountUsage.planKey || "free"}">${accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free"}</span></div>
         <h2>Your academic work, <span>in one place.</span></h2>
         <p>Pick up where you left off or start something new.</p>
       </div>
@@ -745,7 +745,7 @@ function homeView() {
         </div>
     </section>
     <section class="section-block recent-section">
-      <div class="section-heading"><div><span class="eyebrow">YOUR ACTIVITY</span><h2>Recently saved</h2></div><button type="button" class="text-action" data-page="library">View full library ${icon("arrow", 15)}</button></div>
+      <div class="section-heading"><div><span class="eyebrow">YOUR ACTIVITY</span><h2>Recently saved</h2></div><button type="button" class="button button-secondary button-small" data-page="library">View full library ${icon("arrow", 15)}</button></div>
       ${recent.length ? `<div class="document-list">${recent.map(documentRow).join("")}</div>` : emptyState("library", "Your library is ready", "Documents you create will be saved here so you can return to them anytime.", "create", "Create your first document")}
     </section>`;
 }
@@ -1135,7 +1135,6 @@ function settingsView() {
           <p class="field-help" id="notification-device-status">${typeof Notification !== "undefined" && Notification.permission === "granted" ? "This browser has granted notification permission." : typeof Notification !== "undefined" && Notification.permission === "denied" ? "Notifications are blocked in this browser. Change the site permission in your browser settings." : "Notifications have not been enabled in this browser yet."}</p>
         </div>
         <div class="settings-section" data-settings-panel="appearance">
-          ${uiLanguageControl("settings-ui-language")}
           <label class="field-label">Colour theme</label>${themeChoices()}
           <label class="field-label settings-sub-label">Accent colour</label>${accentChoices()}
           <label class="field-label settings-sub-label">Text size</label>${fontScaleChoices()}
@@ -4018,8 +4017,9 @@ document.addEventListener("change", async (event) => {
     uiLanguage = selected;
     localStorage.setItem("lecturnex-ui-language", uiLanguage);
     applyUiLanguage();
-    const greeting = app?.querySelector<HTMLElement>(".welcome-greeting strong");
-    if (greeting && profile) greeting.textContent = lecturerGreeting(profile, uiLanguage);
+    // Re-render the full shell immediately so every translated label and the
+    // compact language selector reflect the newly selected language at once.
+    render();
     if (currentUser && profile && navigator.onLine && !offlineAccess) {
       try {
         const preferences = { ...(profile.preferences || {}), uiLanguage };
