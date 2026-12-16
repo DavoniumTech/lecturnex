@@ -129,6 +129,8 @@ let unreadNotifications = 0;
 let notificationsLoading = false;
 let notificationsError = "";
 let notificationPreferencesLoadedFor: string | null = null;
+let lastActivityTouchAt = 0;
+let lastActivityTouchUserId: string | null = null;
 let installPrompt: BeforeInstallPromptEvent | null = null;
 const storedThemeMode = localStorage.getItem("lecturnex-theme");
 let themeMode: ThemeMode = storedThemeMode === "light" || storedThemeMode === "dark" || storedThemeMode === "system" ? storedThemeMode : "system";
@@ -1772,9 +1774,9 @@ window.addEventListener("lecturenex:notification", () => {
   void refreshNotificationBadge();
   if (page === "notifications") void loadNotificationPage();
 });
-window.addEventListener("focus", () => { if (currentUser) void refreshNotificationBadge(); });
+window.addEventListener("focus", () => { if (currentUser) { touchAccountActivity(); void refreshNotificationBadge(); } });
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && currentUser) void refreshNotificationBadge();
+  if (document.visibilityState === "visible" && currentUser) { touchAccountActivity(); void refreshNotificationBadge(); }
 });
 window.setInterval(() => {
   if (currentUser && navigator.onLine && document.visibilityState === "visible") void refreshNotificationBadge();
@@ -2317,6 +2319,26 @@ async function refreshWorkspace() {
   }
 }
 
+function touchAccountActivity(): void {
+  if (!currentUser || !navigator.onLine || offlineAccess) return;
+  if (lastActivityTouchUserId !== currentUser.id) {
+    lastActivityTouchUserId = currentUser.id;
+    lastActivityTouchAt = 0;
+  }
+  if (Date.now() - lastActivityTouchAt < 5 * 60 * 1000) return;
+  lastActivityTouchAt = Date.now();
+  const userId = currentUser.id;
+  void supabase.from("profiles")
+    .update({ updated_at: new Date().toISOString() })
+    .eq("id", userId)
+    .then(({ error }) => {
+      if (error) {
+        lastActivityTouchAt = 0;
+        console.info("Account activity timestamp could not be refreshed:", error.message);
+      }
+    });
+}
+
 async function loadProfile() {
   if (!currentUser) return;
   if (offlineAccess || !navigator.onLine) {
@@ -2327,6 +2349,7 @@ async function loadProfile() {
   }
   try {
     profile = await getProfileWithCache(currentUser.id);
+    touchAccountActivity();
   } catch (error) {
     profile = readCachedProfile(currentUser.id) || await readWorkspaceSnapshot<LecturerProfile>(currentUser.id, "profile");
     if (profile) {
