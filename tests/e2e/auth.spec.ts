@@ -1179,7 +1179,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await navTo("offline").click();
   await expect(page.getByText("Votre espace hors ligne", { exact: true })).toBeVisible();
   await navTo("settings").click();
-  await expect(page.getByText("Choisissez un domaine à modifier. Chaque section s’ouvre sur une page dédiée.", { exact: true })).toBeVisible();
+  await expect(page.locator(".settings-overview-intro h2")).toHaveText("Paramètres");
   await page.locator(".topbar-credit-pill").click();
   await expect(page.getByText("Mon offre actuelle", { exact: true })).toBeVisible();
   await page.locator("#topbar-ui-language").selectOption("en");
