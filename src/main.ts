@@ -1860,34 +1860,18 @@ function notificationOptInPrompt(): string {
 }
 
 function onboardingTourView(): string {
-  if (!currentUser || !profile?.onboarding_completed || page === "admin") return "";
-  const key = `lecturenex:guided-tour:v2:${currentUser.id}`;
-  let step = 0;
+  if (!currentUser || !profile?.onboarding_completed || page !== "home") return "";
+  const key = `lecturenex:guided-tour:v3:${currentUser.id}`;
   try {
-    const saved = localStorage.getItem(key);
-    if (saved === "done" || saved === "skipped") return "";
-    step = Math.max(0, Math.min(4, Number(saved || 0) || 0));
-  } catch { /* The guide remains available for this session. */ }
-  const steps = [
-    { title: "Welcome to LECTURENEX", body: "Your academic workspace brings courses, teaching materials and saved work together.", target: "home", next: "Show me around" },
-    { title: "Organise your courses", body: "Create courses and keep the teaching work for each course organised.", target: "courses", next: "Continue" },
-    { title: "Create academic work", body: "Prepare lecture notes, lesson plans, assessments and other teaching materials.", target: "create", next: "Continue" },
-    { title: "Find your saved work", body: "Open your academic library to revisit and manage saved documents.", target: "library", next: "Continue" },
-    { title: "Make the workspace yours", body: "Manage your language, appearance, notifications and account preferences in Settings.", target: "settings", next: "Finish" },
-  ];
-  const item = steps[step];
-  return `<aside class="lecturenex-guide" role="dialog" aria-live="polite" aria-label="LECTURENEX interactive guide" data-guide-step="${step}" data-guide-target="${item.target}">
-    <div class="lecturenex-guide-mark" aria-hidden="true">${brandMark()}<span>✦</span></div>
+    if (localStorage.getItem(key) === "seen") return "";
+  } catch { /* The welcome card remains available for this session. */ }
+  return `<aside class="lecturenex-guide" aria-live="polite" aria-label="Welcome to LECTURENEX">
     <div class="lecturenex-guide-copy">
-      <span class="lecturenex-guide-kicker">A QUICK WORKSPACE GUIDE · ${step+1}/5</span>
-      <strong>${item.title}</strong>
-      <p>${item.body}</p>
-      <div class="lecturenex-guide-actions">
-        <button type="button" class="button button-primary" data-action="guide-tour-next" data-next-step="${step+1}">${item.next}</button>
-        <button type="button" class="lecturenex-guide-dismiss" data-action="guide-tour-dismiss">Dismiss guide</button>
-      </div>
+      <span class="lecturenex-guide-kicker">YOUR ACADEMIC WORKSPACE</span>
+      <strong>Welcome to LECTURENEX</strong>
+      <p>Organise courses, create teaching materials and keep your academic work together in one workspace.</p>
     </div>
-    <button type="button" class="lecturenex-guide-close" data-action="guide-tour-dismiss" aria-label="Close guide">${icon("close",16)}</button>
+    <span class="lecturenex-guide-glow" aria-hidden="true"></span>
   </aside>`;
 }
 
@@ -2182,24 +2166,6 @@ async function handleSourceFileDelete(materialId: string): Promise<void> {
   }
 }
 
-function positionGuideHand(): void {
-  const tour = app?.querySelector<HTMLElement>(".lecturenex-guide");
-  const pointer = document.body.querySelector<HTMLElement>(".lecturenex-guide-pointer");
-  if (!tour || !pointer) return;
-  const targets = Array.from(app!.querySelectorAll<HTMLElement>(`[data-guide-target="${tour.dataset.guideTarget}"]`));
-  const target = targets.find((candidate) => candidate.getClientRects().length > 0);
-  if (!target) { pointer.style.display = "none"; return; }
-  const rect = target.getBoundingClientRect();
-  pointer.style.display = "block";
-  // The hand is viewport-fixed, not trapped inside the small guide card.
-  // This lets it visibly point at controls anywhere in the app.
-  const left = Math.min(window.innerWidth - 54, Math.max(8, rect.left + rect.width / 2 - 19));
-  const top = Math.min(window.innerHeight - 66, Math.max(8, rect.bottom - 43));
-  pointer.style.left = left + "px";
-  pointer.style.top = top + "px";
-}
-window.addEventListener("resize", positionGuideHand);
-window.addEventListener("scroll", positionGuideHand, true);
 
 function render() {
   const generateFormSnapshot = discardGenerateFormSnapshotOnNextRender ? null : captureGenerateFormSnapshot();
@@ -2260,20 +2226,15 @@ function render() {
     void refreshUploadedMaterials();
   }
   const tour = app!.querySelector<HTMLElement>(".lecturenex-guide");
-  if (tour) {
-    const targets = Array.from(app!.querySelectorAll<HTMLElement>(`[data-guide-target="${tour.dataset.guideTarget}"]`));
-    const target = targets.find((candidate) => candidate.getClientRects().length > 0) || targets[0];
-    target?.classList.add("lecturenex-guide-highlight");
-      if (onboardingGuideTimeout === null) {
-      onboardingGuideTimeout = window.setTimeout(() => {
-        onboardingGuideTimeout = null;
-        if (currentUser) {
-          try { localStorage.setItem(`lecturenex:guided-tour:v2:${currentUser.id}`, "skipped"); } catch { /* Dismiss for this session. */ }
-        }
-        render();
-      }, 30000);
-    }
-  } else if (onboardingGuideTimeout !== null) {
+  if (tour && onboardingGuideTimeout === null) {
+    onboardingGuideTimeout = window.setTimeout(() => {
+      onboardingGuideTimeout = null;
+      if (currentUser) {
+        try { localStorage.setItem(`lecturenex:guided-tour:v3:${currentUser.id}`, "seen"); } catch { /* Dismiss for this session. */ }
+      }
+      render();
+    }, 5000);
+  } else if (!tour && onboardingGuideTimeout !== null) {
     window.clearTimeout(onboardingGuideTimeout);
     onboardingGuideTimeout = null;
   }
