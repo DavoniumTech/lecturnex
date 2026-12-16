@@ -30,7 +30,7 @@ try {
   console.warn("LECTURENEX Firebase Messaging could not initialise; offline support remains available.", error);
 }
 
-const CACHE_NAME = "lecturnex-shell-v18";
+const CACHE_NAME = "lecturnex-shell-v19";
 const SHELL_FILES = [
   "./",
   "./index.html",
@@ -89,7 +89,6 @@ self.addEventListener("install", (event) => {
       await cacheBuiltAssets(cache, html);
     }
 
-    await self.skipWaiting();
   })());
 });
 
@@ -167,4 +166,9 @@ self.addEventListener("notificationclick", (event) => {
     }
     if (self.clients.openWindow) await self.clients.openWindow(destination);
   })());
+});
+
+// Activate an update only after the lecturer explicitly chooses "Update now".
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "LECTURENEX_SKIP_WAITING") self.skipWaiting();
 });
