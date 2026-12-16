@@ -3945,8 +3945,10 @@ app.addEventListener("submit", async (event) => {
       offlineDrafts = getOfflineDrafts();
       form.reset();
       setNotice("Your note is saved on this device.", "success");
+      render();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Could not save this note. Check your device storage.", "error");
+      render();
     }
     return;
   }
