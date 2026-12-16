@@ -149,15 +149,18 @@ async function handleAction(request: Request): Promise<Response> {
         return json({ error: "The uploaded file type did not match the selected file." }, 400, origin);
       }
       const title = (typeof body.title === "string" && body.title.trim() ? body.title.trim() : filename).slice(0, 180);
+      const sourceKind = body.sourceKind === "created_in_app" ? "created_in_app" : "upload";
+      const allowedMaterialTypes = new Set(["course_outline", "lecture_note", "reading_material", "presentation", "research_article", "research_document", "other"]);
+      const materialType = allowedMaterialTypes.has(body.materialType) ? body.materialType : (contentType.includes("presentation") ? "presentation" : "other");
       const insert = {
         id: materialId, owner_user_id: user.id,
         course_id: isUuid(body.courseId) ? body.courseId : null,
         research_project_id: isUuid(body.researchProjectId) ? body.researchProjectId : null,
         title, description: typeof body.description === "string" ? body.description.trim().slice(0, 1000) : null,
-        material_type: "other", source_kind: "upload", original_filename: filename,
+        material_type: materialType, source_kind: sourceKind, original_filename: filename,
         mime_type: contentType, file_size_bytes: actualSize, storage_bucket: bucket,
         storage_object_path: objectKey, processing_status: "not_started",
-        material_metadata: { storage_provider: "cloudflare_r2", verified: true },
+        material_metadata: { storage_provider: "cloudflare_r2", verified: true, ...(sourceKind === "created_in_app" && (body.audience === "student" || body.audience === "lecturer") ? { audience: body.audience } : {}) },
       };
       const { data, error } = await supabase.from("materials").insert(insert).select("*").single();
       if (error) {
