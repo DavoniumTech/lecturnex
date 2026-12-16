@@ -1,0 +1,61 @@
+name: LECTURENEX production release notifications
+
+on:
+  workflow_run:
+    workflows: ["LECTURENEX build verification"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  announce-release:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Wait until the exact commit is live on production
+        env:
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 36); do
+            live_sha="$(curl -fsS https://lecturenex.davoniumtech.com/release.json | jq -r '.releaseId // empty' || true)"
+            if [ "$live_sha" = "$RELEASE_SHA" ]; then
+              echo "Production is serving release $RELEASE_SHA"
+              exit 0
+            fi
+            echo "Waiting for Cloudflare production deployment ($attempt/36)..."
+            sleep 10
+          done
+          echo "The verified commit did not appear in the production release manifest."
+          exit 1
+
+      - name: Announce the deployed release to lecturers
+        env:
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+          OIDC_URL: ${{ env.ACTIONS_ID_TOKEN_REQUEST_URL }}
+          OIDC_REQUEST_TOKEN: ${{ env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
+        run: |
+          set -euo pipefail
+          separator='?'
+          if [[ "$OIDC_URL" == *'?'* ]]; then separator='&'; fi
+          oidc_response="$(curl -fsS \
+            -H "Authorization: bearer $OIDC_REQUEST_TOKEN" \
+            "${OIDC_URL}${separator}audience=lecturenex-release-notify")"
+          oidc_token="$(jq -r '.value // empty' <<< "$oidc_response")"
+          if [ -z "$oidc_token" ]; then
+            echo "GitHub did not issue the release-notification identity token."
+            exit 1
+          fi
+
+          curl --fail-with-body -fsS -X POST \
+            "https://nldydufapvnnajmsbubb.supabase.co/functions/v1/lecturenex-release-notify" \
+            -H "Authorization: Bearer $oidc_token" \
+            -H "Content-Type: application/json" \
+            --data "{\"releaseId\":\"$RELEASE_SHA\"}"
