@@ -3747,3 +3747,19 @@ body > .notice.notice-floating {
 @media (prefers-reduced-motion: reduce) {
   .push-optin-toast { animation:none; }
 }
+
+/* Compact current-plan marker beside the lecturer greeting. */
+.plan-badge {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:24px;padding:3px 9px;border-radius:999px;
+  border:1px solid var(--line);background:var(--surface);
+  color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.02em;
+  white-space:nowrap;line-height:1.2;
+}
+.plan-badge.plan-pro { color:#176b50;border-color:rgba(36,160,112,.3);background:rgba(36,160,112,.09); }
+.plan-badge.plan-extended_pro { color:#7250a8;border-color:rgba(137,102,190,.32);background:rgba(137,102,190,.1); }
+.button-small { min-height:34px;padding:7px 11px;font-size:12px;gap:6px;border-radius:9px; }
+.welcome-greeting { flex-wrap:wrap; }
+@media (max-width:520px) {
+  .plan-badge { min-height:22px;padding:2px 7px;font-size:10px; }
+}
