@@ -7,6 +7,7 @@ export interface UploadedMaterial {
   mime_type: string | null;
   file_size_bytes: number | null;
   created_at: string;
+  source_kind?: "upload" | "created_in_app" | "external_link";
 }
 
 interface StorageActionError { error?: string }
@@ -39,6 +40,16 @@ export async function listUploadedMaterials(): Promise<UploadedMaterial[]> {
 }
 
 export async function uploadSourceFile(file: File): Promise<UploadedMaterial> {
+  return uploadPrivateFile(file, { sourceKind: "upload", title: file.name });
+}
+
+export async function uploadGeneratedExport(file: File, title: string, audience: "student" | "lecturer"): Promise<UploadedMaterial> {
+  const extension = file.name.split(".").pop()?.toLowerCase() || "";
+  const materialType = extension === "pptx" || extension === "ppt" ? "presentation" : "other";
+  return uploadPrivateFile(file, { sourceKind: "created_in_app", title, audience, materialType });
+}
+
+async function uploadPrivateFile(file: File, options: { sourceKind: "upload" | "created_in_app"; title: string; audience?: "student" | "lecturer"; materialType?: string }): Promise<UploadedMaterial> {
   const extension = file.name.split(".").pop()?.toLowerCase() || "";
   const extensionTypes: Record<string, string> = {
     pdf: "application/pdf",
@@ -74,7 +85,10 @@ export async function uploadSourceFile(file: File): Promise<UploadedMaterial> {
     filename: file.name,
     mimeType,
     size: file.size,
-    title: file.name,
+    title: options.title,
+    sourceKind: options.sourceKind,
+    audience: options.audience,
+    materialType: options.materialType,
   });
   return result.material;
 }
