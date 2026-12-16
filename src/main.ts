@@ -3048,27 +3048,6 @@ app.addEventListener("click", async (event) => {
   if (action === "premium-slide-go") {
     premiumShowcaseIndex = Math.max(0,Math.min(7,Number(button.dataset.slideIndex || 0))); updatePremiumShowcaseSlide(); return;
   }
-  if (action === "guide-tour-dismiss") {
-    if (onboardingGuideTimeout !== null) { window.clearTimeout(onboardingGuideTimeout); onboardingGuideTimeout = null; }
-    if (currentUser) { try { localStorage.setItem(`lecturenex:guided-tour:v2:${currentUser.id}`, "skipped"); } catch { /* Session-only dismissal. */ } }
-    render();
-    return;
-  }
-  if (action === "guide-tour-next") {
-    const nextStep = Number(button.dataset.nextStep || 0);
-    if (!currentUser || nextStep >= 5) {
-      if (currentUser) { try { localStorage.setItem(`lecturenex:guided-tour:v2:${currentUser.id}`, "done"); } catch { /* Session-only completion. */ } }
-      render();
-      return;
-    }
-    try { localStorage.setItem(`lecturenex:guided-tour:v2:${currentUser.id}`, String(nextStep)); } catch { /* Continue without persistence. */ }
-    const routes = ["home", "courses", "create", "library", "settings"];
-    page = routes[nextStep] as Page;
-    if (page === "settings") settingsSection = "overview";
-    writeNavigationHistory("push");
-    render();
-    return;
-  }
   if (action === "dismiss-push-prompt") {
     if (currentUser) localStorage.setItem(`lecturenex:push-prompt-dismissed:${currentUser.id}`, String(Date.now()));
     button.closest(".push-optin-toast")?.remove();
