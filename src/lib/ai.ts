@@ -26,6 +26,7 @@ export interface GenerateInput {
   depth?: "concise" | "standard" | "detailed";
   difficulty?: "introductory" | "intermediate" | "advanced" | "mixed";
   targetAudience?: string;
+  documentEdition?: "student" | "lecturer";
   extraContext?: string;
   questionCount?: number;
   totalMarks?: number;

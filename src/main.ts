@@ -5,7 +5,7 @@ import { createCourse, deleteDocument, getDashboardData, getProfile, listCourses
 import { generateAcademicWork } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
-import { getOfflineDrafts, hydrateOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, clearOfflineDrafts, importOfflineDraftBackup, type OfflineDraft, type OfflineTaskPayload } from "./lib/offline";
+import { getOfflineDrafts, hydrateOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, clearOfflineDrafts, type OfflineDraft, type OfflineTaskPayload } from "./lib/offline";
 import { readWorkspaceSnapshot, saveWorkspaceSnapshot, clearWorkspaceSnapshots } from "./lib/cache";
 import { DEFAULT_ACCOUNT_USAGE, formatCreditCountdown, loadAccountUsage } from "./lib/usage";
 import { submitLecturerFeedback } from "./lib/feedback";
@@ -1008,7 +1008,7 @@ function createView() {
           <div class="field-row">
             <div class="field-grow"><label class="field-label" for="preferredLanguage">Language of generated content</label>${aiLanguageSelect("preferredLanguage", "preferredLanguage", profile?.preferred_language || "en")}<span class="field-help" id="generation-language-help">English is included with every plan. Other AI generation languages are available with Pro and Extended Pro.</span><div class="generation-language-upgrade" id="generation-language-upgrade" hidden role="status"><div class="generation-language-lock">${icon("lock",18)}</div><div><strong>Unlock multilingual AI generation</strong><p>Choose English on Free, or view Pro and Extended Pro to unlock the other generation languages for lesson plans, lecture notes, assessments and every academic task.</p><button type="button" class="button button-secondary" data-action="view-plans">View Pro and Extended Pro plans ${icon("arrow",14)}</button></div></div></div>
             <div class="field-grow"><label class="field-label" for="depth">Level of detail</label><select id="depth" name="depth" class="form-control"><option value="standard">Standard</option><option value="detailed">Detailed</option><option value="concise">Concise</option></select></div>
-            <div class="field-grow"><label class="field-label" for="targetAudience">Who is it for?</label><input id="targetAudience" name="targetAudience" class="form-control" placeholder="e.g. Year 2 students" /></div>
+            <div class="field-grow"><label class="field-label" for="documentEdition">Document edition</label><select id="documentEdition" name="documentEdition" class="form-control"><option value="student" selected>Student Edition</option><option value="lecturer">Lecturer Edition</option></select><span class="field-help">Student Edition keeps private lecturer notes and answer guidance out of student handouts. Lecturer Edition includes teaching guidance.</span></div><div class="field-grow"><label class="field-label" for="targetAudience">Who is it for?</label><input id="targetAudience" name="targetAudience" class="form-control" placeholder="e.g. Year 2 students" /></div>
           </div>
           <div class="conditional-fields" id="exam-fields" ${chosen === "exam_questions" ? "" : "hidden"}>
             <div class="field-row">
@@ -1068,7 +1068,6 @@ function libraryView() {
   const libraryPages = Math.max(1, Math.ceil(libraryTotal / LIBRARY_PAGE_SIZE));
   return `
     <section class="page-intro-row"><div><span class="eyebrow">YOUR ACADEMIC WORK</span><h2>Everything you've saved</h2><p>Return to a teaching document or continue developing an idea.</p></div><button class="button button-primary" data-page="create">${icon("plus", 17)} Create something</button></section>
-    <section class="source-files-card"><div class="source-files-heading"><div><span class="eyebrow">PRIVATE FILE STORAGE</span><h3>Private files</h3><p>Keep uploaded teaching documents and exported academic files in your private LECTURENEX library.</p></div><label class="button button-secondary source-upload-label" for="source-file-input">${icon("upload",16)} ${sourceFileUploading ? "Uploading…" : "Upload a file"}</label><input id="source-file-input" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,application/pdf" ${sourceFileUploading ? "disabled" : ""} /></div>${uploadedMaterialsError ? `<p class="source-files-error">${escapeHtml(uploadedMaterialsError)}</p>` : ""}${uploadedMaterialsLoading ? `<p class="source-files-empty">Loading your uploaded files…</p>` : uploadedMaterials.length ? `<div class="source-file-list">${uploadedMaterials.map((file) => `<article class="source-file-row"><span class="source-file-icon">${icon("file",18)}</span><span class="source-file-copy"><strong>${escapeHtml(file.title)}</strong><small>${file.source_kind === "created_in_app" ? "LECTURENEX export" : "Uploaded file"} · ${((file.file_size_bytes || 0) / 1048576).toFixed(2)} MB</small></span><span class="source-file-actions"><button type="button" class="icon-button" data-action="download-source-file" data-id="${escapeHtml(file.id)}" aria-label="Download ${escapeHtml(file.title)}" title="Download">${icon("download",16)}</button><button type="button" class="icon-button" data-action="delete-source-file" data-id="${escapeHtml(file.id)}" aria-label="Delete ${escapeHtml(file.title)}" title="Delete">${icon("trash",16)}</button></span></article>`).join("")}</div>` : `<p class="source-files-empty">No private files yet. Upload a teaching document or save an exported PDF or PowerPoint here.</p>`}</section>
     <div class="library-toolbar"><div class="search-box">${icon("search", 17)}<input id="library-search" type="search" value="${escapeHtml(librarySearchQuery)}" placeholder="Search your saved work..." aria-label="Search documents"></div><span class="result-count">${libraryTotal} ${libraryTotal === 1 ? "document" : "documents"}</span></div>
     <div id="library-list">${documents.length ? `<div class="document-list library-list">${documents.map(documentRow).join("")}</div>` : librarySearchQuery ? '<div class="empty-search">No saved work matches that search.</div>' : emptyState("library", "Your library is empty", "When you create lecture notes, plans or assessments, they will be saved here.", "create", "Create your first document")}</div>
     ${libraryTotal > LIBRARY_PAGE_SIZE ? `<nav class="library-pagination" aria-label="Library pages"><span>${translateUiText("Page", uiLanguage)} ${libraryPage + 1} ${translateUiText("of", uiLanguage)} ${libraryPages}</span><div><button class="button button-secondary" type="button" data-action="library-page-prev" ${libraryPage <= 0 ? "disabled" : ""}>Previous</button><button class="button button-secondary" type="button" data-action="library-page-next" ${libraryPage + 1 >= libraryPages ? "disabled" : ""}>Next</button></div></nav>` : ""}`;
@@ -1082,7 +1081,7 @@ function offlineView() {
   return `
     <section class="page-intro-row">
       <div><span class="eyebrow">PRIVATE · THIS DEVICE ONLY</span><h2>Your offline space</h2><p>A private place for unfinished AI task forms and quick teaching notes you want to continue later.</p></div>
-      <div class="offline-page-actions"><span class="offline-status-pill">${navigator.onLine ? "Online" : "Offline"} · Saved on this device</span><button type="button" class="button button-secondary" data-action="export-offline-backup">${icon("download", 16)} Export drafts</button><button type="button" class="button button-secondary" data-action="import-offline-backup">${icon("upload", 16)} Import drafts</button><input id="offline-backup-file" type="file" accept=".json,application/json" hidden /></div>
+      <div class="offline-page-actions"><span class="offline-status-pill">${navigator.onLine ? "Online" : "Offline"} · Saved on this device</span></div>
     </section>
     <div class="offline-purpose-grid"><article class="offline-purpose-card"><strong>Save a task offline</strong><p>Stores task settings only. Resume later and generate when online. Saving does not use AI credits.</p></article><article class="offline-purpose-card"><strong>Keep quick notes</strong><p>Capture ideas and reminders privately. They do not automatically sync to My Library.</p></article><article class="offline-purpose-card"><strong>My Library is different</strong><p>Completed documents are saved to your account. Previously synced Library items can be read offline; cloud edits need internet.</p></article></div><div class="offline-info"><span>${icon("shield-check", 17)}</span><div><strong>Private local storage</strong><p>Drafts stay in this browser and are not sent to AI. This storage is not encrypted by LECTURENEX. Avoid confidential student records or unpublished examinations. Signing out clears local drafts.</p></div></div>
     <section class="offline-editor-card">
@@ -1690,7 +1689,7 @@ function exportDialogView(): string {
           <button type="button" class="export-format-option" data-action="export-slides"><span class="export-format-icon pptx">${icon("presentation",21)}</span><span><strong>PowerPoint slide deck</strong><small>Editable .pptx · 16:9 teaching slides</small></span><span class="export-format-arrow">${icon("arrow",17)}</span></button>
           <button type="button" class="export-format-option" data-action="export-pdf"><span class="export-format-icon pdf">${icon("file-text",21)}</span><span><strong>PDF handout</strong><small>${translateUiText("Multi-page A4 handout · Ready to print or share", uiLanguage)}</small></span><span class="export-format-arrow">${icon("arrow",17)}</span></button>
         </div>
-        <p class="export-dialog-footnote">Your file is prepared on this device. If selected, a private copy is then saved to Cloudflare R2. Review academic content before sharing.</p>
+        <p class="export-dialog-footnote">Your file is prepared on this device. Review academic content before sharing.</p>
       </section>
     </div>`;
 }
@@ -1861,35 +1860,18 @@ function notificationOptInPrompt(): string {
 }
 
 function onboardingTourView(): string {
-  if (!currentUser || !profile?.onboarding_completed || page === "admin") return "";
-  const key = `lecturenex:guided-tour:v2:${currentUser.id}`;
-  let step = 0;
+  if (!currentUser || !profile?.onboarding_completed || page !== "home") return "";
+  const key = `lecturenex:guided-tour:v3:${currentUser.id}`;
   try {
-    const saved = localStorage.getItem(key);
-    if (saved === "done" || saved === "skipped") return "";
-    step = Math.max(0, Math.min(4, Number(saved || 0) || 0));
-  } catch { /* The guide remains available for this session. */ }
-  const steps = [
-    { title: "Welcome to LECTURENEX", body: "Your academic workspace brings courses, teaching materials and saved work together.", target: "home", next: "Show me around" },
-    { title: "Organise your courses", body: "Create courses and keep the teaching work for each course organised.", target: "courses", next: "Continue" },
-    { title: "Create academic work", body: "Prepare lecture notes, lesson plans, assessments and other teaching materials.", target: "create", next: "Continue" },
-    { title: "Find your saved work", body: "Open your academic library to revisit and manage saved documents.", target: "library", next: "Continue" },
-    { title: "Make the workspace yours", body: "Manage your language, appearance, notifications and account preferences in Settings.", target: "settings", next: "Finish" },
-  ];
-  const item = steps[step];
-  return `<aside class="lecturenex-guide" role="dialog" aria-live="polite" aria-label="LECTURENEX interactive guide" data-guide-step="${step}" data-guide-target="${item.target}">
-    <div class="lecturenex-guide-mark" aria-hidden="true">${brandMark()}<span>✦</span></div>
+    if (localStorage.getItem(key) === "seen") return "";
+  } catch { /* The welcome card remains available for this session. */ }
+  return `<aside class="lecturenex-guide" aria-live="polite" aria-label="Welcome to LECTURENEX">
     <div class="lecturenex-guide-copy">
-      <span class="lecturenex-guide-kicker">A QUICK WORKSPACE GUIDE · ${step+1}/5</span>
-      <strong>${item.title}</strong>
-      <p>${item.body}</p>
-      <div class="lecturenex-guide-actions">
-        <button type="button" class="button button-primary" data-action="guide-tour-next" data-next-step="${step+1}">${item.next}</button>
-        <button type="button" class="lecturenex-guide-dismiss" data-action="guide-tour-dismiss">Dismiss guide</button>
-      </div>
+      <span class="lecturenex-guide-kicker">YOUR ACADEMIC WORKSPACE</span>
+      <strong>Welcome to LECTURENEX</strong>
+      <p>Organise courses, create teaching materials and keep your academic work together in one workspace.</p>
     </div>
-    <button type="button" class="lecturenex-guide-close" data-action="guide-tour-dismiss" aria-label="Close guide">${icon("close",16)}</button>
-    <span class="lecturenex-guide-pointer" aria-hidden="true"><svg viewBox="0 0 48 58" focusable="false"><path d="M17 31V9a5 5 0 0 1 10 0v18l3.5-5a4.5 4.5 0 0 1 7.4 4.8l-3.2 6.4 2.5-2.4a4.2 4.2 0 0 1 6.4 5l-7.1 15A9.5 9.5 0 0 1 28 56h-9a9.5 9.5 0 0 1-8.2-4.7L4.6 40.8a4.5 4.5 0 0 1 7.3-5.2l5.1 6.1V31Z" fill="url(#guide-hand-fill)" stroke="#176fc0" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 10v18M13 37l5 5M31 27l-2 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/><defs><linearGradient id="guide-hand-fill" x1="8" y1="4" x2="39" y2="56" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".58" stop-color="#e7f4ff"/><stop offset="1" stop-color="#b7d9f4"/></linearGradient></defs></svg></span>
+    <span class="lecturenex-guide-glow" aria-hidden="true"></span>
   </aside>`;
 }
 
@@ -2184,24 +2166,6 @@ async function handleSourceFileDelete(materialId: string): Promise<void> {
   }
 }
 
-function positionGuideHand(): void {
-  const tour = app?.querySelector<HTMLElement>(".lecturenex-guide");
-  const pointer = document.body.querySelector<HTMLElement>(".lecturenex-guide-pointer");
-  if (!tour || !pointer) return;
-  const targets = Array.from(app!.querySelectorAll<HTMLElement>(`[data-guide-target="${tour.dataset.guideTarget}"]`));
-  const target = targets.find((candidate) => candidate.getClientRects().length > 0);
-  if (!target) { pointer.style.display = "none"; return; }
-  const rect = target.getBoundingClientRect();
-  pointer.style.display = "block";
-  // The hand is viewport-fixed, not trapped inside the small guide card.
-  // This lets it visibly point at controls anywhere in the app.
-  const left = Math.min(window.innerWidth - 54, Math.max(8, rect.left + rect.width / 2 - 19));
-  const top = Math.min(window.innerHeight - 66, Math.max(8, rect.bottom - 43));
-  pointer.style.left = left + "px";
-  pointer.style.top = top + "px";
-}
-window.addEventListener("resize", positionGuideHand);
-window.addEventListener("scroll", positionGuideHand, true);
 
 function render() {
   const generateFormSnapshot = discardGenerateFormSnapshotOnNextRender ? null : captureGenerateFormSnapshot();
@@ -2224,10 +2188,7 @@ function render() {
     view = renderApp();
   }
   document.querySelector<HTMLElement>("body > .notice")?.remove();
-  document.body.querySelector<HTMLElement>(".lecturenex-guide-pointer")?.remove();
   app!.innerHTML = view + (appBootstrapping ? "" : cookieConsentView());
-  const guidePointer = app!.querySelector<HTMLElement>(".lecturenex-guide-pointer");
-  if (guidePointer) document.body.append(guidePointer);
   if (!appBootstrapping && currentUser && profile?.onboarding_completed && page === "home") {
     const showcaseKey = `lecturenex:premium-showcase-seen:${currentUser.id}`;
     if (!premiumShowcaseOpen) {
@@ -2265,33 +2226,20 @@ function render() {
     void refreshUploadedMaterials();
   }
   const tour = app!.querySelector<HTMLElement>(".lecturenex-guide");
-  if (tour) {
-    const targets = Array.from(app!.querySelectorAll<HTMLElement>(`[data-guide-target="${tour.dataset.guideTarget}"]`));
-    const target = targets.find((candidate) => candidate.getClientRects().length > 0) || targets[0];
-    target?.classList.add("lecturenex-guide-highlight");
-    positionGuideHand();
-    if (onboardingGuideTimeout === null) {
-      onboardingGuideTimeout = window.setTimeout(() => {
-        onboardingGuideTimeout = null;
-        if (currentUser) {
-          try { localStorage.setItem(`lecturenex:guided-tour:v2:${currentUser.id}`, "skipped"); } catch { /* Dismiss for this session. */ }
-        }
-        render();
-      }, 30000);
-    }
-  } else if (onboardingGuideTimeout !== null) {
+  if (tour && onboardingGuideTimeout === null) {
+    onboardingGuideTimeout = window.setTimeout(() => {
+      onboardingGuideTimeout = null;
+      if (currentUser) {
+        try { localStorage.setItem(`lecturenex:guided-tour:v3:${currentUser.id}`, "seen"); } catch { /* Dismiss for this session. */ }
+      }
+      render();
+    }, 5000);
+  } else if (!tour && onboardingGuideTimeout !== null) {
     window.clearTimeout(onboardingGuideTimeout);
     onboardingGuideTimeout = null;
   }
   const viewportToast = app!.querySelector<HTMLElement>(".notice");
   if (viewportToast) document.body.appendChild(viewportToast);
-  const backupInput = app!.querySelector<HTMLInputElement>("#offline-backup-file");
-  backupInput?.addEventListener("change", () => { void handleOfflineBackupImport(backupInput); });
-  const sourceFileInput = app!.querySelector<HTMLInputElement>("#source-file-input");
-  sourceFileInput?.addEventListener("change", () => {
-    const file = sourceFileInput.files?.[0];
-    if (file) void handleSourceFileUpload(file);
-  });
   updateUsageCountdownDisplays();
   restoreGenerateFormSnapshot(generateFormSnapshot);
   document.body.classList.toggle("workflow-dialog-open", workflowPromptOpen);
@@ -3100,27 +3048,6 @@ app.addEventListener("click", async (event) => {
   if (action === "premium-slide-go") {
     premiumShowcaseIndex = Math.max(0,Math.min(7,Number(button.dataset.slideIndex || 0))); updatePremiumShowcaseSlide(); return;
   }
-  if (action === "guide-tour-dismiss") {
-    if (onboardingGuideTimeout !== null) { window.clearTimeout(onboardingGuideTimeout); onboardingGuideTimeout = null; }
-    if (currentUser) { try { localStorage.setItem(`lecturenex:guided-tour:v2:${currentUser.id}`, "skipped"); } catch { /* Session-only dismissal. */ } }
-    render();
-    return;
-  }
-  if (action === "guide-tour-next") {
-    const nextStep = Number(button.dataset.nextStep || 0);
-    if (!currentUser || nextStep >= 5) {
-      if (currentUser) { try { localStorage.setItem(`lecturenex:guided-tour:v2:${currentUser.id}`, "done"); } catch { /* Session-only completion. */ } }
-      render();
-      return;
-    }
-    try { localStorage.setItem(`lecturenex:guided-tour:v2:${currentUser.id}`, String(nextStep)); } catch { /* Continue without persistence. */ }
-    const routes = ["home", "courses", "create", "library", "settings"];
-    page = routes[nextStep] as Page;
-    if (page === "settings") settingsSection = "overview";
-    writeNavigationHistory("push");
-    render();
-    return;
-  }
   if (action === "dismiss-push-prompt") {
     if (currentUser) localStorage.setItem(`lecturenex:push-prompt-dismissed:${currentUser.id}`, String(Date.now()));
     button.closest(".push-optin-toast")?.remove();
@@ -3691,30 +3618,6 @@ app.addEventListener("click", async (event) => {
     } catch {
       setNotice("This browser could not save the offline task. Check available device storage.", "error");
     }
-  } else if (action === "export-offline-backup") {
-    const backup = {
-      product: "LECTURENEX",
-      schemaVersion: 1,
-      exportedAt: new Date().toISOString(),
-      drafts: getOfflineDrafts(),
-    };
-    try {
-      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "lecturenex-offline-drafts-" + new Date().toISOString().slice(0, 10) + ".json";
-      link.style.display = "none";
-      document.body.append(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setNotice("Your offline notes and task drafts have been exported. This file does not include your Supabase courses or library. Keep it somewhere private.", "success");
-    } catch {
-      setNotice("The offline backup could not be exported on this device.", "error");
-    }
-  } else if (action === "import-offline-backup") {
-    document.querySelector<HTMLInputElement>("#offline-backup-file")?.click();
   } else if (action === "resume-offline-task") {
     const draft = getOfflineDrafts().find((item) => item.id === button.dataset.id);
     if (!draft?.taskPayload) {
@@ -4321,6 +4224,7 @@ app.addEventListener("submit", async (event) => {
         academicLevel: String(data.get("academicLevel") || ""),
         depth: String(data.get("depth") || "standard") as "concise" | "standard" | "detailed",
         targetAudience: String(data.get("targetAudience") || ""),
+        documentEdition: String(data.get("documentEdition") || "student") as "student" | "lecturer",
         extraContext: String(data.get("extraContext") || ""),
         questionCount: Number(data.get("questionCount") || 5),
         totalMarks: Number(data.get("totalMarks") || 100),
@@ -4454,24 +4358,6 @@ app.addEventListener("submit", async (event) => {
     }
   }
 });
-
-async function handleOfflineBackupImport(input: HTMLInputElement): Promise<void> {
-  const file = input.files?.[0];
-  if (!file) return;
-  input.value = "";
-  if (file.size > 2 * 1024 * 1024) {
-    setNotice("This backup is larger than 2 MB. Choose a smaller LECTURENEX offline drafts backup.", "error");
-    return;
-  }
-  try {
-    const importedCount = await importOfflineDraftBackup(JSON.parse(await file.text()));
-    offlineDraftPage = 0;
-    offlineDrafts = getOfflineDrafts();
-    setNotice(importedCount + " offline drafts imported to this browser. They have not been uploaded to Supabase.", "success");
-  } catch (error) {
-    setNotice(error instanceof Error ? error.message : "This backup could not be imported.", "error");
-  }
-}
 
 // Handle change events at document level so hidden file inputs outside the app root still import reliably.
 document.addEventListener("change", async (event) => {
