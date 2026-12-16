@@ -3771,8 +3771,9 @@ app.addEventListener("click", async (event) => {
       });
     }));
   } else if (action === "check-r2-connection") {
-    button.disabled = true;
-    button.textContent = "Checking secure storage…";
+    const checkButton = button as HTMLButtonElement;
+    checkButton.disabled = true;
+    checkButton.textContent = "Checking secure storage…";
     try {
       const result = await checkCloudflareR2Connection();
       const status = document.querySelector<HTMLElement>("#r2-connection-status");
@@ -3787,7 +3788,7 @@ app.addEventListener("click", async (event) => {
       const status = document.querySelector<HTMLElement>("#r2-connection-status");
       if (status) { status.textContent = "Not connected · " + friendlyError(error); status.classList.remove("connected"); }
       setNotice("Cloudflare R2 connection failed: " + friendlyError(error), "error");
-    } finally { button.disabled = false; button.textContent = "Check Cloudflare connection"; }
+    } finally { checkButton.disabled = false; checkButton.textContent = "Check Cloudflare connection"; }
   } else if (action === "check-offline-storage") {
     await inspectOfflineStorage();
     render();
