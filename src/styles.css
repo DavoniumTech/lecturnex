@@ -4464,3 +4464,6 @@ body > .notice.notice-floating {
 @keyframes guide-card-arrive{0%{opacity:0;transform:translate(-50%,-18px) scale(.96)}70%{opacity:1;transform:translate(-50%,3px) scale(1.01)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
 @keyframes guide-particle-drift{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-12px,9px,0) scale(1.12)}}
 @media(prefers-reduced-motion:reduce){.lecturenex-guide,.lecturenex-guide:before,.lecturenex-guide:after{animation:none!important}}
+
+/* The short guide must never block navigation or workspace controls. */
+.lecturenex-guide{pointer-events:none!important}.lecturenex-guide button{pointer-events:auto!important}
