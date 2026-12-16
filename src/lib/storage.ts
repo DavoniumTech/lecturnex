@@ -1,0 +1,72 @@
+import { supabase } from "./supabase";
+
+export interface UploadedMaterial {
+  id: string;
+  title: string;
+  original_filename: string | null;
+  mime_type: string | null;
+  file_size_bytes: number | null;
+  created_at: string;
+}
+
+interface StorageActionError { error?: string }
+interface UploadTicket {
+  materialId: string;
+  objectKey: string;
+  uploadUrl: string;
+  requiredHeaders: Record<string, string>;
+}
+interface DownloadTicket { downloadUrl: string; filename: string }
+
+async function invokeStorage<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke("lecturenex-storage", { body });
+  if (error) {
+    const context = (error as { context?: { json?: () => Promise<StorageActionError> } }).context;
+    const detail = await context?.json?.().catch(() => undefined);
+    throw new Error(detail?.error || error.message || "The private file service is unavailable.");
+  }
+  if (data?.error) throw new Error(String(data.error));
+  return data as T;
+}
+
+export async function listUploadedMaterials(): Promise<UploadedMaterial[]> {
+  const { data, error } = await supabase.from("materials")
+    .select("id,title,original_filename,mime_type,file_size_bytes,created_at")
+    .not("storage_object_path", "is", null)
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(error.message || "Your uploaded files could not be loaded.");
+  return (data || []) as UploadedMaterial[];
+}
+
+export async function uploadSourceFile(file: File): Promise<UploadedMaterial> {
+  const ticket = await invokeStorage<UploadTicket>({
+    action: "create-upload",
+    filename: file.name,
+    mimeType: file.type || "application/octet-stream",
+    size: file.size,
+  });
+  const response = await fetch(ticket.uploadUrl, {
+    method: "PUT",
+    headers: ticket.requiredHeaders,
+    body: file,
+  });
+  if (!response.ok) throw new Error("The file could not be transferred to secure storage. Please try again.");
+  const result = await invokeStorage<{ material: UploadedMaterial }>({
+    action: "confirm-upload",
+    materialId: ticket.materialId,
+    objectKey: ticket.objectKey,
+    filename: file.name,
+    mimeType: file.type,
+    size: file.size,
+    title: file.name,
+  });
+  return result.material;
+}
+
+export async function getUploadedMaterialDownload(materialId: string): Promise<DownloadTicket> {
+  return invokeStorage<DownloadTicket>({ action: "create-download", materialId });
+}
+
+export async function deleteUploadedMaterial(materialId: string): Promise<void> {
+  await invokeStorage<{ ok: boolean }>({ action: "delete-material", materialId });
+}
