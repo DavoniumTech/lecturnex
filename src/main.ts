@@ -716,6 +716,43 @@ function adminView(): string {
   return `<main class="admin-screen"><header class="admin-header"><div><span class="eyebrow">LECTURENEX · DAVONIUM TECHNOLOGIES</span><h1>Feedback inbox</h1><p>Lecturer feedback submitted through the application.</p></div><div class="admin-header-actions"><span class="admin-count">${adminFeedbackRows.length} recent ${adminFeedbackRows.length === 1 ? "submission" : "submissions"}</span><button class="button button-secondary" data-action="admin-refresh">Refresh</button><button class="button button-secondary" data-action="signout">Sign out</button></div></header><section class="admin-feedback-list" aria-label="Submitted feedback">${adminFeedbackRows.length ? adminFeedbackRows.map((item) => `<article class="admin-feedback-card"><div class="admin-feedback-top"><span class="admin-feedback-type">${escapeHtml(item.feedback_type.replaceAll("_"," "))}</span><time datetime="${escapeHtml(item.created_at)}">${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.created_at)))}</time></div><h2>${escapeHtml(item.subject)}</h2><p class="admin-feedback-message">${escapeHtml(item.message)}</p><div class="admin-feedback-meta"><span>${item.rating === null ? "No rating" : `Rating: ${item.rating}/5`}</span><span>Screen: ${escapeHtml(item.page_key)}</span><span>Status: ${escapeHtml(item.status)}</span></div></article>`).join("") : `<div class="admin-empty"><span>${icon("inbox",30)}</span><h2>No feedback yet</h2><p>New submissions will appear here after lecturers send feedback.</p></div>`}</section><footer class="admin-footer">Private administrator area · Feedback content is visible only to authorised administrators.</footer></main>`;
 }
 
+function premiumShowcaseView(): string {
+  const slides = [
+    { plan: "pro", tag: "PRO EXCLUSIVE", title: "Assessment Marking Studio", body: "Build rubric-led marking guidance, partial-credit suggestions and thoughtful feedback drafts. You always approve the final mark.", glyph: "clipboard", tone: "violet" },
+    { plan: "pro", tag: "PRO EXCLUSIVE", title: "Course Alignment Checker", body: "Connect learning outcomes, weekly topics, teaching activities and assessments. Spot gaps before they reach your students.", glyph: "workflow", tone: "blue" },
+    { plan: "pro", tag: "PRO BENEFIT", title: "More academic languages", body: "Create academic work in supported languages beyond English, while keeping the full application interface in your chosen language.", glyph: "graduation", tone: "mint" },
+    { plan: "pro", tag: "PRO BENEFIT", title: "Voice-guided workspace", body: "Choose a prerecorded guide voice and follow spoken, visual walkthroughs through the key areas of your workspace.", glyph: "sparkles", tone: "amber" },
+    { plan: "extended_pro", tag: "EXTENDED PRO EXCLUSIVE", title: "Research Evidence Assistant", body: "Discover, organise and evaluate academic evidence with clear source verification. No invented references.", glyph: "search", tone: "blue" },
+    { plan: "extended_pro", tag: "EXTENDED PRO EXCLUSIVE", title: "Advanced Academic Analytics", body: "Explore assessment results, grade distributions, question difficulty and topic coverage from your own data.", glyph: "chart", tone: "violet" },
+    { plan: "extended_pro", tag: "EXTENDED PRO BENEFIT", title: "A larger academic workspace", body: "Get higher plan limits for courses, saved resources, active workflows and academic generation.", glyph: "library", tone: "mint" },
+    { plan: "extended_pro", tag: "EXTENDED PRO BENEFIT", title: "More room for complex work", body: "Handle broader teaching and research workflows with the highest LECTURENEX plan allowance.", glyph: "sparkles", tone: "amber" },
+  ];
+  const activePlan = accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free";
+  return `
+    <section class="premium-showcase" aria-label="Explore LECTURENEX premium features">
+      <div class="premium-showcase-head">
+        <div><span class="eyebrow">GO FURTHER WITH LECTURENEX</span><h2>More power for your academic work</h2><p>Explore what Pro and Extended Pro unlock.</p></div>
+        <span class="premium-current-plan">YOUR PLAN · ${activePlan}</span>
+      </div>
+      <div class="premium-carousel-viewport">
+        <div class="premium-carousel-track">
+          ${slides.map((slide,index)=>`
+            <article class="premium-feature-slide premium-tone-${slide.tone}" style="--slide-index:${index}">
+              <div class="premium-slide-orbit premium-orbit-one"></div><div class="premium-slide-orbit premium-orbit-two"></div>
+              <div class="premium-slide-copy">
+                <span class="premium-slide-tag">${slide.tag}</span>
+                <h3>${slide.title}</h3><p>${slide.body}</p>
+                <button type="button" class="premium-slide-cta" data-action="open-premium-plan" data-plan-key="${slide.plan}">Explore ${slide.plan === "pro" ? "Pro" : "Extended Pro"} <span>${icon("arrow",15)}</span></button>
+              </div>
+              <div class="premium-slide-art" aria-hidden="true"><span class="premium-art-halo"></span><span class="premium-art-icon">${icon(slide.glyph,40)}</span><span class="premium-art-spark premium-spark-a">✦</span><span class="premium-art-spark premium-spark-b">✧</span><span class="premium-art-ring"></span></div>
+              <span class="premium-slide-count">${String(index+1).padStart(2,"0")} / 08</span>
+            </article>`).join("")}
+        </div>
+      </div>
+      <div class="premium-showcase-foot"><span><i></i> Eight features · rotates automatically</span><button type="button" data-action="open-premium-plan" data-plan-key="pro">Compare plans ${icon("arrow",14)}</button></div>
+    </section>`;
+}
+
 function homeView() {
   const name = profile?.preferred_name || profile?.full_name || "Lecturer";
   const active = courses.filter((course) => course.is_active).length;
@@ -723,12 +760,13 @@ function homeView() {
   return `
     <section class="welcome-row">
       <div>
-        <div class="welcome-greeting"><strong>${escapeHtml(lecturerGreeting(profile, uiLanguage))}</strong><span class="wave" aria-hidden="true">✦</span><span class="plan-badge plan-${accountUsage.planKey || "free"}">${accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free"}</span></div>
+        <div class="welcome-greeting"><strong>${escapeHtml(lecturerGreeting(profile, uiLanguage))}</strong><span class="wave" aria-hidden="true">✦</span><button type="button" class="plan-badge plan-${accountUsage.planKey || "free"}" data-action="open-current-plan" aria-label="View your ${accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free"} plan">${accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free"} ${icon("chevron",12)}</button></div>
         <h2>Your academic work, <span>in one place.</span></h2>
         <p>Pick up where you left off or start something new.</p>
       </div>
       <button type="button" class="button button-primary welcome-cta" data-page="create">${icon("sparkles", 18)} Create with AI</button>
     </section>
+    ${premiumShowcaseView()}
     <section class="stat-grid">
       <article class="stat-card"><div class="stat-top"><span>Active courses</span><span class="stat-icon blue">${icon("book", 18)}</span></div><strong>${active}</strong><small>Courses you're teaching</small></article>
       <article class="stat-card"><div class="stat-top"><span>Saved documents</span><span class="stat-icon violet">${icon("file", 18)}</span></div><strong>${documents.length}</strong><small>Your growing academic library</small></article>
@@ -2832,6 +2870,22 @@ app.addEventListener("click", async (event) => {
       } catch { /* Ignore unsafe or malformed action links. */ }
     }
     await loadNotificationPage();
+    return;
+  } else if (action === "open-current-plan") {
+    page = "usage";
+    usageSection = "my-plan";
+    writeNavigationHistory("push");
+    render();
+    return;
+  } else if (action === "open-premium-plan") {
+    const requestedPlan = button.dataset.planKey === "extended_pro" ? "extended_pro" : "pro";
+    const sortedPlans = [...accountUsage.plans].sort((a,b) => a.dailyCredits - b.dailyCredits);
+    const selectedIndex = sortedPlans.findIndex((item) => item.planKey === requestedPlan);
+    planComparisonPage = Math.max(0, selectedIndex);
+    page = "usage";
+    usageSection = "plans";
+    writeNavigationHistory("push");
+    render();
     return;
   } else if (action === "usage-open-section") {
     const next = button.dataset.section as UsageSection;
