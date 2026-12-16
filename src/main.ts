@@ -2736,7 +2736,7 @@ app.addEventListener("keydown", (event) => {
 app.addEventListener("click", async (event) => {
   const target = event.target instanceof Element ? event.target : null;
   if (target?.closest(".export-dialog") && !target.closest("button[data-action]")) return;
-  const button = target?.closest<HTMLElement>("[data-page], [data-settings-page], [data-action], .export-dialog-backdrop, button[data-theme], button[data-accent], button[data-font-scale]");
+  const button = target?.closest<HTMLElement>("[data-page], [data-settings-page], button[data-action], article[data-action], .export-dialog-backdrop, button[data-theme], button[data-accent], button[data-font-scale]");
   if (!target?.closest(".document-actions-menu")) {
     document.querySelectorAll<HTMLDetailsElement>(".document-actions-menu[open]").forEach((menu) => menu.removeAttribute("open"));
   }
