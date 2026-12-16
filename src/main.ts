@@ -12,7 +12,7 @@ import { submitLecturerFeedback } from "./lib/feedback";
 import { getResumableWorkflow, listAcademicWorkflows, renderAcademicWorkflowProgress, workflowStageLabel, type AcademicWorkflowSummary } from "./lib/workflow";
 import { renderUsagePage } from "./pages/usage";
 import { UI_LANGUAGES, translateUiText, type UiLanguage } from "./lib/i18n";
-import { listUploadedMaterials, uploadSourceFile, getUploadedMaterialDownload, deleteUploadedMaterial, type UploadedMaterial } from "./lib/storage";
+import { listUploadedMaterials, uploadSourceFile, uploadGeneratedExport, getUploadedMaterialDownload, deleteUploadedMaterial, type UploadedMaterial } from "./lib/storage";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES, enablePushNotifications, disablePushNotifications,
   loadNotificationPreferences, saveNotificationPreferences, listNotifications,
@@ -127,6 +127,7 @@ let workflowPromptOpen = false;
 let exportTarget: { title: string; content: string; documentType?: string; courseTitle?: string } | null = null;
 let exportAudience: "student" | "lecturer" = "student";
 let exportIncludeLecturerIdentity = false;
+let exportSaveToLibrary = false;
 let pendingShareFile: File | null = null;
 let exportInProgress = false;
 let connectionState: "online" | "offline" = navigator.onLine ? "online" : "offline";
@@ -1067,7 +1068,7 @@ function libraryView() {
   const libraryPages = Math.max(1, Math.ceil(libraryTotal / LIBRARY_PAGE_SIZE));
   return `
     <section class="page-intro-row"><div><span class="eyebrow">YOUR ACADEMIC WORK</span><h2>Everything you've saved</h2><p>Return to a teaching document or continue developing an idea.</p></div><button class="button button-primary" data-page="create">${icon("plus", 17)} Create something</button></section>
-    <section class="source-files-card"><div class="source-files-heading"><div><span class="eyebrow">PRIVATE FILE STORAGE</span><h3>Uploaded source files</h3><p>Keep PDFs and teaching documents in your private LECTURENEX library.</p></div><label class="button button-secondary source-upload-label" for="source-file-input">${icon("upload",16)} ${sourceFileUploading ? "Uploading…" : "Upload a file"}</label><input id="source-file-input" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,application/pdf" ${sourceFileUploading ? "disabled" : ""} /></div>${uploadedMaterialsError ? `<p class="source-files-error">${escapeHtml(uploadedMaterialsError)}</p>` : ""}${uploadedMaterialsLoading ? `<p class="source-files-empty">Loading your uploaded files…</p>` : uploadedMaterials.length ? `<div class="source-file-list">${uploadedMaterials.map((file) => `<article class="source-file-row"><span class="source-file-icon">${icon("file",18)}</span><span class="source-file-copy"><strong>${escapeHtml(file.title)}</strong><small>${escapeHtml(file.original_filename || "Uploaded file")} · ${((file.file_size_bytes || 0) / 1048576).toFixed(2)} MB</small></span><span class="source-file-actions"><button type="button" class="icon-button" data-action="download-source-file" data-id="${escapeHtml(file.id)}" aria-label="Download ${escapeHtml(file.title)}" title="Download">${icon("download",16)}</button><button type="button" class="icon-button" data-action="delete-source-file" data-id="${escapeHtml(file.id)}" aria-label="Delete ${escapeHtml(file.title)}" title="Delete">${icon("trash",16)}</button></span></article>`).join("")}</div>` : `<p class="source-files-empty">No uploaded source files yet. Upload a PDF or teaching document to keep it in your private library.</p>`}</section>
+    <section class="source-files-card"><div class="source-files-heading"><div><span class="eyebrow">PRIVATE FILE STORAGE</span><h3>Uploaded source files</h3><p>Keep PDFs and teaching documents in your private LECTURENEX library.</p></div><label class="button button-secondary source-upload-label" for="source-file-input">${icon("upload",16)} ${sourceFileUploading ? "Uploading…" : "Upload a file"}</label><input id="source-file-input" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,application/pdf" ${sourceFileUploading ? "disabled" : ""} /></div>${uploadedMaterialsError ? `<p class="source-files-error">${escapeHtml(uploadedMaterialsError)}</p>` : ""}${uploadedMaterialsLoading ? `<p class="source-files-empty">Loading your uploaded files…</p>` : uploadedMaterials.length ? `<div class="source-file-list">${uploadedMaterials.map((file) => `<article class="source-file-row"><span class="source-file-icon">${icon("file",18)}</span><span class="source-file-copy"><strong>${escapeHtml(file.title)}</strong><small>${file.source_kind === "created_in_app" ? "LECTURENEX export" : "Uploaded file"} · ${((file.file_size_bytes || 0) / 1048576).toFixed(2)} MB</small></span><span class="source-file-actions"><button type="button" class="icon-button" data-action="download-source-file" data-id="${escapeHtml(file.id)}" aria-label="Download ${escapeHtml(file.title)}" title="Download">${icon("download",16)}</button><button type="button" class="icon-button" data-action="delete-source-file" data-id="${escapeHtml(file.id)}" aria-label="Delete ${escapeHtml(file.title)}" title="Delete">${icon("trash",16)}</button></span></article>`).join("")}</div>` : `<p class="source-files-empty">No uploaded source files yet. Upload a PDF or teaching document to keep it in your private library.</p>`}</section>
     <div class="library-toolbar"><div class="search-box">${icon("search", 17)}<input id="library-search" type="search" value="${escapeHtml(librarySearchQuery)}" placeholder="Search your saved work..." aria-label="Search documents"></div><span class="result-count">${libraryTotal} ${libraryTotal === 1 ? "document" : "documents"}</span></div>
     <div id="library-list">${documents.length ? `<div class="document-list library-list">${documents.map(documentRow).join("")}</div>` : librarySearchQuery ? '<div class="empty-search">No saved work matches that search.</div>' : emptyState("library", "Your library is empty", "When you create lecture notes, plans or assessments, they will be saved here.", "create", "Create your first document")}</div>
     ${libraryTotal > LIBRARY_PAGE_SIZE ? `<nav class="library-pagination" aria-label="Library pages"><span>${translateUiText("Page", uiLanguage)} ${libraryPage + 1} ${translateUiText("of", uiLanguage)} ${libraryPages}</span><div><button class="button button-secondary" type="button" data-action="library-page-prev" ${libraryPage <= 0 ? "disabled" : ""}>Previous</button><button class="button button-secondary" type="button" data-action="library-page-next" ${libraryPage + 1 >= libraryPages ? "disabled" : ""}>Next</button></div></nav>` : ""}`;
@@ -1678,6 +1679,11 @@ function exportDialogView(): string {
           <span><strong>Include my lecturer name and institution</strong><small>Optional. Off by default, especially for student-facing handouts.</small></span>
           <span class="export-identity-state">${exportIncludeLecturerIdentity ? "Included" : "Not included"}</span>
         </button>
+        <button type="button" class="export-identity-choice" data-action="toggle-export-save" aria-pressed="${exportSaveToLibrary}">
+          <span class="export-identity-check">${exportSaveToLibrary ? icon("check",14) : ""}</span>
+          <span><strong>Save a copy to My Library</strong><small>Store this PDF or PowerPoint privately in your Cloudflare R2 library.</small></span>
+          <span class="export-identity-state">${exportSaveToLibrary ? "On" : "Off"}</span>
+        </button>
         <div class="export-brand-choice"><span><strong>LECTURENEX publishing mark</strong><small>A discreet LECTURENEX mark remains on the exported file.</small></span></div>
         <div class="export-format-list">
           <button type="button" class="export-format-option" data-action="export-slides"><span class="export-format-icon pptx">${icon("presentation",21)}</span><span><strong>PowerPoint slide deck</strong><small>Editable .pptx · 16:9 teaching slides</small></span><span class="export-format-arrow">${icon("arrow",17)}</span></button>
@@ -2122,7 +2128,7 @@ async function handleSourceFileUpload(file: File): Promise<void> {
   if (!currentUser || sourceFileUploading) return;
   const ownerId = currentUser.id;
   if (file.size > 25 * 1024 * 1024) {
-    notice = "Files must be smaller than 25 MB.";
+    notice = "Files must be 25 MB or smaller.";
     noticeType = "error";
     render();
     return;
@@ -3061,6 +3067,11 @@ app.addEventListener("click", async (event) => {
     render();
     return;
   }
+  if (action === "toggle-export-save") {
+    exportSaveToLibrary = !exportSaveToLibrary;
+    render();
+    return;
+  }
   if (action === "download-source-file") {
     if (button.dataset.id) void handleSourceFileDownload(button.dataset.id);
     return;
@@ -3791,7 +3802,16 @@ app.addEventListener("click", async (event) => {
       const { downloadPowerPoint } = await import("./lib/export");
       pendingShareFile = await downloadPowerPoint({ ...targetForExport, audience: exportAudience, lecturerName: exportIncludeLecturerIdentity ? (profile?.preferred_name || profile?.full_name || undefined) : undefined, institutionName: exportIncludeLecturerIdentity ? (profile?.institution_name || undefined) : undefined, includeLecturerIdentity: exportIncludeLecturerIdentity, includeBranding: true });
       exportInProgress = false;
-      setNotice("Your editable PowerPoint is ready. Tap the share icon to send it to WhatsApp or another app.", "success", true);
+      if (exportSaveToLibrary) {
+        try {
+          await uploadGeneratedExport(pendingShareFile, targetForExport.title + " — " + (exportAudience === "student" ? "Student Edition" : "Lecturer Edition"), exportAudience);
+          setNotice("Your PowerPoint was downloaded and saved privately to My Library.", "success", true);
+        } catch (saveError) {
+          setNotice("Your PowerPoint was downloaded, but its cloud copy could not be saved: " + (saveError instanceof Error ? saveError.message : "Please try again."), "error", true);
+        }
+      } else {
+        setNotice("Your editable PowerPoint is ready. Tap the share icon to send it to WhatsApp or another app.", "success", true);
+      }
     } catch (error) {
       exportInProgress = false;
       setNotice(error instanceof Error ? error.message : "The PowerPoint file could not be created. Please try again.", "error", true);
@@ -3806,7 +3826,16 @@ app.addEventListener("click", async (event) => {
       const { downloadHandoutPdf } = await import("./lib/export");
       pendingShareFile = await downloadHandoutPdf({ ...targetForExport, audience: exportAudience, lecturerName: exportIncludeLecturerIdentity ? (profile?.preferred_name || profile?.full_name || undefined) : undefined, institutionName: exportIncludeLecturerIdentity ? (profile?.institution_name || undefined) : undefined, includeLecturerIdentity: exportIncludeLecturerIdentity, includeBranding: true });
       exportInProgress = false;
-      setNotice("Your multi-page PDF handout is ready. Tap the share icon to send it to WhatsApp or another app.", "success", true);
+      if (exportSaveToLibrary) {
+        try {
+          await uploadGeneratedExport(pendingShareFile, targetForExport.title + " — " + (exportAudience === "student" ? "Student Edition" : "Lecturer Edition"), exportAudience);
+          setNotice("Your PDF was downloaded and saved privately to My Library.", "success", true);
+        } catch (saveError) {
+          setNotice("Your PDF was downloaded, but its cloud copy could not be saved: " + (saveError instanceof Error ? saveError.message : "Please try again."), "error", true);
+        }
+      } else {
+        setNotice("Your multi-page PDF handout is ready. Tap the share icon to send it to WhatsApp or another app.", "success", true);
+      }
     } catch (error) {
       console.warn("LECTURENEX PDF export failed:", error);
       exportInProgress = false;
