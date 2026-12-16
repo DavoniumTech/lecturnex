@@ -4308,3 +4308,27 @@ body > .notice.notice-floating {
   .export-identity-choice { align-items:flex-start; }
   .export-identity-state { padding-top:4px; }
 }
+
+
+/* Keep the first-run explanation compact so the animated hand remains the focus. */
+.lecturenex-guide {
+  width:min(360px,calc(100vw - 32px));
+  grid-template-columns:48px minmax(0,1fr);
+  gap:10px;padding:14px 42px 14px 13px;border-radius:18px;
+}
+.lecturenex-guide-mark { width:46px;height:48px;border-radius:14px; }
+.lecturenex-guide-mark svg { width:34px;height:34px; }
+.lecturenex-guide-copy>strong { font-size:14px; }
+.lecturenex-guide-copy p { margin:5px 0 10px;font-size:11px;line-height:1.45; }
+.lecturenex-guide-actions { gap:9px; }
+.lecturenex-guide-actions .button { min-height:32px;padding:7px 11px;font-size:10px; }
+.lecturenex-guide-dismiss { font-size:10px; }
+@media(max-width:600px) {
+  .lecturenex-guide {
+    right:12px;bottom:calc(88px + env(safe-area-inset-bottom));
+    width:calc(100vw - 24px);grid-template-columns:42px minmax(0,1fr);
+    gap:9px;padding:12px 39px 12px 12px;border-radius:17px;
+  }
+  .lecturenex-guide-mark { width:41px;height:44px;border-radius:13px; }
+  .lecturenex-guide-mark svg { width:30px;height:30px; }
+}
