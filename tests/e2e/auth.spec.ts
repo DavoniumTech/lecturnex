@@ -68,6 +68,7 @@ test("free-plan reminders are opt-out aware and idempotent at one and three inac
   const scheduler = readFileSync("supabase/functions/lecturenex-notification-scheduler/index.ts", "utf8");
   const push = readFileSync("supabase/functions/lecturenex-push/index.ts", "utf8");
   expect(scheduler).toContain("activePaidUsers");
+  expect(scheduler).toContain("profile.updated_at || authUser.last_sign_in_at");
   expect(scheduler).toContain("inactiveDays >= 3");
   expect(scheduler).toContain("inactiveDays >= 1");
   expect(scheduler).toContain("free-plan-reminder:3d:");
