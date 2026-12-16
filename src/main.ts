@@ -3834,7 +3834,7 @@ app.addEventListener("click", async (event) => {
       exportInProgress = false;
       if (exportSaveToLibrary) {
         try {
-          await uploadGeneratedExport(pendingShareFile, targetForExport.title + " — " + (exportAudience === "student" ? "Student Edition" : "Lecturer Edition"), exportAudience);
+          await uploadGeneratedExport(exportedFile, targetForExport.title + " — " + (exportAudience === "student" ? "Student Edition" : "Lecturer Edition"), exportAudience);
           if (currentUser) {
             try { uploadedMaterials = await listUploadedMaterials(); uploadedMaterialsLoadedFor = currentUser.id; }
             catch { uploadedMaterialsLoadedFor = null; }
