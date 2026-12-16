@@ -120,7 +120,6 @@ async function handleAction(request: Request): Promise<Response> {
       const objectKey = objectKeyFor(user.id, materialId, filename);
       const command = new PutObjectCommand({
         Bucket: bucket, Key: objectKey, ContentType: contentType,
-        Metadata: { owner: user.id, material: materialId },
       });
       const uploadUrl = await getSignedUrl(client, command, { expiresIn: UPLOAD_URL_TTL_SECONDS });
       return json({
