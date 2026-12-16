@@ -919,7 +919,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.locator('#offline-note-form textarea[name="content"]').fill("Prepare discussion prompts on comparative politics.");
   await page.getByRole("button", { name: "Save offline note" }).click();
   // The toast is intentionally transient; the saved note is the durable result.
-  await expect(page.getByText("Seminar reminder")).toBeVisible({ timeout: 20000 });
+  await expect(page.locator(".offline-draft-card").filter({ hasText: "Seminar reminder" })).toBeVisible({ timeout: 20000 });
 
   // Move from Offline drafts to the Create page using the device's actual nav.
   const createNav = page.viewportSize()!.width <= 820
