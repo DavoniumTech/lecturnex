@@ -3961,3 +3961,63 @@ body > .notice.notice-floating {
 @media (prefers-reduced-motion: reduce) {
   .premium-carousel-track { animation:none!important; }
 }
+
+
+/* Original Nexi onboarding companion — lightweight vector mascot and guided spotlight. */
+.nexi-tour {
+  position:fixed;
+  z-index:1200;
+  right:max(22px,env(safe-area-inset-right));
+  bottom:calc(92px + env(safe-area-inset-bottom));
+  display:grid;
+  grid-template-columns:82px minmax(0,1fr);
+  gap:15px;
+  width:min(440px,calc(100vw - 32px));
+  padding:17px;
+  border:1px solid rgba(111,220,211,.38);
+  border-radius:23px;
+  color:var(--text);
+  background:linear-gradient(145deg,rgba(21,38,52,.97),rgba(20,26,43,.98));
+  box-shadow:0 22px 70px rgba(0,0,0,.42),0 0 0 1px rgba(255,255,255,.05) inset,0 0 34px rgba(67,202,188,.12);
+  backdrop-filter:blur(22px);
+  animation:nexi-tour-arrive .55s cubic-bezier(.18,.82,.22,1) both;
+}
+.nexi-tour-mascot {
+  position:relative;
+  display:grid;
+  place-items:center;
+  align-self:start;
+  width:78px;
+  height:78px;
+  border-radius:24px;
+  background:radial-gradient(circle at 50% 35%,rgba(109,238,218,.24),rgba(54,144,159,.08) 70%);
+  filter:drop-shadow(0 8px 16px rgba(0,0,0,.2));
+  animation:nexi-float 3.4s ease-in-out infinite;
+}
+.nexi-tour-mascot svg { width:76px;height:70px;overflow:visible; }
+.nexi-tour-spark { position:absolute;top:0;right:2px;color:#ffe29a;font-size:20px;text-shadow:0 0 14px #ffe29a;animation:nexi-twinkle 1.8s ease-in-out infinite; }
+.nexi-tour-copy { min-width:0; }
+.nexi-tour-kicker { display:block;margin:1px 0 7px;color:#82ddd3;font-size:9px;font-weight:900;letter-spacing:.13em; }
+.nexi-tour-copy>strong { display:block;color:#fff;font-size:16px;line-height:1.25;letter-spacing:-.02em; }
+.nexi-tour-copy p { margin:7px 0 12px;color:rgba(242,247,255,.76);font-size:12px;line-height:1.55; }
+.nexi-tour-actions { display:flex;align-items:center;gap:12px;flex-wrap:wrap; }
+.nexi-tour-actions .button { min-height:36px;padding:8px 13px;font-size:11px; }
+.nexi-tour-skip { border:0;background:transparent;color:rgba(255,255,255,.62);font-size:11px;font-weight:750;cursor:pointer; }
+.nexi-tour-skip:hover { color:#fff; }
+.nexi-tour-pointer { position:absolute;right:24px;top:-19px;color:#8ce7da;font-size:25px;transform:rotate(-55deg);text-shadow:0 0 14px rgba(91,224,208,.7);animation:nexi-point 1.7s ease-in-out infinite; }
+.nexi-tour-highlight { position:relative!important;z-index:1199!important;outline:2px solid #76e1d1!important;outline-offset:4px!important;box-shadow:0 0 0 7px rgba(93,221,205,.14),0 0 24px rgba(93,221,205,.28)!important;border-radius:14px!important;animation:nexi-highlight 1.8s ease-in-out infinite; }
+@keyframes nexi-tour-arrive { from { opacity:0;transform:translate3d(0,18px,0) scale(.96); } to { opacity:1;transform:translate3d(0,0,0) scale(1); } }
+@keyframes nexi-float { 0%,100% { transform:translateY(0) rotate(-2deg); } 50% { transform:translateY(-5px) rotate(2deg); } }
+@keyframes nexi-twinkle { 0%,100% { opacity:.55;transform:scale(.8) rotate(0); } 50% { opacity:1;transform:scale(1.2) rotate(24deg); } }
+@keyframes nexi-point { 0%,100% { transform:translate(0,0) rotate(-55deg); } 50% { transform:translate(-4px,-5px) rotate(-48deg); } }
+@keyframes nexi-highlight { 0%,100% { outline-offset:3px; } 50% { outline-offset:7px; } }
+@media(max-width:600px) {
+  .nexi-tour { right:12px;bottom:calc(82px + env(safe-area-inset-bottom));grid-template-columns:64px minmax(0,1fr);gap:11px;padding:13px;border-radius:19px;width:calc(100vw - 24px); }
+  .nexi-tour-mascot { width:62px;height:66px;border-radius:19px; }
+  .nexi-tour-mascot svg { width:62px;height:58px; }
+  .nexi-tour-copy>strong { font-size:14px; }
+  .nexi-tour-copy p { font-size:11px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .nexi-tour,.nexi-tour-mascot,.nexi-tour-spark,.nexi-tour-pointer,.nexi-tour-highlight { animation:none!important; }
+}
