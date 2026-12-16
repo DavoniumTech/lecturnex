@@ -100,3 +100,7 @@ export async function getUploadedMaterialDownload(materialId: string): Promise<D
 export async function deleteUploadedMaterial(materialId: string): Promise<void> {
   await invokeStorage<{ ok: boolean }>({ action: "delete-material", materialId });
 }
+
+export async function checkCloudflareR2Connection(): Promise<{ ok: boolean; provider: string; privateBucket: boolean }> {
+  return invokeStorage<{ ok: boolean; provider: string; privateBucket: boolean }>({ action: "health" });
+}
