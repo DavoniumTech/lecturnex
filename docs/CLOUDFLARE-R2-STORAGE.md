@@ -3,7 +3,7 @@
 ## Target architecture
 
 - Supabase Auth, Postgres, Edge Functions, subscription entitlements, AI and notifications remain in place.
-- Cloudflare R2 is the private object store for uploaded source files and future persisted exports.
+- Cloudflare R2 is the private object store for uploaded source files and optional saved PDF/PowerPoint exports.
 - Postgres stores ownership, display metadata, MIME type, byte size, R2 bucket name and object key. File bytes are not stored in Postgres.
 - The browser receives short-lived presigned URLs only. R2 access credentials remain in Supabase Edge Function secrets.
 
@@ -30,8 +30,7 @@ All actions are authenticated POST requests to /functions/v1/lecturenex-storage.
 
 - health: verifies the configured private bucket is reachable without returning credentials.
 - create-upload: validates filename, MIME type and 25 MiB limit; returns a 5-minute presigned PUT URL and owner-scoped object key.
-- confirm-upload: supports both user uploads (source_kind=upload) and user-selected generated exports (source_kind=created_in_app).
-- confirm-upload: HEAD-verifies the object and inserts the owner's materials metadata row through the caller's RLS-scoped Supabase session.
+- confirm-upload: HEAD-verifies the object and inserts the owner's materials metadata row through the caller's RLS-scoped Supabase session. It supports user uploads (source_kind=upload) and user-selected generated exports (source_kind=created_in_app).
 - create-download: checks ownership and returns a 3-minute attachment URL.
 - delete-material: checks ownership, deletes the R2 object, then deletes its metadata row.
 
@@ -40,10 +39,10 @@ All actions are authenticated POST requests to /functions/v1/lecturenex-storage.
 1. Deploy and verify the R2 storage function and browser CORS.
 2. Integrate upload/download/delete into the Library UI and test with a harmless small file.
 3. Test optional PDF and PowerPoint save-to-library after local export; the downloaded file must remain available even if cloud saving fails.
-3. Test ownership isolation using a second account.
-4. Migrate existing Supabase Storage objects only after enumerating and matching every object to metadata.
-5. Compare object counts, sizes and download hashes before changing any production read path.
-6. Keep the old private Supabase bucket until the R2 path is proven and a rollback window has passed. Do not delete it as part of the initial cutover.
+4. Test ownership isolation using a second account.
+5. Migrate existing Supabase Storage objects only after enumerating and matching every object to metadata.
+6. Compare object counts, sizes and download hashes before changing any production read path.
+7. Keep the old private Supabase bucket until the R2 path is proven and a rollback window has passed. Do not delete it as part of the initial cutover.
 
 ## Current production inventory at implementation start
 
