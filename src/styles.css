@@ -3850,3 +3850,58 @@ body > .notice.notice-floating {
   .topbar-heading { gap: 7px; }
   .topbar-back-button { width: 32px; height: 32px; min-width: 32px; }
 }
+
+
+/* High-contrast, easy-to-notice account plan beside the Home greeting. */
+.welcome-greeting > .plan-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 4px 12px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .045em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  box-shadow: 0 2px 9px rgba(15, 23, 42, .12);
+}
+.welcome-greeting > .plan-badge.plan-free {
+  color: #713f12;
+  background: #fef3c7;
+  border-color: #d97706;
+}
+.welcome-greeting > .plan-badge.plan-pro {
+  color: #075985;
+  background: #dbeafe;
+  border-color: #0284c7;
+}
+.welcome-greeting > .plan-badge.plan-extended_pro {
+  color: #6b21a8;
+  background: #f3e8ff;
+  border-color: #9333ea;
+}
+:root[data-theme="dark"] .welcome-greeting > .plan-badge.plan-free {
+  color: #fde68a;
+  background: #713f12;
+  border-color: #f59e0b;
+}
+:root[data-theme="dark"] .welcome-greeting > .plan-badge.plan-pro {
+  color: #bae6fd;
+  background: #0c4a6e;
+  border-color: #38bdf8;
+}
+:root[data-theme="dark"] .welcome-greeting > .plan-badge.plan-extended_pro {
+  color: #e9d5ff;
+  background: #581c87;
+  border-color: #c084fc;
+}
+@media (max-width: 520px) {
+  .welcome-greeting > .plan-badge {
+    min-height: 28px;
+    padding: 4px 10px;
+    font-size: 11px;
+  }
+}
