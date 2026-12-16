@@ -2094,6 +2094,7 @@ async function refreshUploadedMaterials(): Promise<void> {
 
 async function handleSourceFileUpload(file: File): Promise<void> {
   if (!currentUser || sourceFileUploading) return;
+  const ownerId = currentUser.id;
   if (file.size > 25 * 1024 * 1024) {
     notice = "Files must be smaller than 25 MB.";
     noticeType = "error";
@@ -2106,7 +2107,7 @@ async function handleSourceFileUpload(file: File): Promise<void> {
   try {
     await uploadSourceFile(file);
     uploadedMaterials = await listUploadedMaterials();
-    uploadedMaterialsLoadedFor = currentUser.id;
+    if (currentUser?.id === ownerId) uploadedMaterialsLoadedFor = ownerId;
     notice = "Your file has been uploaded to your private library.";
     noticeType = "success";
   } catch (error) {
