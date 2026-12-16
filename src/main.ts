@@ -1008,7 +1008,7 @@ function createView() {
           <div class="field-row">
             <div class="field-grow"><label class="field-label" for="preferredLanguage">Language of generated content</label>${aiLanguageSelect("preferredLanguage", "preferredLanguage", profile?.preferred_language || "en")}<span class="field-help" id="generation-language-help">English is included with every plan. Other AI generation languages are available with Pro and Extended Pro.</span><div class="generation-language-upgrade" id="generation-language-upgrade" hidden role="status"><div class="generation-language-lock">${icon("lock",18)}</div><div><strong>Unlock multilingual AI generation</strong><p>Choose English on Free, or view Pro and Extended Pro to unlock the other generation languages for lesson plans, lecture notes, assessments and every academic task.</p><button type="button" class="button button-secondary" data-action="view-plans">View Pro and Extended Pro plans ${icon("arrow",14)}</button></div></div></div>
             <div class="field-grow"><label class="field-label" for="depth">Level of detail</label><select id="depth" name="depth" class="form-control"><option value="standard">Standard</option><option value="detailed">Detailed</option><option value="concise">Concise</option></select></div>
-            <div class="field-grow"><label class="field-label" for="targetAudience">Who is it for?</label><input id="targetAudience" name="targetAudience" class="form-control" placeholder="e.g. Year 2 students" /></div>
+            <div class="field-grow"><label class="field-label" for="documentEdition">Document edition</label><select id="documentEdition" name="documentEdition" class="form-control"><option value="student" selected>Student Edition</option><option value="lecturer">Lecturer Edition</option></select><span class="field-help">Student Edition keeps private lecturer notes and answer guidance out of student handouts. Lecturer Edition includes teaching guidance.</span></div><div class="field-grow"><label class="field-label" for="targetAudience">Who is it for?</label><input id="targetAudience" name="targetAudience" class="form-control" placeholder="e.g. Year 2 students" /></div>
           </div>
           <div class="conditional-fields" id="exam-fields" ${chosen === "exam_questions" ? "" : "hidden"}>
             <div class="field-row">
@@ -4310,6 +4310,7 @@ app.addEventListener("submit", async (event) => {
         academicLevel: String(data.get("academicLevel") || ""),
         depth: String(data.get("depth") || "standard") as "concise" | "standard" | "detailed",
         targetAudience: String(data.get("targetAudience") || ""),
+        documentEdition: String(data.get("documentEdition") || "student") as "student" | "lecturer",
         extraContext: String(data.get("extraContext") || ""),
         questionCount: Number(data.get("questionCount") || 5),
         totalMarks: Number(data.get("totalMarks") || 100),
