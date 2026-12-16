@@ -640,7 +640,7 @@ function header() {
         <span class="connection-indicator ${connectionState === "online" ? "is-online" : "is-offline"}" data-connection-indicator role="img" aria-label="${connectionState === "online" ? "Online" : "Offline"}" title="${connectionState === "online" ? "Online" : "Offline"}"></span>
       </div>
       <div class="topbar-heading">
-        ${page !== "home" && !(page === "settings" && settingsSection !== "overview") ? `<button type="button" class="icon-button topbar-back-button" data-action="navigate-back" aria-label="Go back" title="Go back">${icon("arrow-left", 18)}</button>` : ""}
+        ${page !== "home" && page !== "usage" && !(page === "settings" && settingsSection !== "overview") ? `<button type="button" class="icon-button topbar-back-button" data-action="navigate-back" aria-label="Return to previous page" title="Return to previous page">${icon("arrow-left", 18)}</button>` : ""}
         <div class="topbar-heading-copy">
           <span class="eyebrow">THE ACADEMIC NEXUS · ${page.toUpperCase()}</span>
           <h1>${escapeHtml(pageTitle)}</h1>
