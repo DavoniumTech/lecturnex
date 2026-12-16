@@ -48,7 +48,7 @@ Deno.serve(async (req: Request) => {
     const [profilesResult, documentsResult, entitlementsResult] = await Promise.all([
       admin.from("profiles").select("id,preferred_name,created_at").limit(10000),
       admin.from("generated_documents").select("owner_user_id,title,created_at").gte("created_at", sevenDaysAgo).limit(10000),
-      admin.from("user_plan_entitlements").select("owner_user_id,plan_key,ends_at,status").eq("status", "active").not("ends_at", "is", null).lte("ends_at", now.toISOString()).limit(10000),
+      admin.from("user_plan_entitlements").select("owner_user_id,plan_key,starts_at,ends_at,status").eq("status", "active").limit(10000),
     ]);
     if (profilesResult.error || documentsResult.error || entitlementsResult.error) {
       console.error("Notification scheduler database query failed:", profilesResult.error?.message, documentsResult.error?.message, entitlementsResult.error?.message);
@@ -70,12 +70,14 @@ Deno.serve(async (req: Request) => {
       if (data.users.length < 1000) break;
     }
 
-    let welcome = 0, weekly = 0, engagement = 0, expired = 0, skipped = 0, failed = 0;
+    let welcome = 0, weekly = 0, engagement = 0, freePlanReminders = 0, expired = 0, skipped = 0, failed = 0;
     const send = async (userId: string, event: string, key: string, payload: Record<string, unknown>) => {
       if (dryRun) {
         if (event === "welcome") welcome++;
         else if (event === "weekly_digest") weekly++;
         else if (event === "academic_engagement") engagement++;
+      else if (event === "free_plan_reminder") freePlanReminders++;
+        else if (event === "free_plan_reminder") freePlanReminders++;
         else if (event === "subscription_expired") expired++;
         return;
       }
@@ -104,12 +106,37 @@ Deno.serve(async (req: Request) => {
     };
 
     const profiles = profilesResult.data || [];
+    const activePaidUsers = new Set((entitlementsResult.data || [])
+      .filter((entitlement) =>
+        entitlement.plan_key !== "free" &&
+        new Date(entitlement.starts_at) <= now &&
+        (!entitlement.ends_at || new Date(entitlement.ends_at) > now)
+      )
+      .map((entitlement) => entitlement.owner_user_id));
+
     for (const profile of profiles) {
       const authUser = users.get(profile.id);
       if (!authUser) continue;
       const createdAt = new Date(authUser.created_at);
       if (createdAt >= new Date(oneDayAgo)) {
         await send(profile.id, "welcome", `welcome:${profile.id}`, { message: `Welcome to LECTURENEX${profile.preferred_name ? `, ${profile.preferred_name}` : ""}. Your academic workspace is ready. Create a course or prepare your next teaching resource whenever you are ready.` });
+      }
+
+      // Gentle plan-discovery reminders for free accounts after one and three inactive days.
+      // The last sign-in is part of the idempotency key so a later inactive period can notify again.
+      if (!activePaidUsers.has(profile.id)) {
+        const lastActivityAt = authUser.last_sign_in_at || authUser.created_at;
+        const inactiveDays = (now.getTime() - new Date(lastActivityAt).getTime()) / 86400000;
+        const activityKey = new Date(lastActivityAt).toISOString().slice(0, 16);
+        if (inactiveDays >= 3) {
+          await send(profile.id, "free_plan_reminder", `free-plan-reminder:3d:${profile.id}:${activityKey}`, {
+            message: "Your LECTURENEX workspace is ready when you return. Explore Pro for rubric-based marking, course alignment and voice-guided help, or Extended Pro for advanced research and academic analytics.",
+          });
+        } else if (inactiveDays >= 1) {
+          await send(profile.id, "free_plan_reminder", `free-plan-reminder:1d:${profile.id}:${activityKey}`, {
+            message: "Have you explored what LECTURENEX can do for your teaching? Take a look at the upcoming Pro and Extended Pro tools for academic marking, course alignment and research workflows.",
+          });
+        }
       }
 
       const docs = documentsByUser.get(profile.id) || [];
@@ -131,10 +158,12 @@ Deno.serve(async (req: Request) => {
     }
 
     for (const entitlement of entitlementsResult.data || []) {
-      await send(entitlement.owner_user_id, "subscription_expired", `expired:${entitlement.owner_user_id}:${entitlement.ends_at}`, { planName: entitlement.plan_key });
+      if (entitlement.ends_at && new Date(entitlement.ends_at) <= now) {
+        await send(entitlement.owner_user_id, "subscription_expired", `expired:${entitlement.owner_user_id}:${entitlement.ends_at}`, { planName: entitlement.plan_key });
+      }
     }
 
-    return reply({ success: true, dryRun, processed: profiles.length, welcome, weekly, engagement, expired, skipped, failed, week: weekKey });
+    return reply({ success: true, dryRun, processed: profiles.length, welcome, weekly, engagement, freePlanReminders, expired, skipped, failed, week: weekKey });
   } catch (error) {
     console.error("lecturenex-notification-scheduler failed:", error);
     return reply({ error: error instanceof Error ? error.message : "scheduler_failed" }, 500);
