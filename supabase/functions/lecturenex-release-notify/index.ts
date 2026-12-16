@@ -118,17 +118,23 @@ Deno.serve(async (request: Request) => {
       return Response.json({ error: "notification_service_unavailable" }, { status: 500 });
     }
 
-    const { data: profiles, error: profileError } = await admin
-      .from("profiles")
-      .select("id")
-      .order("id")
-      .limit(10000);
-    if (profileError) {
-      console.error("Release notification profile lookup failed:", profileError.message);
-      return Response.json({ error: "lecturer_lookup_failed" }, { status: 500 });
+    const users: Array<{ id: string }> = [];
+    for (let offset = 0; offset < 100000; offset += 1000) {
+      const { data: profiles, error: profileError } = await admin
+        .from("profiles")
+        .select("id")
+        .order("id")
+        .range(offset, offset + 999);
+      if (profileError) {
+        console.error("Release notification profile lookup failed:", profileError.message);
+        return Response.json({ error: "lecturer_lookup_failed" }, { status: 500 });
+      }
+      users.push(...(profiles || []));
+      if (!profiles || profiles.length < 1000) break;
     }
-
-    const users = profiles || [];
+    if (users.length === 100000) {
+      return Response.json({ error: "lecturer_batch_limit_reached" }, { status: 503 });
+    }
     let accepted = 0;
     let skipped = 0;
     let failed = 0;
