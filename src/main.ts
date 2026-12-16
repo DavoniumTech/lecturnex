@@ -3836,8 +3836,9 @@ app.addEventListener("click", async (event) => {
       if (exportSaveToLibrary) {
         try {
           await uploadGeneratedExport(exportedFile, targetForExport.title + " — " + (exportAudience === "student" ? "Student Edition" : "Lecturer Edition"), exportAudience);
-          if (currentUser) {
-            try { uploadedMaterials = await listUploadedMaterials(); uploadedMaterialsLoadedFor = currentUser.id; }
+          const exportOwnerId = currentUser?.id;
+          if (exportOwnerId) {
+            try { uploadedMaterials = await listUploadedMaterials(); uploadedMaterialsLoadedFor = exportOwnerId; }
             catch { uploadedMaterialsLoadedFor = null; }
           }
           setNotice("Your PDF was downloaded and saved privately to My Library.", "success", true);
