@@ -3763,3 +3763,57 @@ body > .notice.notice-floating {
 @media (max-width:520px) {
   .plan-badge { min-height:22px;padding:2px 7px;font-size:10px; }
 }
+
+
+/* Clearer account-tier identity beside the lecturer greeting. */
+.welcome-greeting .plan-badge {
+  min-height: 30px;
+  padding: 5px 12px;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 850;
+  letter-spacing: .035em;
+  line-height: 1.15;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .08);
+}
+.welcome-greeting .plan-badge.plan-free {
+  color: #334155;
+  border-color: #94a3b8;
+  background: #e2e8f0;
+}
+.welcome-greeting .plan-badge.plan-pro {
+  color: #075985;
+  border-color: #38bdf8;
+  background: #e0f2fe;
+}
+.welcome-greeting .plan-badge.plan-extended_pro {
+  color: #6b21a8;
+  border-color: #c084fc;
+  background: #f3e8ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="dark"] .welcome-greeting .plan-badge.plan-free {
+    color: #e2e8f0;
+    border-color: #64748b;
+    background: #334155;
+  }
+  :root[data-theme="dark"] .welcome-greeting .plan-badge.plan-pro {
+    color: #bae6fd;
+    border-color: #0284c7;
+    background: #0c4a6e;
+  }
+  :root[data-theme="dark"] .welcome-greeting .plan-badge.plan-extended_pro {
+    color: #e9d5ff;
+    border-color: #9333ea;
+    background: #581c87;
+  }
+}
+@media (max-width: 520px) {
+  .welcome-greeting .plan-badge {
+    min-height: 27px;
+    padding: 4px 10px;
+    font-size: 11px;
+  }
+}
