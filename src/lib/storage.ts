@@ -32,7 +32,7 @@ async function invokeStorage<T>(body: Record<string, unknown>): Promise<T> {
 
 export async function listUploadedMaterials(): Promise<UploadedMaterial[]> {
   const { data, error } = await supabase.from("materials")
-    .select("id,title,original_filename,mime_type,file_size_bytes,created_at")
+    .select("id,title,original_filename,mime_type,file_size_bytes,created_at,source_kind")
     .not("storage_object_path", "is", null)
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message || "Your uploaded files could not be loaded.");
