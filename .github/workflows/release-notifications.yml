@@ -39,14 +39,12 @@ jobs:
       - name: Announce the deployed release to lecturers
         env:
           RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
-          OIDC_URL: ${{ env.ACTIONS_ID_TOKEN_REQUEST_URL }}
-          OIDC_REQUEST_TOKEN: ${{ env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
         run: |
           set -euo pipefail
           separator='?'
-          if [[ "$OIDC_URL" == *'?'* ]]; then separator='&'; fi
+          if [[ "$ACTIONS_ID_TOKEN_REQUEST_URL" == *'?'* ]]; then separator='&'; fi
           oidc_response="$(curl -fsS \
-            -H "Authorization: bearer $OIDC_REQUEST_TOKEN" \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "${OIDC_URL}${separator}audience=lecturenex-release-notify")"
           oidc_token="$(jq -r '.value // empty' <<< "$oidc_response")"
           if [ -z "$oidc_token" ]; then
