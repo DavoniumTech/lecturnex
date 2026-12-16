@@ -178,7 +178,7 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
     slideNumber: { x: 12.3, y: 7.12, w: 0.45, h: 0.18, color: "738197", fontFace: "Aptos", fontSize: 8, align: "right" },
   });
 
-  const brand = metadata.includeBranding !== false;
+  const brand = true;
   const cover = pptx.addSlide();
   cover.background = { color: palette.cover };
   cover.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.18, h: 7.5, line: { color: palette.teal, transparency: 100 }, fill: { color: palette.teal } });
@@ -302,7 +302,7 @@ function prepareAudienceMarkdown(markdown: string, audience: "student" | "lectur
 }
 
 export function buildHandoutHtml(metadata: AcademicExportMetadata): string {
-  const brand = metadata.includeBranding !== false;
+  const brand = true;
   const safeTitle = metadata.title.replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[character] || character));
   const details = [metadata.courseTitle, ...(metadata.includeLecturerIdentity ? [metadata.institutionName, metadata.lecturerName] : [])].filter(Boolean).join(" · ");
   const editionLabel = metadata.audience === "lecturer" ? "LECTURER EDITION" : "STUDENT EDITION";
