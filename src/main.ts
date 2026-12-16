@@ -12,6 +12,7 @@ import { submitLecturerFeedback } from "./lib/feedback";
 import { getResumableWorkflow, listAcademicWorkflows, renderAcademicWorkflowProgress, workflowStageLabel, type AcademicWorkflowSummary } from "./lib/workflow";
 import { renderUsagePage } from "./pages/usage";
 import { UI_LANGUAGES, translateUiText, type UiLanguage } from "./lib/i18n";
+import { listUploadedMaterials, uploadSourceFile, uploadGeneratedExport, getUploadedMaterialDownload, deleteUploadedMaterial, checkCloudflareR2Connection, type UploadedMaterial } from "./lib/storage";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES, enablePushNotifications, disablePushNotifications,
   loadNotificationPreferences, saveNotificationPreferences, listNotifications,
@@ -58,6 +59,11 @@ let currentUser: { id: string; email?: string } | null = null;
 let profile: LecturerProfile | null = null;
 let courses: Course[] = [];
 let documents: AcademicDocument[] = [];
+let uploadedMaterials: UploadedMaterial[] = [];
+let uploadedMaterialsLoading = false;
+let uploadedMaterialsLoadedFor: string | null = null;
+let uploadedMaterialsError = "";
+let sourceFileUploading = false;
 let page: Page = window.location.pathname.replace(/\/+$/, "") === "/admin" ? "admin" : "home";
 type AdminFeedbackRow = { id:string; feedback_type:string; rating:number|null; subject:string; message:string; page_key:string; status:string; created_at:string };
 let adminAccessStatus: "idle" | "loading" | "allowed" | "denied" | "error" = "idle";
@@ -119,6 +125,9 @@ let workflowSourceText = "";
 let workflowSourceTitle = "";
 let workflowPromptOpen = false;
 let exportTarget: { title: string; content: string; documentType?: string; courseTitle?: string } | null = null;
+let exportAudience: "student" | "lecturer" = "student";
+let exportIncludeLecturerIdentity = false;
+let exportSaveToLibrary = false;
 let pendingShareFile: File | null = null;
 let exportInProgress = false;
 let connectionState: "online" | "offline" = navigator.onLine ? "online" : "offline";
@@ -729,7 +738,7 @@ function premiumShowcaseView(): string {
     { plan: "pro", tag: "PRO EXCLUSIVE", title: "Assessment Marking Studio", body: "Build rubric-led marking guidance, partial-credit suggestions and thoughtful feedback drafts. You always approve the final mark.", glyph: "clipboard", tone: "violet", art: "assessment" },
     { plan: "pro", tag: "PRO EXCLUSIVE", title: "Course Alignment Checker", body: "Connect learning outcomes, weekly topics, teaching activities and assessments. Spot gaps before they reach your students.", glyph: "workflow", tone: "blue", art: "alignment" },
     { plan: "pro", tag: "PRO BENEFIT", title: "Academic language generation", body: "Prepare academic work in supported languages beyond English, while keeping your interface language choice.", glyph: "graduation", tone: "mint", art: "language" },
-    { plan: "pro", tag: "PRO BENEFIT", title: "Guided workspace", body: "Follow clear visual walkthroughs that help you discover the tools and complete everyday academic tasks.", glyph: "sparkles", tone: "amber", art: "guide" },
+    { plan: "pro", tag: "PRO BENEFIT", title: "Expanded academic workspace", body: "Get higher monthly workspace allowances and more room to prepare, refine and organise your teaching materials.", glyph: "library", tone: "amber", art: "workspace" },
     { plan: "extended_pro", tag: "EXTENDED PRO EXCLUSIVE", title: "Research Evidence Assistant", body: "Discover, organise and evaluate academic evidence with clear source verification. No invented references.", glyph: "search", tone: "blue", art: "research" },
     { plan: "extended_pro", tag: "EXTENDED PRO EXCLUSIVE", title: "Advanced Academic Analytics", body: "Explore assessment results, grade distributions, question difficulty and topic coverage from your own data.", glyph: "workflow", tone: "violet", art: "analytics" },
     { plan: "extended_pro", tag: "EXTENDED PRO BENEFIT", title: "Voice-guided workspace", body: "Choose from prerecorded guide voices and follow spoken, visual walkthroughs through your workspace.", glyph: "sparkles", tone: "amber", art: "voice" },
@@ -774,12 +783,15 @@ function premiumShowcaseView(): string {
 
 function homeView() {
   const name = profile?.preferred_name || profile?.full_name || "Lecturer";
+  const currentPlanName = accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free";
+  const currentPlanRank = accountUsage.planKey === "extended_pro" ? 1 : accountUsage.planKey === "pro" ? 2 : 3;
+  const currentPlanMetal = accountUsage.planKey === "extended_pro" ? "gold" : accountUsage.planKey === "pro" ? "silver" : "bronze";
   const active = courses.filter((course) => course.is_active).length;
   const recent = documents.slice(0, 1);
   return `
     <section class="welcome-row">
       <div>
-        <div class="welcome-greeting"><strong>${escapeHtml(lecturerGreeting(profile, uiLanguage))}</strong><span class="wave" aria-hidden="true">✦</span><button type="button" class="plan-badge plan-${accountUsage.planKey || "free"}" data-action="open-current-plan" aria-label="View your ${accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free"} plan"><span class="plan-badge-medal" aria-hidden="true">${icon("award",14)}</span><span>${accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free"}</span><span class="plan-badge-chevron">${icon("chevron",11)}</span></button></div>
+        <div class="welcome-greeting"><strong>${escapeHtml(lecturerGreeting(profile, uiLanguage))}</strong><span class="wave" aria-hidden="true">✦</span><button type="button" class="plan-badge plan-${accountUsage.planKey || "free"}" data-action="open-current-plan" aria-label="View your ${currentPlanName} plan, medal number ${currentPlanRank}"><span class="plan-medal-emblem plan-medal-${currentPlanMetal}" aria-hidden="true"><span class="plan-medal-ribbon"></span><span class="plan-medal-number">${currentPlanRank}</span></span><span class="plan-badge-name">${currentPlanName}</span><span class="plan-badge-chevron">${icon("chevron",11)}</span></button></div>
         <h2>Your academic work, <span>in one place.</span></h2>
         <p>Pick up where you left off or start something new.</p>
       </div>
@@ -1056,6 +1068,7 @@ function libraryView() {
   const libraryPages = Math.max(1, Math.ceil(libraryTotal / LIBRARY_PAGE_SIZE));
   return `
     <section class="page-intro-row"><div><span class="eyebrow">YOUR ACADEMIC WORK</span><h2>Everything you've saved</h2><p>Return to a teaching document or continue developing an idea.</p></div><button class="button button-primary" data-page="create">${icon("plus", 17)} Create something</button></section>
+    <section class="source-files-card"><div class="source-files-heading"><div><span class="eyebrow">PRIVATE FILE STORAGE</span><h3>Private files</h3><p>Keep uploaded teaching documents and exported academic files in your private LECTURENEX library.</p></div><label class="button button-secondary source-upload-label" for="source-file-input">${icon("upload",16)} ${sourceFileUploading ? "Uploading…" : "Upload a file"}</label><input id="source-file-input" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,application/pdf" ${sourceFileUploading ? "disabled" : ""} /></div>${uploadedMaterialsError ? `<p class="source-files-error">${escapeHtml(uploadedMaterialsError)}</p>` : ""}${uploadedMaterialsLoading ? `<p class="source-files-empty">Loading your uploaded files…</p>` : uploadedMaterials.length ? `<div class="source-file-list">${uploadedMaterials.map((file) => `<article class="source-file-row"><span class="source-file-icon">${icon("file",18)}</span><span class="source-file-copy"><strong>${escapeHtml(file.title)}</strong><small>${file.source_kind === "created_in_app" ? "LECTURENEX export" : "Uploaded file"} · ${((file.file_size_bytes || 0) / 1048576).toFixed(2)} MB</small></span><span class="source-file-actions"><button type="button" class="icon-button" data-action="download-source-file" data-id="${escapeHtml(file.id)}" aria-label="Download ${escapeHtml(file.title)}" title="Download">${icon("download",16)}</button><button type="button" class="icon-button" data-action="delete-source-file" data-id="${escapeHtml(file.id)}" aria-label="Delete ${escapeHtml(file.title)}" title="Delete">${icon("trash",16)}</button></span></article>`).join("")}</div>` : `<p class="source-files-empty">No private files yet. Upload a teaching document or save an exported PDF or PowerPoint here.</p>`}</section>
     <div class="library-toolbar"><div class="search-box">${icon("search", 17)}<input id="library-search" type="search" value="${escapeHtml(librarySearchQuery)}" placeholder="Search your saved work..." aria-label="Search documents"></div><span class="result-count">${libraryTotal} ${libraryTotal === 1 ? "document" : "documents"}</span></div>
     <div id="library-list">${documents.length ? `<div class="document-list library-list">${documents.map(documentRow).join("")}</div>` : librarySearchQuery ? '<div class="empty-search">No saved work matches that search.</div>' : emptyState("library", "Your library is empty", "When you create lecture notes, plans or assessments, they will be saved here.", "create", "Create your first document")}</div>
     ${libraryTotal > LIBRARY_PAGE_SIZE ? `<nav class="library-pagination" aria-label="Library pages"><span>${translateUiText("Page", uiLanguage)} ${libraryPage + 1} ${translateUiText("of", uiLanguage)} ${libraryPages}</span><div><button class="button button-secondary" type="button" data-action="library-page-prev" ${libraryPage <= 0 ? "disabled" : ""}>Previous</button><button class="button button-secondary" type="button" data-action="library-page-next" ${libraryPage + 1 >= libraryPages ? "disabled" : ""}>Next</button></div></nav>` : ""}`;
@@ -1201,6 +1214,7 @@ function settingsView() {
           <div class="offline-settings-row"><span class="offline-settings-dot ${navigator.onLine ? "online" : "offline"}"></span><div><strong>${navigator.onLine ? "You are connected" : "You are currently offline"}</strong><small>${offlineAccess ? "Read-only offline access is active. Sign in again when connected to sync changes." : "Your latest successful sync is stored on this device for offline reading."}</small></div></div>
           <div class="offline-settings-stats"><div><strong>${courses.length}</strong><span>Cached courses</span></div><div><strong>${documents.length}</strong><span>Cached library items</span></div><div><strong>${getOfflineDrafts().length}</strong><span>Offline drafts</span></div></div>
           <p class="field-help">Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.</p>
+          <div class="r2-connection-card"><div class="r2-connection-copy"><span class="settings-symbol">${icon("cloud", 20)}</span><div><strong>Private cloud file storage</strong><p>LECTURENEX uses Cloudflare R2 for private copies of uploaded files and generated PDFs or PowerPoint presentations saved to My Library.</p><span class="r2-connection-status" id="r2-connection-status" role="status">Connection not checked on this visit</span></div></div><button type="button" class="button button-secondary" data-action="check-r2-connection">${icon("refresh-cw",15)} Check Cloudflare connection</button><small>Only your signed-in account can request access to its files. This check verifies the private bucket through Supabase; it does not expose storage credentials.</small></div>
           <div class="offline-storage-card">
             <div><strong>Last successful workspace sync</strong><p>${escapeHtml(lastWorkspaceSyncLabel())}</p></div>
             <div><strong>Device storage</strong><p>${escapeHtml(offlineStorageUsageLabel)}</p><small>${escapeHtml(offlineStoragePersistenceLabel)}</small></div>
@@ -1649,7 +1663,36 @@ function workflowDecisionSheet(): string {
 
 function exportDialogView(): string {
   if (!exportTarget) return "";
-  return '<div class="export-dialog-backdrop" role="presentation" data-action="close-export"><section class="export-dialog" role="dialog" aria-modal="true" aria-labelledby="export-dialog-title"><div class="export-dialog-top"><span class="export-dialog-icon">'+icon("presentation",22)+'</span><button type="button" class="icon-button small" data-action="close-export" aria-label="Close export options">'+icon("close",17)+'</button></div><span class="eyebrow">LECTURENEX PUBLISHING</span><h2 id="export-dialog-title">Export your academic work</h2><p class="export-dialog-copy">Choose a polished format ready to present, print or share with students.</p><div class="export-target-preview"><span>'+icon("file-text",17)+'</span><div><strong>'+escapeHtml(exportTarget.title)+'</strong><small>'+escapeHtml((exportTarget.documentType || "Academic material").replaceAll("_"," "))+'</small></div></div><div class="export-brand-choice"><span><strong>LECTURENEX identity included</strong><small>A discreet brand mark appears on every exported presentation and handout.</small></span></div><div class="export-format-list"><button type="button" class="export-format-option" data-action="export-slides"><span class="export-format-icon pptx">'+icon("presentation",21)+'</span><span><strong>PowerPoint slide deck</strong><small>Editable .pptx · 16:9 teaching slides</small></span><span class="export-format-arrow">'+icon("arrow",17)+'</span></button><button type="button" class="export-format-option" data-action="export-pdf"><span class="export-format-icon pdf">'+icon("file-text",21)+'</span><span><strong>PDF handout</strong><small>'+translateUiText("Multi-page A4 handout · Ready to print or share", uiLanguage)+'</small></span><span class="export-format-arrow">'+icon("arrow",17)+'</span></button></div><p class="export-dialog-footnote">Your content stays on this device while the file is prepared. Review academic content before sharing.</p></section></div>';
+  return `
+    <div class="export-dialog-backdrop" role="presentation" data-action="close-export">
+      <section class="export-dialog" role="dialog" aria-modal="true" aria-labelledby="export-dialog-title">
+        <div class="export-dialog-top"><span class="export-dialog-icon">${icon("presentation",22)}</span><button type="button" class="icon-button small" data-action="close-export" aria-label="Close export options">${icon("close",17)}</button></div>
+        <span class="eyebrow">LECTURENEX PUBLISHING</span>
+        <h2 id="export-dialog-title">Export your academic work</h2>
+        <p class="export-dialog-copy">Choose the edition that matches the people who will use this material.</p>
+        <div class="export-target-preview"><span>${icon("file-text",17)}</span><div><strong>${escapeHtml(exportTarget.title)}</strong><small>${escapeHtml((exportTarget.documentType || "Academic material").replaceAll("_"," "))}</small></div></div>
+        <div class="export-audience-choice" role="group" aria-label="Choose document edition">
+          <button type="button" class="export-audience-option ${exportAudience === "student" ? "is-selected" : ""}" data-action="select-export-audience" data-audience="student" aria-pressed="${exportAudience === "student"}"><strong>Student Edition</strong><small>Student-facing learning material; excludes lecturer-only notes and answer keys.</small></button>
+          <button type="button" class="export-audience-option ${exportAudience === "lecturer" ? "is-selected" : ""}" data-action="select-export-audience" data-audience="lecturer" aria-pressed="${exportAudience === "lecturer"}"><strong>Lecturer Edition</strong><small>Teaching notes, presenter guidance and assessment support where present in the source.</small></button>
+        </div>
+        <button type="button" class="export-identity-choice" data-action="toggle-export-identity" aria-pressed="${exportIncludeLecturerIdentity}">
+          <span class="export-identity-check">${exportIncludeLecturerIdentity ? icon("check",14) : ""}</span>
+          <span><strong>Include my lecturer name and institution</strong><small>Optional. Off by default, especially for student-facing handouts.</small></span>
+          <span class="export-identity-state">${exportIncludeLecturerIdentity ? "Included" : "Not included"}</span>
+        </button>
+        <button type="button" class="export-identity-choice" data-action="toggle-export-save" aria-pressed="${exportSaveToLibrary}">
+          <span class="export-identity-check">${exportSaveToLibrary ? icon("check",14) : ""}</span>
+          <span><strong>Save a copy to My Library</strong><small>Store this PDF or PowerPoint privately in your Cloudflare R2 library.</small></span>
+          <span class="export-identity-state">${exportSaveToLibrary ? "On" : "Off"}</span>
+        </button>
+        <div class="export-brand-choice"><span><strong>LECTURENEX publishing mark</strong><small>A discreet LECTURENEX mark remains on the exported file.</small></span></div>
+        <div class="export-format-list">
+          <button type="button" class="export-format-option" data-action="export-slides"><span class="export-format-icon pptx">${icon("presentation",21)}</span><span><strong>PowerPoint slide deck</strong><small>Editable .pptx · 16:9 teaching slides</small></span><span class="export-format-arrow">${icon("arrow",17)}</span></button>
+          <button type="button" class="export-format-option" data-action="export-pdf"><span class="export-format-icon pdf">${icon("file-text",21)}</span><span><strong>PDF handout</strong><small>${translateUiText("Multi-page A4 handout · Ready to print or share", uiLanguage)}</small></span><span class="export-format-arrow">${icon("arrow",17)}</span></button>
+        </div>
+        <p class="export-dialog-footnote">Your file is prepared on this device. If selected, a private copy is then saved to Cloudflare R2. Review academic content before sharing.</p>
+      </section>
+    </div>`;
 }
 function guideView(): string {
   const t = (value: string) => translateUiText(value, uiLanguage);
@@ -1846,7 +1889,7 @@ function onboardingTourView(): string {
       </div>
     </div>
     <button type="button" class="lecturenex-guide-close" data-action="guide-tour-dismiss" aria-label="Close guide">${icon("close",16)}</button>
-    <span class="lecturenex-guide-pointer" aria-hidden="true">↗</span>
+    <span class="lecturenex-guide-pointer" aria-hidden="true"><svg viewBox="0 0 48 58" focusable="false"><path d="M17 31V9a5 5 0 0 1 10 0v18l3.5-5a4.5 4.5 0 0 1 7.4 4.8l-3.2 6.4 2.5-2.4a4.2 4.2 0 0 1 6.4 5l-7.1 15A9.5 9.5 0 0 1 28 56h-9a9.5 9.5 0 0 1-8.2-4.7L4.6 40.8a4.5 4.5 0 0 1 7.3-5.2l5.1 6.1V31Z" fill="url(#guide-hand-fill)" stroke="#176fc0" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 10v18M13 37l5 5M31 27l-2 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/><defs><linearGradient id="guide-hand-fill" x1="8" y1="4" x2="39" y2="56" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".58" stop-color="#e7f4ff"/><stop offset="1" stop-color="#b7d9f4"/></linearGradient></defs></svg></span>
   </aside>`;
 }
 
@@ -2055,11 +2098,111 @@ function dismissPremiumShowcase(markSeen = true): void {
   if (premiumShowcaseInterval !== null) window.clearInterval(premiumShowcaseInterval);
   premiumShowcaseTimeout = null;
   premiumShowcaseInterval = null;
-  document.querySelector(".premium-showcase-backdrop")?.remove();
+  const closingShowcase = document.querySelector<HTMLElement>(".premium-showcase-backdrop");
+  if (closingShowcase) {
+    closingShowcase.classList.add("is-closing");
+    window.setTimeout(() => closingShowcase.remove(), 240);
+  }
   if (markSeen && currentUser) {
     try { sessionStorage.setItem(`lecturenex:premium-showcase-seen:${currentUser.id}`, "1"); } catch { /* Session storage is optional. */ }
   }
 }
+
+async function refreshUploadedMaterials(): Promise<void> {
+  if (!currentUser || uploadedMaterialsLoading) return;
+  const ownerId = currentUser.id;
+  uploadedMaterialsLoading = true;
+  uploadedMaterialsLoadedFor = ownerId;
+  uploadedMaterialsError = "";
+  try {
+    const rows = await listUploadedMaterials();
+    if (currentUser?.id === ownerId) uploadedMaterials = rows;
+  } catch (error) {
+    if (currentUser?.id === ownerId) uploadedMaterialsError = error instanceof Error ? error.message : "Uploaded files could not be loaded.";
+  } finally {
+    uploadedMaterialsLoading = false;
+    if (page === "library" && currentUser?.id === ownerId) render();
+  }
+}
+
+async function handleSourceFileUpload(file: File): Promise<void> {
+  if (!currentUser || sourceFileUploading) return;
+  const ownerId = currentUser.id;
+  if (file.size > 25 * 1024 * 1024) {
+    notice = "Files must be 25 MB or smaller.";
+    noticeType = "error";
+    render();
+    return;
+  }
+  sourceFileUploading = true;
+  uploadedMaterialsError = "";
+  render();
+  try {
+    await uploadSourceFile(file);
+    uploadedMaterials = await listUploadedMaterials();
+    if (currentUser?.id === ownerId) uploadedMaterialsLoadedFor = ownerId;
+    notice = "Your file has been uploaded to your private library.";
+    noticeType = "success";
+  } catch (error) {
+    notice = error instanceof Error ? error.message : "The file could not be uploaded.";
+    noticeType = "error";
+  } finally {
+    sourceFileUploading = false;
+    render();
+  }
+}
+
+async function handleSourceFileDownload(materialId: string): Promise<void> {
+  try {
+    const ticket = await getUploadedMaterialDownload(materialId);
+    const link = document.createElement("a");
+    link.href = ticket.downloadUrl;
+    link.download = ticket.filename;
+    link.rel = "noopener";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  } catch (error) {
+    notice = error instanceof Error ? error.message : "The file could not be downloaded.";
+    noticeType = "error";
+    render();
+  }
+}
+
+async function handleSourceFileDelete(materialId: string): Promise<void> {
+  if (!window.confirm("Delete this uploaded file from your private library? This cannot be undone.")) return;
+  try {
+    await deleteUploadedMaterial(materialId);
+    uploadedMaterials = uploadedMaterials.filter((item) => item.id !== materialId);
+    notice = "The uploaded file has been deleted.";
+    noticeType = "success";
+    render();
+  } catch (error) {
+    notice = error instanceof Error ? error.message : "The file could not be deleted.";
+    noticeType = "error";
+    render();
+  }
+}
+
+function positionGuideHand(): void {
+  const tour = app?.querySelector<HTMLElement>(".lecturenex-guide");
+  const pointer = document.body.querySelector<HTMLElement>(".lecturenex-guide-pointer");
+  if (!tour || !pointer) return;
+  const targets = Array.from(app!.querySelectorAll<HTMLElement>(`[data-guide-target="${tour.dataset.guideTarget}"]`));
+  const target = targets.find((candidate) => candidate.getClientRects().length > 0);
+  if (!target) { pointer.style.display = "none"; return; }
+  const rect = target.getBoundingClientRect();
+  pointer.style.display = "block";
+  // The hand is viewport-fixed, not trapped inside the small guide card.
+  // This lets it visibly point at controls anywhere in the app.
+  const left = Math.min(window.innerWidth - 54, Math.max(8, rect.left + rect.width / 2 - 19));
+  const top = Math.min(window.innerHeight - 66, Math.max(8, rect.bottom - 43));
+  pointer.style.left = left + "px";
+  pointer.style.top = top + "px";
+}
+window.addEventListener("resize", positionGuideHand);
+window.addEventListener("scroll", positionGuideHand, true);
+
 function render() {
   const generateFormSnapshot = discardGenerateFormSnapshotOnNextRender ? null : captureGenerateFormSnapshot();
   discardGenerateFormSnapshotOnNextRender = false;
@@ -2081,7 +2224,10 @@ function render() {
     view = renderApp();
   }
   document.querySelector<HTMLElement>("body > .notice")?.remove();
+  document.body.querySelector<HTMLElement>(".lecturenex-guide-pointer")?.remove();
   app!.innerHTML = view + (appBootstrapping ? "" : cookieConsentView());
+  const guidePointer = app!.querySelector<HTMLElement>(".lecturenex-guide-pointer");
+  if (guidePointer) document.body.append(guidePointer);
   if (!appBootstrapping && currentUser && profile?.onboarding_completed && page === "home") {
     const showcaseKey = `lecturenex:premium-showcase-seen:${currentUser.id}`;
     if (!premiumShowcaseOpen) {
@@ -2110,10 +2256,20 @@ function render() {
   }
   applyUiLanguage();
   syncLanguageControlSize();
+  if (!currentUser || (uploadedMaterialsLoadedFor && uploadedMaterialsLoadedFor !== currentUser.id)) {
+    uploadedMaterials = [];
+    uploadedMaterialsLoadedFor = null;
+    uploadedMaterialsError = "";
+  }
+  if (currentUser && page === "library" && uploadedMaterialsLoadedFor !== currentUser.id && !uploadedMaterialsLoading) {
+    void refreshUploadedMaterials();
+  }
   const tour = app!.querySelector<HTMLElement>(".lecturenex-guide");
   if (tour) {
-    const target = app!.querySelector<HTMLElement>(`[data-guide-target="${tour.dataset.guideTarget}"]`);
+    const targets = Array.from(app!.querySelectorAll<HTMLElement>(`[data-guide-target="${tour.dataset.guideTarget}"]`));
+    const target = targets.find((candidate) => candidate.getClientRects().length > 0) || targets[0];
     target?.classList.add("lecturenex-guide-highlight");
+    positionGuideHand();
     if (onboardingGuideTimeout === null) {
       onboardingGuideTimeout = window.setTimeout(() => {
         onboardingGuideTimeout = null;
@@ -2131,6 +2287,11 @@ function render() {
   if (viewportToast) document.body.appendChild(viewportToast);
   const backupInput = app!.querySelector<HTMLInputElement>("#offline-backup-file");
   backupInput?.addEventListener("change", () => { void handleOfflineBackupImport(backupInput); });
+  const sourceFileInput = app!.querySelector<HTMLInputElement>("#source-file-input");
+  sourceFileInput?.addEventListener("change", () => {
+    const file = sourceFileInput.files?.[0];
+    if (file) void handleSourceFileUpload(file);
+  });
   updateUsageCountdownDisplays();
   restoreGenerateFormSnapshot(generateFormSnapshot);
   document.body.classList.toggle("workflow-dialog-open", workflowPromptOpen);
@@ -2903,6 +3064,29 @@ app.addEventListener("click", async (event) => {
   }
 
   const action = button.dataset.action;
+  if (action === "select-export-audience") {
+    exportAudience = button.dataset.audience === "lecturer" ? "lecturer" : "student";
+    render();
+    return;
+  }
+  if (action === "toggle-export-identity") {
+    exportIncludeLecturerIdentity = !exportIncludeLecturerIdentity;
+    render();
+    return;
+  }
+  if (action === "toggle-export-save") {
+    exportSaveToLibrary = !exportSaveToLibrary;
+    render();
+    return;
+  }
+  if (action === "download-source-file") {
+    if (button.dataset.id) void handleSourceFileDownload(button.dataset.id);
+    return;
+  }
+  if (action === "delete-source-file") {
+    if (button.dataset.id) void handleSourceFileDelete(button.dataset.id);
+    return;
+  }
   if (action === "premium-showcase-dismiss") {
     if (event.target === button || button.classList.contains("premium-showcase-close")) dismissPremiumShowcase();
     return;
@@ -2929,7 +3113,7 @@ app.addEventListener("click", async (event) => {
       render();
       return;
     }
-    try { localStorage.setItem(`lecturenex:guided-tour:v1:${currentUser.id}`, String(nextStep)); } catch { /* Continue without persistence. */ }
+    try { localStorage.setItem(`lecturenex:guided-tour:v2:${currentUser.id}`, String(nextStep)); } catch { /* Continue without persistence. */ }
     const routes = ["home", "courses", "create", "library", "settings"];
     page = routes[nextStep] as Page;
     if (page === "settings") settingsSection = "overview";
@@ -3586,6 +3770,25 @@ app.addEventListener("click", async (event) => {
         input.checked = task.sourceDocumentIds.includes(input.value);
       });
     }));
+  } else if (action === "check-r2-connection") {
+    const checkButton = button as HTMLButtonElement;
+    checkButton.disabled = true;
+    checkButton.textContent = "Checking secure storage…";
+    try {
+      const result = await checkCloudflareR2Connection();
+      const status = document.querySelector<HTMLElement>("#r2-connection-status");
+      if (result.ok && result.provider === "cloudflare-r2" && result.privateBucket) {
+        if (status) { status.textContent = "Connected · Cloudflare R2 private bucket verified"; status.classList.add("connected"); }
+        setNotice("Cloudflare R2 is connected. The private bucket responded successfully.", "success");
+      } else {
+        if (status) { status.textContent = "Connection could not be verified"; status.classList.remove("connected"); }
+        setNotice("Cloudflare R2 did not return a valid connection confirmation.", "error");
+      }
+    } catch (error) {
+      const status = document.querySelector<HTMLElement>("#r2-connection-status");
+      if (status) { status.textContent = "Not connected · " + friendlyError(error); status.classList.remove("connected"); }
+      setNotice("Cloudflare R2 connection failed: " + friendlyError(error), "error");
+    } finally { checkButton.disabled = false; checkButton.textContent = "Check Cloudflare connection"; }
   } else if (action === "check-offline-storage") {
     await inspectOfflineStorage();
     render();
@@ -3623,9 +3826,24 @@ app.addEventListener("click", async (event) => {
     setNotice("Preparing your PowerPoint presentation…", "info", true);
     try {
       const { downloadPowerPoint } = await import("./lib/export");
-      pendingShareFile = await downloadPowerPoint({ ...targetForExport, lecturerName: profile?.preferred_name || profile?.full_name || undefined, institutionName: profile?.institution_name || undefined, includeBranding: true });
+      const exportedFile = await downloadPowerPoint({ ...targetForExport, audience: exportAudience, lecturerName: exportIncludeLecturerIdentity ? (profile?.preferred_name || profile?.full_name || undefined) : undefined, institutionName: exportIncludeLecturerIdentity ? (profile?.institution_name || undefined) : undefined, includeLecturerIdentity: exportIncludeLecturerIdentity, includeBranding: true });
+      pendingShareFile = exportedFile;
       exportInProgress = false;
-      setNotice("Your editable PowerPoint is ready. Tap the share icon to send it to WhatsApp or another app.", "success", true);
+      if (exportSaveToLibrary) {
+        try {
+          await uploadGeneratedExport(exportedFile, targetForExport.title + " — " + (exportAudience === "student" ? "Student Edition" : "Lecturer Edition"), exportAudience);
+          const exportOwnerId = currentUser?.id;
+          if (exportOwnerId) {
+            try { uploadedMaterials = await listUploadedMaterials(); uploadedMaterialsLoadedFor = exportOwnerId; }
+            catch { uploadedMaterialsLoadedFor = null; }
+          }
+          setNotice("Your PowerPoint was downloaded and saved privately to My Library.", "success", true);
+        } catch (saveError) {
+          setNotice("Your PowerPoint was downloaded, but its cloud copy could not be saved: " + (saveError instanceof Error ? saveError.message : "Please try again."), "error", true);
+        }
+      } else {
+        setNotice("Your editable PowerPoint is ready. Tap the share icon to send it to WhatsApp or another app.", "success", true);
+      }
     } catch (error) {
       exportInProgress = false;
       setNotice(error instanceof Error ? error.message : "The PowerPoint file could not be created. Please try again.", "error", true);
@@ -3638,9 +3856,24 @@ app.addEventListener("click", async (event) => {
     setNotice("Preparing your PDF handout…", "info", true);
     try {
       const { downloadHandoutPdf } = await import("./lib/export");
-      pendingShareFile = await downloadHandoutPdf({ ...targetForExport, lecturerName: profile?.preferred_name || profile?.full_name || undefined, institutionName: profile?.institution_name || undefined, includeBranding: true });
+      const exportedFile = await downloadHandoutPdf({ ...targetForExport, audience: exportAudience, lecturerName: exportIncludeLecturerIdentity ? (profile?.preferred_name || profile?.full_name || undefined) : undefined, institutionName: exportIncludeLecturerIdentity ? (profile?.institution_name || undefined) : undefined, includeLecturerIdentity: exportIncludeLecturerIdentity, includeBranding: true });
+      pendingShareFile = exportedFile;
       exportInProgress = false;
-      setNotice("Your multi-page PDF handout is ready. Tap the share icon to send it to WhatsApp or another app.", "success", true);
+      if (exportSaveToLibrary) {
+        try {
+          await uploadGeneratedExport(exportedFile, targetForExport.title + " — " + (exportAudience === "student" ? "Student Edition" : "Lecturer Edition"), exportAudience);
+          const exportOwnerId = currentUser?.id;
+          if (exportOwnerId) {
+            try { uploadedMaterials = await listUploadedMaterials(); uploadedMaterialsLoadedFor = exportOwnerId; }
+            catch { uploadedMaterialsLoadedFor = null; }
+          }
+          setNotice("Your PDF was downloaded and saved privately to My Library.", "success", true);
+        } catch (saveError) {
+          setNotice("Your PDF was downloaded, but its cloud copy could not be saved: " + (saveError instanceof Error ? saveError.message : "Please try again."), "error", true);
+        }
+      } else {
+        setNotice("Your multi-page PDF handout is ready. Tap the share icon to send it to WhatsApp or another app.", "success", true);
+      }
     } catch (error) {
       console.warn("LECTURENEX PDF export failed:", error);
       exportInProgress = false;

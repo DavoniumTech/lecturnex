@@ -19,6 +19,36 @@ test("LECTURENEX handout export is professionally styled and always carries its 
   expect(hostile).toContain("&lt;img");
 });
 
+
+test("student and lecturer editions separate private teaching notes and keep lecturer identity opt-in", () => {
+  const content = "# Cell Biology\n\nStudent learning material.\n\n## Lecturer notes\nPrivate facilitation guidance.\n\n## Marking guide\nAward marks for accurate explanations.";
+  const student = buildHandoutHtml({
+    title: "Cell Biology",
+    content,
+    audience: "student",
+    lecturerName: "Test Lecturer",
+    institutionName: "Test University",
+    includeLecturerIdentity: false,
+  });
+  const lecturer = buildHandoutHtml({
+    title: "Cell Biology",
+    content,
+    audience: "lecturer",
+    lecturerName: "Test Lecturer",
+    institutionName: "Test University",
+    includeLecturerIdentity: true,
+  });
+  expect(student).toContain("STUDENT EDITION");
+  expect(student).not.toContain("Private facilitation guidance");
+  expect(student).not.toContain("Award marks for accurate explanations");
+  expect(student).not.toContain("Test Lecturer");
+  expect(student).not.toContain("Test University");
+  expect(lecturer).toContain("LECTURER EDITION");
+  expect(lecturer).toContain("Private facilitation guidance");
+  expect(lecturer).toContain("Test Lecturer");
+  expect(lecturer).toContain("Test University");
+});
+
 test("PDF handouts are generated locally and prepared for native phone sharing", () => {
   const exporter = readFileSync("src/lib/export.ts", "utf8");
   const application = readFileSync("src/main.ts", "utf8");
@@ -889,7 +919,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.locator('#offline-note-form textarea[name="content"]').fill("Prepare discussion prompts on comparative politics.");
   await page.getByRole("button", { name: "Save offline note" }).click();
   // The toast is intentionally transient; the saved note is the durable result.
-  await expect(page.getByText("Seminar reminder")).toBeVisible({ timeout: 20000 });
+  await expect(page.locator(".offline-draft-card").filter({ hasText: "Seminar reminder" })).toBeVisible({ timeout: 20000 });
 
   // Move from Offline drafts to the Create page using the device's actual nav.
   const createNav = page.viewportSize()!.width <= 820
@@ -1318,6 +1348,8 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   });
   await page.goto("/");
   await expect(page.locator(".application-shell")).toBeVisible({ timeout:15000 });
+  const showcaseClose = page.locator(".premium-showcase-close");
+  if (await showcaseClose.isVisible().catch(() => false)) await showcaseClose.click();
   const creditPill = page.getByRole("button", { name: "View AI credits" });
   await expect(creditPill).toBeVisible();
   await creditPill.click();

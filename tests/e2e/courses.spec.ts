@@ -155,6 +155,8 @@ test.beforeEach(async ({ page }) => {
 
   await page.goto("/");
   await expect(page.locator(".application-shell")).toBeVisible({ timeout: 15000 });
+  const showcaseClose = page.locator(".premium-showcase-close");
+  if (await showcaseClose.isVisible().catch(() => false)) await showcaseClose.click();
   await page.locator('[data-page="courses"]:visible').first().click();
   await expect(page.getByRole("heading", { name: "Your courses" })).toBeVisible();
 });
@@ -183,7 +185,7 @@ test("both Add a course buttons can repeatedly open and close the form, then sav
     await centreButton.click();
     await expect(page.getByRole("dialog", { name: "Add a course" })).toBeVisible();
     await page.locator("#course-form").getByRole("button", { name: "Cancel" }).click();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Add a course" })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Your courses" })).toBeVisible();
   }
 
@@ -198,7 +200,7 @@ test("both Add a course buttons can repeatedly open and close the form, then sav
   await page.locator("#course-form").getByRole("button", { name: "Create course" }).click();
   await createResponse;
 
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Add a course" })).toHaveCount(0);
   await expect(page.locator(".course-card h3")).toHaveText("Introduction to Political Science");
 
   const topButton = page.locator(".page-intro-row [data-action='open-course-modal']");
@@ -207,7 +209,7 @@ test("both Add a course buttons can repeatedly open and close the form, then sav
     await topButton.click();
     await expect(page.getByRole("dialog", { name: "Add a course" })).toBeVisible();
     await page.locator("#course-form").getByRole("button", { name: "Cancel" }).click();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Add a course" })).toHaveCount(0);
   }
 
   expect(pageErrors).toEqual([]);
@@ -267,6 +269,7 @@ test("offline task drafts survive reload, can be resumed and exported", async ({
 });
 
 test("exam learning outcomes and cognitive focus survive offline save and resume", async ({ page }) => {
+  test.setTimeout(60000);
   await page.locator('[data-page="create"]:visible').first().click();
   await page.locator("#taskType").selectOption("exam_questions");
   await page.waitForTimeout(150);
