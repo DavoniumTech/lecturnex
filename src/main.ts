@@ -1068,7 +1068,6 @@ function libraryView() {
   const libraryPages = Math.max(1, Math.ceil(libraryTotal / LIBRARY_PAGE_SIZE));
   return `
     <section class="page-intro-row"><div><span class="eyebrow">YOUR ACADEMIC WORK</span><h2>Everything you've saved</h2><p>Return to a teaching document or continue developing an idea.</p></div><button class="button button-primary" data-page="create">${icon("plus", 17)} Create something</button></section>
-    <section class="source-files-card"><div class="source-files-heading"><div><span class="eyebrow">PRIVATE FILE STORAGE</span><h3>Private files</h3><p>Keep uploaded teaching documents and exported academic files in your private LECTURENEX library.</p></div><label class="button button-secondary source-upload-label" for="source-file-input">${icon("upload",16)} ${sourceFileUploading ? "Uploading…" : "Upload a file"}</label><input id="source-file-input" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,application/pdf" ${sourceFileUploading ? "disabled" : ""} /></div>${uploadedMaterialsError ? `<p class="source-files-error">${escapeHtml(uploadedMaterialsError)}</p>` : ""}${uploadedMaterialsLoading ? `<p class="source-files-empty">Loading your uploaded files…</p>` : uploadedMaterials.length ? `<div class="source-file-list">${uploadedMaterials.map((file) => `<article class="source-file-row"><span class="source-file-icon">${icon("file",18)}</span><span class="source-file-copy"><strong>${escapeHtml(file.title)}</strong><small>${file.source_kind === "created_in_app" ? "LECTURENEX export" : "Uploaded file"} · ${((file.file_size_bytes || 0) / 1048576).toFixed(2)} MB</small></span><span class="source-file-actions"><button type="button" class="icon-button" data-action="download-source-file" data-id="${escapeHtml(file.id)}" aria-label="Download ${escapeHtml(file.title)}" title="Download">${icon("download",16)}</button><button type="button" class="icon-button" data-action="delete-source-file" data-id="${escapeHtml(file.id)}" aria-label="Delete ${escapeHtml(file.title)}" title="Delete">${icon("trash",16)}</button></span></article>`).join("")}</div>` : `<p class="source-files-empty">No private files yet. Upload a teaching document or save an exported PDF or PowerPoint here.</p>`}</section>
     <div class="library-toolbar"><div class="search-box">${icon("search", 17)}<input id="library-search" type="search" value="${escapeHtml(librarySearchQuery)}" placeholder="Search your saved work..." aria-label="Search documents"></div><span class="result-count">${libraryTotal} ${libraryTotal === 1 ? "document" : "documents"}</span></div>
     <div id="library-list">${documents.length ? `<div class="document-list library-list">${documents.map(documentRow).join("")}</div>` : librarySearchQuery ? '<div class="empty-search">No saved work matches that search.</div>' : emptyState("library", "Your library is empty", "When you create lecture notes, plans or assessments, they will be saved here.", "create", "Create your first document")}</div>
     ${libraryTotal > LIBRARY_PAGE_SIZE ? `<nav class="library-pagination" aria-label="Library pages"><span>${translateUiText("Page", uiLanguage)} ${libraryPage + 1} ${translateUiText("of", uiLanguage)} ${libraryPages}</span><div><button class="button button-secondary" type="button" data-action="library-page-prev" ${libraryPage <= 0 ? "disabled" : ""}>Previous</button><button class="button button-secondary" type="button" data-action="library-page-next" ${libraryPage + 1 >= libraryPages ? "disabled" : ""}>Next</button></div></nav>` : ""}`;
@@ -1690,7 +1689,7 @@ function exportDialogView(): string {
           <button type="button" class="export-format-option" data-action="export-slides"><span class="export-format-icon pptx">${icon("presentation",21)}</span><span><strong>PowerPoint slide deck</strong><small>Editable .pptx · 16:9 teaching slides</small></span><span class="export-format-arrow">${icon("arrow",17)}</span></button>
           <button type="button" class="export-format-option" data-action="export-pdf"><span class="export-format-icon pdf">${icon("file-text",21)}</span><span><strong>PDF handout</strong><small>${translateUiText("Multi-page A4 handout · Ready to print or share", uiLanguage)}</small></span><span class="export-format-arrow">${icon("arrow",17)}</span></button>
         </div>
-        <p class="export-dialog-footnote">Your file is prepared on this device. If selected, a private copy is then saved to Cloudflare R2. Review academic content before sharing.</p>
+        <p class="export-dialog-footnote">Your file is prepared on this device. Review academic content before sharing.</p>
       </section>
     </div>`;
 }
@@ -1889,7 +1888,6 @@ function onboardingTourView(): string {
       </div>
     </div>
     <button type="button" class="lecturenex-guide-close" data-action="guide-tour-dismiss" aria-label="Close guide">${icon("close",16)}</button>
-    <span class="lecturenex-guide-pointer" aria-hidden="true"><svg viewBox="0 0 48 58" focusable="false"><path d="M17 31V9a5 5 0 0 1 10 0v18l3.5-5a4.5 4.5 0 0 1 7.4 4.8l-3.2 6.4 2.5-2.4a4.2 4.2 0 0 1 6.4 5l-7.1 15A9.5 9.5 0 0 1 28 56h-9a9.5 9.5 0 0 1-8.2-4.7L4.6 40.8a4.5 4.5 0 0 1 7.3-5.2l5.1 6.1V31Z" fill="url(#guide-hand-fill)" stroke="#176fc0" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 10v18M13 37l5 5M31 27l-2 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/><defs><linearGradient id="guide-hand-fill" x1="8" y1="4" x2="39" y2="56" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".58" stop-color="#e7f4ff"/><stop offset="1" stop-color="#b7d9f4"/></linearGradient></defs></svg></span>
   </aside>`;
 }
 
@@ -2224,10 +2222,7 @@ function render() {
     view = renderApp();
   }
   document.querySelector<HTMLElement>("body > .notice")?.remove();
-  document.body.querySelector<HTMLElement>(".lecturenex-guide-pointer")?.remove();
   app!.innerHTML = view + (appBootstrapping ? "" : cookieConsentView());
-  const guidePointer = app!.querySelector<HTMLElement>(".lecturenex-guide-pointer");
-  if (guidePointer) document.body.append(guidePointer);
   if (!appBootstrapping && currentUser && profile?.onboarding_completed && page === "home") {
     const showcaseKey = `lecturenex:premium-showcase-seen:${currentUser.id}`;
     if (!premiumShowcaseOpen) {
@@ -2269,8 +2264,7 @@ function render() {
     const targets = Array.from(app!.querySelectorAll<HTMLElement>(`[data-guide-target="${tour.dataset.guideTarget}"]`));
     const target = targets.find((candidate) => candidate.getClientRects().length > 0) || targets[0];
     target?.classList.add("lecturenex-guide-highlight");
-    positionGuideHand();
-    if (onboardingGuideTimeout === null) {
+      if (onboardingGuideTimeout === null) {
       onboardingGuideTimeout = window.setTimeout(() => {
         onboardingGuideTimeout = null;
         if (currentUser) {
@@ -2287,11 +2281,6 @@ function render() {
   if (viewportToast) document.body.appendChild(viewportToast);
   const backupInput = app!.querySelector<HTMLInputElement>("#offline-backup-file");
   backupInput?.addEventListener("change", () => { void handleOfflineBackupImport(backupInput); });
-  const sourceFileInput = app!.querySelector<HTMLInputElement>("#source-file-input");
-  sourceFileInput?.addEventListener("change", () => {
-    const file = sourceFileInput.files?.[0];
-    if (file) void handleSourceFileUpload(file);
-  });
   updateUsageCountdownDisplays();
   restoreGenerateFormSnapshot(generateFormSnapshot);
   document.body.classList.toggle("workflow-dialog-open", workflowPromptOpen);
