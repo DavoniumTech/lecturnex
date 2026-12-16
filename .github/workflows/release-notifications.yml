@@ -45,7 +45,7 @@ jobs:
           if [[ "$ACTIONS_ID_TOKEN_REQUEST_URL" == *'?'* ]]; then separator='&'; fi
           oidc_response="$(curl -fsS \
             -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "${OIDC_URL}${separator}audience=lecturenex-release-notify")"
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}${separator}audience=lecturenex-release-notify")"
           oidc_token="$(jq -r '.value // empty' <<< "$oidc_response")"
           if [ -z "$oidc_token" ]; then
             echo "GitHub did not issue the release-notification identity token."
