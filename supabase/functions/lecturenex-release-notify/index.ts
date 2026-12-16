@@ -90,7 +90,7 @@ Deno.serve(async (request: Request) => {
     }
 
     // Only announce a release after Cloudflare has published this exact commit to production.
-    const manifestResponse = await fetch(PRODUCTION_MANIFEST, { cache: "no-store" });
+    const manifestResponse = await fetch(`${PRODUCTION_MANIFEST}?release-check=${releaseId}`, { cache: "no-store" });
     if (!manifestResponse.ok) {
       return Response.json({ error: "production_release_manifest_unavailable" }, { status: 503 });
     }
