@@ -4418,3 +4418,22 @@ body > .notice.notice-floating {
   .lecturenex-guide-copy>strong{font-size:13px}
   .lecturenex-guide-copy p{font-size:10.5px}
 }
+
+
+.r2-connection-card {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0;
+  padding: 18px;
+  border: 1px solid var(--border, rgba(120,130,145,.22));
+  border-radius: 18px;
+  background: var(--surface-raised, var(--surface, #fff));
+}
+.r2-connection-copy { display: flex; align-items: flex-start; gap: 12px; }
+.r2-connection-copy > div { min-width: 0; }
+.r2-connection-copy strong { display: block; font-weight: 700; }
+.r2-connection-copy p { margin: 5px 0 9px; color: var(--text-muted, #68727d); line-height: 1.55; }
+.r2-connection-status { display: inline-flex; align-items: center; gap: 7px; font-size: .86rem; font-weight: 650; color: var(--text-muted, #68727d); }
+.r2-connection-status.connected { color: #16845b; }
+.r2-connection-card > small { color: var(--text-muted, #68727d); line-height: 1.5; }
+.r2-connection-card button { justify-self: start; }
