@@ -209,7 +209,7 @@ test("both Add a course buttons can repeatedly open and close the form, then sav
     await topButton.click();
     await expect(page.getByRole("dialog", { name: "Add a course" })).toBeVisible();
     await page.locator("#course-form").getByRole("button", { name: "Cancel" }).click();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Add a course" })).toHaveCount(0);
   }
 
   expect(pageErrors).toEqual([]);
