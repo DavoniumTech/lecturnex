@@ -2159,9 +2159,10 @@ function positionGuideHand(): void {
   const target = targets.find((candidate) => candidate.getClientRects().length > 0);
   if (!target) { pointer.style.display = "none"; return; }
   const rect = target.getBoundingClientRect();
+  const guideRect = tour.getBoundingClientRect();
   pointer.style.display = "block";
-  pointer.style.left = Math.max(8, Math.min(window.innerWidth - 46, rect.left + rect.width / 2 - 17)) + "px";
-  pointer.style.top = Math.max(8, Math.min(window.innerHeight - 54, rect.bottom - 38)) + "px";
+  pointer.style.left = (rect.left + rect.width / 2 - guideRect.left - 17) + "px";
+  pointer.style.top = (rect.bottom - guideRect.top - 38) + "px";
 }
 window.addEventListener("resize", positionGuideHand);
 window.addEventListener("scroll", positionGuideHand, true);
