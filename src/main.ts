@@ -2185,7 +2185,7 @@ async function handleSourceFileDelete(materialId: string): Promise<void> {
 
 function positionGuideHand(): void {
   const tour = app?.querySelector<HTMLElement>(".lecturenex-guide");
-  const pointer = tour?.querySelector<HTMLElement>(".lecturenex-guide-pointer");
+  const pointer = document.body.querySelector<HTMLElement>(".lecturenex-guide-pointer");
   if (!tour || !pointer) return;
   const targets = Array.from(app!.querySelectorAll<HTMLElement>(`[data-guide-target="${tour.dataset.guideTarget}"]`));
   const target = targets.find((candidate) => candidate.getClientRects().length > 0);
@@ -2223,7 +2223,10 @@ function render() {
     view = renderApp();
   }
   document.querySelector<HTMLElement>("body > .notice")?.remove();
+  document.body.querySelector<HTMLElement>(".lecturenex-guide-pointer")?.remove();
   app!.innerHTML = view + (appBootstrapping ? "" : cookieConsentView());
+  const guidePointer = app!.querySelector<HTMLElement>(".lecturenex-guide-pointer");
+  if (guidePointer) document.body.append(guidePointer);
   if (!appBootstrapping && currentUser && profile?.onboarding_completed && page === "home") {
     const showcaseKey = `lecturenex:premium-showcase-seen:${currentUser.id}`;
     if (!premiumShowcaseOpen) {
