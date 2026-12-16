@@ -46,7 +46,7 @@ Deno.serve(async (req: Request) => {
     const weekKey = isoWeekKey(now);
 
     const [profilesResult, documentsResult, entitlementsResult] = await Promise.all([
-      admin.from("profiles").select("id,preferred_name,created_at").limit(10000),
+      admin.from("profiles").select("id,preferred_name,created_at,updated_at").limit(10000),
       admin.from("generated_documents").select("owner_user_id,title,created_at").gte("created_at", sevenDaysAgo).limit(10000),
       admin.from("user_plan_entitlements").select("owner_user_id,plan_key,starts_at,ends_at,status").eq("status", "active").limit(10000),
     ]);
@@ -125,7 +125,7 @@ Deno.serve(async (req: Request) => {
       // Gentle plan-discovery reminders for free accounts after one and three inactive days.
       // The last sign-in is part of the idempotency key so a later inactive period can notify again.
       if (!activePaidUsers.has(profile.id)) {
-        const lastActivityAt = authUser.last_sign_in_at || authUser.created_at;
+        const lastActivityAt = profile.updated_at || authUser.last_sign_in_at || authUser.created_at;
         const inactiveDays = (now.getTime() - new Date(lastActivityAt).getTime()) / 86400000;
         const activityKey = new Date(lastActivityAt).toISOString().slice(0, 16);
         if (inactiveDays >= 3) {
