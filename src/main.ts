@@ -125,6 +125,8 @@ let workflowSourceText = "";
 let workflowSourceTitle = "";
 let workflowPromptOpen = false;
 let exportTarget: { title: string; content: string; documentType?: string; courseTitle?: string } | null = null;
+let exportAudience: "student" | "lecturer" = "student";
+let exportIncludeLecturerIdentity = false;
 let pendingShareFile: File | null = null;
 let exportInProgress = false;
 let connectionState: "online" | "offline" = navigator.onLine ? "online" : "offline";
@@ -1659,7 +1661,31 @@ function workflowDecisionSheet(): string {
 
 function exportDialogView(): string {
   if (!exportTarget) return "";
-  return '<div class="export-dialog-backdrop" role="presentation" data-action="close-export"><section class="export-dialog" role="dialog" aria-modal="true" aria-labelledby="export-dialog-title"><div class="export-dialog-top"><span class="export-dialog-icon">'+icon("presentation",22)+'</span><button type="button" class="icon-button small" data-action="close-export" aria-label="Close export options">'+icon("close",17)+'</button></div><span class="eyebrow">LECTURENEX PUBLISHING</span><h2 id="export-dialog-title">Export your academic work</h2><p class="export-dialog-copy">Choose a polished format ready to present, print or share with students.</p><div class="export-target-preview"><span>'+icon("file-text",17)+'</span><div><strong>'+escapeHtml(exportTarget.title)+'</strong><small>'+escapeHtml((exportTarget.documentType || "Academic material").replaceAll("_"," "))+'</small></div></div><div class="export-brand-choice"><span><strong>LECTURENEX identity included</strong><small>A discreet brand mark appears on every exported presentation and handout.</small></span></div><div class="export-format-list"><button type="button" class="export-format-option" data-action="export-slides"><span class="export-format-icon pptx">'+icon("presentation",21)+'</span><span><strong>PowerPoint slide deck</strong><small>Editable .pptx · 16:9 teaching slides</small></span><span class="export-format-arrow">'+icon("arrow",17)+'</span></button><button type="button" class="export-format-option" data-action="export-pdf"><span class="export-format-icon pdf">'+icon("file-text",21)+'</span><span><strong>PDF handout</strong><small>'+translateUiText("Multi-page A4 handout · Ready to print or share", uiLanguage)+'</small></span><span class="export-format-arrow">'+icon("arrow",17)+'</span></button></div><p class="export-dialog-footnote">Your content stays on this device while the file is prepared. Review academic content before sharing.</p></section></div>';
+  return `
+    <div class="export-dialog-backdrop" role="presentation" data-action="close-export">
+      <section class="export-dialog" role="dialog" aria-modal="true" aria-labelledby="export-dialog-title">
+        <div class="export-dialog-top"><span class="export-dialog-icon">${icon("presentation",22)}</span><button type="button" class="icon-button small" data-action="close-export" aria-label="Close export options">${icon("close",17)}</button></div>
+        <span class="eyebrow">LECTURENEX PUBLISHING</span>
+        <h2 id="export-dialog-title">Export your academic work</h2>
+        <p class="export-dialog-copy">Choose the edition that matches the people who will use this material.</p>
+        <div class="export-target-preview"><span>${icon("file-text",17)}</span><div><strong>${escapeHtml(exportTarget.title)}</strong><small>${escapeHtml((exportTarget.documentType || "Academic material").replaceAll("_"," "))}</small></div></div>
+        <div class="export-audience-choice" role="group" aria-label="Choose document edition">
+          <button type="button" class="export-audience-option ${exportAudience === "student" ? "is-selected" : ""}" data-action="select-export-audience" data-audience="student" aria-pressed="${exportAudience === "student"}"><strong>Student Edition</strong><small>Student-facing learning material; excludes lecturer-only notes and answer keys.</small></button>
+          <button type="button" class="export-audience-option ${exportAudience === "lecturer" ? "is-selected" : ""}" data-action="select-export-audience" data-audience="lecturer" aria-pressed="${exportAudience === "lecturer"}"><strong>Lecturer Edition</strong><small>Teaching notes, presenter guidance and assessment support where present in the source.</small></button>
+        </div>
+        <button type="button" class="export-identity-choice" data-action="toggle-export-identity" aria-pressed="${exportIncludeLecturerIdentity}">
+          <span class="export-identity-check">${exportIncludeLecturerIdentity ? icon("check",14) : ""}</span>
+          <span><strong>Include my lecturer name and institution</strong><small>Optional. Off by default, especially for student-facing handouts.</small></span>
+          <span class="export-identity-state">${exportIncludeLecturerIdentity ? "Included" : "Not included"}</span>
+        </button>
+        <div class="export-brand-choice"><span><strong>LECTURENEX publishing mark</strong><small>A discreet LECTURENEX mark remains on the exported file.</small></span></div>
+        <div class="export-format-list">
+          <button type="button" class="export-format-option" data-action="export-slides"><span class="export-format-icon pptx">${icon("presentation",21)}</span><span><strong>PowerPoint slide deck</strong><small>Editable .pptx · 16:9 teaching slides</small></span><span class="export-format-arrow">${icon("arrow",17)}</span></button>
+          <button type="button" class="export-format-option" data-action="export-pdf"><span class="export-format-icon pdf">${icon("file-text",21)}</span><span><strong>PDF handout</strong><small>${translateUiText("Multi-page A4 handout · Ready to print or share", uiLanguage)}</small></span><span class="export-format-arrow">${icon("arrow",17)}</span></button>
+        </div>
+        <p class="export-dialog-footnote">Your content stays on this device while the file is prepared. Review academic content before sharing.</p>
+      </section>
+    </div>`;
 }
 function guideView(): string {
   const t = (value: string) => translateUiText(value, uiLanguage);
@@ -3025,6 +3051,16 @@ app.addEventListener("click", async (event) => {
   }
 
   const action = button.dataset.action;
+  if (action === "select-export-audience") {
+    exportAudience = button.dataset.audience === "lecturer" ? "lecturer" : "student";
+    render();
+    return;
+  }
+  if (action === "toggle-export-identity") {
+    exportIncludeLecturerIdentity = !exportIncludeLecturerIdentity;
+    render();
+    return;
+  }
   if (action === "download-source-file") {
     if (button.dataset.id) void handleSourceFileDownload(button.dataset.id);
     return;
@@ -3753,7 +3789,7 @@ app.addEventListener("click", async (event) => {
     setNotice("Preparing your PowerPoint presentation…", "info", true);
     try {
       const { downloadPowerPoint } = await import("./lib/export");
-      pendingShareFile = await downloadPowerPoint({ ...targetForExport, lecturerName: profile?.preferred_name || profile?.full_name || undefined, institutionName: profile?.institution_name || undefined, includeBranding: true });
+      pendingShareFile = await downloadPowerPoint({ ...targetForExport, audience: exportAudience, lecturerName: exportIncludeLecturerIdentity ? (profile?.preferred_name || profile?.full_name || undefined) : undefined, institutionName: exportIncludeLecturerIdentity ? (profile?.institution_name || undefined) : undefined, includeLecturerIdentity: exportIncludeLecturerIdentity, includeBranding: true });
       exportInProgress = false;
       setNotice("Your editable PowerPoint is ready. Tap the share icon to send it to WhatsApp or another app.", "success", true);
     } catch (error) {
@@ -3768,7 +3804,7 @@ app.addEventListener("click", async (event) => {
     setNotice("Preparing your PDF handout…", "info", true);
     try {
       const { downloadHandoutPdf } = await import("./lib/export");
-      pendingShareFile = await downloadHandoutPdf({ ...targetForExport, lecturerName: profile?.preferred_name || profile?.full_name || undefined, institutionName: profile?.institution_name || undefined, includeBranding: true });
+      pendingShareFile = await downloadHandoutPdf({ ...targetForExport, audience: exportAudience, lecturerName: exportIncludeLecturerIdentity ? (profile?.preferred_name || profile?.full_name || undefined) : undefined, institutionName: exportIncludeLecturerIdentity ? (profile?.institution_name || undefined) : undefined, includeLecturerIdentity: exportIncludeLecturerIdentity, includeBranding: true });
       exportInProgress = false;
       setNotice("Your multi-page PDF handout is ready. Tap the share icon to send it to WhatsApp or another app.", "success", true);
     } catch (error) {
