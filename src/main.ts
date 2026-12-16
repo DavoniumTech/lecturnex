@@ -721,7 +721,7 @@ function premiumShowcaseView(): string {
     { plan: "pro", tag: "COMING WITH PRO", title: "Assessment Marking Studio", body: "Build rubric-led marking guidance, partial-credit suggestions and thoughtful feedback drafts. You always approve the final mark.", glyph: "clipboard", tone: "violet" },
     { plan: "pro", tag: "COMING WITH PRO", title: "Course Alignment Checker", body: "Connect learning outcomes, weekly topics, teaching activities and assessments. Spot gaps before they reach your students.", glyph: "workflow", tone: "blue" },
     { plan: "pro", tag: "PLANNED PRO BENEFIT", title: "More academic languages", body: "Create academic work in supported languages beyond English, while keeping the full application interface in your chosen language.", glyph: "graduation", tone: "mint" },
-    { plan: "pro", tag: "PLANNED PRO BENEFIT", title: "Voice-guided workspace", body: "Choose a prerecorded guide voice and follow spoken, visual walkthroughs through the key areas of your workspace.", glyph: "sparkles", tone: "amber" },
+    { plan: "pro", tag: "PRO + EXTENDED PRO BENEFIT", title: "Voice-guided workspace", body: "Choose a prerecorded guide voice and follow spoken, visual walkthroughs through the key areas of your workspace.", glyph: "sparkles", tone: "amber" },
     { plan: "extended_pro", tag: "COMING WITH EXTENDED PRO", title: "Research Evidence Assistant", body: "Discover, organise and evaluate academic evidence with clear source verification. No invented references.", glyph: "search", tone: "blue" },
     { plan: "extended_pro", tag: "COMING WITH EXTENDED PRO", title: "Advanced Academic Analytics", body: "Explore assessment results, grade distributions, question difficulty and topic coverage from your own data.", glyph: "workflow", tone: "violet" },
     { plan: "extended_pro", tag: "PLANNED EXTENDED PRO BENEFIT", title: "A larger academic workspace", body: "Get higher plan limits for courses, saved resources, active workflows and academic generation.", glyph: "library", tone: "mint" },
@@ -737,7 +737,7 @@ function premiumShowcaseView(): string {
       <div class="premium-carousel-viewport">
         <div class="premium-carousel-track">
           ${slides.map((slide,index)=>`
-            <article class="premium-feature-slide premium-tone-${slide.tone}" style="--slide-index:${index}">
+            <article class="premium-feature-slide premium-tone-${slide.tone}" style="--slide-index:${index}" data-action="open-premium-plan" data-plan-key="${slide.plan}" role="button" tabindex="0" aria-label="Explore ${slide.plan === "pro" ? "Pro" : "Extended Pro"} plan: ${slide.title}">
               <div class="premium-slide-orbit premium-orbit-one"></div><div class="premium-slide-orbit premium-orbit-two"></div>
               <div class="premium-slide-copy">
                 <span class="premium-slide-tag">${slide.tag}</span>
@@ -2698,10 +2698,19 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+app.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  const target = event.target instanceof Element ? event.target : null;
+  const slide = target?.closest<HTMLElement>(".premium-feature-slide[role='button']");
+  if (!slide || target?.closest("button")) return;
+  event.preventDefault();
+  slide.click();
+});
+
 app.addEventListener("click", async (event) => {
   const target = event.target instanceof Element ? event.target : null;
   if (target?.closest(".export-dialog") && !target.closest("button[data-action]")) return;
-  const button = target?.closest<HTMLElement>("[data-page], [data-settings-page], button[data-action], .export-dialog-backdrop, button[data-theme], button[data-accent], button[data-font-scale]");
+  const button = target?.closest<HTMLElement>("[data-page], [data-settings-page], [data-action], .export-dialog-backdrop, button[data-theme], button[data-accent], button[data-font-scale]");
   if (!target?.closest(".document-actions-menu")) {
     document.querySelectorAll<HTMLDetailsElement>(".document-actions-menu[open]").forEach((menu) => menu.removeAttribute("open"));
   }
