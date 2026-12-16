@@ -1318,6 +1318,8 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   });
   await page.goto("/");
   await expect(page.locator(".application-shell")).toBeVisible({ timeout:15000 });
+  const showcaseClose = page.locator(".premium-showcase-close");
+  if (await showcaseClose.isVisible().catch(() => false)) await showcaseClose.click();
   const creditPill = page.getByRole("button", { name: "View AI credits" });
   await expect(creditPill).toBeVisible();
   await creditPill.click();
