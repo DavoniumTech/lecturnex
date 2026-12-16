@@ -39,10 +39,26 @@ export async function listUploadedMaterials(): Promise<UploadedMaterial[]> {
 }
 
 export async function uploadSourceFile(file: File): Promise<UploadedMaterial> {
+  const extension = file.name.split(".").pop()?.toLowerCase() || "";
+  const extensionTypes: Record<string, string> = {
+    pdf: "application/pdf",
+    doc: "application/msword",
+    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ppt: "application/vnd.ms-powerpoint",
+    pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    xls: "application/vnd.ms-excel",
+    xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    txt: "text/plain",
+    csv: "text/csv",
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+  };
+  const mimeType = file.type || extensionTypes[extension] || "application/octet-stream";
   const ticket = await invokeStorage<UploadTicket>({
     action: "create-upload",
     filename: file.name,
-    mimeType: file.type || "application/octet-stream",
+    mimeType,
     size: file.size,
   });
   const response = await fetch(ticket.uploadUrl, {
@@ -56,7 +72,7 @@ export async function uploadSourceFile(file: File): Promise<UploadedMaterial> {
     materialId: ticket.materialId,
     objectKey: ticket.objectKey,
     filename: file.name,
-    mimeType: file.type,
+    mimeType,
     size: file.size,
     title: file.name,
   });
