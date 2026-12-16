@@ -1779,7 +1779,10 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && currentUser) { touchAccountActivity(); void refreshNotificationBadge(); }
 });
 window.setInterval(() => {
-  if (currentUser && navigator.onLine && document.visibilityState === "visible") void refreshNotificationBadge();
+  if (currentUser && navigator.onLine && document.visibilityState === "visible") {
+    touchAccountActivity();
+    void refreshNotificationBadge();
+  }
 }, 60_000);
 
 function notificationOptInPrompt(): string {
@@ -2325,7 +2328,7 @@ function touchAccountActivity(): void {
     lastActivityTouchUserId = currentUser.id;
     lastActivityTouchAt = 0;
   }
-  if (Date.now() - lastActivityTouchAt < 5 * 60 * 1000) return;
+  if (Date.now() - lastActivityTouchAt < 15 * 60 * 1000) return;
   lastActivityTouchAt = Date.now();
   const userId = currentUser.id;
   void supabase.from("profiles")
