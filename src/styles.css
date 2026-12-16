@@ -4021,3 +4021,30 @@ body > .notice.notice-floating {
 @media(prefers-reduced-motion:reduce) {
   .nexi-tour,.nexi-tour-mascot,.nexi-tour-spark,.nexi-tour-pointer,.nexi-tour-highlight { animation:none!important; }
 }
+
+
+/* Version update prompt and successful-release celebration. */
+.lecturenex-update-card {
+  position:fixed;z-index:1500;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));
+  display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;width:min(440px,calc(100vw - 28px));
+  padding:17px;border:1px solid rgba(91,207,194,.42);border-radius:21px;
+  color:#f7fbff;background:linear-gradient(145deg,rgba(16,39,53,.98),rgba(24,29,49,.98));
+  box-shadow:0 24px 80px rgba(0,0,0,.42),0 0 30px rgba(63,206,190,.13);backdrop-filter:blur(22px);
+  animation:nexi-tour-arrive .45s cubic-bezier(.18,.82,.22,1) both;
+}
+.lecturenex-update-mark {display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#8cebdc,#298e9a);color:#103d4b;font-size:24px;box-shadow:0 7px 18px rgba(57,199,183,.24)}
+.lecturenex-update-copy strong {display:block;font-size:15px;font-weight:850}
+.lecturenex-update-copy p {margin:5px 0;color:rgba(242,248,255,.76);font-size:12px;line-height:1.5}
+.lecturenex-update-status {color:#8ee7d8;font-size:10px;font-weight:800;letter-spacing:.04em}
+.lecturenex-update-actions {grid-column:2;display:flex;align-items:center;gap:12px;margin-top:2px}
+.lecturenex-update-button,.lecturenex-update-success button {min-height:36px;padding:8px 15px;border:0;border-radius:11px;background:linear-gradient(120deg,#65d8c8,#3ca9b1);color:#092e39;font-size:12px;font-weight:900;cursor:pointer}
+.lecturenex-update-button:disabled {opacity:.7;cursor:wait}
+.lecturenex-update-later {border:0;background:transparent;color:rgba(255,255,255,.7);font-size:11px;font-weight:750;cursor:pointer}
+.lecturenex-update-success {position:fixed;z-index:1600;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:25px;text-align:center;background:rgba(5,12,22,.82);backdrop-filter:blur(14px);animation:nexi-tour-arrive .35s ease both}
+.lecturenex-success-check {display:grid;place-items:center;width:76px;height:76px;margin-bottom:17px;border:2px solid #8be6d6;border-radius:50%;background:radial-gradient(circle,#b5fff0,#39a99c);color:#073b3b;font-size:39px;font-weight:900;box-shadow:0 0 0 12px rgba(92,224,203,.12),0 0 60px rgba(92,224,203,.38);animation:nexi-float 1.8s ease-in-out infinite}
+.lecturenex-update-success>strong {color:#fff;font-size:23px;font-weight:900}
+.lecturenex-update-success>p {max-width:320px;color:rgba(255,255,255,.75);font-size:13px;line-height:1.5}
+.lecturenex-celebration {position:absolute;inset:12% 10%;pointer-events:none}
+.lecturenex-celebration span {position:absolute;color:#9df3e2;font-size:28px;text-shadow:0 0 20px currentColor;animation:nexi-twinkle 1.2s ease-in-out infinite}
+.lecturenex-celebration span:nth-child(1){top:15%;left:20%}.lecturenex-celebration span:nth-child(2){top:28%;right:18%;animation-delay:.2s}.lecturenex-celebration span:nth-child(3){bottom:23%;left:25%;animation-delay:.4s}.lecturenex-celebration span:nth-child(4){bottom:17%;right:23%;animation-delay:.6s}.lecturenex-celebration span:nth-child(5){top:8%;right:40%;animation-delay:.8s}
+@media(max-width:600px){.lecturenex-update-card{right:12px;bottom:calc(14px + env(safe-area-inset-bottom));width:calc(100vw - 24px);padding:14px}.lecturenex-update-copy strong{font-size:14px}}
