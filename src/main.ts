@@ -599,7 +599,7 @@ function sidebar() {
       <div class="workspace-label">WORKSPACE</div>
       <nav class="side-nav" aria-label="Main navigation">
         ${navItems().map((item) => `
-          <button type="button" class="nav-item ${page === item.id ? "active" : ""}" data-page="${item.id}">
+          <button type="button" class="nav-item ${page === item.id ? "active" : ""}" data-page="${item.id}" data-guide-target="${item.id}">
             ${icon(item.glyph, 19)}<span>${item.label}</span>
             ${item.id === "create" ? '<span class="nav-new">AI</span>' : ""}
           </button>`).join("")}
@@ -625,7 +625,7 @@ function mobileNav() {
   return `
     <nav class="mobile-nav" aria-label="Mobile navigation">
       ${navItems().map((item) => `
-        <button type="button" class="mobile-nav-item ${page === item.id ? "active" : ""}" data-page="${item.id}">
+        <button type="button" class="mobile-nav-item ${page === item.id ? "active" : ""}" data-page="${item.id}" data-guide-target="${item.id}">
           ${icon(item.glyph, 21)}<span>${item.label}</span>
         </button>`).join("")}
     </nav>`;
@@ -766,7 +766,7 @@ function homeView() {
         <h2>Your academic work, <span>in one place.</span></h2>
         <p>Pick up where you left off or start something new.</p>
       </div>
-      <button type="button" class="button button-primary welcome-cta" data-page="create">${icon("sparkles", 18)} Create with AI</button>
+      <button type="button" class="button button-primary welcome-cta" data-page="create" data-guide-target="create">${icon("sparkles", 18)} Create with AI</button>
     </section>
     ${premiumShowcaseView()}
     <section class="stat-grid">
@@ -1801,6 +1801,34 @@ function notificationOptInPrompt(): string {
   </aside>`;
 }
 
+function onboardingTourView(): string {
+  if (!currentUser || !profile?.onboarding_completed || page === "admin") return "";
+  const key = `lecturenex:guided-tour:v1:${currentUser.id}`;
+  let step = 0;
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved === "done" || saved === "skipped") return "";
+    step = Math.max(0, Math.min(4, Number(saved || 0) || 0));
+  } catch { /* The tour remains available for this session. */ }
+  const steps = [
+    { title: "Welcome to your academic workspace", body: "I’m Nexi, your little workspace guide. I’ll show you the important areas. You can skip me whenever you like.", target: "home", next: "Show me around" },
+    { title: "Your courses", body: "Create and organise courses, then keep your teaching work connected to each course.", target: "courses", next: "Next: create work" },
+    { title: "Create with AI", body: "Prepare lecture notes, lesson plans, assessments and other academic materials from one workspace.", target: "create", next: "Next: your library" },
+    { title: "Your academic library", body: "Find and revisit the documents you have saved. Your work stays organised in one place.", target: "library", next: "Next: settings" },
+    { title: "Make LECTURENEX yours", body: "Manage your preferences, language, appearance and account settings here. You’re ready to explore!", target: "settings", next: "Finish tour" },
+  ];
+  const item = steps[step];
+  return `<aside class="nexi-tour" role="dialog" aria-live="polite" aria-label="LECTURENEX guided tour" data-tour-step="${step}" data-tour-target="${item.target}">
+    <div class="nexi-tour-mascot" aria-hidden="true">
+      <svg viewBox="0 0 96 88" role="img"><defs><linearGradient id="nexi-coat" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#9af0df"/><stop offset="1" stop-color="#39aeb2"/></linearGradient></defs>
+      <path d="M16 29 11 8l23 12M80 29 85 8 62 20" fill="#d5fff4" stroke="#4cbdb5" stroke-width="4" stroke-linejoin="round"/><path d="M17 33C17 13 31 5 48 5s31 8 31 28v25c0 17-14 25-31 25S17 75 17 58Z" fill="url(#nexi-coat)" stroke="#d8fff8" stroke-width="3"/><path d="M29 43c4-5 9-5 13 0M54 43c4-5 9-5 13 0" fill="none" stroke="#16465a" stroke-width="4" stroke-linecap="round"/><path d="M40 59q8 7 16 0" fill="none" stroke="#16465a" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="56" r="4" fill="#ffb7ad"/><circle cx="72" cy="56" r="4" fill="#ffb7ad"/><path d="m8 43-5-5m83 5 5-5" stroke="#ffe08a" stroke-width="3" stroke-linecap="round"/></svg>
+      <span class="nexi-tour-spark">✦</span>
+    </div>
+    <div class="nexi-tour-copy"><span class="nexi-tour-kicker">NEXI · YOUR LECTURENEX GUIDE · ${step+1}/5</span><strong>${item.title}</strong><p>${item.body}</p><div class="nexi-tour-actions"><button type="button" class="button button-primary" data-action="nexi-tour-next" data-next-step="${step+1}">${item.next}</button><button type="button" class="nexi-tour-skip" data-action="nexi-tour-skip">Skip tour</button></div></div>
+    <span class="nexi-tour-pointer" aria-hidden="true">➜</span>
+  </aside>`;
+}
+
 function renderApp(): string {
   const content: Record<Page, () => string> = {
     home: homeView,
@@ -1850,7 +1878,7 @@ function renderApp(): string {
       ${exportDialogView()}
     </div>
     ${flashNotice()}
-    ${notificationOptInPrompt()}`;
+    ${notificationOptInPrompt()}${onboardingTourView()}`;
 }
 
 function readCookieConsent(): CookieConsentChoice | null {
@@ -2015,6 +2043,11 @@ function render() {
   app!.innerHTML = view + (appBootstrapping ? "" : cookieConsentView());
   applyUiLanguage();
   syncLanguageControlSize();
+  const tour = app!.querySelector<HTMLElement>(".nexi-tour");
+  if (tour) {
+    const target = app!.querySelector<HTMLElement>(`[data-guide-target="${tour.dataset.tourTarget}"]`);
+    target?.classList.add("nexi-tour-highlight");
+  }
   const viewportToast = app!.querySelector<HTMLElement>(".notice");
   if (viewportToast) document.body.appendChild(viewportToast);
   const backupInput = app!.querySelector<HTMLInputElement>("#offline-backup-file");
@@ -2791,6 +2824,26 @@ app.addEventListener("click", async (event) => {
   }
 
   const action = button.dataset.action;
+  if (action === "nexi-tour-skip") {
+    if (currentUser) { try { localStorage.setItem(`lecturenex:guided-tour:v1:${currentUser.id}`, "skipped"); } catch { /* Session-only dismissal. */ } }
+    render();
+    return;
+  }
+  if (action === "nexi-tour-next") {
+    const nextStep = Number(button.dataset.nextStep || 0);
+    if (!currentUser || nextStep >= 5) {
+      if (currentUser) { try { localStorage.setItem(`lecturenex:guided-tour:v1:${currentUser.id}`, "done"); } catch { /* Session-only completion. */ } }
+      render();
+      return;
+    }
+    try { localStorage.setItem(`lecturenex:guided-tour:v1:${currentUser.id}`, String(nextStep)); } catch { /* Continue without persistence. */ }
+    const routes = ["home", "courses", "create", "library", "settings"];
+    page = routes[nextStep] as Page;
+    if (page === "settings") settingsSection = "overview";
+    writeNavigationHistory("push");
+    render();
+    return;
+  }
   if (action === "dismiss-push-prompt") {
     if (currentUser) localStorage.setItem(`lecturenex:push-prompt-dismissed:${currentUser.id}`, String(Date.now()));
     button.closest(".push-optin-toast")?.remove();
