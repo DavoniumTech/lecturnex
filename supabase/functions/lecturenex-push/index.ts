@@ -114,6 +114,13 @@ const templates: Record<string, EventTemplate> = {
     body: (p) => String(p.message || "There has been an important change to your LECTURENEX account. Review your account if you do not recognise this activity."),
     actionUrl: "https://lecturenex.davoniumtech.com/#settings",
   },
+  free_plan_reminder: {
+    category: "academic",
+    preference: "engagement_enabled",
+    title: "Keep growing with LECTURENEX Pro",
+    body: (p) => String(p.message || "You have more room to do with LECTURENEX. Explore Pro and Extended Pro to discover the premium academic tools being prepared for lecturers."),
+    actionUrl: "https://lecturenex.davoniumtech.com/#usage",
+  },
   academic_engagement: {
     category: "academic",
     preference: "engagement_enabled",
