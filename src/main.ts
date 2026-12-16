@@ -1068,7 +1068,7 @@ function libraryView() {
   const libraryPages = Math.max(1, Math.ceil(libraryTotal / LIBRARY_PAGE_SIZE));
   return `
     <section class="page-intro-row"><div><span class="eyebrow">YOUR ACADEMIC WORK</span><h2>Everything you've saved</h2><p>Return to a teaching document or continue developing an idea.</p></div><button class="button button-primary" data-page="create">${icon("plus", 17)} Create something</button></section>
-    <section class="source-files-card"><div class="source-files-heading"><div><span class="eyebrow">PRIVATE FILE STORAGE</span><h3>Uploaded source files</h3><p>Keep PDFs and teaching documents in your private LECTURENEX library.</p></div><label class="button button-secondary source-upload-label" for="source-file-input">${icon("upload",16)} ${sourceFileUploading ? "Uploading…" : "Upload a file"}</label><input id="source-file-input" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,application/pdf" ${sourceFileUploading ? "disabled" : ""} /></div>${uploadedMaterialsError ? `<p class="source-files-error">${escapeHtml(uploadedMaterialsError)}</p>` : ""}${uploadedMaterialsLoading ? `<p class="source-files-empty">Loading your uploaded files…</p>` : uploadedMaterials.length ? `<div class="source-file-list">${uploadedMaterials.map((file) => `<article class="source-file-row"><span class="source-file-icon">${icon("file",18)}</span><span class="source-file-copy"><strong>${escapeHtml(file.title)}</strong><small>${file.source_kind === "created_in_app" ? "LECTURENEX export" : "Uploaded file"} · ${((file.file_size_bytes || 0) / 1048576).toFixed(2)} MB</small></span><span class="source-file-actions"><button type="button" class="icon-button" data-action="download-source-file" data-id="${escapeHtml(file.id)}" aria-label="Download ${escapeHtml(file.title)}" title="Download">${icon("download",16)}</button><button type="button" class="icon-button" data-action="delete-source-file" data-id="${escapeHtml(file.id)}" aria-label="Delete ${escapeHtml(file.title)}" title="Delete">${icon("trash",16)}</button></span></article>`).join("")}</div>` : `<p class="source-files-empty">No uploaded source files yet. Upload a PDF or teaching document to keep it in your private library.</p>`}</section>
+    <section class="source-files-card"><div class="source-files-heading"><div><span class="eyebrow">PRIVATE FILE STORAGE</span><h3>Private files</h3><p>Keep uploaded teaching documents and exported academic files in your private LECTURENEX library.</p></div><label class="button button-secondary source-upload-label" for="source-file-input">${icon("upload",16)} ${sourceFileUploading ? "Uploading…" : "Upload a file"}</label><input id="source-file-input" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,application/pdf" ${sourceFileUploading ? "disabled" : ""} /></div>${uploadedMaterialsError ? `<p class="source-files-error">${escapeHtml(uploadedMaterialsError)}</p>` : ""}${uploadedMaterialsLoading ? `<p class="source-files-empty">Loading your uploaded files…</p>` : uploadedMaterials.length ? `<div class="source-file-list">${uploadedMaterials.map((file) => `<article class="source-file-row"><span class="source-file-icon">${icon("file",18)}</span><span class="source-file-copy"><strong>${escapeHtml(file.title)}</strong><small>${file.source_kind === "created_in_app" ? "LECTURENEX export" : "Uploaded file"} · ${((file.file_size_bytes || 0) / 1048576).toFixed(2)} MB</small></span><span class="source-file-actions"><button type="button" class="icon-button" data-action="download-source-file" data-id="${escapeHtml(file.id)}" aria-label="Download ${escapeHtml(file.title)}" title="Download">${icon("download",16)}</button><button type="button" class="icon-button" data-action="delete-source-file" data-id="${escapeHtml(file.id)}" aria-label="Delete ${escapeHtml(file.title)}" title="Delete">${icon("trash",16)}</button></span></article>`).join("")}</div>` : `<p class="source-files-empty">No private files yet. Upload a teaching document or save an exported PDF or PowerPoint here.</p>`}</section>
     <div class="library-toolbar"><div class="search-box">${icon("search", 17)}<input id="library-search" type="search" value="${escapeHtml(librarySearchQuery)}" placeholder="Search your saved work..." aria-label="Search documents"></div><span class="result-count">${libraryTotal} ${libraryTotal === 1 ? "document" : "documents"}</span></div>
     <div id="library-list">${documents.length ? `<div class="document-list library-list">${documents.map(documentRow).join("")}</div>` : librarySearchQuery ? '<div class="empty-search">No saved work matches that search.</div>' : emptyState("library", "Your library is empty", "When you create lecture notes, plans or assessments, they will be saved here.", "create", "Create your first document")}</div>
     ${libraryTotal > LIBRARY_PAGE_SIZE ? `<nav class="library-pagination" aria-label="Library pages"><span>${translateUiText("Page", uiLanguage)} ${libraryPage + 1} ${translateUiText("of", uiLanguage)} ${libraryPages}</span><div><button class="button button-secondary" type="button" data-action="library-page-prev" ${libraryPage <= 0 ? "disabled" : ""}>Previous</button><button class="button button-secondary" type="button" data-action="library-page-next" ${libraryPage + 1 >= libraryPages ? "disabled" : ""}>Next</button></div></nav>` : ""}`;
@@ -1689,7 +1689,7 @@ function exportDialogView(): string {
           <button type="button" class="export-format-option" data-action="export-slides"><span class="export-format-icon pptx">${icon("presentation",21)}</span><span><strong>PowerPoint slide deck</strong><small>Editable .pptx · 16:9 teaching slides</small></span><span class="export-format-arrow">${icon("arrow",17)}</span></button>
           <button type="button" class="export-format-option" data-action="export-pdf"><span class="export-format-icon pdf">${icon("file-text",21)}</span><span><strong>PDF handout</strong><small>${translateUiText("Multi-page A4 handout · Ready to print or share", uiLanguage)}</small></span><span class="export-format-arrow">${icon("arrow",17)}</span></button>
         </div>
-        <p class="export-dialog-footnote">Your content stays on this device while the file is prepared. Review academic content before sharing.</p>
+        <p class="export-dialog-footnote">Your file is prepared on this device. If selected, a private copy is then saved to Cloudflare R2. Review academic content before sharing.</p>
       </section>
     </div>`;
 }
@@ -3805,8 +3805,10 @@ app.addEventListener("click", async (event) => {
       if (exportSaveToLibrary) {
         try {
           await uploadGeneratedExport(pendingShareFile, targetForExport.title + " — " + (exportAudience === "student" ? "Student Edition" : "Lecturer Edition"), exportAudience);
-          uploadedMaterialsLoadedFor = null;
-          if (page === "library") void refreshUploadedMaterials();
+          if (currentUser) {
+            try { uploadedMaterials = await listUploadedMaterials(); uploadedMaterialsLoadedFor = currentUser.id; }
+            catch { uploadedMaterialsLoadedFor = null; }
+          }
           setNotice("Your PowerPoint was downloaded and saved privately to My Library.", "success", true);
         } catch (saveError) {
           setNotice("Your PowerPoint was downloaded, but its cloud copy could not be saved: " + (saveError instanceof Error ? saveError.message : "Please try again."), "error", true);
@@ -3831,8 +3833,10 @@ app.addEventListener("click", async (event) => {
       if (exportSaveToLibrary) {
         try {
           await uploadGeneratedExport(pendingShareFile, targetForExport.title + " — " + (exportAudience === "student" ? "Student Edition" : "Lecturer Edition"), exportAudience);
-          uploadedMaterialsLoadedFor = null;
-          if (page === "library") void refreshUploadedMaterials();
+          if (currentUser) {
+            try { uploadedMaterials = await listUploadedMaterials(); uploadedMaterialsLoadedFor = currentUser.id; }
+            catch { uploadedMaterialsLoadedFor = null; }
+          }
           setNotice("Your PDF was downloaded and saved privately to My Library.", "success", true);
         } catch (saveError) {
           setNotice("Your PDF was downloaded, but its cloud copy could not be saved: " + (saveError instanceof Error ? saveError.message : "Please try again."), "error", true);
