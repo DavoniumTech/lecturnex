@@ -76,7 +76,6 @@ Deno.serve(async (req: Request) => {
         if (event === "welcome") welcome++;
         else if (event === "weekly_digest") weekly++;
         else if (event === "academic_engagement") engagement++;
-      else if (event === "free_plan_reminder") freePlanReminders++;
         else if (event === "free_plan_reminder") freePlanReminders++;
         else if (event === "subscription_expired") expired++;
         return;
@@ -102,6 +101,7 @@ Deno.serve(async (req: Request) => {
       else if (event === "welcome") welcome++;
       else if (event === "weekly_digest") weekly++;
       else if (event === "academic_engagement") engagement++;
+      else if (event === "free_plan_reminder") freePlanReminders++;
       else if (event === "subscription_expired") expired++;
     };
 
