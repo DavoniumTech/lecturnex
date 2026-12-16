@@ -19,6 +19,36 @@ test("LECTURENEX handout export is professionally styled and always carries its 
   expect(hostile).toContain("&lt;img");
 });
 
+
+test("student and lecturer editions separate private teaching notes and keep lecturer identity opt-in", () => {
+  const content = "# Cell Biology\n\nStudent learning material.\n\n## Lecturer notes\nPrivate facilitation guidance.\n\n## Marking guide\nAward marks for accurate explanations.";
+  const student = buildHandoutHtml({
+    title: "Cell Biology",
+    content,
+    audience: "student",
+    lecturerName: "Test Lecturer",
+    institutionName: "Test University",
+    includeLecturerIdentity: false,
+  });
+  const lecturer = buildHandoutHtml({
+    title: "Cell Biology",
+    content,
+    audience: "lecturer",
+    lecturerName: "Test Lecturer",
+    institutionName: "Test University",
+    includeLecturerIdentity: true,
+  });
+  expect(student).toContain("STUDENT EDITION");
+  expect(student).not.toContain("Private facilitation guidance");
+  expect(student).not.toContain("Award marks for accurate explanations");
+  expect(student).not.toContain("Test Lecturer");
+  expect(student).not.toContain("Test University");
+  expect(lecturer).toContain("LECTURER EDITION");
+  expect(lecturer).toContain("Private facilitation guidance");
+  expect(lecturer).toContain("Test Lecturer");
+  expect(lecturer).toContain("Test University");
+});
+
 test("PDF handouts are generated locally and prepared for native phone sharing", () => {
   const exporter = readFileSync("src/lib/export.ts", "utf8");
   const application = readFileSync("src/main.ts", "utf8");
