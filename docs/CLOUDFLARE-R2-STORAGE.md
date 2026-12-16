@@ -22,7 +22,24 @@ The function accepts SUPABASE_ANON_KEY or the default key in SUPABASE_PUBLISHABL
 
 ## Bucket CORS
 
-For browser direct uploads, configure the R2 bucket CORS policy to allow https://lecturenex.davoniumtech.com (and a local development origin only while testing), method PUT, and request header Content-Type. Expose ETag only if a future client flow needs it. Keep public access and the r2.dev development URL disabled.
+For browser direct uploads and downloads, open the R2 bucket Settings → CORS Policy → Add CORS policy → JSON, then use this policy (remove the localhost origin after local development testing):
+
+```json
+[
+  {
+    "AllowedOrigins": [
+      "https://lecturenex.davoniumtech.com",
+      "http://localhost:5173"
+    ],
+    "AllowedMethods": ["PUT", "GET"],
+    "AllowedHeaders": ["Content-Type"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+Keep public access and the r2.dev development URL disabled. Browser presigned-URL requests still require a matching CORS policy; the signed URL itself does not bypass browser CORS.
 
 ## API actions
 
