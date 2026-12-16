@@ -718,14 +718,14 @@ function adminView(): string {
 
 function premiumShowcaseView(): string {
   const slides = [
-    { plan: "pro", tag: "PRO EXCLUSIVE", title: "Assessment Marking Studio", body: "Build rubric-led marking guidance, partial-credit suggestions and thoughtful feedback drafts. You always approve the final mark.", glyph: "clipboard", tone: "violet" },
-    { plan: "pro", tag: "PRO EXCLUSIVE", title: "Course Alignment Checker", body: "Connect learning outcomes, weekly topics, teaching activities and assessments. Spot gaps before they reach your students.", glyph: "workflow", tone: "blue" },
-    { plan: "pro", tag: "PRO BENEFIT", title: "More academic languages", body: "Create academic work in supported languages beyond English, while keeping the full application interface in your chosen language.", glyph: "graduation", tone: "mint" },
-    { plan: "pro", tag: "PRO BENEFIT", title: "Voice-guided workspace", body: "Choose a prerecorded guide voice and follow spoken, visual walkthroughs through the key areas of your workspace.", glyph: "sparkles", tone: "amber" },
-    { plan: "extended_pro", tag: "EXTENDED PRO EXCLUSIVE", title: "Research Evidence Assistant", body: "Discover, organise and evaluate academic evidence with clear source verification. No invented references.", glyph: "search", tone: "blue" },
-    { plan: "extended_pro", tag: "EXTENDED PRO EXCLUSIVE", title: "Advanced Academic Analytics", body: "Explore assessment results, grade distributions, question difficulty and topic coverage from your own data.", glyph: "chart", tone: "violet" },
-    { plan: "extended_pro", tag: "EXTENDED PRO BENEFIT", title: "A larger academic workspace", body: "Get higher plan limits for courses, saved resources, active workflows and academic generation.", glyph: "library", tone: "mint" },
-    { plan: "extended_pro", tag: "EXTENDED PRO BENEFIT", title: "More room for complex work", body: "Handle broader teaching and research workflows with the highest LECTURENEX plan allowance.", glyph: "sparkles", tone: "amber" },
+    { plan: "pro", tag: "COMING WITH PRO", title: "Assessment Marking Studio", body: "Build rubric-led marking guidance, partial-credit suggestions and thoughtful feedback drafts. You always approve the final mark.", glyph: "clipboard", tone: "violet" },
+    { plan: "pro", tag: "COMING WITH PRO", title: "Course Alignment Checker", body: "Connect learning outcomes, weekly topics, teaching activities and assessments. Spot gaps before they reach your students.", glyph: "workflow", tone: "blue" },
+    { plan: "pro", tag: "PLANNED PRO BENEFIT", title: "More academic languages", body: "Create academic work in supported languages beyond English, while keeping the full application interface in your chosen language.", glyph: "graduation", tone: "mint" },
+    { plan: "pro", tag: "PLANNED PRO BENEFIT", title: "Voice-guided workspace", body: "Choose a prerecorded guide voice and follow spoken, visual walkthroughs through the key areas of your workspace.", glyph: "sparkles", tone: "amber" },
+    { plan: "extended_pro", tag: "COMING WITH EXTENDED PRO", title: "Research Evidence Assistant", body: "Discover, organise and evaluate academic evidence with clear source verification. No invented references.", glyph: "search", tone: "blue" },
+    { plan: "extended_pro", tag: "COMING WITH EXTENDED PRO", title: "Advanced Academic Analytics", body: "Explore assessment results, grade distributions, question difficulty and topic coverage from your own data.", glyph: "workflow", tone: "violet" },
+    { plan: "extended_pro", tag: "PLANNED EXTENDED PRO BENEFIT", title: "A larger academic workspace", body: "Get higher plan limits for courses, saved resources, active workflows and academic generation.", glyph: "library", tone: "mint" },
+    { plan: "extended_pro", tag: "PLANNED EXTENDED PRO BENEFIT", title: "More room for complex work", body: "Handle broader teaching and research workflows with the highest LECTURENEX plan allowance.", glyph: "sparkles", tone: "amber" },
   ];
   const activePlan = accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free";
   return `
@@ -749,7 +749,7 @@ function premiumShowcaseView(): string {
             </article>`).join("")}
         </div>
       </div>
-      <div class="premium-showcase-foot"><span><i></i> Eight features · rotates automatically</span><button type="button" data-action="open-premium-plan" data-plan-key="pro">Compare plans ${icon("arrow",14)}</button></div>
+      <div class="premium-showcase-foot"><span><i></i> Eight premium feature previews · rotates automatically</span><button type="button" data-action="open-premium-plan" data-plan-key="pro">Compare plans ${icon("arrow",14)}</button></div>
     </section>`;
 }
 
