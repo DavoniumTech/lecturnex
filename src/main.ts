@@ -1888,7 +1888,7 @@ function onboardingTourView(): string {
       </div>
     </div>
     <button type="button" class="lecturenex-guide-close" data-action="guide-tour-dismiss" aria-label="Close guide">${icon("close",16)}</button>
-    <span class="lecturenex-guide-pointer" aria-hidden="true">👆</span>
+    <span class="lecturenex-guide-pointer" aria-hidden="true"><svg viewBox="0 0 48 58" focusable="false"><path d="M17 31V9a5 5 0 0 1 10 0v18l3.5-5a4.5 4.5 0 0 1 7.4 4.8l-3.2 6.4 2.5-2.4a4.2 4.2 0 0 1 6.4 5l-7.1 15A9.5 9.5 0 0 1 28 56h-9a9.5 9.5 0 0 1-8.2-4.7L4.6 40.8a4.5 4.5 0 0 1 7.3-5.2l5.1 6.1V31Z" fill="url(#guide-hand-fill)" stroke="#176fc0" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 10v18M13 37l5 5M31 27l-2 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/><defs><linearGradient id="guide-hand-fill" x1="8" y1="4" x2="39" y2="56" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".58" stop-color="#e7f4ff"/><stop offset="1" stop-color="#b7d9f4"/></linearGradient></defs></svg></span>
   </aside>`;
 }
 
