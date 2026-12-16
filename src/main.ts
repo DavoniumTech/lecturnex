@@ -50,6 +50,10 @@ if (!app) throw new Error("Application root element is missing.");
 
 let appBootstrapping = true;
 let onboardingGuideTimeout: number | null = null;
+let premiumShowcaseOpen = false;
+let premiumShowcaseTimeout: number | null = null;
+let premiumShowcaseInterval: number | null = null;
+let premiumShowcaseIndex = 0;
 let currentUser: { id: string; email?: string } | null = null;
 let profile: LecturerProfile | null = null;
 let courses: Course[] = [];
@@ -721,40 +725,51 @@ function adminView(): string {
 
 function premiumShowcaseView(): string {
   const slides = [
-    { plan: "pro", tag: "COMING WITH PRO", title: "Assessment Marking Studio", body: "Build rubric-led marking guidance, partial-credit suggestions and thoughtful feedback drafts. You always approve the final mark.", glyph: "clipboard", tone: "violet" },
-    { plan: "pro", tag: "COMING WITH PRO", title: "Course Alignment Checker", body: "Connect learning outcomes, weekly topics, teaching activities and assessments. Spot gaps before they reach your students.", glyph: "workflow", tone: "blue" },
-    { plan: "pro", tag: "PLANNED PRO BENEFIT", title: "More academic languages", body: "Create academic work in supported languages beyond English, while keeping the full application interface in your chosen language.", glyph: "graduation", tone: "mint" },
-    { plan: "pro", tag: "PRO + EXTENDED PRO BENEFIT", title: "Voice-guided workspace", body: "Choose a prerecorded guide voice and follow spoken, visual walkthroughs through the key areas of your workspace.", glyph: "sparkles", tone: "amber" },
-    { plan: "extended_pro", tag: "COMING WITH EXTENDED PRO", title: "Research Evidence Assistant", body: "Discover, organise and evaluate academic evidence with clear source verification. No invented references.", glyph: "search", tone: "blue" },
-    { plan: "extended_pro", tag: "COMING WITH EXTENDED PRO", title: "Advanced Academic Analytics", body: "Explore assessment results, grade distributions, question difficulty and topic coverage from your own data.", glyph: "workflow", tone: "violet" },
-    { plan: "extended_pro", tag: "PLANNED EXTENDED PRO BENEFIT", title: "A larger academic workspace", body: "Get higher plan limits for courses, saved resources, active workflows and academic generation.", glyph: "library", tone: "mint" },
-    { plan: "extended_pro", tag: "PLANNED EXTENDED PRO BENEFIT", title: "More room for complex work", body: "Handle broader teaching and research workflows with the highest LECTURENEX plan allowance.", glyph: "sparkles", tone: "amber" },
+    { plan: "pro", tag: "PRO EXCLUSIVE", title: "Assessment Marking Studio", body: "Build rubric-led marking guidance, partial-credit suggestions and thoughtful feedback drafts. You always approve the final mark.", glyph: "clipboard", tone: "violet", art: "assessment" },
+    { plan: "pro", tag: "PRO EXCLUSIVE", title: "Course Alignment Checker", body: "Connect learning outcomes, weekly topics, teaching activities and assessments. Spot gaps before they reach your students.", glyph: "workflow", tone: "blue", art: "alignment" },
+    { plan: "pro", tag: "PRO BENEFIT", title: "Academic language generation", body: "Prepare academic work in supported languages beyond English, while keeping your interface language choice.", glyph: "graduation", tone: "mint", art: "language" },
+    { plan: "pro", tag: "PRO BENEFIT", title: "Guided workspace", body: "Follow clear visual walkthroughs that help you discover the tools and complete everyday academic tasks.", glyph: "sparkles", tone: "amber", art: "guide" },
+    { plan: "extended_pro", tag: "EXTENDED PRO EXCLUSIVE", title: "Research Evidence Assistant", body: "Discover, organise and evaluate academic evidence with clear source verification. No invented references.", glyph: "search", tone: "blue", art: "research" },
+    { plan: "extended_pro", tag: "EXTENDED PRO EXCLUSIVE", title: "Advanced Academic Analytics", body: "Explore assessment results, grade distributions, question difficulty and topic coverage from your own data.", glyph: "workflow", tone: "violet", art: "analytics" },
+    { plan: "extended_pro", tag: "EXTENDED PRO BENEFIT", title: "Voice-guided workspace", body: "Choose from prerecorded guide voices and follow spoken, visual walkthroughs through your workspace.", glyph: "sparkles", tone: "amber", art: "voice" },
+    { plan: "extended_pro", tag: "EXTENDED PRO BENEFIT", title: "More room for complex work", body: "Get higher workspace allowances for broader teaching, research and academic workflows.", glyph: "library", tone: "mint", art: "workspace" },
   ];
   const activePlan = accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free";
   return `
-    <section class="premium-showcase" aria-label="Explore LECTURENEX premium features">
-      <div class="premium-showcase-head">
-        <div><span class="eyebrow">GO FURTHER WITH LECTURENEX</span><h2>More power for your academic work</h2><p>Explore what Pro and Extended Pro unlock.</p></div>
-        <span class="premium-current-plan">YOUR PLAN · ${activePlan}</span>
-      </div>
-      <div class="premium-carousel-viewport">
-        <div class="premium-carousel-track">
-          ${slides.map((slide,index)=>`
-            <article class="premium-feature-slide premium-tone-${slide.tone}" style="--slide-index:${index}" data-action="open-premium-plan" data-plan-key="${slide.plan}" role="button" tabindex="0" aria-label="Explore ${slide.plan === "pro" ? "Pro" : "Extended Pro"} plan: ${slide.title}">
-              <div class="premium-slide-orbit premium-orbit-one"></div><div class="premium-slide-orbit premium-orbit-two"></div>
-              <div class="premium-slide-copy">
-                <span class="premium-slide-tag">${slide.tag}</span>
-                <h3>${slide.title}</h3><p>${slide.body}</p>
-                <button type="button" class="premium-slide-cta" data-action="open-premium-plan" data-plan-key="${slide.plan}">Explore ${slide.plan === "pro" ? "Pro" : "Extended Pro"} <span>${icon("arrow",15)}</span></button>
-              </div>
-              <div class="premium-slide-art" aria-hidden="true"><span class="premium-art-halo"></span><span class="premium-art-icon">${icon(slide.glyph,40)}</span><span class="premium-art-spark premium-spark-a">✦</span><span class="premium-art-spark premium-spark-b">✧</span><span class="premium-art-ring"></span></div>
-              <span class="premium-slide-count">${String(index+1).padStart(2,"0")} / 08</span>
-            </article>`).join("")}
+    <div class="premium-showcase-backdrop" data-action="premium-showcase-dismiss" role="presentation">
+      <section class="premium-showcase premium-showcase-dialog" role="dialog" aria-modal="true" aria-label="Discover LECTURENEX plans">
+        <button class="premium-showcase-close" type="button" data-action="premium-showcase-dismiss" aria-label="Close premium showcase">${icon("close",19)}</button>
+        <div class="premium-showcase-head">
+          <div><span class="eyebrow">DISCOVER MORE WITH LECTURENEX</span><h2>More power for your academic work</h2><p>Explore the benefits available with Pro and Extended Pro.</p></div>
+          <span class="premium-current-plan">YOUR PLAN · ${activePlan}</span>
         </div>
-      </div>
-      <div class="premium-showcase-foot"><span><i></i> Eight premium feature previews · rotates automatically</span><button type="button" data-action="open-premium-plan" data-plan-key="pro">Compare plans ${icon("arrow",14)}</button></div>
-    </section>`;
+        <div class="premium-carousel-shell">
+          <button class="premium-carousel-edge premium-carousel-prev" type="button" data-action="premium-slide-prev" aria-label="Previous feature">${icon("arrow-left",18)}</button>
+          <div class="premium-carousel-viewport">
+            <div class="premium-carousel-track" data-premium-track>
+              ${slides.map((slide,index)=>`
+                <article class="premium-feature-slide premium-tone-${slide.tone}" data-premium-slide="${index}">
+                  <div class="premium-slide-orbit premium-orbit-one"></div><div class="premium-slide-orbit premium-orbit-two"></div>
+                  <div class="premium-slide-copy">
+                    <span class="premium-slide-tag">${slide.tag}</span>
+                    <h3>${slide.title}</h3><p>${slide.body}</p>
+                    <button type="button" class="premium-slide-cta" data-action="open-premium-plan" data-plan-key="${slide.plan}">Explore ${slide.plan === "pro" ? "Pro" : "Extended Pro"} <span>${icon("arrow",15)}</span></button>
+                  </div>
+                  <div class="premium-slide-art premium-art-${slide.art}" aria-hidden="true"><span class="premium-art-halo"></span><span class="premium-art-icon">${icon(slide.glyph,42)}</span><span class="premium-art-spark premium-spark-a">✦</span><span class="premium-art-spark premium-spark-b">✧</span><span class="premium-art-ring"></span><span class="premium-art-orbit"></span></div>
+                  <span class="premium-slide-count">${String(index+1).padStart(2,"0")} / 08</span>
+                </article>`).join("")}
+            </div>
+          </div>
+          <button class="premium-carousel-edge premium-carousel-next" type="button" data-action="premium-slide-next" aria-label="Next feature">${icon("arrow",18)}</button>
+        </div>
+        <div class="premium-showcase-controls" aria-label="Choose a feature">
+          ${slides.map((slide,index)=>`<button type="button" class="premium-carousel-dot${index===0?" is-active":""}" data-action="premium-slide-go" data-slide-index="${index}" aria-label="Show feature ${index+1}" aria-current="${index===0?"true":"false"}"></button>`).join("")}
+        </div>
+        <div class="premium-showcase-foot"><span><i></i> Eight feature previews · closes automatically in 30 seconds</span><button type="button" data-action="open-premium-plan" data-plan-key="pro">Compare plans ${icon("arrow",14)}</button></div>
+      </section>
+    </div>`;
 }
+
 
 function homeView() {
   const name = profile?.preferred_name || profile?.full_name || "Lecturer";
@@ -769,7 +784,6 @@ function homeView() {
       </div>
       <button type="button" class="button button-primary welcome-cta" data-page="create" data-guide-target="create">${icon("sparkles", 18)} Create with AI</button>
     </section>
-    ${premiumShowcaseView()}
     <section class="stat-grid">
       <article class="stat-card"><div class="stat-top"><span>Active courses</span><span class="stat-icon blue">${icon("book", 18)}</span></div><strong>${active}</strong><small>Courses you're teaching</small></article>
       <article class="stat-card"><div class="stat-top"><span>Saved documents</span><span class="stat-icon violet">${icon("file", 18)}</span></div><strong>${documents.length}</strong><small>Your growing academic library</small></article>
@@ -2025,6 +2039,26 @@ function restoreGenerateFormSnapshot(snapshot: GenerateFormSnapshot | null): voi
 
 let discardGenerateFormSnapshotOnNextRender = false;
 
+function updatePremiumShowcaseSlide(): void {
+  const track = document.querySelector<HTMLElement>("[data-premium-track]");
+  if (track) track.style.transform = `translate3d(-${premiumShowcaseIndex * 12.5}%,0,0)`;
+  document.querySelectorAll<HTMLButtonElement>(".premium-carousel-dot").forEach((dot,index) => {
+    const active = index === premiumShowcaseIndex;
+    dot.classList.toggle("is-active", active);
+    dot.setAttribute("aria-current", active ? "true" : "false");
+  });
+}
+function dismissPremiumShowcase(markSeen = true): void {
+  premiumShowcaseOpen = false;
+  if (premiumShowcaseTimeout !== null) window.clearTimeout(premiumShowcaseTimeout);
+  if (premiumShowcaseInterval !== null) window.clearInterval(premiumShowcaseInterval);
+  premiumShowcaseTimeout = null;
+  premiumShowcaseInterval = null;
+  document.querySelector(".premium-showcase-backdrop")?.remove();
+  if (markSeen && currentUser) {
+    try { sessionStorage.setItem(`lecturenex:premium-showcase-seen:${currentUser.id}`, "1"); } catch { /* Session storage is optional. */ }
+  }
+}
 function render() {
   const generateFormSnapshot = discardGenerateFormSnapshotOnNextRender ? null : captureGenerateFormSnapshot();
   discardGenerateFormSnapshotOnNextRender = false;
@@ -2047,6 +2081,32 @@ function render() {
   }
   document.querySelector<HTMLElement>("body > .notice")?.remove();
   app!.innerHTML = view + (appBootstrapping ? "" : cookieConsentView());
+  if (!appBootstrapping && currentUser && profile?.onboarding_completed && page === "home") {
+    const showcaseKey = `lecturenex:premium-showcase-seen:${currentUser.id}`;
+    if (!premiumShowcaseOpen) {
+      let alreadyShown = false;
+      try { alreadyShown = sessionStorage.getItem(showcaseKey) === "1"; } catch { /* Session storage is optional. */ }
+      if (!alreadyShown) {
+        premiumShowcaseOpen = true;
+        try { sessionStorage.setItem(showcaseKey, "1"); } catch { /* Continue without session persistence. */ }
+      }
+    }
+    if (premiumShowcaseOpen) {
+      app!.insertAdjacentHTML("beforeend", premiumShowcaseView());
+      updatePremiumShowcaseSlide();
+      if (premiumShowcaseTimeout === null) {
+        premiumShowcaseTimeout = window.setTimeout(() => dismissPremiumShowcase(), 30000);
+      }
+      if (premiumShowcaseInterval === null) {
+        premiumShowcaseInterval = window.setInterval(() => {
+          premiumShowcaseIndex = (premiumShowcaseIndex + 1) % 8;
+          updatePremiumShowcaseSlide();
+        }, 5000);
+      }
+    }
+  } else if (premiumShowcaseOpen && page !== "home") {
+    dismissPremiumShowcase(false);
+  }
   applyUiLanguage();
   syncLanguageControlSize();
   const tour = app!.querySelector<HTMLElement>(".lecturenex-guide");
@@ -2842,6 +2902,19 @@ app.addEventListener("click", async (event) => {
   }
 
   const action = button.dataset.action;
+  if (action === "premium-showcase-dismiss") {
+    if (event.target === button || button.classList.contains("premium-showcase-close")) dismissPremiumShowcase();
+    return;
+  }
+  if (action === "premium-slide-prev") {
+    premiumShowcaseIndex = (premiumShowcaseIndex + 7) % 8; updatePremiumShowcaseSlide(); return;
+  }
+  if (action === "premium-slide-next") {
+    premiumShowcaseIndex = (premiumShowcaseIndex + 1) % 8; updatePremiumShowcaseSlide(); return;
+  }
+  if (action === "premium-slide-go") {
+    premiumShowcaseIndex = Math.max(0,Math.min(7,Number(button.dataset.slideIndex || 0))); updatePremiumShowcaseSlide(); return;
+  }
   if (action === "guide-tour-dismiss") {
     if (onboardingGuideTimeout !== null) { window.clearTimeout(onboardingGuideTimeout); onboardingGuideTimeout = null; }
     if (currentUser) { try { localStorage.setItem(`lecturenex:guided-tour:v2:${currentUser.id}`, "skipped"); } catch { /* Session-only dismissal. */ } }
