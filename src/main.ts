@@ -12,7 +12,7 @@ import { submitLecturerFeedback } from "./lib/feedback";
 import { getResumableWorkflow, listAcademicWorkflows, renderAcademicWorkflowProgress, workflowStageLabel, type AcademicWorkflowSummary } from "./lib/workflow";
 import { renderUsagePage } from "./pages/usage";
 import { UI_LANGUAGES, translateUiText, type UiLanguage } from "./lib/i18n";
-import { listUploadedMaterials, uploadSourceFile, uploadGeneratedExport, getUploadedMaterialDownload, deleteUploadedMaterial, type UploadedMaterial } from "./lib/storage";
+import { listUploadedMaterials, uploadSourceFile, uploadGeneratedExport, getUploadedMaterialDownload, deleteUploadedMaterial, checkCloudflareR2Connection, type UploadedMaterial } from "./lib/storage";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES, enablePushNotifications, disablePushNotifications,
   loadNotificationPreferences, saveNotificationPreferences, listNotifications,
@@ -1214,6 +1214,7 @@ function settingsView() {
           <div class="offline-settings-row"><span class="offline-settings-dot ${navigator.onLine ? "online" : "offline"}"></span><div><strong>${navigator.onLine ? "You are connected" : "You are currently offline"}</strong><small>${offlineAccess ? "Read-only offline access is active. Sign in again when connected to sync changes." : "Your latest successful sync is stored on this device for offline reading."}</small></div></div>
           <div class="offline-settings-stats"><div><strong>${courses.length}</strong><span>Cached courses</span></div><div><strong>${documents.length}</strong><span>Cached library items</span></div><div><strong>${getOfflineDrafts().length}</strong><span>Offline drafts</span></div></div>
           <p class="field-help">Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.</p>
+          <div class="r2-connection-card"><div class="r2-connection-copy"><span class="settings-symbol">${icon("cloud", 20)}</span><div><strong>Private cloud file storage</strong><p>LECTURENEX uses Cloudflare R2 for private copies of uploaded files and generated PDFs or PowerPoint presentations saved to My Library.</p><span class="r2-connection-status" id="r2-connection-status" role="status">Connection not checked on this visit</span></div></div><button type="button" class="button button-secondary" data-action="check-r2-connection">${icon("refresh-cw",15)} Check Cloudflare connection</button><small>Only your signed-in account can request access to its files. This check verifies the private bucket through Supabase; it does not expose storage credentials.</small></div>
           <div class="offline-storage-card">
             <div><strong>Last successful workspace sync</strong><p>${escapeHtml(lastWorkspaceSyncLabel())}</p></div>
             <div><strong>Device storage</strong><p>${escapeHtml(offlineStorageUsageLabel)}</p><small>${escapeHtml(offlineStoragePersistenceLabel)}</small></div>
@@ -3769,6 +3770,24 @@ app.addEventListener("click", async (event) => {
         input.checked = task.sourceDocumentIds.includes(input.value);
       });
     }));
+  } else if (action === "check-r2-connection") {
+    button.disabled = true;
+    button.textContent = "Checking secure storage…";
+    try {
+      const result = await checkCloudflareR2Connection();
+      const status = document.querySelector<HTMLElement>("#r2-connection-status");
+      if (result.ok && result.provider === "cloudflare-r2" && result.privateBucket) {
+        if (status) { status.textContent = "Connected · Cloudflare R2 private bucket verified"; status.classList.add("connected"); }
+        setNotice("Cloudflare R2 is connected. The private bucket responded successfully.", "success");
+      } else {
+        if (status) { status.textContent = "Connection could not be verified"; status.classList.remove("connected"); }
+        setNotice("Cloudflare R2 did not return a valid connection confirmation.", "error");
+      }
+    } catch (error) {
+      const status = document.querySelector<HTMLElement>("#r2-connection-status");
+      if (status) { status.textContent = "Not connected · " + friendlyError(error); status.classList.remove("connected"); }
+      setNotice("Cloudflare R2 connection failed: " + friendlyError(error), "error");
+    } finally { button.disabled = false; button.textContent = "Check Cloudflare connection"; }
   } else if (action === "check-offline-storage") {
     await inspectOfflineStorage();
     render();
