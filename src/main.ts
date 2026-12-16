@@ -224,6 +224,7 @@ const iconPaths: Record<string, string> = {
   settings: '<path d="M12 2.8 14 4l2.2-.2.9 2.1 2.1.9-.2 2.2 1.2 2-1.2 2 .2 2.2-2.1.9-.9 2.1-2.2-.2-2 1.2-2-1.2-2.2.2-.9-2.1-2.1-.9.2-2.2-1.2-2 1.2-2-.2-2.2 2.1-.9.9-2.1 2.2.2z"/><circle cx="12" cy="12" r="3.2"/>',
   file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
   workflow: '<rect x="3" y="4" width="7" height="6" rx="1"/><rect x="14" y="14" width="7" height="6" rx="1"/><path d="M10 7h4a2 2 0 0 1 2 2v5M14 17h-4a2 2 0 0 1-2-2V10"/>',
+  award: '<circle cx="12" cy="8" r="5"/><path d="m8.5 12-1.2 9 4.7-2.8 4.7 2.8-1.2-9"/><path d="m10 8 1.3 1.3L14 6.8"/>',
   "file-check": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 14l2.2 2.2L16 10.5"/>',
   "shield-check": '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
   clipboard: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6a1.5 1.5 0 0 0-3-1 1.5 1.5 0 0 0-3 1ZM9 11h6M9 15h6"/>',
