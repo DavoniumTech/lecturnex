@@ -155,6 +155,8 @@ test.beforeEach(async ({ page }) => {
 
   await page.goto("/");
   await expect(page.locator(".application-shell")).toBeVisible({ timeout: 15000 });
+  const showcaseClose = page.locator(".premium-showcase-close");
+  if (await showcaseClose.isVisible().catch(() => false)) await showcaseClose.click();
   await page.locator('[data-page="courses"]:visible').first().click();
   await expect(page.getByRole("heading", { name: "Your courses" })).toBeVisible();
 });
