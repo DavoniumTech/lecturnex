@@ -5,7 +5,7 @@ import { createCourse, deleteDocument, getDashboardData, getProfile, listCourses
 import { generateAcademicWork } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
-import { getOfflineDrafts, hydrateOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, clearOfflineDrafts, importOfflineDraftBackup, type OfflineDraft, type OfflineTaskPayload } from "./lib/offline";
+import { getOfflineDrafts, hydrateOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, clearOfflineDrafts, type OfflineDraft, type OfflineTaskPayload } from "./lib/offline";
 import { readWorkspaceSnapshot, saveWorkspaceSnapshot, clearWorkspaceSnapshots } from "./lib/cache";
 import { DEFAULT_ACCOUNT_USAGE, formatCreditCountdown, loadAccountUsage } from "./lib/usage";
 import { submitLecturerFeedback } from "./lib/feedback";
@@ -1081,7 +1081,7 @@ function offlineView() {
   return `
     <section class="page-intro-row">
       <div><span class="eyebrow">PRIVATE · THIS DEVICE ONLY</span><h2>Your offline space</h2><p>A private place for unfinished AI task forms and quick teaching notes you want to continue later.</p></div>
-      <div class="offline-page-actions"><span class="offline-status-pill">${navigator.onLine ? "Online" : "Offline"} · Saved on this device</span><button type="button" class="button button-secondary" data-action="export-offline-backup">${icon("download", 16)} Export drafts</button><button type="button" class="button button-secondary" data-action="import-offline-backup">${icon("upload", 16)} Import drafts</button><input id="offline-backup-file" type="file" accept=".json,application/json" hidden /></div>
+      <div class="offline-page-actions"><span class="offline-status-pill">${navigator.onLine ? "Online" : "Offline"} · Saved on this device</span></div>
     </section>
     <div class="offline-purpose-grid"><article class="offline-purpose-card"><strong>Save a task offline</strong><p>Stores task settings only. Resume later and generate when online. Saving does not use AI credits.</p></article><article class="offline-purpose-card"><strong>Keep quick notes</strong><p>Capture ideas and reminders privately. They do not automatically sync to My Library.</p></article><article class="offline-purpose-card"><strong>My Library is different</strong><p>Completed documents are saved to your account. Previously synced Library items can be read offline; cloud edits need internet.</p></article></div><div class="offline-info"><span>${icon("shield-check", 17)}</span><div><strong>Private local storage</strong><p>Drafts stay in this browser and are not sent to AI. This storage is not encrypted by LECTURENEX. Avoid confidential student records or unpublished examinations. Signing out clears local drafts.</p></div></div>
     <section class="offline-editor-card">
@@ -2279,8 +2279,6 @@ function render() {
   }
   const viewportToast = app!.querySelector<HTMLElement>(".notice");
   if (viewportToast) document.body.appendChild(viewportToast);
-  const backupInput = app!.querySelector<HTMLInputElement>("#offline-backup-file");
-  backupInput?.addEventListener("change", () => { void handleOfflineBackupImport(backupInput); });
   updateUsageCountdownDisplays();
   restoreGenerateFormSnapshot(generateFormSnapshot);
   document.body.classList.toggle("workflow-dialog-open", workflowPromptOpen);
@@ -3680,30 +3678,6 @@ app.addEventListener("click", async (event) => {
     } catch {
       setNotice("This browser could not save the offline task. Check available device storage.", "error");
     }
-  } else if (action === "export-offline-backup") {
-    const backup = {
-      product: "LECTURENEX",
-      schemaVersion: 1,
-      exportedAt: new Date().toISOString(),
-      drafts: getOfflineDrafts(),
-    };
-    try {
-      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "lecturenex-offline-drafts-" + new Date().toISOString().slice(0, 10) + ".json";
-      link.style.display = "none";
-      document.body.append(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setNotice("Your offline notes and task drafts have been exported. This file does not include your Supabase courses or library. Keep it somewhere private.", "success");
-    } catch {
-      setNotice("The offline backup could not be exported on this device.", "error");
-    }
-  } else if (action === "import-offline-backup") {
-    document.querySelector<HTMLInputElement>("#offline-backup-file")?.click();
   } else if (action === "resume-offline-task") {
     const draft = getOfflineDrafts().find((item) => item.id === button.dataset.id);
     if (!draft?.taskPayload) {
@@ -4444,24 +4418,6 @@ app.addEventListener("submit", async (event) => {
     }
   }
 });
-
-async function handleOfflineBackupImport(input: HTMLInputElement): Promise<void> {
-  const file = input.files?.[0];
-  if (!file) return;
-  input.value = "";
-  if (file.size > 2 * 1024 * 1024) {
-    setNotice("This backup is larger than 2 MB. Choose a smaller LECTURENEX offline drafts backup.", "error");
-    return;
-  }
-  try {
-    const importedCount = await importOfflineDraftBackup(JSON.parse(await file.text()));
-    offlineDraftPage = 0;
-    offlineDrafts = getOfflineDrafts();
-    setNotice(importedCount + " offline drafts imported to this browser. They have not been uploaded to Supabase.", "success");
-  } catch (error) {
-    setNotice(error instanceof Error ? error.message : "This backup could not be imported.", "error");
-  }
-}
 
 // Handle change events at document level so hidden file inputs outside the app root still import reliably.
 document.addEventListener("change", async (event) => {
