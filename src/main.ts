@@ -640,8 +640,11 @@ function header() {
         <span class="connection-indicator ${connectionState === "online" ? "is-online" : "is-offline"}" data-connection-indicator role="img" aria-label="${connectionState === "online" ? "Online" : "Offline"}" title="${connectionState === "online" ? "Online" : "Offline"}"></span>
       </div>
       <div class="topbar-heading">
-        <span class="eyebrow">THE ACADEMIC NEXUS · ${page.toUpperCase()}</span>
-        <h1>${escapeHtml(pageTitle)}</h1>
+        ${page !== "home" && !(page === "settings" && settingsSection !== "overview") ? `<button type="button" class="icon-button topbar-back-button" data-action="navigate-back" aria-label="Go back" title="Go back">${icon("arrow-left", 18)}</button>` : ""}
+        <div class="topbar-heading-copy">
+          <span class="eyebrow">THE ACADEMIC NEXUS · ${page.toUpperCase()}</span>
+          <h1>${escapeHtml(pageTitle)}</h1>
+        </div>
       </div>
       <div class="topbar-actions">
         <div class="topbar-date">${new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date())}</div>
@@ -2718,6 +2721,24 @@ app.addEventListener("click", async (event) => {
   }
 
   const action = button.dataset.action;
+  if (action === "navigate-back") {
+    if (page === "courses" && selectedCourseId) {
+      selectedCourseId = null;
+      writeNavigationHistory("push");
+      render();
+    } else if (page === "usage" && usageSection !== "overview") {
+      usageSection = "overview";
+      usageFaqIndex = 0;
+      usageFaqPage = 0;
+      writeNavigationHistory("push");
+      render();
+    } else if (page === "privacy" || page === "terms") {
+      navigate(legalReturnPage);
+    } else {
+      navigate("home");
+    }
+    return;
+  }
   if (action === "dismiss-push-prompt") {
     if (currentUser) localStorage.setItem(`lecturenex:push-prompt-dismissed:${currentUser.id}`, String(Date.now()));
     button.closest(".push-optin-toast")?.remove();
@@ -4023,7 +4044,13 @@ document.addEventListener("change", async (event) => {
     if (currentUser && profile && navigator.onLine && !offlineAccess) {
       try {
         const preferences = { ...(profile.preferences || {}), uiLanguage };
-        profile = await saveProfile(currentUser.id, { preferences });
+        const savedProfile = await saveProfile(currentUser.id, { preferences });
+        // Preserve the most recently selected language if two saves finish out of order.
+        const latestLanguage = uiLanguage;
+        profile = {
+          ...savedProfile,
+          preferences: { ...(savedProfile.preferences || {}), uiLanguage: latestLanguage },
+        };
         localStorage.setItem(profileCacheKey(currentUser.id), JSON.stringify(profile));
       } catch {
         setNotice("The language is saved on this device but could not be synced to your account.", "info");
