@@ -2191,10 +2191,13 @@ function positionGuideHand(): void {
   const target = targets.find((candidate) => candidate.getClientRects().length > 0);
   if (!target) { pointer.style.display = "none"; return; }
   const rect = target.getBoundingClientRect();
-  const guideRect = tour.getBoundingClientRect();
   pointer.style.display = "block";
-  pointer.style.left = (rect.left + rect.width / 2 - guideRect.left - 17) + "px";
-  pointer.style.top = (rect.bottom - guideRect.top - 38) + "px";
+  // The hand is viewport-fixed, not trapped inside the small guide card.
+  // This lets it visibly point at controls anywhere in the app.
+  const left = Math.min(window.innerWidth - 54, Math.max(8, rect.left + rect.width / 2 - 19));
+  const top = Math.min(window.innerHeight - 66, Math.max(8, rect.bottom - 43));
+  pointer.style.left = left + "px";
+  pointer.style.top = top + "px";
 }
 window.addEventListener("resize", positionGuideHand);
 window.addEventListener("scroll", positionGuideHand, true);
