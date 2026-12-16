@@ -3805,6 +3805,8 @@ app.addEventListener("click", async (event) => {
       if (exportSaveToLibrary) {
         try {
           await uploadGeneratedExport(pendingShareFile, targetForExport.title + " — " + (exportAudience === "student" ? "Student Edition" : "Lecturer Edition"), exportAudience);
+          uploadedMaterialsLoadedFor = null;
+          if (page === "library") void refreshUploadedMaterials();
           setNotice("Your PowerPoint was downloaded and saved privately to My Library.", "success", true);
         } catch (saveError) {
           setNotice("Your PowerPoint was downloaded, but its cloud copy could not be saved: " + (saveError instanceof Error ? saveError.message : "Please try again."), "error", true);
@@ -3829,6 +3831,8 @@ app.addEventListener("click", async (event) => {
       if (exportSaveToLibrary) {
         try {
           await uploadGeneratedExport(pendingShareFile, targetForExport.title + " — " + (exportAudience === "student" ? "Student Edition" : "Lecturer Edition"), exportAudience);
+          uploadedMaterialsLoadedFor = null;
+          if (page === "library") void refreshUploadedMaterials();
           setNotice("Your PDF was downloaded and saved privately to My Library.", "success", true);
         } catch (saveError) {
           setNotice("Your PDF was downloaded, but its cloud copy could not be saved: " + (saveError instanceof Error ? saveError.message : "Please try again."), "error", true);
