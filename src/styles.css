@@ -4396,3 +4396,25 @@ body > .notice.notice-floating {
   42%{transform:translate(5px,8px) rotate(-2deg) scale(.94)}
   60%{transform:translate(2px,2px) rotate(-5deg) scale(1.02)}
 }
+
+/* Compact guided tip card, with the hand remaining independently anchored to its target. */
+.lecturenex-guide{
+  grid-template-columns:48px minmax(0,1fr);
+  gap:11px;width:min(370px,calc(100vw - 28px));
+  padding:14px 43px 14px 14px;border-radius:19px;
+  background:linear-gradient(145deg,rgba(10,35,47,.985),rgba(19,35,54,.99));
+  box-shadow:0 18px 54px rgba(0,0,0,.32),0 0 0 1px rgba(255,255,255,.08) inset,0 0 26px rgba(65,210,193,.13);
+}
+.lecturenex-guide-mark{width:46px;height:48px;border-radius:14px}
+.lecturenex-guide-mark svg{width:34px;height:34px}
+.lecturenex-guide-copy>strong{font-size:14px;line-height:1.28}
+.lecturenex-guide-copy p{font-size:11px;line-height:1.48;margin:6px 0 10px}
+.lecturenex-guide-actions .button{min-height:33px;padding:7px 12px;font-size:10px}
+.lecturenex-guide-dismiss{font-size:10px}
+@media(max-width:600px){
+  .lecturenex-guide{right:12px;bottom:calc(86px + env(safe-area-inset-bottom));grid-template-columns:42px minmax(0,1fr);gap:9px;padding:12px 39px 12px 12px;width:calc(100vw - 24px);border-radius:17px}
+  .lecturenex-guide-mark{width:41px;height:43px;border-radius:13px}
+  .lecturenex-guide-mark svg{width:30px;height:30px}
+  .lecturenex-guide-copy>strong{font-size:13px}
+  .lecturenex-guide-copy p{font-size:10.5px}
+}
