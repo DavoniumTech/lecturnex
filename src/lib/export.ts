@@ -9,6 +9,8 @@ export interface AcademicExportMetadata {
   institutionName?: string;
   courseTitle?: string;
   includeBranding?: boolean;
+  includeLecturerIdentity?: boolean;
+  audience?: "student" | "lecturer";
 }
 
 interface ContentBlock {
@@ -159,7 +161,7 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
       : { cover: "10243A", coverText: "FFFFFF", coverMuted: "D4E1EC", badgeFill: "FFFFFF", badgeText: "FFFFFF", ink: "15283D", canvas: "F7F9FC", accent: "176FC0", teal: "27A7A1", card: "FFFFFF", text: "33465A", muted: "738197" };
   const pptx = new pptxgen();
   pptx.layout = "LAYOUT_WIDE";
-  pptx.author = metadata.lecturerName || "LECTURENEX";
+  pptx.author = metadata.includeLecturerIdentity ? (metadata.lecturerName || "LECTURENEX") : "LECTURENEX";
   pptx.company = "Davonium Technologies";
   pptx.subject = metadata.documentType || "Academic teaching material";
   pptx.title = metadata.title;
@@ -176,19 +178,19 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
     slideNumber: { x: 12.3, y: 7.12, w: 0.45, h: 0.18, color: "738197", fontFace: "Aptos", fontSize: 8, align: "right" },
   });
 
-  const brand = true;
+  const brand = metadata.includeBranding !== false;
   const cover = pptx.addSlide();
   cover.background = { color: palette.cover };
   cover.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.18, h: 7.5, line: { color: palette.teal, transparency: 100 }, fill: { color: palette.teal } });
   cover.addShape(pptx.ShapeType.ellipse, { x: 9.55, y: -1.55, w: 5.1, h: 5.1, line: { color: "1E4564", transparency: 100 }, fill: { color: "1E4564", transparency: 12 } });
   cover.addShape(pptx.ShapeType.ellipse, { x: 10.7, y: 4.75, w: 3.4, h: 3.4, line: { color: "27A7A1", transparency: 100 }, fill: { color: "27A7A1", transparency: 72 } });
-  cover.addText((metadata.documentType || "ACADEMIC TEACHING MATERIAL").replaceAll("_", " ").toUpperCase(), {
+  cover.addText((metadata.documentType || "ACADEMIC TEACHING MATERIAL").replaceAll("_", " ").toUpperCase() + "  ·  " + (metadata.audience === "lecturer" ? "LECTURER EDITION" : "STUDENT EDITION"), {
     x: 0.9, y: 1.1, w: 8.8, h: 0.32, fontFace: "Aptos", fontSize: 11, bold: true, charSpacing: 2.1, color: "70D4CD", margin: 0,
   });
   cover.addText(metadata.title, {
     x: 0.88, y: 1.75, w: 10.7, h: 1.65, fontFace: "Aptos Display", fontSize: 32, bold: true, color: palette.coverText, breakLine: false, margin: 0.02, valign: "middle", fit: "shrink",
   });
-  const details = [metadata.courseTitle, metadata.institutionName, metadata.lecturerName].filter(Boolean);
+  const details = [metadata.courseTitle, ...(metadata.includeLecturerIdentity ? [metadata.institutionName, metadata.lecturerName] : [])].filter(Boolean);
   if (details.length) cover.addText(details.join("  ·  "), {
     x: 0.92, y: 3.75, w: 10.6, h: 0.55, fontFace: "Aptos", fontSize: 13, color: palette.coverMuted, margin: 0, breakLine: false, fit: "shrink",
   });
@@ -197,7 +199,8 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
   if (brand) cover.addText("LECTURENEX", { x: 0.92, y: 6.88, w: 2.4, h: 0.22, fontFace: "Aptos", fontSize: 9, bold: true, charSpacing: 1.7, color: palette.coverMuted, margin: 0 });
   cover.addText("Academic material prepared for teaching and learning", { x: 7.15, y: 6.88, w: 5.15, h: 0.22, fontFace: "Aptos", fontSize: 8, color: palette.coverMuted, align: "right", margin: 0 });
 
-  const groups = makeSlideGroups(slideContent, metadata.documentType === "presentation_deck");
+  const audienceContent = prepareAudienceMarkdown(slideContent, metadata.audience || "student");
+  const groups = makeSlideGroups(audienceContent, metadata.documentType === "presentation_deck");
   for (let index = 0; index < groups.length; index += 1) {
     const group = groups[index];
     const slide = pptx.addSlide("LECTURENEX_BODY");
@@ -250,7 +253,7 @@ export async function createPowerPointBlob(metadata: AcademicExportMetadata): Pr
 }
 
 export async function downloadPowerPoint(metadata: AcademicExportMetadata): Promise<File> {
-  const blob = await createPowerPointBlob({ ...metadata, includeBranding: true });
+  const blob = await createPowerPointBlob({ ...metadata, includeBranding: metadata.includeBranding !== false });
   const filename = safeFilename(metadata.title) + ".pptx";
   const file = new File([blob], filename, { type: blob.type });
   const url = URL.createObjectURL(file);
@@ -264,18 +267,33 @@ export async function downloadPowerPoint(metadata: AcademicExportMetadata): Prom
   return file;
 }
 
-function stripPresentationNotesForHandout(markdown: string): string {
+function prepareAudienceMarkdown(markdown: string, audience: "student" | "lecturer" = "student"): string {
   const source = String(markdown || "").replace(/^\s*<!--LECTURENEX_THEME:(classic|minimal|vibrant)-->\s*/i, "");
+  if (audience === "lecturer") return source;
   const output: string[] = [];
-  let skippingNotes = false;
+  let skippedHeadingLevel = 0;
+  let skippingPresenterNotes = false;
   for (const line of source.split(/\r?\n/)) {
+    const heading = line.match(/^\s*(#{1,6})\s+(.+?)\s*#*$/);
+    if (heading) {
+      const level = heading[1].length;
+      if (skippedHeadingLevel && level <= skippedHeadingLevel) skippedHeadingLevel = 0;
+      if (skippedHeadingLevel) continue;
+      if (/^(?:lecturer|instructor|presenter)\s+(?:notes?|guidance)|^(?:marking|grading)\s+(?:guide|rubric)|^(?:model\s+answers?|answer\s+key|solutions?)\b/i.test(heading[2].trim())) {
+        skippedHeadingLevel = level;
+        skippingPresenterNotes = false;
+        continue;
+      }
+      skippingPresenterNotes = false;
+    }
+    if (skippedHeadingLevel) continue;
     if (/^\s*(?:\*\*)?presenter notes?(?:\*\*)?:/i.test(line)) {
-      skippingNotes = true;
+      skippingPresenterNotes = true;
       continue;
     }
-    if (skippingNotes) {
-      if (!line.trim()) { skippingNotes = false; continue; }
-      if (/^\s*#{1,6}\s/.test(line)) skippingNotes = false;
+    if (skippingPresenterNotes) {
+      if (!line.trim()) { skippingPresenterNotes = false; continue; }
+      if (/^\s*#{1,6}\s/.test(line)) skippingPresenterNotes = false;
       else continue;
     }
     output.push(line);
@@ -284,9 +302,10 @@ function stripPresentationNotesForHandout(markdown: string): string {
 }
 
 export function buildHandoutHtml(metadata: AcademicExportMetadata): string {
-  const brand = true;
+  const brand = metadata.includeBranding !== false;
   const safeTitle = metadata.title.replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[character] || character));
-  const details = [metadata.courseTitle, metadata.institutionName, metadata.lecturerName].filter(Boolean).join(" · ");
+  const details = [metadata.courseTitle, ...(metadata.includeLecturerIdentity ? [metadata.institutionName, metadata.lecturerName] : [])].filter(Boolean).join(" · ");
+  const editionLabel = metadata.audience === "lecturer" ? "LECTURER EDITION" : "STUDENT EDITION";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeTitle}</title><style>
     :root{color-scheme:light;--ink:#182b40;--muted:#5e6e80;--blue:#176fc0;--teal:#159a98;--line:#dce5ee;--paper:#fff;--soft:#f3f7fb}
     *{box-sizing:border-box}body{margin:0;background:#eaf0f6;color:var(--ink);font:16px/1.7 Arial,Helvetica,sans-serif}
@@ -317,7 +336,7 @@ export function buildHandoutHtml(metadata: AcademicExportMetadata): string {
     .footer{border-top:1px solid var(--line);margin-top:28px;padding-top:10px;color:#8291a3;font-size:9px;display:flex;justify-content:space-between}
     @page{size:A4;margin:14mm} @media print{html,body{width:100%;height:auto;background:#fff}.sheet{width:auto;max-width:none;margin:0;padding:0;border:0;box-shadow:none}.cover{min-height:0;padding:16px 0 24px;margin-bottom:22px;page-break-after:avoid}.footer{position:static;background:#fff}a{color:inherit;text-decoration:none}}
     @media(max-width:640px){.sheet{padding:28px 24px;margin:12px auto;width:calc(100% - 24px)}h1{font-size:29px}}
-  </style></head><body><main class="sheet"><header class="cover"><div class="eyebrow">${escapeHtml((metadata.documentType || "Academic teaching material").replaceAll("_", " "))}</div><h1>${safeTitle}</h1><div class="meta">${details.replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[character] || character))}</div>${brand ? '<div class="brand">LECTURENEX · ACADEMIC WORKSPACE</div>' : ""}</header><article class="content">${markdownToHtml(stripPresentationNotesForHandout(metadata.content))}</article><footer class="footer"><span>${brand ? "Prepared with LECTURENEX" : "Academic teaching material"}</span><span>Review content before distribution</span></footer></main></body></html>`;
+  </style></head><body><main class="sheet"><header class="cover"><div class="eyebrow">${escapeHtml((metadata.documentType || "Academic teaching material").replaceAll("_", " "))} · ${editionLabel}</div><h1>${safeTitle}</h1><div class="meta">${details.replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[character] || character))}</div>${brand ? '<div class="brand">LECTURENEX · ACADEMIC WORKSPACE</div>' : ""}</header><article class="content">${markdownToHtml(prepareAudienceMarkdown(metadata.content, metadata.audience || "student"))}</article><footer class="footer"><span>${brand ? "Prepared with LECTURENEX" : "Academic teaching material"}</span><span>Review content before distribution</span></footer></main></body></html>`;
 }
 
 /**
