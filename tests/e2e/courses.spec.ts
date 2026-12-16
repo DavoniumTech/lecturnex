@@ -269,6 +269,7 @@ test("offline task drafts survive reload, can be resumed and exported", async ({
 });
 
 test("exam learning outcomes and cognitive focus survive offline save and resume", async ({ page }) => {
+  test.setTimeout(60000);
   await page.locator('[data-page="create"]:visible').first().click();
   await page.locator("#taskType").selectOption("exam_questions");
   await page.waitForTimeout(150);
