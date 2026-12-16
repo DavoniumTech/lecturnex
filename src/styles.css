@@ -4278,3 +4278,33 @@ body > .notice.notice-floating {
   .plan-medal-emblem,.plan-medal-emblem::before,.plan-medal-emblem::after,
   .lecturenex-guide-pointer,.premium-showcase-backdrop,.premium-showcase-dialog { animation:none!important;transition:none!important; }
 }
+
+
+/* Clear, print-ready audience selection for student and lecturer editions. */
+.export-audience-choice { display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0 11px; }
+.export-audience-option {
+  display:grid;gap:6px;min-width:0;padding:13px;text-align:left;
+  border:1px solid var(--line-strong);border-radius:13px;background:var(--surface-2);
+  color:var(--text);cursor:pointer;transition:border-color .18s ease,background .18s ease,transform .18s ease;
+}
+.export-audience-option strong { font-size:13px;font-weight:900; }
+.export-audience-option small { color:var(--muted);font-size:10px;line-height:1.45; }
+.export-audience-option.is-selected { border-color:var(--blue);background:var(--blue-soft);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 12%,transparent); }
+.export-audience-option:hover { transform:translateY(-1px); }
+.export-identity-choice {
+  display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;margin:0 0 12px;
+  border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);
+  text-align:left;cursor:pointer;
+}
+.export-identity-check { display:grid;place-items:center;flex:0 0 22px;width:22px;height:22px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface-2);color:#fff; }
+.export-identity-choice[aria-pressed="true"] .export-identity-check { background:var(--green);border-color:var(--green); }
+.export-identity-choice>span:nth-child(2) { display:grid;gap:3px;min-width:0;flex:1; }
+.export-identity-choice strong { font-size:11px;font-weight:850; }
+.export-identity-choice small { color:var(--muted);font-size:10px;line-height:1.4; }
+.export-identity-state { color:var(--muted);font-size:9px;font-weight:800;white-space:nowrap; }
+@media(max-width:560px) {
+  .export-audience-choice { grid-template-columns:1fr; }
+  .export-audience-option { padding:11px; }
+  .export-identity-choice { align-items:flex-start; }
+  .export-identity-state { padding-top:4px; }
+}
