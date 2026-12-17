@@ -4551,3 +4551,6 @@ body > .notice.notice-floating {
 /* Keep guidance decorative: only its explicit Skip control receives taps. */
 .lecturenex-guide,.lecturenex-guide *{pointer-events:none!important}
 .lecturenex-guide .lecturenex-guide-actions button{pointer-events:auto!important}
+
+/* The carousel is driven by its accessible next/previous/dot controls and timed index. */
+.premium-carousel-track{animation:none!important;transition:transform .62s cubic-bezier(.2,.72,.18,1)!important;will-change:transform}
