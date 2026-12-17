@@ -78,12 +78,10 @@ test("PDF handouts are generated locally and prepared for native phone sharing",
   expect(headers).toContain("web-share=(self)");
 });
 
-test("premium showcase remains removed from the workspace", () => {
+test("automatic premium showcase remains removed from the workspace", () => {
   const application = readFileSync("src/main.ts", "utf8");
-  const styles = readFileSync("src/styles.css", "utf8");
   expect(application).not.toContain("function premiumShowcaseView()");
-  expect(application).not.toContain('action === "open-premium-plan"');
-  expect(styles).not.toContain("@keyframes lecturenex-premium-rotate");
+  expect(application).not.toContain("premium-showcase-modal");
 });
 
 test("free-plan reminders are opt-out aware and idempotent at one and three inactive days", () => {
