@@ -149,6 +149,7 @@ let noticeTimer: number | null = null;
 let noticeTimerKey = "";
 let welcomeDismissTimer: number | null = null;
 let contextHelpDismissTimer: number | null = null;
+let contextHelpStep = 0;
 let cookiePreferencesOpen = false;
 const COOKIE_CONSENT_KEY = "lecturenex-cookie-consent-v1";
 const THEME_USER_CHOICE_KEY = "lecturnex-theme-user-choice-v1";
@@ -1803,37 +1804,35 @@ function welcomeCard(): string {
   if (!currentUser || !profile?.onboarding_completed) return "";
   const key = `lecturenex:welcome-card-v2:${currentUser.id}`;
   if (localStorage.getItem(key) === "1") return "";
+  if (page !== "home") return "";
   return `<section class="first-visit-welcome" aria-labelledby="first-visit-welcome-title">
-    <div class="first-visit-welcome-heading"><span class="first-visit-welcome-icon">${icon("sparkles",21)}</span><div><span class="eyebrow">A GOOD PLACE TO START</span><h2 id="first-visit-welcome-title">Welcome to your academic workspace</h2><p>LECTURENEX brings course organisation, teaching preparation and assessment work together.</p></div></div>
+    <span class="welcome-decoration welcome-decoration-one" aria-hidden="true">✦</span><span class="welcome-decoration welcome-decoration-two" aria-hidden="true">✧</span><span class="welcome-decoration welcome-decoration-three" aria-hidden="true">✦</span>
+    <div class="first-visit-welcome-heading"><span class="first-visit-welcome-icon">${icon("sparkles",21)}</span><div><span class="eyebrow">YOUR ACADEMIC WORKSPACE</span><h2 id="first-visit-welcome-title">Welcome to LECTURENEX</h2><p>One thoughtful workspace for preparing, organising and sharing your academic work.</p></div></div>
     <div class="first-visit-actions">
-      <button type="button" class="first-visit-action" data-page="create" data-welcome-dismiss="1"><span>${icon("sparkles",18)}</span><strong>Prepare teaching material</strong><small>Create notes, lesson plans or assessments.</small></button>
-      <button type="button" class="first-visit-action" data-page="courses" data-welcome-dismiss="1"><span>${icon("book",18)}</span><strong>Organise your courses</strong><small>Keep teaching work grouped by course.</small></button>
-      <button type="button" class="first-visit-action" data-page="library" data-welcome-dismiss="1"><span>${icon("library",18)}</span><strong>Explore your library</strong><small>Return to documents you've already saved.</small></button>
+      <button type="button" class="first-visit-action" data-page="create" data-welcome-dismiss="1"><span>${icon("sparkles",18)}</span><strong>Create teaching material</strong><small>Prepare lecture notes, lesson plans and assessments.</small></button>
+      <button type="button" class="first-visit-action" data-page="courses" data-welcome-dismiss="1"><span>${icon("book",18)}</span><strong>Organise courses</strong><small>Keep teaching materials grouped by course.</small></button>
+      <button type="button" class="first-visit-action" data-page="library" data-welcome-dismiss="1"><span>${icon("library",18)}</span><strong>Save and revisit work</strong><small>Find your completed academic documents.</small></button>
+      <button type="button" class="first-visit-action" data-page="offline" data-welcome-dismiss="1"><span>${icon("wifi-off",18)}</span><strong>Keep working offline</strong><small>Access saved notes and your last-synced workspace.</small></button>
     </div>
-    <div class="first-visit-welcome-footer"><span>You can revisit this introduction in Settings → Guidance &amp; insights.</span><button type="button" class="button button-secondary" data-action="dismiss-welcome">Got it</button></div>
+    <div class="first-visit-welcome-footer"><span>Need this later? Find the welcome guide in Settings → Guidance &amp; insights.</span><button type="button" class="button button-secondary" data-action="dismiss-welcome">Skip introduction</button></div>
   </section>`;
 }
 
 function contextualHelpMarkup(): string {
-  if (!currentUser || !["home","courses","create","library","offline","notifications"].includes(page)) return "";
-  if (page === "home" && !localStorage.getItem(`lecturenex:welcome-card-v2:${currentUser.id}`)) return "";
-  const tips: Partial<Record<Page,{title:string;body:string}>> = {
-    home: { title:"A simple way to begin", body:"Choose one task to prepare, or add a course first if you prefer to organise your teaching by subject." },
-    courses: { title:"Keep related work together", body:"Create a course with its title and optional course code. You can connect new teaching materials to it when you create them." },
-    create: { title:"Make the output fit its audience", body:"Choose Student Edition for student-facing material or Lecturer Edition for private teaching guidance. Review the result before sharing it." },
-    library: { title:"Your saved academic work", body:"Completed documents appear here. Search by title, open a document to edit it, or export a copy when you are ready." },
-    offline: { title:"What works offline", body:"Quick notes and unfinished task settings stay on this device. AI generation and cloud changes need an internet connection." },
-    notifications: { title:"Your update history", body:"In-app notifications stay here. Browser push is optional and only starts after you choose Enable and grant permission." },
-  };
-  const tip = tips[page];
-  if (!tip) return "";
-  const key = `lecturenex:context-help:${currentUser.id}:${page}`;
+  if (!currentUser || page !== "home") return "";
+  if (localStorage.getItem(`lecturenex:welcome-card-v2:${currentUser.id}`) !== "1") return "";
+  const key = `lecturenex:context-help:${currentUser.id}:home`;
   if (localStorage.getItem(key) === "1") return "";
-  return `<aside class="context-help-card" data-help-key="${page}" aria-label="Helpful tip for this page">
-    <span class="context-help-icon">${icon("info",18)}</span>
-    <div class="context-help-copy"><strong>${translateUiText(tip.title,uiLanguage)}</strong><p>${translateUiText(tip.body,uiLanguage)}</p></div>
-    <button type="button" class="context-help-more" data-page="settings">Open Settings</button>
-    <button type="button" class="icon-button context-help-dismiss" data-action="dismiss-context-help" data-help-key="${page}" aria-label="Dismiss tip" title="Dismiss tip">${icon("close",15)}</button>
+  const steps = [
+    { title:"Start from your dashboard", body:"Your homepage brings your courses, recent academic work and key actions together in one calm overview.", position:"tour-step-top-right", number:"01" },
+    { title:"Choose the work you need", body:"Use the action cards to prepare teaching materials, assessments and research support when you are ready.", position:"tour-step-bottom-left", number:"02" },
+    { title:"Your workspace, your pace", body:"Your saved library, courses and offline notes stay organised. Open Settings whenever you need help or want to revisit this guide.", position:"tour-step-center", number:"03" },
+  ];
+  const step = steps[Math.min(contextHelpStep, steps.length - 1)];
+  return `<aside class="context-help-card ${step.position}" data-help-key="home" role="status" aria-live="polite" aria-label="Homepage guidance">
+    <span class="context-help-icon">${icon("sparkles",18)}</span>
+    <div class="context-help-copy"><span class="context-tour-count">GUIDANCE ${step.number} / 03</span><strong>${step.title}</strong><p>${step.body}</p></div>
+    <button type="button" class="context-help-dismiss" data-action="dismiss-context-help" data-help-key="home" aria-label="Skip guidance" title="Skip guidance">Skip</button>
   </aside>`;
 }
 
@@ -2074,17 +2073,22 @@ function render() {
         if (currentUser) localStorage.setItem(`lecturenex:welcome-card-v2:${currentUser.id}`, "1");
         welcomeCard.classList.add("is-leaving");
         window.setTimeout(() => welcomeCard.remove(), 260);
-      }, 120000);
+      }, 10000);
     }
     const contextCard = app!.querySelector<HTMLElement>(".context-help-card");
-    if (contextCard && contextHelpDismissTimer === null) {
+    if (contextCard && contextHelpDismissTimer === null && page === "home") {
       contextHelpDismissTimer = window.setTimeout(() => {
         contextHelpDismissTimer = null;
-        const helpKey = contextCard.dataset.helpKey;
-        if (currentUser && helpKey) localStorage.setItem(`lecturenex:context-help:${currentUser.id}:${helpKey}`, "1");
-        contextCard.classList.add("is-leaving");
-        window.setTimeout(() => contextCard.remove(), 260);
-      }, 120000);
+        if (page !== "home" || !currentUser) return;
+        if (contextHelpStep < 2) {
+          contextHelpStep += 1;
+          render();
+        } else {
+          localStorage.setItem(`lecturenex:context-help:${currentUser.id}:home`, "1");
+          contextHelpStep = 0;
+          render();
+        }
+      }, 3200);
     }
   }
   applyUiLanguage();
@@ -2493,6 +2497,8 @@ function navigate(next: Page) {
     history.back();
     return;
   }
+  if (contextHelpDismissTimer !== null && next !== "home") window.clearTimeout(contextHelpDismissTimer);
+  if (next !== "home") { contextHelpDismissTimer = null; contextHelpStep = 0; }
   if (next === "privacy" || next === "terms") legalReturnPage = page;
   if (next === "settings") settingsSection = "overview";
   if (next === "usage") { usageSection = "overview"; usageFaqIndex = 0; usageFaqPage = 0; planComparisonPage = 0; }
@@ -2876,17 +2882,21 @@ app.addEventListener("click", async (event) => {
   } else if (action === "replay-welcome") {
     if (!currentUser) return;
     localStorage.removeItem(`lecturenex:welcome-card-v2:${currentUser.id}`);
+    localStorage.removeItem(`lecturenex:context-help:${currentUser.id}:home`);
+    contextHelpStep = 0;
     page = "home"; selectedCourseId = null; selectedDocument = null;
     writeNavigationHistory("push"); render(); return;
   } else if (action === "reset-context-help") {
     if (!currentUser) return;
-    for (const helpPage of ["home","courses","create","library","offline","notifications"]) localStorage.removeItem(`lecturenex:context-help:${currentUser.id}:${helpPage}`);
+    localStorage.removeItem(`lecturenex:context-help:${currentUser.id}:home`);
+    contextHelpStep = 0;
     page = "home"; selectedCourseId = null; selectedDocument = null;
     writeNavigationHistory("push"); render(); return;
   } else if (action === "dismiss-context-help") {
-    if (currentUser && button.dataset.helpKey) localStorage.setItem(`lecturenex:context-help:${currentUser.id}:${button.dataset.helpKey}`, "1");
+    if (currentUser) localStorage.setItem(`lecturenex:context-help:${currentUser.id}:home`, "1");
     if (contextHelpDismissTimer !== null) window.clearTimeout(contextHelpDismissTimer);
     contextHelpDismissTimer = null;
+    contextHelpStep = 0;
     render(); return;
   } else if (action === "dismiss-install-invite") {
     if (currentUser) localStorage.setItem(`lecturenex:install-invite-dismissed:${currentUser.id}`, "1");
