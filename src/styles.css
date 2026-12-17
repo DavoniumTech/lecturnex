@@ -4529,3 +4529,21 @@ body > .notice.notice-floating {
 .lecturenex-guide,.lecturenex-guide *{pointer-events:auto!important}
 .lecturenex-guide{pointer-events:none!important}
 .lecturenex-guide button{pointer-events:auto!important}
+
+
+/* Contextual first-run guidance: four short cards, one at a time, always skippable. */
+.lecturenex-guide{width:min(350px,calc(100vw - 28px))!important;max-width:350px!important;padding:0!important;border-radius:20px!important;transition:top .42s cubic-bezier(.2,.8,.2,1),right .42s cubic-bezier(.2,.8,.2,1),bottom .42s cubic-bezier(.2,.8,.2,1),left .42s cubic-bezier(.2,.8,.2,1),transform .42s ease!important;box-shadow:0 24px 64px rgba(24,18,48,.25),0 0 0 1px rgba(255,255,255,.75) inset!important}
+.lecturenex-guide-copy{padding:17px 19px 13px!important}
+.lecturenex-guide-copy>strong{font-size:16px!important;margin:6px 22px 5px 0!important}
+.lecturenex-guide-copy>p{font-size:12px!important;line-height:1.55!important}
+.lecturenex-guide-actions{justify-content:flex-end!important;margin-top:10px!important}
+.lecturenex-guide-actions button{border:0!important;background:rgba(91,48,135,.09)!important;color:#60358a!important;border-radius:999px!important;padding:7px 13px!important;min-height:30px!important;font-size:11px!important;font-weight:850!important}
+.guide-place-top-right{top:calc(env(safe-area-inset-top,0px) + 78px)!important;right:16px!important;left:auto!important;bottom:auto!important}
+.guide-place-top-left{top:calc(env(safe-area-inset-top,0px) + 78px)!important;left:16px!important;right:auto!important;bottom:auto!important}
+.guide-place-bottom-left{bottom:calc(104px + env(safe-area-inset-bottom,0px))!important;left:16px!important;right:auto!important;top:auto!important}
+.guide-place-bottom-right{bottom:calc(104px + env(safe-area-inset-bottom,0px))!important;right:16px!important;left:auto!important;top:auto!important}
+@media(max-width:600px){
+ .lecturenex-guide{width:min(330px,calc(100vw - 28px))!important}
+ .guide-place-top-right,.guide-place-top-left{top:calc(env(safe-area-inset-top,0px) + 68px)!important}
+ .guide-place-bottom-left,.guide-place-bottom-right{bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
+}
