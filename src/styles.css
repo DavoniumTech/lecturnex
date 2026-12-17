@@ -4547,3 +4547,7 @@ body > .notice.notice-floating {
  .guide-place-top-right,.guide-place-top-left{top:calc(env(safe-area-inset-top,0px) + 68px)!important}
  .guide-place-bottom-left,.guide-place-bottom-right{bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
 }
+
+/* Keep guidance decorative: only its explicit Skip control receives taps. */
+.lecturenex-guide,.lecturenex-guide *{pointer-events:none!important}
+.lecturenex-guide .lecturenex-guide-actions button{pointer-events:auto!important}
