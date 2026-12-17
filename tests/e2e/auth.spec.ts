@@ -113,6 +113,7 @@ test("first-visit guidance and invitations are respectful, replayable and do not
   expect(application).toContain("Keep working offline");
   expect(styles).toContain("grid-template-columns:repeat(2,minmax(0,1fr))");
   expect(styles).toContain("welcomeCountdown");
+  expect(styles).toContain(".first-visit-welcome::after{animation:none}");
   expect(styles).toContain("tourCardEnter");
   expect(application).toContain("A QUICK TOUR");
 });

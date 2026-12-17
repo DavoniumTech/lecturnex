@@ -4097,6 +4097,7 @@ body > .notice.notice-floating {
 .welcome-orbit-one{width:180px;height:180px;right:-64px;top:-95px;animation:welcomeOrbit 18s linear infinite}
 .welcome-orbit-two{width:118px;height:118px;right:-32px;top:-64px;animation:welcomeOrbit 23s linear infinite reverse}
 @keyframes welcomeOrbit{to{transform:rotate(360deg)}}
+.first-visit-welcome::after{animation:none}
 .first-visit-welcome-heading,.first-visit-actions,.first-visit-welcome-footer{z-index:2}
 .context-help-card {
   width:min(420px,calc(100vw - 36px));
