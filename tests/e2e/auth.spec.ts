@@ -104,14 +104,17 @@ test("first-visit guidance and invitations are respectful, replayable and do not
   expect(styles).toContain(".first-visit-welcome");
   expect(styles).toContain("@media(prefers-reduced-motion:reduce)");
   expect(application).toContain("}, 10000);");
-  expect(application).toContain("}, 3200);");
+  expect(application).toContain("}, 5000);");
   expect(application).toContain("tour-step-top-right");
   expect(application).toContain("tour-step-bottom-left");
   expect(application).toContain("tour-step-center");
   expect(application).toContain("if (!currentUser || page !== \"home\") return \"\";");
   expect(application).toContain("Skip introduction");
   expect(application).toContain("Keep working offline");
-  expect(styles).toContain("grid-template-columns:repeat(4,minmax(0,1fr))");
+  expect(styles).toContain("grid-template-columns:repeat(2,minmax(0,1fr))");
+  expect(styles).toContain("welcomeCountdown");
+  expect(styles).toContain("tourCardEnter");
+  expect(application).toContain("A QUICK TOUR");
 });
 
 test("free-plan reminders are opt-out aware and idempotent at one and three inactive days", () => {
@@ -1371,7 +1374,7 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await page.goto("/");
   await expect(page.locator(".application-shell")).toBeVisible({ timeout:15000 });
   await expect(page.locator(".first-visit-welcome")).toBeVisible();
-  await expect(page.locator(".first-visit-action")).toHaveCount(3);
+  await expect(page.locator(".first-visit-action")).toHaveCount(4);
   await page.locator('[data-action="dismiss-welcome"]').click();
   await expect(page.locator(".first-visit-welcome")).toHaveCount(0);
   await expect(page.locator(".context-help-card")).toBeVisible();

@@ -1809,14 +1809,16 @@ function welcomeCard(): string {
   if (page !== "home") return "";
   return `<section class="first-visit-welcome" aria-labelledby="first-visit-welcome-title">
     <span class="welcome-decoration welcome-decoration-one" aria-hidden="true">✦</span><span class="welcome-decoration welcome-decoration-two" aria-hidden="true">✧</span><span class="welcome-decoration welcome-decoration-three" aria-hidden="true">✦</span>
-    <div class="first-visit-welcome-heading"><span class="first-visit-welcome-icon">${icon("sparkles",21)}</span><div><span class="eyebrow">YOUR ACADEMIC WORKSPACE</span><h2 id="first-visit-welcome-title">Welcome to LECTURENEX</h2><p>One thoughtful workspace for preparing, organising and sharing your academic work.</p></div></div>
+    <div class="welcome-orbit welcome-orbit-one" aria-hidden="true"></div><div class="welcome-orbit welcome-orbit-two" aria-hidden="true"></div>
+    <div class="first-visit-welcome-heading"><span class="first-visit-welcome-icon">${icon("sparkles",22)}</span><div><span class="eyebrow">YOUR ACADEMIC WORKSPACE</span><h2 id="first-visit-welcome-title">A more confident way to teach starts here.</h2><p>Welcome to LECTURENEX — one focused workspace to prepare teaching, organise courses and keep your academic work moving.</p></div></div>
     <div class="first-visit-actions">
-      <button type="button" class="first-visit-action" data-page="create" data-welcome-dismiss="1"><span>${icon("sparkles",18)}</span><strong>Create teaching material</strong><small>Prepare lecture notes, lesson plans and assessments.</small></button>
-      <button type="button" class="first-visit-action" data-page="courses" data-welcome-dismiss="1"><span>${icon("book",18)}</span><strong>Organise courses</strong><small>Keep teaching materials grouped by course.</small></button>
-      <button type="button" class="first-visit-action" data-page="library" data-welcome-dismiss="1"><span>${icon("library",18)}</span><strong>Save and revisit work</strong><small>Find your completed academic documents.</small></button>
-      <button type="button" class="first-visit-action" data-page="offline" data-welcome-dismiss="1"><span>${icon("wifi-off",18)}</span><strong>Keep working offline</strong><small>Access saved notes and your last-synced workspace.</small></button>
+      <button type="button" class="first-visit-action" data-page="create" data-welcome-dismiss="1"><span>${icon("sparkles",19)}</span><strong>Create teaching materials</strong><small>Build lecture notes, lesson plans and assessments.</small></button>
+      <button type="button" class="first-visit-action" data-page="courses" data-welcome-dismiss="1"><span>${icon("book-open",19)}</span><strong>Organise your courses</strong><small>Keep each course and its teaching work together.</small></button>
+      <button type="button" class="first-visit-action" data-page="library" data-welcome-dismiss="1"><span>${icon("library",19)}</span><strong>Return to your work</strong><small>Find and continue your saved academic documents.</small></button>
+      <button type="button" class="first-visit-action" data-page="offline" data-welcome-dismiss="1"><span>${icon("wifi-off",19)}</span><strong>Work with confidence offline</strong><small>Keep on-device notes and synced work close.</small></button>
     </div>
-    <div class="first-visit-welcome-footer"><span>Need this later? Find the welcome guide in Settings → Guidance &amp; insights.</span><button type="button" class="button button-secondary" data-action="dismiss-welcome">Skip introduction</button></div>
+    <div class="first-visit-welcome-footer"><span>Short introduction · Closes automatically in 10 seconds</span><button type="button" class="button button-secondary" data-action="dismiss-welcome">Continue to workspace</button></div>
+    <div class="welcome-countdown" aria-hidden="true"><span></span></div>
   </section>`;
 }
 
@@ -1831,9 +1833,10 @@ function contextualHelpMarkup(): string {
     { title:"Your workspace, your pace", body:"Your saved library, courses and offline notes stay organised. Open Settings whenever you need help or want to revisit this guide.", position:"tour-step-center", number:"03" },
   ];
   const step = steps[Math.min(contextHelpStep, steps.length - 1)];
+  const progress = steps.map((item, index) => `<span class="${index === contextHelpStep ? "is-active" : ""}"></span>`).join("");
   return `<aside class="context-help-card ${step.position}" data-help-key="home" role="status" aria-live="polite" aria-label="Homepage guidance">
-    <span class="context-help-icon">${icon("sparkles",18)}</span>
-    <div class="context-help-copy"><span class="context-tour-count">GUIDANCE ${step.number} / 03</span><strong>${step.title}</strong><p>${step.body}</p></div>
+    <span class="context-help-icon">${icon("sparkles",19)}</span>
+    <div class="context-help-copy"><span class="context-tour-count">A QUICK TOUR · ${step.number} OF 03</span><strong>${step.title}</strong><p>${step.body}</p><div class="context-tour-progress" aria-hidden="true">${progress}</div></div>
     <button type="button" class="context-help-dismiss" data-action="dismiss-context-help" data-help-key="home" aria-label="Skip guidance" title="Skip guidance">Skip</button>
   </aside>`;
 }
@@ -2102,7 +2105,7 @@ function render() {
           contextHelpReady = false;
           render();
         }
-      }, 3000);
+      }, 5000);
     }
   }
   applyUiLanguage();
