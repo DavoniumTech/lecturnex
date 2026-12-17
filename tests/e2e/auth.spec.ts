@@ -108,7 +108,7 @@ test("first-visit guidance and invitations are respectful, replayable and do not
   expect(styles).toContain(".welcome-side-actions .welcome-cta{width:100%;min-width:0;min-height:48px}");
   expect(styles).toContain("@media(prefers-reduced-motion:reduce)");
   expect(application).toContain("}, 10000);");
-  expect(application).toContain("}, 5000);");
+  expect(application).toContain("}, 10000);");
   expect(application).toContain("tour-step-top-right");
   expect(application).toContain("tour-step-bottom-left");
   expect(application).toContain("tour-step-center");

@@ -63,7 +63,7 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer): s
 }
 
 function pageHeader(title: string, description: string, icon: IconRenderer): string {
-  return `<header class="usage-subpage-header"><button type="button" class="icon-button usage-back-button" data-action="usage-back" aria-label="Back">${icon("arrow-left",19)}</button><div><span class="eyebrow">YOUR WORKSPACE</span><h2>${title}</h2><p>${description}</p></div></header>`;
+  return `<header class="usage-subpage-header"><button type="button" class="icon-button usage-back-button" data-action="usage-back" aria-label="Back">${icon("arrow-left",19)}</button><div><h2>${title}</h2><p>${description}</p></div></header>`;
 }
 
 export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, selectedPlanPage = 0, section: UsageSection = "overview", faqIndex = 0, faqPage = 0): string {

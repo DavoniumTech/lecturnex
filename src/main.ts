@@ -144,6 +144,7 @@ if (!isUiLanguageAvailable(uiLanguage)) {
 let accentColor: AccentColor = (localStorage.getItem("lecturnex-accent") as AccentColor) || "blue";
 let fontScale: FontScale = (localStorage.getItem("lecturnex-font-scale") as FontScale) || "comfortable";
 let onboardingStep = 1;
+let onboardingIntroAccepted = false;
 let profileSettingsStep = 1;
 let noticeTimer: number | null = null;
 let noticeTimerKey = "";
@@ -1240,7 +1241,7 @@ function settingsView() {
             </section>
           </div>
 
-          <a class="button button-secondary align-start" href="${COMPANY_URL}">Visit Davonium Technologies ${icon("arrow", 15)}</a>
+          
         </div>
       </div>
       <aside class="account-card" data-settings-panel="privacy"><div class="avatar account-avatar">${initials(name)}</div><h3>${escapeHtml(name || "Lecturer")}</h3><p>${escapeHtml(currentUser?.email || "")}</p><span class="account-tag">${escapeHtml(profile?.academic_rank || "Lecturer account")}</span><button type="button" class="button button-secondary full-width" data-action="signout">${icon("logout", 16)} Sign out</button></aside>
@@ -1362,6 +1363,24 @@ function termsView() {
 }
 
 function onboardingView() {
+  if (!onboardingIntroAccepted) {
+    return `
+      <div class="onboarding-screen">
+        <section class="onboarding-card onboarding-wizard onboarding-intro" aria-labelledby="onboarding-intro-title">
+          <div class="onboarding-brand-row">${brandMark()}<div><strong>LECTURENEX</strong><small>Academic workspace</small></div></div>
+          <span class="eyebrow">A QUICK PERSONAL SETUP</span>
+          <h1 id="onboarding-intro-title">Let's make your workspace yours.</h1>
+          <p>Before you begin, we’ll ask a few short questions about your academic work, teaching context and preferences.</p>
+          <div class="onboarding-intro-points">
+            <div>${icon("user",18)} <span>Tell us about your academic background.</span></div>
+            <div>${icon("book",18)} <span>Choose the teaching and academic tasks you want help with.</span></div>
+            <div>${icon("settings",18)} <span>Set your language and regional preferences.</span></div>
+          </div>
+          <p class="field-help">Each topic has its own page. Your answers are saved to your private profile and can be changed later in Settings.</p>
+          <button type="button" class="button button-primary full-width" data-action="onboarding-intro-continue">Continue ${icon("arrow",16)}</button>
+        </section>
+      </div>`;
+  }
   const currentLevels = profile?.teaching_levels || [];
   const currentUses = profile?.primary_use_cases || [];
   const currentDisciplines = (profile?.secondary_disciplines || []).join(", ");
@@ -1369,8 +1388,9 @@ function onboardingView() {
   const steps = [
     { number: 1, title: "About you", caption: "Your name and how we should address you" },
     { number: 2, title: "Academic background", caption: "Your qualification and institution" },
-    { number: 3, title: "Teaching", caption: "Your disciplines, levels and goals" },
-    { number: 4, title: "Your preferences", caption: "Language and workspace defaults" }
+    { number: 3, title: "Teaching context", caption: "Your disciplines and student levels" },
+    { number: 4, title: "Academic work", caption: "Choose the work you want help with" },
+    { number: 5, title: "Your preferences", caption: "Language and workspace defaults" }
   ];
   return `
     <div class="onboarding-screen">
@@ -1378,8 +1398,8 @@ function onboardingView() {
         <div class="onboarding-brand-row">${brandMark()}<div><strong>LECTURENEX</strong><small>Academic workspace</small></div></div>
         ${uiLanguageControl("onboarding-ui-language")}
         <div class="onboarding-progress" aria-label="Onboarding progress">
-          <div class="onboarding-progress-track"><span id="onboarding-progress-fill" style="width:25%"></span></div>
-          <div class="onboarding-step-caption"><span id="onboarding-step-label">STEP 1 OF 4</span><strong id="onboarding-step-title">About you</strong></div>
+          <div class="onboarding-progress-track"><span id="onboarding-progress-fill" style="width:20%"></span></div>
+          <div class="onboarding-step-caption"><span id="onboarding-step-label">STEP 1 OF 5</span><strong id="onboarding-step-title">About you</strong></div>
         </div>
         <form id="onboarding-form" class="form-stack onboarding-form" novalidate>
           <section class="onboarding-step" data-onboarding-step="1">
@@ -1422,7 +1442,7 @@ function onboardingView() {
           <section class="onboarding-step" data-onboarding-step="3" hidden>
             <span class="eyebrow">YOUR TEACHING AND ACADEMIC WORK</span>
             <h1>What do you teach?</h1>
-            <p>Select your main field, the levels you teach and the work you want help with.</p>
+            <p>Select your main field and the levels you teach. Your academic tasks have a separate page.</p>
             <label class="field-label" for="on-discipline">Primary discipline</label>
             <input class="form-control" id="on-discipline" name="primary_discipline" list="discipline-options" value="${escapeHtml(profile?.primary_discipline || "")}" placeholder="e.g. Political Science" />
             <datalist id="discipline-options">${DISCIPLINES.map((item) => `<option value="${escapeHtml(item)}"></option>`).join("")}</datalist>
@@ -1432,13 +1452,18 @@ function onboardingView() {
               <legend>Student levels you teach</legend>
               <div class="selection-grid">${ACADEMIC_LEVELS.map((level) => `<label class="selection-chip"><input type="checkbox" name="teaching_levels" value="${escapeHtml(level)}" ${currentLevels.includes(level) ? "checked" : ""}/><span>${escapeHtml(level)}</span></label>`).join("")}</div>
             </fieldset>
+          </section>
+
+          <section class="onboarding-step" data-onboarding-step="4" hidden>
+            <span class="eyebrow">YOUR ACADEMIC WORK</span>
+            <h1>What would you like help with?</h1>
+            <p>Choose the tasks that would save you time. You can select more than one.</p>
             <fieldset class="onboarding-choice-set">
-              <legend>What would you like LECTURENEX to help with?</legend>
               <div class="selection-list">${USE_CASE_OPTIONS.map((item) => `<label class="selection-row"><input type="checkbox" name="primary_use_cases" value="${item.value}" ${currentUses.includes(item.value) ? "checked" : ""}/><span>${escapeHtml(item.label)}</span></label>`).join("")}</div>
             </fieldset>
           </section>
 
-          <section class="onboarding-step" data-onboarding-step="4" hidden>
+          <section class="onboarding-step" data-onboarding-step="5" hidden>
             <span class="eyebrow">MAKE YOUR WORKSPACE YOURS</span>
             <h1>Almost ready.</h1>
             <p>Set your language and regional preferences. You can change appearance and accessibility any time in Settings.</p>
@@ -2723,24 +2748,24 @@ function setOnboardingStep(nextStep: number, validateCurrent = false): void {
       if (!field.reportValidity()) return;
     }
   }
-  onboardingStep = Math.max(1, Math.min(4, nextStep));
+  onboardingStep = Math.max(1, Math.min(5, nextStep));
   form?.querySelectorAll<HTMLElement>("[data-onboarding-step]").forEach((section) => {
     section.hidden = Number(section.dataset.onboardingStep) !== onboardingStep;
   });
   const progress = document.querySelector<HTMLElement>("#onboarding-progress-fill");
-  if (progress) progress.style.width = (onboardingStep * 25) + "%";
+  if (progress) progress.style.width = (onboardingStep * 20) + "%";
   const label = document.querySelector<HTMLElement>("#onboarding-step-label");
   const title = document.querySelector<HTMLElement>("#onboarding-step-title");
   const back = document.querySelector<HTMLButtonElement>("#onboarding-back");
   const next = document.querySelector<HTMLButtonElement>("#onboarding-next");
   const finish = document.querySelector<HTMLButtonElement>("#onboarding-finish");
-  const titles = ["About you", "Academic background", "Teaching", "Your preferences"];
-  if (label) label.textContent = `STEP ${onboardingStep} OF 4`;
+  const titles = ["About you", "Academic background", "Teaching context", "Academic work", "Your preferences"];
+  if (label) label.textContent = `STEP ${onboardingStep} OF 5`;
   if (title) title.textContent = titles[onboardingStep - 1];
   if (back) back.hidden = onboardingStep === 1;
-  if (next) next.hidden = onboardingStep === 4;
-  if (finish) finish.hidden = onboardingStep !== 4;
-  if (onboardingStep === 4) {
+  if (next) next.hidden = onboardingStep === 5;
+  if (finish) finish.hidden = onboardingStep !== 5;
+  if (onboardingStep === 5) {
     const focusTarget = document.querySelector<HTMLElement>("#on-language");
     focusTarget?.focus({ preventScroll: true });
   }
@@ -3143,6 +3168,10 @@ app.addEventListener("click", async (event) => {
     setProfileSettingsStep(profileSettingsStep + 1, true);
   } else if (action === "profile-step-back") {
     setProfileSettingsStep(profileSettingsStep - 1);
+  } else if (action === "onboarding-intro-continue") {
+    onboardingIntroAccepted = true;
+    onboardingStep = 1;
+    render();
   } else if (action === "onboarding-next") {
     setOnboardingStep(onboardingStep + 1, true);
   } else if (action === "onboarding-back") {
