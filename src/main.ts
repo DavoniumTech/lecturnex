@@ -12,7 +12,7 @@ import { submitLecturerFeedback } from "./lib/feedback";
 import { getResumableWorkflow, listAcademicWorkflows, renderAcademicWorkflowProgress, workflowStageLabel, type AcademicWorkflowSummary } from "./lib/workflow";
 import { renderUsagePage } from "./pages/usage";
 import { UI_LANGUAGES, translateUiText, type UiLanguage } from "./lib/i18n";
-import { listUploadedMaterials, uploadSourceFile, uploadGeneratedExport, getUploadedMaterialDownload, deleteUploadedMaterial, type UploadedMaterial } from "./lib/storage";
+import { listUploadedMaterials, uploadSourceFile, getUploadedMaterialDownload, deleteUploadedMaterial, type UploadedMaterial } from "./lib/storage";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES, enablePushNotifications, disablePushNotifications,
   loadNotificationPreferences, saveNotificationPreferences, listNotifications,
