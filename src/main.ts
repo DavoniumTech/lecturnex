@@ -1813,7 +1813,7 @@ function welcomeCard(): string {
     <div class="first-visit-welcome-heading"><span class="first-visit-welcome-icon">${icon("sparkles",22)}</span><div><span class="eyebrow">YOUR ACADEMIC WORKSPACE</span><h2 id="first-visit-welcome-title">A more confident way to teach starts here.</h2><p>Welcome to LECTURENEX — one focused workspace to prepare teaching, organise courses and keep your academic work moving.</p></div></div>
     <div class="first-visit-actions">
       <button type="button" class="first-visit-action" data-page="create" data-welcome-dismiss="1"><span>${icon("sparkles",19)}</span><strong>Create teaching materials</strong><small>Build lecture notes, lesson plans and assessments.</small></button>
-      <button type="button" class="first-visit-action" data-page="courses" data-welcome-dismiss="1"><span>${icon("book-open",19)}</span><strong>Organise your courses</strong><small>Keep each course and its teaching work together.</small></button>
+      <button type="button" class="first-visit-action" data-page="courses" data-welcome-dismiss="1"><span>${icon("graduation",19)}</span><strong>Organise your courses</strong><small>Keep each course and its teaching work together.</small></button>
       <button type="button" class="first-visit-action" data-page="library" data-welcome-dismiss="1"><span>${icon("library",19)}</span><strong>Return to your work</strong><small>Find and continue your saved academic documents.</small></button>
       <button type="button" class="first-visit-action" data-page="offline" data-welcome-dismiss="1"><span>${icon("wifi-off",19)}</span><strong>Work with confidence offline</strong><small>Keep on-device notes and synced work close.</small></button>
     </div>
