@@ -84,6 +84,27 @@ test("automatic premium showcase remains removed from the workspace", () => {
   expect(application).not.toContain("premium-showcase-modal");
 });
 
+test("first-visit guidance and invitations are respectful, replayable and do not restore file uploads", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const styles = readFileSync("src/styles.css", "utf8");
+  const plans = readFileSync("src/lib/usage.ts", "utf8");
+  const releaseWorkflow = readFileSync(".github/workflows/release-notifications.yml", "utf8");
+  expect(application).toContain("lecturenex:welcome-card-v2:");
+  expect(application).toContain('data-action="replay-welcome"');
+  expect(application).toContain("lecturenex:context-help:");
+  expect(application).toContain("lecturenex:notification-invite-eligible:");
+  expect(application).toContain("lecturenex:install-invite-eligible:");
+  expect(application).toContain('data-action="dismiss-install-invite"');
+  expect(application).not.toContain("uploadSourceFile");
+  expect(application).not.toContain("listUploadedMaterials");
+  expect(application).not.toContain("Extended Pro");
+  expect(plans).toContain('filter((plan) => plan.plan_key === "free" || plan.plan_key === "pro")');
+  expect(releaseWorkflow).toContain("github.event.workflow_run.event == 'push'");
+  expect(releaseWorkflow).toContain("release.json");
+  expect(styles).toContain(".first-visit-welcome");
+  expect(styles).toContain("@media(prefers-reduced-motion:reduce)");
+});
+
 test("free-plan reminders are opt-out aware and idempotent at one and three inactive days", () => {
   const scheduler = readFileSync("supabase/functions/lecturenex-notification-scheduler/index.ts", "utf8");
   const push = readFileSync("supabase/functions/lecturenex-push/index.ts", "utf8");
@@ -1339,8 +1360,19 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   });
   await page.goto("/");
   await expect(page.locator(".application-shell")).toBeVisible({ timeout:15000 });
-  const showcaseClose = page.locator(".premium-showcase-close");
-  if (await showcaseClose.isVisible().catch(() => false)) await showcaseClose.click();
+  await expect(page.locator(".first-visit-welcome")).toBeVisible();
+  await expect(page.locator(".first-visit-action")).toHaveCount(3);
+  await page.locator('[data-action="dismiss-welcome"]').click();
+  await expect(page.locator(".first-visit-welcome")).toHaveCount(0);
+  await expect(page.locator(".context-help-card")).toBeVisible();
+  await page.locator('[data-action="dismiss-context-help"]').click();
+  await expect(page.locator(".context-help-card")).toHaveCount(0);
+  await page.locator(".help-center-button").click();
+  await expect(page.locator(".guide-replay-actions")).toBeVisible();
+  await page.locator('[data-action="replay-welcome"]').click();
+  await expect(page.locator(".first-visit-welcome")).toBeVisible();
+  await page.locator('[data-action="dismiss-welcome"]').click();
+  await expect(page.locator(".first-visit-welcome")).toHaveCount(0);
   const creditPill = page.getByRole("button", { name: "View AI credits" });
   await expect(creditPill).toBeVisible();
   await creditPill.click();
@@ -1357,11 +1389,10 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await page.locator('[data-action="usage-plan-next"]').click();
   await expect(page.locator(".usage-plan-card")).toContainText("Pro");
   await expect(page.locator(".usage-pricing-note")).toContainText("Paid checkout is not active yet.");
-  await page.locator('[data-action="usage-plan-next"]').click();
-  await expect(page.locator(".usage-plan-card")).toContainText("Extended Pro");
   await expect(page.locator('[data-action="usage-plan-next"]')).toBeDisabled();
+  await expect(page.locator(".usage-plan-card")).not.toContainText("Extended Pro");
   await page.locator('[data-action="usage-plan-prev"]').click();
-  await expect(page.locator(".usage-plan-card")).toContainText("Pro");
+  await expect(page.locator(".usage-plan-card")).toContainText("Free");
 });
 
 
