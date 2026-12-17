@@ -1841,7 +1841,7 @@ function contextualHelpMarkup(): string {
   return `<aside class="context-help-card ${step.position}" data-help-key="home" role="status" aria-live="polite" aria-label="Homepage guidance">
     <span class="context-help-icon">${icon("sparkles",19)}</span>
     <div class="context-help-copy"><span class="context-tour-count">A QUICK TOUR · ${step.number} OF 03</span><strong>${step.title}</strong><p>${step.body}</p><div class="context-tour-progress" aria-hidden="true">${progress}</div></div>
-    <button type="button" class="context-help-dismiss" data-action="dismiss-context-help" data-help-key="home" aria-label="Skip guidance" title="Skip guidance">Skip</button>
+    <button type="button" class="context-help-dismiss" data-action="dismiss-context-help" data-help-key="home" aria-label="Skip the remaining tips" title="Skip the remaining tips">Skip tour <span aria-hidden="true">→</span></button>
   </aside>`;
 }
 
@@ -2093,23 +2093,34 @@ function render() {
         if (page !== "home" || !currentUser) return;
         contextHelpReady = true;
         render();
-      }, 2600);
+      }, 2000);
     }
     const contextCard = app!.querySelector<HTMLElement>(".context-help-card");
     if (contextCard && contextHelpDismissTimer === null && page === "home") {
       contextHelpDismissTimer = window.setTimeout(() => {
         contextHelpDismissTimer = null;
         if (page !== "home" || !currentUser) return;
-        if (contextHelpStep < 2) {
-          contextHelpStep += 1;
-          render();
-        } else {
-          localStorage.setItem(`lecturenex:context-help:${currentUser.id}:home`, "1");
-          contextHelpStep = 0;
-          contextHelpReady = false;
-          render();
-        }
-      }, 5000);
+        contextCard.classList.add("is-leaving");
+        window.setTimeout(() => {
+          if (page !== "home" || !currentUser) return;
+          if (contextHelpStep < 2) {
+            contextHelpStep += 1;
+            contextHelpReady = false;
+            render();
+            contextHelpStartTimer = window.setTimeout(() => {
+              contextHelpStartTimer = null;
+              if (page !== "home" || !currentUser) return;
+              contextHelpReady = true;
+              render();
+            }, 2000);
+          } else {
+            localStorage.setItem(`lecturenex:context-help:${currentUser.id}:home`, "1");
+            contextHelpStep = 0;
+            contextHelpReady = false;
+            render();
+          }
+        }, 260);
+      }, 10000);
     }
   }
   applyUiLanguage();
@@ -4285,10 +4296,17 @@ app.addEventListener("input", (event) => {
     const countrySelectElement = selectId ? document.getElementById(selectId) as HTMLSelectElement | null : null;
     const query = target.value.trim().toLocaleLowerCase();
     if (countrySelectElement) {
-      Array.from(countrySelectElement.options).forEach((option, index) => {
+      const options = Array.from(countrySelectElement.options);
+      options.forEach((option, index) => {
         option.hidden = index > 0 && !!query && !(option.dataset.countrySearch || option.textContent || "").toLocaleLowerCase().includes(query);
       });
       if (countrySelectElement.selectedOptions[0]?.hidden) countrySelectElement.value = "";
+      if (query) {
+        const exactMatch = options.find((option, index) => index > 0 &&
+          (option.value.toLocaleLowerCase() === query ||
+           (option.textContent || "").replace(/^\\S+\\s+/, "").trim().toLocaleLowerCase() === query));
+        if (exactMatch) countrySelectElement.value = exactMatch.value;
+      }
     }
     return;
   }

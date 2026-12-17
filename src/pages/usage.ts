@@ -63,7 +63,7 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer): s
 }
 
 function pageHeader(title: string, description: string, icon: IconRenderer): string {
-  return `<header class="usage-subpage-header"><button type="button" class="icon-button usage-back-button" data-action="usage-back" aria-label="Back">${icon("arrow-left",19)}</button><div><span class="eyebrow">ACCOUNT / PLANS & USAGE</span><h2>${title}</h2><p>${description}</p></div></header>`;
+  return `<header class="usage-subpage-header"><button type="button" class="icon-button usage-back-button" data-action="usage-back" aria-label="Back">${icon("arrow-left",19)}</button><div><span class="eyebrow">YOUR WORKSPACE</span><h2>${title}</h2><p>${description}</p></div></header>`;
 }
 
 export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, selectedPlanPage = 0, section: UsageSection = "overview", faqIndex = 0, faqPage = 0): string {
@@ -79,7 +79,7 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
     ["allowance","My AI allowance","See credits remaining and exactly when the next credit unlocks.","sparkles"],
     ["workspace","Workspace limits","Check courses, library capacity, storage and workflow limits.","workflow"],
     ["my-plan","My current plan","Review the plan assigned to this account.","shield-check"],
-    ["plans","View all plans","Compare Free and Pro one plan at a time.","book"],
+    ["plans","View all plans","Compare Free and Pro together on one page.","book"],
     ["faq-list","Frequently asked questions","Get clear answers about credits, languages and upgrades.","info"],
   ] as const;
   let content = "";
@@ -105,9 +105,8 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
     content = pageHeader("My current plan","The plan currently assigned to your account.",icon) + (currentPlan ? planCard(currentPlan,accountUsage.planKey,icon) : '<p class="usage-empty-state">Your plan details have not synced yet.</p>') + `
       <div class="usage-subpage-actions"><button type="button" class="button button-primary" data-action="usage-open-section" data-section="plans">Compare all plans ${icon("arrow",15)}</button></div>`;
   } else if (section === "plans") {
-    content = pageHeader("Compare plans","Review Free and Pro. Use the arrows to compare the two plans.",icon) + `
-      <div class="usage-plan-pager" aria-label="Plan comparison pages"><button type="button" class="button button-secondary" data-action="usage-plan-prev" ${safePlanPage===0?"disabled":""}>${icon("arrow-left",15)} Previous</button><span>${selectedPlan?.displayName || "Plan"} · ${safePlanPage+1} of ${plans.length}</span><button type="button" class="button button-secondary" data-action="usage-plan-next" ${safePlanPage>=plans.length-1?"disabled":""}>Next ${icon("arrow",15)}</button></div>
-      <div class="usage-plan-grid">${selectedPlan ? planCard(selectedPlan,accountUsage.planKey,icon) : ""}</div>
+    content = pageHeader("Compare plans","Compare Free and Pro together. Scroll this page to review every feature and limit.",icon) + `
+      <div class="usage-plan-grid usage-plan-grid-all">${plans.map((plan) => planCard(plan,accountUsage.planKey,icon)).join("")}</div>
       <div class="usage-pricing-note"><span>${icon("info",17)}</span><p><strong>Paid checkout is not active yet.</strong> Pro is being prepared. No payment is taken from this screen; exact prices and payment terms will be shown before checkout is enabled.</p></div>`;
   } else if (section === "faq-list") {
     content = pageHeader("Frequently asked questions","Choose a question to read a focused answer.",icon) + `

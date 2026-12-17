@@ -114,7 +114,7 @@ test("first-visit guidance and invitations are respectful, replayable and do not
   expect(application).toContain("tour-step-center");
   expect(application).toContain("if (!currentUser || page !== \"home\") return \"\";");
   expect(application).toContain("Continue to workspace");
-  expect(application).toContain("Keep working offline");
+  expect(application).toContain("Work with confidence offline");
   expect(styles).toContain("grid-template-columns:repeat(2,minmax(0,1fr))");
   expect(styles).toContain("welcomeCountdown");
   expect(styles).toContain(".first-visit-welcome::after{animation:none}");
@@ -1493,7 +1493,8 @@ test("guidance lives in Settings and uses distinct self-dismissing assistant car
   expect(application).toContain("contextHelpStartTimer");
   expect(application).toContain("contextHelpReady");
   expect(application).toContain("}, 2600);");
-  expect(application).toContain("}, 3000);");
+  expect(application).toContain("}, 10000);");
+  expect(application).toContain("}, 2000);");
   expect(styles).toContain("welcomeStarFloat");
   expect(styles).toContain("animation-duration:10s");
   expect(styles).toContain("animation-duration:3s");
