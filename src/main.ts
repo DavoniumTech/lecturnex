@@ -2993,7 +2993,7 @@ app.addEventListener("click", async (event) => {
     writeNavigationHistory("push");
     render();
     return;
-remove premium route  } else if (action === "usage-open-section") {
+  } else if (action === "usage-open-section") {
     const next = button.dataset.section as UsageSection;
     if (!["allowance","workspace","my-plan","plans","faq-list"].includes(next)) return;
     usageSection = next; writeNavigationHistory("push"); render(); return;
