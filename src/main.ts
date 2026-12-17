@@ -385,7 +385,7 @@ function countryOptions(selected: string): string {
 }
 function countrySelect(id: string, name: string, selected: string): string {
   const searchLabel = translateUiText("Search countries", uiLanguage);
-  return `<div class="country-picker"><input class="form-control country-search" type="search" data-country-filter-for="${id}" aria-label="${searchLabel}" placeholder="${searchLabel}" autocomplete="off" /><select class="form-control" id="${id}" name="${name}" data-country-select><option value="">🌐 ${translateUiText("Choose a country", uiLanguage)}</option>${countryOptions(selected)}</select></div>`;
+  return `<div class="country-picker"><input class="form-control country-search" type="search" data-country-filter-for="${id}" aria-label="${searchLabel}" aria-controls="${id}-results" placeholder="${searchLabel}" autocomplete="off" /><div class="country-search-results" id="${id}-results" role="listbox" aria-live="polite"></div><select class="form-control" id="${id}" name="${name}" data-country-select><option value="">🌐 ${translateUiText("Choose a country", uiLanguage)}</option>${countryOptions(selected)}</select></div>`;
 }
 const AI_GENERATION_LANGUAGES = [
   ...UI_LANGUAGES,
@@ -910,7 +910,7 @@ function sourceDocumentPicker(courseId: string, taskType: string) {
 }
 const taskOptions: Array<{ value: string; label: string; description: string }> = [
   { value: "research_summary", label: "Understand research", description: "Analyse research material you provide and preserve source honesty." },
-  { value: "lesson_plan", label: "Plan a lesson", description: "Prepare a teaching session using your course context." },
+  { value: "lesson_plan", label: "Plan a lesson or seminar", description: "Prepare a structured teaching session or seminar, with learning outcomes, discussion prompts, activities and follow-up work." },
   { value: "lecture_notes", label: "Prepare lecture notes", description: "Develop structured teaching notes using sources you select." },
   { value: "exam_questions", label: "Create assessment", description: "Prepare quizzes, tests, assignments or examination questions based on your teaching materials." },
   { value: "marking_guide", label: "Marking guide", description: "Define clear criteria and partial-credit guidance." },
@@ -2877,7 +2877,7 @@ app.addEventListener("keydown", (event) => {
 app.addEventListener("click", async (event) => {
   const target = event.target instanceof Element ? event.target : null;
   if (target?.closest(".export-dialog") && !target.closest("button[data-action]")) return;
-  const button = target?.closest<HTMLElement>("[data-page], [data-settings-page], button[data-action], article[data-action], .export-dialog-backdrop, button[data-theme], button[data-accent], button[data-font-scale]");
+  const button = target?.closest<HTMLElement>("[data-page], [data-settings-page], button[data-action], button[data-country-choice], article[data-action], .export-dialog-backdrop, button[data-theme], button[data-accent], button[data-font-scale]");
   if (!target?.closest(".document-actions-menu")) {
     document.querySelectorAll<HTMLDetailsElement>(".document-actions-menu[open]").forEach((menu) => menu.removeAttribute("open"));
   }
@@ -2936,6 +2936,20 @@ app.addEventListener("click", async (event) => {
     return;
   }
 
+  if (button.dataset.countryChoice) {
+    const selectId = button.dataset.countrySelect;
+    const select = selectId ? document.getElementById(selectId) as HTMLSelectElement | null : null;
+    const search = selectId ? document.querySelector<HTMLInputElement>(`[data-country-filter-for="${selectId}"]`) : null;
+    const option = select ? Array.from(select.options).find((item) => item.value === button.dataset.countryChoice) : null;
+    if (select && option) {
+      select.value = option.value;
+      if (search) search.value = option.textContent?.replace(/^\S+\s+/, "").trim() || option.value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      const results = document.getElementById(`${selectId}-results`);
+      if (results) results.innerHTML = "";
+    }
+    return;
+  }
   const action = button.dataset.action;
   if (action === "dismiss-welcome") {
     if (currentUser) localStorage.setItem(`lecturenex:welcome-card-v2:${currentUser.id}`, "1");
@@ -4326,15 +4340,24 @@ app.addEventListener("input", (event) => {
     const query = target.value.trim().toLocaleLowerCase();
     if (countrySelectElement) {
       const options = Array.from(countrySelectElement.options);
-      options.forEach((option, index) => {
-        option.hidden = index > 0 && !!query && !(option.dataset.countrySearch || option.textContent || "").toLocaleLowerCase().includes(query);
-      });
+      const matching = options.filter((option, index) => index > 0 &&
+        (!query || (option.dataset.countrySearch || option.textContent || "").toLocaleLowerCase().includes(query)));
+      options.forEach((option, index) => { option.hidden = index > 0 && !!query && !matching.includes(option); });
       if (countrySelectElement.selectedOptions[0]?.hidden) countrySelectElement.value = "";
       if (query) {
-        const exactMatch = options.find((option, index) => index > 0 &&
-          (option.value.toLocaleLowerCase() === query ||
-           (option.textContent || "").replace(/^\S+\s+/, "").trim().toLocaleLowerCase() === query));
+        const exactMatch = matching.find((option) =>
+          option.value.toLocaleLowerCase() === query ||
+          (option.textContent || "").replace(/^\S+\s+/, "").trim().toLocaleLowerCase() === query);
         if (exactMatch) countrySelectElement.value = exactMatch.value;
+      }
+      const results = document.getElementById(`${selectId}-results`);
+      if (results) {
+        const shown = matching.slice(0, 6);
+        results.innerHTML = query
+          ? shown.length
+            ? shown.map((option) => `<button type="button" role="option" class="country-result-option" data-country-choice="${escapeHtml(option.value)}" data-country-select="${selectId}">${escapeHtml(option.textContent || option.value)}</button>`).join("")
+            : `<p class="country-result-empty">${translateUiText("No countries found. Check the spelling and try again.", uiLanguage)}</p>`
+          : "";
       }
     }
     return;
