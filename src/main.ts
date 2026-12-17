@@ -147,6 +147,8 @@ let onboardingStep = 1;
 let profileSettingsStep = 1;
 let noticeTimer: number | null = null;
 let noticeTimerKey = "";
+let welcomeDismissTimer: number | null = null;
+let contextHelpDismissTimer: number | null = null;
 let cookiePreferencesOpen = false;
 const COOKIE_CONSENT_KEY = "lecturenex-cookie-consent-v1";
 const THEME_USER_CHOICE_KEY = "lecturnex-theme-user-choice-v1";
@@ -1075,6 +1077,7 @@ function settingsView() {
         <button type="button" class="settings-nav-card" data-settings-page="notifications"><span class="settings-nav-icon">${icon("bell", 21)}</span><span><strong>Notifications</strong><small>In-app alerts, browser push and notification preferences</small></span>${icon("chevron", 17)}</button>
       </div>
       <div class="settings-account-summary"><div class="avatar">${initials(name || "Lecturer")}</div><div><strong>${escapeHtml(name || "Lecturer")}</strong><small>${escapeHtml(currentUser?.email || "")}</small></div><span class="account-tag">${offlineAccess ? "Offline access" : "Account active"}</span></div>
+      <button type="button" class="settings-guidance-card" data-page="guide"><span class="settings-guidance-icon">${icon("graduation",23)}</span><span class="settings-guidance-copy"><strong>Guidance &amp; insights</strong><small>Explore practical tips, workspace guidance, AI allowance and storage insights.</small><em>Open guidance centre ${icon("arrow",15)}</em></span><span class="settings-guidance-arrow">${icon("chevron",19)}</span></button>
     </section>`;
   const meta = settingsInfo[settingsSection];
   return `
@@ -1827,7 +1830,7 @@ function contextualHelpMarkup(): string {
   if (!tip) return "";
   const key = `lecturenex:context-help:${currentUser.id}:${page}`;
   if (localStorage.getItem(key) === "1") return "";
-  return `<aside class="context-help-card" aria-label="Helpful tip for this page">
+  return `<aside class="context-help-card" data-help-key="${page}" aria-label="Helpful tip for this page">
     <span class="context-help-icon">${icon("info",18)}</span>
     <div class="context-help-copy"><strong>${translateUiText(tip.title,uiLanguage)}</strong><p>${translateUiText(tip.body,uiLanguage)}</p></div>
     <button type="button" class="context-help-more" data-page="guide">More help</button>
@@ -2064,6 +2067,25 @@ function render() {
   }
   document.querySelector<HTMLElement>("body > .notice")?.remove();
   app!.innerHTML = view + (appBootstrapping ? "" : cookieConsentView());
+  if (!appBootstrapping) {
+    const welcomeCard = app!.querySelector<HTMLElement>(".first-visit-welcome");
+    if (welcomeCard && welcomeDismissTimer === null) {
+      welcomeDismissTimer = window.setTimeout(() => {
+        welcomeDismissTimer = null;
+        if (currentUser) localStorage.setItem(`lecturenex:welcome-card-v2:${currentUser.id}`, "1");
+        app!.querySelector(".first-visit-welcome")?.remove();
+      }, 120000);
+    }
+    const contextCard = app!.querySelector<HTMLElement>(".context-help-card");
+    if (contextCard && contextHelpDismissTimer === null) {
+      contextHelpDismissTimer = window.setTimeout(() => {
+        contextHelpDismissTimer = null;
+        const helpKey = contextCard.dataset.helpKey;
+        if (currentUser && helpKey) localStorage.setItem(`lecturenex:context-help:${currentUser.id}:${helpKey}`, "1");
+        app!.querySelector(".context-help-card")?.remove();
+      }, 120000);
+    }
+  }
   applyUiLanguage();
   syncLanguageControlSize();
   const viewportToast = app!.querySelector<HTMLElement>(".notice");
