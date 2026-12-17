@@ -12,7 +12,6 @@ import { submitLecturerFeedback } from "./lib/feedback";
 import { getResumableWorkflow, listAcademicWorkflows, renderAcademicWorkflowProgress, workflowStageLabel, type AcademicWorkflowSummary } from "./lib/workflow";
 import { renderUsagePage } from "./pages/usage";
 import { UI_LANGUAGES, translateUiText, type UiLanguage } from "./lib/i18n";
-import { listUploadedMaterials, uploadSourceFile, getUploadedMaterialDownload, deleteUploadedMaterial, type UploadedMaterial } from "./lib/storage";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES, enablePushNotifications, disablePushNotifications,
   loadNotificationPreferences, saveNotificationPreferences, listNotifications,
@@ -54,11 +53,6 @@ let currentUser: { id: string; email?: string } | null = null;
 let profile: LecturerProfile | null = null;
 let courses: Course[] = [];
 let documents: AcademicDocument[] = [];
-let uploadedMaterials: UploadedMaterial[] = [];
-let uploadedMaterialsLoading = false;
-let uploadedMaterialsLoadedFor: string | null = null;
-let uploadedMaterialsError = "";
-let sourceFileUploading = false;
 let page: Page = window.location.pathname.replace(/\/+$/, "") === "/admin" ? "admin" : "home";
 type AdminFeedbackRow = { id:string; feedback_type:string; rating:number|null; subject:string; message:string; page_key:string; status:string; created_at:string };
 let adminAccessStatus: "idle" | "loading" | "allowed" | "denied" | "error" = "idle";
@@ -395,7 +389,7 @@ const AI_GENERATION_LANGUAGES = [
 function aiLanguageSelect(id: string, name: string, selected: string): string {
   const freeAccount = !hasPaidLanguageAccess();
   const effectiveSelected = freeAccount ? "en" : selected;
-  const options = AI_GENERATION_LANGUAGES.map((item) => `<option value="${item.value}" ${effectiveSelected === item.value ? "selected" : ""}>${item.nativeLabel || item.label}${freeAccount && item.value !== "en" ? " (Pro + Extended Pro)" : ""}</option>`).join("");
+  const options = AI_GENERATION_LANGUAGES.map((item) => `<option value="${item.value}" ${effectiveSelected === item.value ? "selected" : ""}>${item.nativeLabel || item.label}${freeAccount && item.value !== "en" ? " (Pro)" : ""}</option>`).join("");
   return `<select class="form-control" id="${id}" name="${name}">${options}</select>`;
 }
 function topbarLanguageControl(): string {
@@ -658,10 +652,10 @@ function header() {
         <div class="topbar-date">${new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date())}</div>
         <button type="button" class="topbar-credit-pill" data-page="usage" aria-label="View AI credits"><span>${icon("sparkles", 14)}</span><strong>${accountUsage.available ? accountUsage.remaining : "—"}</strong><small>credits</small></button>
         ${topbarLanguageControl()}
+        <button type="button" class="icon-button help-center-button" data-page="guide" aria-label="Help and guidance" title="Help and guidance">${icon("info",19)}</button>
         <button type="button" class="icon-button notification-bell" data-page="notifications" aria-label="Notifications" title="Notifications">
           ${icon("bell", 19)}${unreadNotifications > 0 ? `<span class="notification-count">${unreadNotifications > 99 ? "99+" : unreadNotifications}</span>` : ""}
         </button>
-        <button type="button" class="icon-button install-button ${installPrompt ? "" : "hidden"}" data-action="install" aria-label="Install app" title="Install LECTURENEX">${icon("download")}</button>
         <button type="button" class="profile-chip" data-page="settings" aria-label="Open settings">
           <span class="avatar small-avatar">${initials(name)}</span><span>${escapeHtml(firstName(name))}</span>
         </button>
@@ -729,19 +723,21 @@ function adminView(): string {
 
 function homeView() {
   const name = profile?.preferred_name || profile?.full_name || "Lecturer";
-  const currentPlanName = accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free";
+  const currentPlanName = accountUsage.planKey === "pro" || accountUsage.planKey === "extended_pro" ? "Pro" : "Free";
+  const visiblePlanKey = accountUsage.planKey === "extended_pro" ? "pro" : accountUsage.planKey || "free";
   const active = courses.filter((course) => course.is_active).length;
   const recent = documents.slice(0, 1);
   return `
     <section class="welcome-row">
       <div>
         <div class="welcome-greeting"><strong>${escapeHtml(lecturerGreeting(profile, uiLanguage))}</strong><span class="wave" aria-hidden="true">✦</span></div>
-        <div class="welcome-plan-row"><button type="button" class="plan-badge plan-${accountUsage.planKey || "free"}" data-action="open-current-plan" aria-label="View your ${currentPlanName} plan"><span class="plan-badge-dot" aria-hidden="true"></span><span class="plan-badge-name">${currentPlanName}</span><span class="plan-badge-chevron">${icon("chevron",11)}</span></button></div>
+        <div class="welcome-plan-row"><button type="button" class="plan-badge plan-${visiblePlanKey}" data-action="open-current-plan" aria-label="View your ${currentPlanName} plan"><span class="plan-badge-dot" aria-hidden="true"></span><span class="plan-badge-name">${currentPlanName}</span><span class="plan-badge-chevron">${icon("chevron",11)}</span></button></div>
         <h2>Your academic work, <span>in one place.</span></h2>
         <p>Pick up where you left off or start something new.</p>
       </div>
       <button type="button" class="button button-primary welcome-cta" data-page="create" data-guide-target="create">${icon("sparkles", 18)} Create with AI</button>
     </section>
+    ${welcomeCard()}
     <section class="stat-grid">
       <article class="stat-card"><div class="stat-top"><span>Active courses</span><span class="stat-icon blue">${icon("book", 18)}</span></div><strong>${active}</strong><small>Courses you're teaching</small></article>
       <article class="stat-card"><div class="stat-top"><span>Saved documents</span><span class="stat-icon violet">${icon("file", 18)}</span></div><strong>${documents.length}</strong><small>Your growing academic library</small></article>
@@ -951,13 +947,13 @@ function createView() {
           <label class="field-label" for="topic">Topic or subject</label>
           <input id="topic" name="topic" class="form-control" required maxlength="250" value="${escapeHtml(workflowSourceTitle)}" placeholder="e.g. The Social Contract Theory" />
           <div class="field-row">
-            <div class="field-grow"><label class="field-label" for="preferredLanguage">Language of generated content</label>${aiLanguageSelect("preferredLanguage", "preferredLanguage", profile?.preferred_language || "en")}<span class="field-help" id="generation-language-help">English is included with every plan. Other AI generation languages are available with Pro and Extended Pro.</span><div class="generation-language-upgrade" id="generation-language-upgrade" hidden role="status"><div class="generation-language-lock">${icon("lock",18)}</div><div><strong>Unlock multilingual AI generation</strong><p>Choose English on Free, or view Pro and Extended Pro to unlock the other generation languages for lesson plans, lecture notes, assessments and every academic task.</p><button type="button" class="button button-secondary" data-action="view-plans">View Pro and Extended Pro plans ${icon("arrow",14)}</button></div></div></div>
+            <div class="field-grow"><label class="field-label" for="preferredLanguage">Language of generated content</label>${aiLanguageSelect("preferredLanguage", "preferredLanguage", profile?.preferred_language || "en")}<span class="field-help" id="generation-language-help">English is included with every plan. Other AI generation languages are available with Pro.</span><div class="generation-language-upgrade" id="generation-language-upgrade" hidden role="status"><div class="generation-language-lock">${icon("lock",18)}</div><div><strong>Unlock multilingual AI generation</strong><p>Choose English on Free, or view Pro to unlock the other generation languages for lesson plans, lecture notes, assessments and every academic task.</p><button type="button" class="button button-secondary" data-action="view-plans">View Pro plans ${icon("arrow",14)}</button></div></div></div>
             <div class="field-grow"><label class="field-label" for="depth">Level of detail</label><select id="depth" name="depth" class="form-control"><option value="standard">Standard</option><option value="detailed">Detailed</option><option value="concise">Concise</option></select></div>
             <div class="field-grow"><label class="field-label" for="documentEdition">Document edition</label><select id="documentEdition" name="documentEdition" class="form-control"><option value="student" selected>Student Edition</option><option value="lecturer">Lecturer Edition</option></select><span class="field-help">Student Edition keeps private lecturer notes and answer guidance out of student handouts. Lecturer Edition includes teaching guidance.</span></div><div class="field-grow"><label class="field-label" for="targetAudience">Who is it for?</label><input id="targetAudience" name="targetAudience" class="form-control" placeholder="e.g. Year 2 students" /></div>
           </div>
           <div class="conditional-fields" id="exam-fields" ${chosen === "exam_questions" ? "" : "hidden"}>
             <div class="field-row">
-              <div class="field-grow"><label class="field-label" for="questionCount">Number of questions</label><select class="form-control" id="questionCount" name="questionCount">${questionCountOptions.map((count) => `<option value="${count}" ${count > maxQuestionCount ? "disabled" : ""} ${count === Math.min(5, maxQuestionCount) ? "selected" : ""}>${count > maxQuestionCount ? "🔒 " : ""}${translateUiText(`${count} questions`, uiLanguage)}${count > maxQuestionCount ? ` · ${count <= 50 ? "Pro" : "Extended Pro"}` : ""}</option>`).join("")}</select><span class="field-help">${translateUiText(`Your current plan allows up to ${maxQuestionCount} questions per paper. 🔒 marks options on a higher plan.`, uiLanguage)}</span></div>
+              <div class="field-grow"><label class="field-label" for="questionCount">Number of questions</label><select class="form-control" id="questionCount" name="questionCount">${questionCountOptions.map((count) => `<option value="${count}" ${count > maxQuestionCount ? "disabled" : ""} ${count === Math.min(5, maxQuestionCount) ? "selected" : ""}>${count > maxQuestionCount ? "🔒 " : ""}${translateUiText(`${count} questions`, uiLanguage)}${count > maxQuestionCount ? ` · Pro` : ""}</option>`).join("")}</select><span class="field-help">${translateUiText(`Your current plan allows up to ${maxQuestionCount} questions per paper. 🔒 marks options on a higher plan.`, uiLanguage)}</span></div>
               <div class="field-grow"><label class="field-label" for="totalMarks">Total marks</label><input class="form-control" type="number" id="totalMarks" name="totalMarks" min="1" max="500" step="1" value="100" required/><span class="field-help">The assessment and marking guide will add up to this total.</span></div>
             </div>
             <div class="field-row"><div class="field-grow"><label class="field-label" for="difficulty">Difficulty</label><select class="form-control" id="difficulty" name="difficulty"><option value="intermediate">Intermediate</option><option value="introductory">Introductory</option><option value="advanced">Advanced</option><option value="mixed">Mixed</option></select></div></div>
@@ -971,11 +967,11 @@ function createView() {
           </div>
           <div class="conditional-fields" id="lesson-fields" ${chosen === "lesson_plan" ? "" : "hidden"}><label class="field-label" for="durationMinutes">Lesson duration</label><select class="form-control" id="durationMinutes" name="durationMinutes"><option value="45">45 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option><option value="120">2 hours</option></select></div>
           <div class="conditional-fields" id="research-fields" ${chosen === "research_summary" ? "" : "hidden"}><label class="field-label" for="sourceText">Research text to analyse</label><textarea class="form-control textarea" id="sourceText" name="sourceText" rows="6" placeholder="Paste an abstract, article excerpt or research notes here. Use material you are permitted to share."></textarea><span class="field-help">At least 100 characters. LECTURENEX analyses what you provide; it does not invent citations.</span></div>
-          <div class="conditional-fields" id="presentation-fields" ${chosen === "presentation_deck" ? "" : "hidden"}><div class="field-row"><div class="field-grow"><label class="field-label" for="slideCount">Number of slides</label><select class="form-control" id="slideCount" name="slideCount">${slideCountOptions.map((count) => `<option value="${count}" ${count > maxSlideCount ? "disabled" : ""} ${count === defaultSlideCount ? "selected" : ""}>${count > maxSlideCount ? "🔒 " : ""}${translateUiText(`${count} slides`, uiLanguage)}${count > maxSlideCount ? ` · ${count <= 15 ? "Pro" : "Extended Pro"}` : ""}</option>`).join("")}</select><span class="field-help">${translateUiText(`Your current plan allows up to ${maxSlideCount} slides. 🔒 marks options on a higher plan.`, uiLanguage)}</span></div><div class="field-grow"><label class="field-label" for="presentationStyle">Presentation style</label><select class="form-control" id="presentationStyle" name="presentationStyle"><option value="classic">University professional</option><option value="minimal">Minimal and clean</option><option value="vibrant">Visual and engaging</option></select></div></div><p class="field-help">Each slide includes lecturer-facing presenter notes in the editable PowerPoint. Your institution and lecturer details are added from your academic profile.</p></div>
+          <div class="conditional-fields" id="presentation-fields" ${chosen === "presentation_deck" ? "" : "hidden"}><div class="field-row"><div class="field-grow"><label class="field-label" for="slideCount">Number of slides</label><select class="form-control" id="slideCount" name="slideCount">${slideCountOptions.map((count) => `<option value="${count}" ${count > maxSlideCount ? "disabled" : ""} ${count === defaultSlideCount ? "selected" : ""}>${count > maxSlideCount ? "🔒 " : ""}${translateUiText(`${count} slides`, uiLanguage)}${count > maxSlideCount ? ` · Pro` : ""}</option>`).join("")}</select><span class="field-help">${translateUiText(`Your current plan allows up to ${maxSlideCount} slides. 🔒 marks options on a higher plan.`, uiLanguage)}</span></div><div class="field-grow"><label class="field-label" for="presentationStyle">Presentation style</label><select class="form-control" id="presentationStyle" name="presentationStyle"><option value="classic">University professional</option><option value="minimal">Minimal and clean</option><option value="vibrant">Visual and engaging</option></select></div></div><p class="field-help">Each slide includes lecturer-facing presenter notes in the editable PowerPoint. Your institution and lecturer details are added from your academic profile.</p></div>
           <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
           <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>
           <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Your work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save task offline</button><button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
-          <div class="usage-note">Your ${accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to ${accountUsage.dailyLimit} AI generations in a rolling 24-hour window. A short cooldown also applies between requests.</div>
+          <div class="usage-note">Your ${accountUsage.planKey === "pro" || accountUsage.planKey === "extended_pro" ? "Pro" : "Free"} plan includes up to ${accountUsage.dailyLimit} AI generations in a rolling 24-hour window. A short cooldown also applies between requests.</div>
         </form>
       </div>
     </section>
@@ -1653,6 +1649,7 @@ function guideView(): string {
         <div><span class="eyebrow">${t("LECTURENEX LEARNING CENTRE")}</span><h2>${t("Guidance & insights")}</h2><p>${t("A simple, step-by-step guide to creating, saving, exporting and sharing your academic work.")}</p></div>
         <button type="button" class="button button-primary" data-page="create">${icon("sparkles",16)} ${t("Start creating")}</button>
       </header>
+      <div class="guide-replay-actions"><button type="button" class="button button-secondary" data-action="replay-welcome">${icon("sparkles",15)} Show welcome card</button><button type="button" class="button button-secondary" data-action="reset-context-help">${icon("info",15)} Show page tips again</button></div>
       <div class="guide-step-grid">
         <article class="guide-step-card"><span class="guide-step-number">01</span><div><h3>${t("Set up your workspace")}</h3><p>${t("Complete your academic profile and add the courses you teach. This helps LECTURENEX keep your work organised around your teaching.")}</p></div></article>
         <article class="guide-step-card"><span class="guide-step-number">02</span><div><h3>${t("Create academic work")}</h3><p>${t("Open Create, choose a task such as a lesson plan, lecture notes or assessment, then provide the course, topic and instructions.")}</p></div></article>
@@ -1732,6 +1729,7 @@ async function loadNotificationPreferencesForUser(userId: string): Promise<void>
 }
 async function loadNotificationPage(): Promise<void> {
   if (!currentUser) return;
+  localStorage.setItem(`lecturenex:notification-invite-eligible:${currentUser.id}`, "1");
   notificationsLoading = true; notificationsError = "";
   render();
   try {
@@ -1787,14 +1785,68 @@ function notificationOptInPrompt(): string {
   if (typeof Notification === "undefined" || !("serviceWorker" in navigator)) return "";
   if (notificationPreferences.push_enabled && Notification.permission === "granted") return "";
   if (typeof Notification !== "undefined" && Notification.permission === "denied") return "";
+  const eligibleKey = `lecturenex:notification-invite-eligible:${currentUser.id}`;
+  if (localStorage.getItem(eligibleKey) !== "1") return "";
   const key = `lecturenex:push-prompt-dismissed:${currentUser.id}`;
-  const dismissedAt = Number(localStorage.getItem(key) || 0);
-  if (dismissedAt && Date.now() - dismissedAt < 24 * 60 * 60 * 1000) return "";
+  if (localStorage.getItem(key)) return "";
   return `<aside class="push-optin-toast" role="status" aria-label="Enable notifications">
     <span class="push-optin-icon">${icon("bell",20)}</span>
     <span class="push-optin-copy"><strong>Stay updated with LECTURENEX</strong><small>Get important updates about your academic work and account, even when this tab is closed.</small></span>
     <button type="button" class="button button-primary push-optin-enable" data-action="prompt-enable-push">Enable</button>
     <button type="button" class="icon-button push-optin-dismiss" data-action="dismiss-push-prompt" aria-label="Not now">${icon("close",16)}</button>
+  </aside>`;
+}
+
+function welcomeCard(): string {
+  if (!currentUser || !profile?.onboarding_completed) return "";
+  const key = `lecturenex:welcome-card-v2:${currentUser.id}`;
+  if (localStorage.getItem(key) === "1") return "";
+  return `<section class="first-visit-welcome" aria-labelledby="first-visit-welcome-title">
+    <div class="first-visit-welcome-heading"><span class="first-visit-welcome-icon">${icon("sparkles",21)}</span><div><span class="eyebrow">A GOOD PLACE TO START</span><h2 id="first-visit-welcome-title">Welcome to your academic workspace</h2><p>LECTURENEX brings course organisation, teaching preparation and assessment work together.</p></div></div>
+    <div class="first-visit-actions">
+      <button type="button" class="first-visit-action" data-page="create" data-welcome-dismiss="1"><span>${icon("sparkles",18)}</span><strong>Prepare teaching material</strong><small>Create notes, lesson plans or assessments.</small></button>
+      <button type="button" class="first-visit-action" data-page="courses" data-welcome-dismiss="1"><span>${icon("book",18)}</span><strong>Organise your courses</strong><small>Keep teaching work grouped by course.</small></button>
+      <button type="button" class="first-visit-action" data-page="library" data-welcome-dismiss="1"><span>${icon("library",18)}</span><strong>Explore your library</strong><small>Return to documents you've already saved.</small></button>
+    </div>
+    <div class="first-visit-welcome-footer"><span>You can revisit this introduction from Help at any time.</span><button type="button" class="button button-secondary" data-action="dismiss-welcome">Got it</button></div>
+  </section>`;
+}
+
+function contextualHelpMarkup(): string {
+  if (!currentUser || !["home","courses","create","library","offline","notifications"].includes(page)) return "";
+  if (page === "home" && !localStorage.getItem(`lecturenex:welcome-card-v2:${currentUser.id}`)) return "";
+  const tips: Partial<Record<Page,{title:string;body:string}>> = {
+    home: { title:"A simple way to begin", body:"Choose one task to prepare, or add a course first if you prefer to organise your teaching by subject." },
+    courses: { title:"Keep related work together", body:"Create a course with its title and optional course code. You can connect new teaching materials to it when you create them." },
+    create: { title:"Make the output fit its audience", body:"Choose Student Edition for student-facing material or Lecturer Edition for private teaching guidance. Review the result before sharing it." },
+    library: { title:"Your saved academic work", body:"Completed documents appear here. Search by title, open a document to edit it, or export a copy when you are ready." },
+    offline: { title:"What works offline", body:"Quick notes and unfinished task settings stay on this device. AI generation and cloud changes need an internet connection." },
+    notifications: { title:"Your update history", body:"In-app notifications stay here. Browser push is optional and only starts after you choose Enable and grant permission." },
+  };
+  const tip = tips[page];
+  if (!tip) return "";
+  const key = `lecturenex:context-help:${currentUser.id}:${page}`;
+  if (localStorage.getItem(key) === "1") return "";
+  return `<aside class="context-help-card" aria-label="Helpful tip for this page">
+    <span class="context-help-icon">${icon("info",18)}</span>
+    <div class="context-help-copy"><strong>${translateUiText(tip.title,uiLanguage)}</strong><p>${translateUiText(tip.body,uiLanguage)}</p></div>
+    <button type="button" class="context-help-more" data-page="guide">More help</button>
+    <button type="button" class="icon-button context-help-dismiss" data-action="dismiss-context-help" data-help-key="${page}" aria-label="Dismiss tip" title="Dismiss tip">${icon("close",15)}</button>
+  </aside>`;
+}
+
+function installInvitation(): string {
+  if (!currentUser || !installPrompt || window.matchMedia("(display-mode: standalone)").matches) return "";
+  const dismissedKey = `lecturenex:install-invite-dismissed:${currentUser.id}`;
+  const installedKey = `lecturenex:installed:${currentUser.id}`;
+  const eligibleKey = `lecturenex:install-invite-eligible:${currentUser.id}`;
+  if (localStorage.getItem(dismissedKey) || localStorage.getItem(installedKey)) return "";
+  if (localStorage.getItem(eligibleKey) !== "1" || notificationOptInPrompt()) return "";
+  return `<aside class="install-invite-card" role="status" aria-label="Install LECTURENEX">
+    <span class="install-invite-icon">${icon("download",20)}</span>
+    <span class="install-invite-copy"><strong>Keep LECTURENEX close at hand</strong><small>Install the workspace on this device for a convenient app-like experience. You can keep using the browser either way.</small></span>
+    <button type="button" class="button button-primary" data-action="install">Install</button>
+    <button type="button" class="icon-button install-invite-dismiss" data-action="dismiss-install-invite" aria-label="Not now">${icon("close",16)}</button>
   </aside>`;
 }
 
@@ -1833,6 +1885,7 @@ function renderApp(): string {
       <div class="main-column">
         ${header()}
         <main class="page-content">
+          ${contextualHelpMarkup()}
           ${content[page]()}
         </main>
         ${page === "settings" ? `<footer class="app-footer">
@@ -1847,7 +1900,8 @@ function renderApp(): string {
       ${exportDialogView()}
     </div>
     ${flashNotice()}
-    ${notificationOptInPrompt()}`;
+    ${notificationOptInPrompt()}
+    ${installInvitation()}`;
 }
 
 function readCookieConsent(): CookieConsentChoice | null {
@@ -1988,83 +2042,6 @@ function restoreGenerateFormSnapshot(snapshot: GenerateFormSnapshot | null): voi
 
 let discardGenerateFormSnapshotOnNextRender = false;
 
-async function refreshUploadedMaterials(): Promise<void> {
-  if (!currentUser || uploadedMaterialsLoading) return;
-  const ownerId = currentUser.id;
-  uploadedMaterialsLoading = true;
-  uploadedMaterialsLoadedFor = ownerId;
-  uploadedMaterialsError = "";
-  try {
-    const rows = await listUploadedMaterials();
-    if (currentUser?.id === ownerId) uploadedMaterials = rows;
-  } catch (error) {
-    if (currentUser?.id === ownerId) uploadedMaterialsError = error instanceof Error ? error.message : "Uploaded files could not be loaded.";
-  } finally {
-    uploadedMaterialsLoading = false;
-    if (page === "library" && currentUser?.id === ownerId) render();
-  }
-}
-
-async function handleSourceFileUpload(file: File): Promise<void> {
-  if (!currentUser || sourceFileUploading) return;
-  const ownerId = currentUser.id;
-  if (file.size > 25 * 1024 * 1024) {
-    notice = "Files must be 25 MB or smaller.";
-    noticeType = "error";
-    render();
-    return;
-  }
-  sourceFileUploading = true;
-  uploadedMaterialsError = "";
-  render();
-  try {
-    await uploadSourceFile(file);
-    uploadedMaterials = await listUploadedMaterials();
-    if (currentUser?.id === ownerId) uploadedMaterialsLoadedFor = ownerId;
-    notice = "Your file has been uploaded to your private library.";
-    noticeType = "success";
-  } catch (error) {
-    notice = error instanceof Error ? error.message : "The file could not be uploaded.";
-    noticeType = "error";
-  } finally {
-    sourceFileUploading = false;
-    render();
-  }
-}
-
-async function handleSourceFileDownload(materialId: string): Promise<void> {
-  try {
-    const ticket = await getUploadedMaterialDownload(materialId);
-    const link = document.createElement("a");
-    link.href = ticket.downloadUrl;
-    link.download = ticket.filename;
-    link.rel = "noopener";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-  } catch (error) {
-    notice = error instanceof Error ? error.message : "The file could not be downloaded.";
-    noticeType = "error";
-    render();
-  }
-}
-
-async function handleSourceFileDelete(materialId: string): Promise<void> {
-  if (!window.confirm("Delete this uploaded file from your private library? This cannot be undone.")) return;
-  try {
-    await deleteUploadedMaterial(materialId);
-    uploadedMaterials = uploadedMaterials.filter((item) => item.id !== materialId);
-    notice = "The uploaded file has been deleted.";
-    noticeType = "success";
-    render();
-  } catch (error) {
-    notice = error instanceof Error ? error.message : "The file could not be deleted.";
-    noticeType = "error";
-    render();
-  }
-}
-
-
 function render() {
   const generateFormSnapshot = discardGenerateFormSnapshotOnNextRender ? null : captureGenerateFormSnapshot();
   discardGenerateFormSnapshotOnNextRender = false;
@@ -2089,14 +2066,6 @@ function render() {
   app!.innerHTML = view + (appBootstrapping ? "" : cookieConsentView());
   applyUiLanguage();
   syncLanguageControlSize();
-  if (!currentUser || (uploadedMaterialsLoadedFor && uploadedMaterialsLoadedFor !== currentUser.id)) {
-    uploadedMaterials = [];
-    uploadedMaterialsLoadedFor = null;
-    uploadedMaterialsError = "";
-  }
-  if (currentUser && page === "library" && uploadedMaterialsLoadedFor !== currentUser.id && !uploadedMaterialsLoading) {
-    void refreshUploadedMaterials();
-  }
   const viewportToast = app!.querySelector<HTMLElement>(".notice");
   if (viewportToast) document.body.appendChild(viewportToast);
   updateUsageCountdownDisplays();
@@ -2822,6 +2791,7 @@ app.addEventListener("click", async (event) => {
   }
   if (!button) return;
 
+  if (button.dataset.welcomeDismiss === "1" && currentUser) localStorage.setItem(`lecturenex:welcome-card-v2:${currentUser.id}`, "1");
   if (button.dataset.settingsPage) {
     event.preventDefault();
     const nextSection = button.dataset.settingsPage as SettingsSection;
@@ -2871,6 +2841,26 @@ app.addEventListener("click", async (event) => {
   }
 
   const action = button.dataset.action;
+  if (action === "dismiss-welcome") {
+    if (currentUser) localStorage.setItem(`lecturenex:welcome-card-v2:${currentUser.id}`, "1");
+    render(); return;
+  } else if (action === "replay-welcome") {
+    if (!currentUser) return;
+    localStorage.removeItem(`lecturenex:welcome-card-v2:${currentUser.id}`);
+    page = "home"; selectedCourseId = null; selectedDocument = null;
+    writeNavigationHistory("push"); render(); return;
+  } else if (action === "reset-context-help") {
+    if (!currentUser) return;
+    for (const helpPage of ["home","courses","create","library","offline","notifications"]) localStorage.removeItem(`lecturenex:context-help:${currentUser.id}:${helpPage}`);
+    page = "home"; selectedCourseId = null; selectedDocument = null;
+    writeNavigationHistory("push"); render(); return;
+  } else if (action === "dismiss-context-help") {
+    if (currentUser && button.dataset.helpKey) localStorage.setItem(`lecturenex:context-help:${currentUser.id}:${button.dataset.helpKey}`, "1");
+    render(); return;
+  } else if (action === "dismiss-install-invite") {
+    if (currentUser) localStorage.setItem(`lecturenex:install-invite-dismissed:${currentUser.id}`, "1");
+    render(); return;
+  }
   if (action === "select-export-audience") {
     exportAudience = button.dataset.audience === "lecturer" ? "lecturer" : "student";
     render();
@@ -2881,16 +2871,8 @@ app.addEventListener("click", async (event) => {
     render();
     return;
   }
-  if (action === "download-source-file") {
-    if (button.dataset.id) void handleSourceFileDownload(button.dataset.id);
-    return;
-  }
-  if (action === "delete-source-file") {
-    if (button.dataset.id) void handleSourceFileDelete(button.dataset.id);
-    return;
-  }
   if (action === "dismiss-push-prompt") {
-    if (currentUser) localStorage.setItem(`lecturenex:push-prompt-dismissed:${currentUser.id}`, String(Date.now()));
+    if (currentUser) localStorage.setItem(`lecturenex:push-prompt-dismissed:${currentUser.id}`, "1");
     button.closest(".push-optin-toast")?.remove();
     return;
   } else if (action === "prompt-enable-push") {
@@ -2899,6 +2881,7 @@ app.addEventListener("click", async (event) => {
       await enablePushNotifications(currentUser.id);
       notificationPreferences = await loadNotificationPreferences(currentUser.id);
       notificationPreferencesLoadedFor = currentUser.id;
+      localStorage.setItem(`lecturenex:push-prompt-dismissed:${currentUser.id}`, "1");
       button.closest(".push-optin-toast")?.remove();
       await refreshNotificationBadge();
       render();
@@ -3010,17 +2993,7 @@ app.addEventListener("click", async (event) => {
     writeNavigationHistory("push");
     render();
     return;
-  } else if (action === "open-premium-plan") {
-    const requestedPlan = button.dataset.planKey === "extended_pro" ? "extended_pro" : "pro";
-    const sortedPlans = [...accountUsage.plans].sort((a,b) => a.dailyCredits - b.dailyCredits);
-    const selectedIndex = sortedPlans.findIndex((item) => item.planKey === requestedPlan);
-    planComparisonPage = Math.max(0, selectedIndex);
-    page = "usage";
-    usageSection = "plans";
-    writeNavigationHistory("push");
-    render();
-    return;
-  } else if (action === "usage-open-section") {
+remove premium route  } else if (action === "usage-open-section") {
     const next = button.dataset.section as UsageSection;
     if (!["allowance","workspace","my-plan","plans","faq-list"].includes(next)) return;
     usageSection = next; writeNavigationHistory("push"); render(); return;
@@ -3029,7 +3002,7 @@ app.addEventListener("click", async (event) => {
   } else if (action === "usage-faq-page-prev") { usageFaqPage = Math.max(0,usageFaqPage-1); render(); return;
   } else if (action === "usage-faq-page-next") { usageFaqPage = Math.min(1,usageFaqPage+1); render(); return;
   } else if (action === "usage-plan-prev") { planComparisonPage = Math.max(0,planComparisonPage-1); render(); return;
-  } else if (action === "usage-plan-next") { planComparisonPage = Math.min(Math.max(0,accountUsage.plans.length-1),planComparisonPage+1); render(); return;
+  } else if (action === "usage-plan-next") { planComparisonPage = Math.min(Math.max(0,accountUsage.plans.filter((plan) => plan.planKey !== "extended_pro").length-1),planComparisonPage+1); render(); return;
   } else if (action === "usage-back") { if (history.state?.app === "lecturnex" && history.state.page === "usage" && history.length>1) { history.back(); return; } if (usageSection === "overview") { page = "home"; writeNavigationHistory("replace"); } else { usageSection = usageSection === "faq-answer" ? "faq-list" : "overview"; } render(); return;
   } else if (action === "view-plans") { usageSection="plans"; planComparisonPage=0; page="usage"; writeNavigationHistory("push"); render(); return;
   } else if (action === "dismiss-generated") { generatedResultVisible=false; workflowPromptOpen=false; render(); return;
@@ -3602,9 +3575,12 @@ app.addEventListener("click", async (event) => {
     }
   } else if (action === "install") {
     if (installPrompt) {
-      await installPrompt.prompt();
-      await installPrompt.userChoice;
+      const prompt = installPrompt;
+      await prompt.prompt();
+      const choice = await prompt.userChoice;
       installPrompt = null;
+      if (currentUser && choice.outcome === "dismissed") localStorage.setItem(`lecturenex:install-invite-dismissed:${currentUser.id}`, "1");
+      if (currentUser && choice.outcome === "accepted") localStorage.setItem(`lecturenex:installed:${currentUser.id}`, "1");
       render();
     }
   } else if (action === "download-generated") {
@@ -4051,6 +4027,10 @@ app.addEventListener("submit", async (event) => {
       let workflowPersistenceWarning = "";
       generatedTask = completedTask;
       generatedResultVisible = true;
+      if (currentUser) {
+        localStorage.setItem(`lecturenex:notification-invite-eligible:${currentUser.id}`, "1");
+        localStorage.setItem(`lecturenex:install-invite-eligible:${currentUser.id}`, "1");
+      }
       if (completedTask === "research_summary" && !activeWorkflowId) workflowLocalOnly = false;
       if (completedTask === "research_summary" && !activeWorkflowId && currentUser) {
         const { data: workflow, error: workflowError } = await supabase.from("academic_workflows").insert({
@@ -4199,7 +4179,7 @@ document.addEventListener("change", async (event) => {
     if (research) research.hidden = taskType !== "research_summary";
     if (presentation) presentation.hidden = taskType !== "presentation_deck";
     const generationLanguageHelp = document.querySelector<HTMLElement>("#generation-language-help");
-    if (generationLanguageHelp) generationLanguageHelp.textContent = "English is included with every plan. Other AI generation languages are available with Pro and Extended Pro.";
+    if (generationLanguageHelp) generationLanguageHelp.textContent = "English is included with every plan. Other AI generation languages are available with Pro.";
     const generationUpgrade = document.querySelector<HTMLElement>("#generation-language-upgrade");
     const generationLanguage = document.querySelector<HTMLSelectElement>("#preferredLanguage");
     if (generationUpgrade && generationLanguage) generationUpgrade.hidden = hasPaidLanguageAccess() || generationLanguage.value === "en";
@@ -4452,7 +4432,11 @@ window.addEventListener("focus", refreshUsageOnForeground);
 
 window.addEventListener("appinstalled", () => {
   installPrompt = null;
-  if (currentUser) setNotice("LECTURENEX has been installed on this device.", "success");
+  if (currentUser) {
+    localStorage.setItem(`lecturenex:installed:${currentUser.id}`, "1");
+    localStorage.setItem(`lecturenex:install-invite-dismissed:${currentUser.id}`, "1");
+    setNotice("LECTURENEX has been installed on this device.", "success");
+  }
 });
 
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
