@@ -605,8 +605,9 @@ test("the /admin route does not expose feedback to signed-out visitors", async (
 });
 
 test("four-step lecturer onboarding saves the complete academic profile", async ({ page }) => {
-  // The full onboarding + course workflow is heavier on the emulated phone viewport.
-  test.setTimeout(60_000);
+  // This end-to-end scenario covers onboarding, course setup, offline saving,
+  // generation retries, document reading and settings across three viewports.
+  test.setTimeout(120_000);
   const userId = "8d5d04d2-1111-4e8c-9e6a-123456789abc";
   let savedProfile: Record<string, unknown> | null = null;
   let savedPayload: Record<string, unknown> | null = null;
