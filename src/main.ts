@@ -734,12 +734,14 @@ function homeView() {
   return `
     <section class="welcome-row">
       <div class="welcome-copy">
-        <div class="welcome-greeting"><strong>${escapeHtml(lecturerGreeting(profile, uiLanguage))}</strong><span class="wave" aria-hidden="true">✦</span></div>
+        <div class="welcome-greeting-row">
+          <div class="welcome-greeting"><strong>${escapeHtml(lecturerGreeting(profile, uiLanguage))}</strong><span class="wave" aria-hidden="true">✦</span></div>
+          <button type="button" class="plan-badge plan-${visiblePlanKey}" data-action="open-current-plan" aria-label="View your ${currentPlanName} plan"><span class="plan-medal" aria-hidden="true">${icon("award",13)}</span><span class="plan-badge-name">${currentPlanName} PLAN</span><span class="plan-badge-chevron">${icon("chevron",11)}</span></button>
+        </div>
         <h2>Your academic work, <span>in one place.</span></h2>
         <p>Pick up where you left off or start something new.</p>
       </div>
       <div class="welcome-side-actions">
-        <button type="button" class="plan-badge plan-${visiblePlanKey}" data-action="open-current-plan" aria-label="View your ${currentPlanName} plan"><span class="plan-medal" aria-hidden="true">${icon("award",13)}</span><span class="plan-badge-name">${currentPlanName} PLAN</span><span class="plan-badge-chevron">${icon("chevron",11)}</span></button>
         <button type="button" class="button button-primary welcome-cta" data-page="create" data-guide-target="create">${icon("sparkles", 18)} Create with AI</button>
       </div>
     </section>

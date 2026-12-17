@@ -102,6 +102,10 @@ test("first-visit guidance and invitations are respectful, replayable and do not
   expect(releaseWorkflow).toContain("github.event.workflow_run.event == 'push'");
   expect(releaseWorkflow).toContain("release.json");
   expect(styles).toContain(".first-visit-welcome");
+  expect(application).toContain('class="welcome-greeting-row"');
+  expect(application).toContain('class="button button-primary welcome-cta"');
+  expect(styles).toContain(".welcome-greeting-row{display:flex;align-items:center;justify-content:space-between");
+  expect(styles).toContain(".welcome-side-actions .welcome-cta{width:100%;min-width:0;min-height:48px}");
   expect(styles).toContain("@media(prefers-reduced-motion:reduce)");
   expect(application).toContain("}, 10000);");
   expect(application).toContain("}, 5000);");
