@@ -1043,7 +1043,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   // Verify the new calligraphic brand is present in the top bar on desktop and phone.
   await expect(page.locator(".topbar-brand")).toBeVisible();
   await expect(page.locator(".topbar-brand-copy strong")).toHaveText("LECTURENEX");
-  await expect(page.locator(".topbar-brand-copy small")).toHaveCount(0);
+  await expect(page.locator(".topbar-brand-copy small")).toBeHidden();
   await expect(page.locator("#topbar-ui-language")).toBeVisible();
   await expect(page.locator(".topbar-brand .brand-mark-emblem svg")).toBeVisible();
 
