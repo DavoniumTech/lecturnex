@@ -11,7 +11,7 @@ function showUpdateReady(registration: ServiceWorkerRegistration): void {
   card.innerHTML = `
     <span class="lecturenex-update-mark" aria-hidden="true">✦</span>
     <div class="lecturenex-update-copy"><strong>A better LECTURENEX is ready</strong><p>Your workspace has an update with improvements and refinements. Save any work in progress, then update when you’re ready.</p><small class="lecturenex-update-status">Ready to install</small></div>
-    <div class="lecturenex-update-actions"><button type="button" class="lecturenex-update-button">Update now</button><button type="button" class="lecturenex-update-later">Later</button></div>`;
+    <div class="lecturenex-update-actions"><button type="button" class="lecturenex-update-button">Update</button><button type="button" class="lecturenex-update-later">Dismiss</button></div>`;
   document.body.append(card);
 
   card.querySelector<HTMLButtonElement>(".lecturenex-update-later")?.addEventListener("click", () => card.remove());
@@ -20,8 +20,8 @@ function showUpdateReady(registration: ServiceWorkerRegistration): void {
     const status = card.querySelector<HTMLElement>(".lecturenex-update-status");
     if (button) { button.disabled = true; button.textContent = "Updating…"; }
     if (status) status.textContent = "Preparing your updated workspace";
-    registration.waiting?.postMessage({ type: "LECTURENEX_SKIP_WAITING" });
     sessionStorage.setItem("lecturenex:update-in-progress", "1");
+    registration.waiting?.postMessage({ type: "LECTURENEX_SKIP_WAITING" });
   });
 }
 
@@ -31,10 +31,12 @@ function showUpdateSuccess(): void {
   const success = document.createElement("div");
   success.className = "lecturenex-update-success";
   success.setAttribute("role", "status");
-  success.innerHTML = `<div class="lecturenex-celebration" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span><span>✺</span><span>✧</span></div><div class="lecturenex-success-check">✓</div><strong>Updated successfully!</strong><p>Welcome to your refreshed LECTURENEX workspace.</p><button type="button">Continue</button>`;
+  success.innerHTML = `<div class="lecturenex-celebration" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span><span>✺</span><span>✧</span></div><div class="lecturenex-success-check" aria-hidden="true"><svg viewBox="0 0 72 72" focusable="false"><path d="M17 37 29 49 56 22"/></svg></div><strong>Update complete</strong><p>LECTURENEX is ready. Taking you to your workspace…</p>`;
   document.body.append(success);
-  success.querySelector("button")?.addEventListener("click", () => success.remove());
-  window.setTimeout(() => success.remove(), 6500);
+  window.setTimeout(() => {
+    success.classList.add("is-leaving");
+    window.setTimeout(() => success.remove(), 420);
+  }, 2400);
 }
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
