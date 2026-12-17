@@ -1855,15 +1855,24 @@ function notificationOptInPrompt(): string {
 
 function onboardingTourView(): string {
   if (!currentUser || !profile?.onboarding_completed || page !== "home") return "";
-  const key = `lecturenex:guided-tour:v3:${currentUser.id}`;
-  try {
-    if (localStorage.getItem(key) === "seen") return "";
-  } catch { /* The welcome card remains available for this session. */ }
-  return `<aside class="lecturenex-guide" aria-live="polite" aria-label="Welcome to LECTURENEX">
+  const key = `lecturenex:guided-tour:v4:${currentUser.id}`;
+  let saved = "0";
+  try { saved = localStorage.getItem(key) || "0"; } catch { /* Session-only tour. */ }
+  if (saved === "seen" || saved === "skipped") return "";
+  const steps = [
+    { title: "Welcome to your workspace", body: "Your Home brings your courses, saved documents and academic tools together.", placement: "top-right" },
+    { title: "Create academic work", body: "Use Create to prepare lesson plans, lecture notes, quizzes and assessments.", placement: "top-left" },
+    { title: "Organise your courses", body: "Keep course details and the teaching work for each course organised in My courses.", placement: "bottom-left" },
+    { title: "Return to saved work", body: "Your completed lecture notes, lesson plans and assessments are waiting in My Library.", placement: "bottom-right" },
+  ];
+  const step = Math.max(0, Math.min(steps.length - 1, Number(saved) || 0));
+  const item = steps[step];
+  return `<aside class="lecturenex-guide guide-place-${item.placement}" data-guide-step="${step}" aria-live="polite" aria-label="LECTURENEX first-time guidance">
     <div class="lecturenex-guide-copy">
-      <span class="lecturenex-guide-kicker">YOUR ACADEMIC WORKSPACE</span>
-      <strong>Welcome to LECTURENEX</strong>
-      <p>Organise courses, create teaching materials and keep your academic work together in one workspace.</p>
+      <span class="lecturenex-guide-kicker">A QUICK TOUR · ${step + 1} OF ${steps.length}</span>
+      <strong>${item.title}</strong>
+      <p>${item.body}</p>
+      <div class="lecturenex-guide-actions"><button type="button" data-action="guide-tour-skip">Skip tour</button></div>
     </div>
     <span class="lecturenex-guide-glow" aria-hidden="true"></span>
   </aside>`;
@@ -2224,7 +2233,9 @@ function render() {
     onboardingGuideTimeout = window.setTimeout(() => {
       onboardingGuideTimeout = null;
       if (currentUser) {
-        try { localStorage.setItem(`lecturenex:guided-tour:v3:${currentUser.id}`, "seen"); } catch { /* Dismiss for this session. */ }
+        const key = `lecturenex:guided-tour:v4:${currentUser.id}`;
+        const step = Number(tour.dataset.guideStep || 0);
+        try { localStorage.setItem(key, step >= 3 ? "seen" : String(step + 1)); } catch { /* Continue for this session. */ }
       }
       render();
     }, 5000);
@@ -3022,6 +3033,12 @@ app.addEventListener("click", async (event) => {
   }
   if (action === "delete-source-file") {
     if (button.dataset.id) void handleSourceFileDelete(button.dataset.id);
+    return;
+  }
+  if (action === "guide-tour-skip") {
+    if (onboardingGuideTimeout !== null) { window.clearTimeout(onboardingGuideTimeout); onboardingGuideTimeout = null; }
+    if (currentUser) { try { localStorage.setItem(`lecturenex:guided-tour:v4:${currentUser.id}`, "skipped"); } catch { /* Session-only dismissal. */ } }
+    render();
     return;
   }
   if (action === "premium-showcase-dismiss") {
