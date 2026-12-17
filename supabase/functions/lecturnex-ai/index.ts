@@ -317,11 +317,13 @@ Create exactly ${options.slideCount - 1} content slides plus the automatically g
 
 Output rules:
 - Begin with the exact machine-readable theme marker: <!--LECTURENEX_THEME:${options.presentationStyle}-->.
-- Use one Markdown heading per slide in this exact pattern: ## Slide 1 — Slide title, continuing sequentially through Slide ${options.slideCount - 1}.
-- Give each slide a concise teaching title and 3–5 short, meaningful bullet points. Avoid paragraph-heavy slides.
+- Produce exactly ${options.slideCount - 1} content-slide sections. The PowerPoint exporter adds exactly one cover slide, giving ${options.slideCount} slides total.
+- For every content slide, use exactly one standalone Markdown heading in this format: ## Slide 1 — Slide title. Number headings consecutively from 1 through ${options.slideCount - 1}; do not add a second title or extra slide heading.
+- Give each slide 3–5 concise, meaningful bullet points. Avoid paragraph-heavy slides.
 - Use clear definitions, examples, comparisons, processes or simple text-based diagrams where they genuinely improve understanding.
-- Make the first slide an opening/context slide and the final slide a recap or discussion slide while keeping the exact requested slide count.
-- After each slide content, include a separate paragraph beginning exactly **Presenter notes:** with lecturer-facing explanation, transitions, examples to say aloud, and a teaching prompt. These notes must not appear as visible slide bullets; they will be embedded in the PowerPoint notes area.
+- Make Slide 1 an opening/context slide and Slide ${options.slideCount - 1} a recap or discussion slide.
+- Immediately after the bullet points for EACH slide, put one standalone paragraph beginning exactly **Presenter notes:**. Include lecturer-facing explanation, transitions, examples to say aloud, and a teaching prompt. Never omit notes. Do not use “presenter's notes”, “speaker notes”, or another label. Notes are embedded in the PowerPoint notes area and must not appear as visible slide bullets.
+- Do not create a separate notes slide or any additional slide sections.
 - Keep factual claims appropriately qualified. Do not invent citations, data or references. Do not add a separate notes slide.
 - Make the deck suitable for a real university lecture and readable on a projector.
 `;
@@ -900,8 +902,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       return reply({ success: false, error: "We could not verify your account allowance. Please try again.", code: "plan_lookup_unavailable" }, 503);
     }
     const entitlementActive = entitlement?.status === "active" && (!entitlement?.ends_at || new Date(entitlement.ends_at).getTime() > Date.now());
-    const rawPlanKey = entitlementActive ? (cleanText(entitlement?.plan_key, 30) || "free") : "free";
-    const planKey = rawPlanKey === "extended_pro" ? "pro" : rawPlanKey;
+    const planKey = entitlementActive ? (cleanText(entitlement?.plan_key, 30) || "free") : "free";
     const { data: plan, error: planError } = await db
       .from("lecturnex_plan_catalog")
       .select("daily_ai_credits,max_exam_questions,max_presentation_slides,max_courses,max_library_documents,max_library_bytes")
@@ -925,7 +926,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       return reply({ success: false, error: "Select a supported academic language.", code: "unsupported_generation_language" }, 400);
     }
     if (planKey === "free" && preferredLanguageCode !== "en") {
-      return reply({ success: false, error: "Free accounts can generate academic documents in English. Pro unlocks all other supported AI generation languages.", code: "generation_language_plan_required", requiredPlan: "pro", plan: planKey, task }, 403);
+      return reply({ success: false, error: "Free accounts can generate academic documents in English. Pro and Extended Pro unlock all other supported AI generation languages.", code: "generation_language_plan_required", requiredPlan: "pro", plan: planKey, task }, 403);
     }
 
     // Read authoritative workspace usage before spending a provider request.
@@ -1330,11 +1331,24 @@ Produce the best useful work product for this lecturer, in the lecturer's select
     }
 
     if (task === "presentation_deck") {
-      const slideHeadings = contentMarkdown.match(/^#{1,3}\s*Slide\s+\d+\s*[—-]/gim) || [];
-      const presenterNotes = contentMarkdown.match(/^\s*(?:\*\*)?Presenter notes?(?:\*\*)?:/gim) || [];
-      if (slideHeadings.length !== slideCount - 1 || presenterNotes.length !== slideCount - 1) {
+      // Accept common punctuation variations from otherwise valid model output,
+      // but require the exact sequential content-slide count and one notes marker
+      // per content slide. The exporter supplies the separate cover slide.
+      const slideNumbers = [...contentMarkdown.matchAll(/^\\s*#{1,3}\\s*Slide\\s+(\\d+)\\b[^\\n]*$/gim)]
+        .map((match) => Number(match[1]));
+      const expectedNumbers = Array.from({ length: slideCount - 1 }, (_, index) => index + 1);
+      const presenterNotes = contentMarkdown.match(/\\bPresenter(?:'s)?\\s+notes?\\s*:/gim) || [];
+      const headingsAreExact = slideNumbers.length === expectedNumbers.length &&
+        slideNumbers.every((number, index) => number === expectedNumbers[index]);
+      if (!headingsAreExact || presenterNotes.length !== slideCount - 1) {
         await recordEvent(db, { userId: user.id, task, status: "failed", duration: Date.now() - startedAt, inputTokens, outputTokens, errorCode: "presentation_structure_invalid" });
-        return reply({ success: false, error: "The presentation did not include the requested slide count and presenter notes. Please try again.", code: "presentation_structure_invalid" }, 502);
+        console.warn("Presentation structure validation failed:", JSON.stringify({
+          expectedContentSlides: slideCount - 1,
+          actualSlideNumbers: slideNumbers,
+          expectedPresenterNotes: slideCount - 1,
+          actualPresenterNotes: presenterNotes.length,
+        }));
+        return reply({ success: false, error: "The presentation draft was incomplete. LECTURENEX requires exactly " + slideCount + " slides including the cover and one set of presenter notes for every teaching slide. Please try again.", code: "presentation_structure_invalid" }, 502);
       }
     }
 
