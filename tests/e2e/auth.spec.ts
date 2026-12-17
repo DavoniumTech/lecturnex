@@ -1450,7 +1450,7 @@ test("workspace capacity is plan-aware, visible and enforced by the server", () 
   expect(platformGuardMigration).toContain("platform_capacity_available");
   expect(idempotencyMigration).toContain("Recheck after acquiring the per-user lock");
   expect(usage).toContain("dailyCredits: 20");
-  expect(usage).toContain("dailyCredits: 50");
+  expect(usage).not.toContain("dailyCredits: 50");
   expect(readFileSync("supabase/functions/lecturnex-ai/index.ts", "utf8")).toContain("libraryOutputReserveBytes = 25_000");
   expect(usage).toContain('rpc("get_lecturnex_workspace_usage")');
   expect(data).toContain("listLibraryDocuments");
