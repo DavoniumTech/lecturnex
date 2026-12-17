@@ -50,11 +50,6 @@ const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("Application root element is missing.");
 
 let appBootstrapping = true;
-let onboardingGuideTimeout: number | null = null;
-let premiumShowcaseOpen = false;
-let premiumShowcaseTimeout: number | null = null;
-let premiumShowcaseInterval: number | null = null;
-let premiumShowcaseIndex = 0;
 let currentUser: { id: string; email?: string } | null = null;
 let profile: LecturerProfile | null = null;
 let courses: Course[] = [];
@@ -732,66 +727,16 @@ function adminView(): string {
   return `<main class="admin-screen"><header class="admin-header"><div><span class="eyebrow">LECTURENEX · DAVONIUM TECHNOLOGIES</span><h1>Feedback inbox</h1><p>Lecturer feedback submitted through the application.</p></div><div class="admin-header-actions"><span class="admin-count">${adminFeedbackRows.length} recent ${adminFeedbackRows.length === 1 ? "submission" : "submissions"}</span><button class="button button-secondary" data-action="admin-refresh">Refresh</button><button class="button button-secondary" data-action="signout">Sign out</button></div></header><section class="admin-feedback-list" aria-label="Submitted feedback">${adminFeedbackRows.length ? adminFeedbackRows.map((item) => `<article class="admin-feedback-card"><div class="admin-feedback-top"><span class="admin-feedback-type">${escapeHtml(item.feedback_type.replaceAll("_"," "))}</span><time datetime="${escapeHtml(item.created_at)}">${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.created_at)))}</time></div><h2>${escapeHtml(item.subject)}</h2><p class="admin-feedback-message">${escapeHtml(item.message)}</p><div class="admin-feedback-meta"><span>${item.rating === null ? "No rating" : `Rating: ${item.rating}/5`}</span><span>Screen: ${escapeHtml(item.page_key)}</span><span>Status: ${escapeHtml(item.status)}</span></div></article>`).join("") : `<div class="admin-empty"><span>${icon("inbox",30)}</span><h2>No feedback yet</h2><p>New submissions will appear here after lecturers send feedback.</p></div>`}</section><footer class="admin-footer">Private administrator area · Feedback content is visible only to authorised administrators.</footer></main>`;
 }
 
-function premiumShowcaseView(): string {
-  const slides = [
-    { plan: "pro", tag: "PRO EXCLUSIVE", title: "Assessment Marking Studio", body: "Build rubric-led marking guidance, partial-credit suggestions and thoughtful feedback drafts. You always approve the final mark.", glyph: "clipboard", tone: "coral", art: "assessment" },
-    { plan: "pro", tag: "PRO EXCLUSIVE", title: "Course Alignment Checker", body: "Connect learning outcomes, weekly topics, teaching activities and assessments. Spot gaps before they reach your students.", glyph: "workflow", tone: "fuchsia", art: "alignment" },
-    { plan: "pro", tag: "PRO BENEFIT", title: "Academic language generation", body: "Prepare academic work in supported languages beyond English, while keeping your interface language choice.", glyph: "graduation", tone: "indigo", art: "language" },
-    { plan: "pro", tag: "PRO BENEFIT", title: "Expanded academic workspace", body: "Get higher monthly workspace allowances and more room to prepare, refine and organise your teaching materials.", glyph: "library", tone: "cyan", art: "workspace" },
-    { plan: "extended_pro", tag: "EXTENDED PRO EXCLUSIVE", title: "Research Evidence Assistant", body: "Discover, organise and evaluate academic evidence with clear source verification. No invented references.", glyph: "search", tone: "emerald", art: "research" },
-    { plan: "extended_pro", tag: "EXTENDED PRO EXCLUSIVE", title: "Advanced Academic Analytics", body: "Explore assessment results, grade distributions, question difficulty and topic coverage from your own data.", glyph: "workflow", tone: "violet", art: "analytics" },
-    { plan: "extended_pro", tag: "EXTENDED PRO BENEFIT", title: "Voice-guided workspace", body: "Choose from prerecorded guide voices and follow spoken, visual walkthroughs through your workspace.", glyph: "sparkles", tone: "amber", art: "voice" },
-    { plan: "extended_pro", tag: "EXTENDED PRO BENEFIT", title: "More room for complex work", body: "Get higher workspace allowances for broader teaching, research and academic workflows.", glyph: "library", tone: "blue", art: "workspace" },
-  ];
-  const activePlan = accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free";
-  return `
-    <div class="premium-showcase-backdrop" data-action="premium-showcase-dismiss" role="presentation">
-      <section class="premium-showcase premium-showcase-dialog" role="dialog" aria-modal="true" aria-label="Discover LECTURENEX plans">
-        <button class="premium-showcase-close" type="button" data-action="premium-showcase-dismiss" aria-label="Close premium showcase">${icon("close",19)}</button>
-        <div class="premium-showcase-head">
-          <div><span class="eyebrow">DISCOVER MORE WITH LECTURENEX</span><h2>More power for your academic work</h2><p>Explore the benefits available with Pro and Extended Pro.</p></div>
-          <span class="premium-current-plan">YOUR PLAN · ${activePlan}</span>
-        </div>
-        <div class="premium-carousel-shell">
-          <button class="premium-carousel-edge premium-carousel-prev" type="button" data-action="premium-slide-prev" aria-label="Previous feature">${icon("arrow-left",18)}</button>
-          <div class="premium-carousel-viewport">
-            <div class="premium-carousel-track" data-premium-track>
-              ${slides.map((slide,index)=>`
-                <article class="premium-feature-slide premium-tone-${slide.tone}" data-premium-slide="${index}">
-                  <div class="premium-slide-orbit premium-orbit-one"></div><div class="premium-slide-orbit premium-orbit-two"></div>
-                  <div class="premium-slide-copy">
-                    <span class="premium-slide-tag">${slide.tag}</span>
-                    <h3>${slide.title}</h3><p>${slide.body}</p>
-                    <button type="button" class="premium-slide-cta" data-action="open-premium-plan" data-plan-key="${slide.plan}">Explore ${slide.plan === "pro" ? "Pro" : "Extended Pro"} <span>${icon("arrow",15)}</span></button>
-                  </div>
-                  <div class="premium-slide-art premium-art-${slide.art}" aria-hidden="true"><span class="premium-art-halo"></span><span class="premium-art-icon">${icon(slide.glyph,42)}</span><span class="premium-art-spark premium-spark-a">✦</span><span class="premium-art-spark premium-spark-b">✧</span><span class="premium-art-ring"></span><span class="premium-art-orbit"></span></div>
-                  <span class="premium-slide-count">${String(index+1).padStart(2,"0")} / 08</span>
-                </article>`).join("")}
-            </div>
-          </div>
-          <button class="premium-carousel-edge premium-carousel-next" type="button" data-action="premium-slide-next" aria-label="Next feature">${icon("arrow",18)}</button>
-        </div>
-        <div class="premium-showcase-controls" aria-label="Choose a feature">
-          ${slides.map((slide,index)=>`<button type="button" class="premium-carousel-dot${index===0?" is-active":""}" data-action="premium-slide-go" data-slide-index="${index}" aria-label="Show feature ${index+1}" aria-current="${index===0?"true":"false"}"></button>`).join("")}
-        </div>
-        <div class="premium-showcase-foot"><span><i></i> Eight feature previews · closes automatically in 50 seconds</span><div class="premium-showcase-foot-actions"><button type="button" data-action="premium-showcase-dismiss">Skip showcase</button><button type="button" data-action="open-premium-plan" data-plan-key="pro">Compare plans ${icon("arrow",14)}</button></div></div>
-      </section>
-    </div>`;
-}
-
-
 function homeView() {
   const name = profile?.preferred_name || profile?.full_name || "Lecturer";
   const currentPlanName = accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free";
-  const currentPlanRank = accountUsage.planKey === "extended_pro" ? 1 : accountUsage.planKey === "pro" ? 2 : 3;
-  const currentPlanMetal = accountUsage.planKey === "extended_pro" ? "gold" : accountUsage.planKey === "pro" ? "silver" : "bronze";
   const active = courses.filter((course) => course.is_active).length;
   const recent = documents.slice(0, 1);
   return `
     <section class="welcome-row">
       <div>
         <div class="welcome-greeting"><strong>${escapeHtml(lecturerGreeting(profile, uiLanguage))}</strong><span class="wave" aria-hidden="true">✦</span></div>
-        <div class="welcome-plan-row"><button type="button" class="plan-badge plan-${accountUsage.planKey || "free"}" data-action="open-current-plan" aria-label="View your ${currentPlanName} plan, medal number ${currentPlanRank}"><span class="plan-medal-emblem plan-medal-${currentPlanMetal}" aria-hidden="true"><span class="plan-medal-ribbon"></span><span class="plan-medal-number">${currentPlanRank}</span></span><span class="plan-badge-name">${currentPlanName} plan</span><span class="plan-badge-chevron">${icon("chevron",11)}</span></button></div>
+        <div class="welcome-plan-row"><button type="button" class="plan-badge plan-${accountUsage.planKey || "free"}" data-action="open-current-plan" aria-label="View your ${currentPlanName} plan"><span class="plan-badge-dot" aria-hidden="true"></span><span class="plan-badge-name">${currentPlanName}</span><span class="plan-badge-chevron">${icon("chevron",11)}</span></button></div>
         <h2>Your academic work, <span>in one place.</span></h2>
         <p>Pick up where you left off or start something new.</p>
       </div>
@@ -1853,31 +1798,6 @@ function notificationOptInPrompt(): string {
   </aside>`;
 }
 
-function onboardingTourView(): string {
-  if (!currentUser || !profile?.onboarding_completed || page !== "home") return "";
-  const key = `lecturenex:guided-tour:v4:${currentUser.id}`;
-  let saved = "0";
-  try { saved = localStorage.getItem(key) || "0"; } catch { /* Session-only tour. */ }
-  if (saved === "seen" || saved === "skipped") return "";
-  const steps = [
-    { title: "Welcome to your workspace", body: "Your Home brings your courses, saved documents and academic tools together.", placement: "top-right" },
-    { title: "Create academic work", body: "Use Create to prepare lesson plans, lecture notes, quizzes and assessments.", placement: "top-left" },
-    { title: "Organise your courses", body: "Keep course details and the teaching work for each course organised in My courses.", placement: "bottom-left" },
-    { title: "Return to saved work", body: "Your completed lecture notes, lesson plans and assessments are waiting in My Library.", placement: "bottom-right" },
-  ];
-  const step = Math.max(0, Math.min(steps.length - 1, Number(saved) || 0));
-  const item = steps[step];
-  return `<aside class="lecturenex-guide guide-place-${item.placement}" data-guide-step="${step}" aria-live="polite" aria-label="LECTURENEX first-time guidance">
-    <div class="lecturenex-guide-copy">
-      <span class="lecturenex-guide-kicker">A QUICK TOUR · ${step + 1} OF ${steps.length}</span>
-      <strong>${item.title}</strong>
-      <p>${item.body}</p>
-      <div class="lecturenex-guide-actions"><button type="button" data-action="guide-tour-skip">Skip tour</button></div>
-    </div>
-    <span class="lecturenex-guide-glow" aria-hidden="true"></span>
-  </aside>`;
-}
-
 function renderApp(): string {
   const content: Record<Page, () => string> = {
     home: homeView,
@@ -1927,7 +1847,7 @@ function renderApp(): string {
       ${exportDialogView()}
     </div>
     ${flashNotice()}
-    ${notificationOptInPrompt()}${onboardingTourView()}`;
+    ${notificationOptInPrompt()}`;
 }
 
 function readCookieConsent(): CookieConsentChoice | null {
@@ -2068,31 +1988,6 @@ function restoreGenerateFormSnapshot(snapshot: GenerateFormSnapshot | null): voi
 
 let discardGenerateFormSnapshotOnNextRender = false;
 
-function updatePremiumShowcaseSlide(): void {
-  const track = document.querySelector<HTMLElement>("[data-premium-track]");
-  if (track) track.style.transform = `translate3d(-${premiumShowcaseIndex * 12.5}%,0,0)`;
-  document.querySelectorAll<HTMLButtonElement>(".premium-carousel-dot").forEach((dot,index) => {
-    const active = index === premiumShowcaseIndex;
-    dot.classList.toggle("is-active", active);
-    dot.setAttribute("aria-current", active ? "true" : "false");
-  });
-}
-function dismissPremiumShowcase(markSeen = true): void {
-  premiumShowcaseOpen = false;
-  if (premiumShowcaseTimeout !== null) window.clearTimeout(premiumShowcaseTimeout);
-  if (premiumShowcaseInterval !== null) window.clearInterval(premiumShowcaseInterval);
-  premiumShowcaseTimeout = null;
-  premiumShowcaseInterval = null;
-  const closingShowcase = document.querySelector<HTMLElement>(".premium-showcase-backdrop");
-  if (closingShowcase) {
-    closingShowcase.classList.add("is-closing");
-    window.setTimeout(() => closingShowcase.remove(), 240);
-  }
-  if (markSeen && currentUser) {
-    try { sessionStorage.setItem(`lecturenex:premium-showcase-seen:${currentUser.id}`, "1"); } catch { /* Session storage is optional. */ }
-  }
-}
-
 async function refreshUploadedMaterials(): Promise<void> {
   if (!currentUser || uploadedMaterialsLoading) return;
   const ownerId = currentUser.id;
@@ -2192,32 +2087,6 @@ function render() {
   }
   document.querySelector<HTMLElement>("body > .notice")?.remove();
   app!.innerHTML = view + (appBootstrapping ? "" : cookieConsentView());
-  if (!appBootstrapping && currentUser && profile?.onboarding_completed && page === "home") {
-    const showcaseKey = `lecturenex:premium-showcase-seen:${currentUser.id}`;
-    if (!premiumShowcaseOpen) {
-      let alreadyShown = false;
-      try { alreadyShown = sessionStorage.getItem(showcaseKey) === "1"; } catch { /* Session storage is optional. */ }
-      if (!alreadyShown) {
-        premiumShowcaseOpen = true;
-        try { sessionStorage.setItem(showcaseKey, "1"); } catch { /* Continue without session persistence. */ }
-      }
-    }
-    if (premiumShowcaseOpen) {
-      app!.insertAdjacentHTML("beforeend", premiumShowcaseView());
-      updatePremiumShowcaseSlide();
-      if (premiumShowcaseTimeout === null) {
-        premiumShowcaseTimeout = window.setTimeout(() => dismissPremiumShowcase(), 50000);
-      }
-      if (premiumShowcaseInterval === null) {
-        premiumShowcaseInterval = window.setInterval(() => {
-          premiumShowcaseIndex = (premiumShowcaseIndex + 1) % 8;
-          updatePremiumShowcaseSlide();
-        }, 5000);
-      }
-    }
-  } else if (premiumShowcaseOpen && page !== "home") {
-    dismissPremiumShowcase(false);
-  }
   applyUiLanguage();
   syncLanguageControlSize();
   if (!currentUser || (uploadedMaterialsLoadedFor && uploadedMaterialsLoadedFor !== currentUser.id)) {
@@ -2227,21 +2096,6 @@ function render() {
   }
   if (currentUser && page === "library" && uploadedMaterialsLoadedFor !== currentUser.id && !uploadedMaterialsLoading) {
     void refreshUploadedMaterials();
-  }
-  const tour = app!.querySelector<HTMLElement>(".lecturenex-guide");
-  if (tour && onboardingGuideTimeout === null) {
-    onboardingGuideTimeout = window.setTimeout(() => {
-      onboardingGuideTimeout = null;
-      if (currentUser) {
-        const key = `lecturenex:guided-tour:v4:${currentUser.id}`;
-        const step = Number(tour.dataset.guideStep || 0);
-        try { localStorage.setItem(key, step >= 3 ? "seen" : String(step + 1)); } catch { /* Continue for this session. */ }
-      }
-      render();
-    }, 5000);
-  } else if (!tour && onboardingGuideTimeout !== null) {
-    window.clearTimeout(onboardingGuideTimeout);
-    onboardingGuideTimeout = null;
   }
   const viewportToast = app!.querySelector<HTMLElement>(".notice");
   if (viewportToast) document.body.appendChild(viewportToast);
@@ -3034,25 +2888,6 @@ app.addEventListener("click", async (event) => {
   if (action === "delete-source-file") {
     if (button.dataset.id) void handleSourceFileDelete(button.dataset.id);
     return;
-  }
-  if (action === "guide-tour-skip") {
-    if (onboardingGuideTimeout !== null) { window.clearTimeout(onboardingGuideTimeout); onboardingGuideTimeout = null; }
-    if (currentUser) { try { localStorage.setItem(`lecturenex:guided-tour:v4:${currentUser.id}`, "skipped"); } catch { /* Session-only dismissal. */ } }
-    render();
-    return;
-  }
-  if (action === "premium-showcase-dismiss") {
-    if (event.target === button || button.classList.contains("premium-showcase-close")) dismissPremiumShowcase();
-    return;
-  }
-  if (action === "premium-slide-prev") {
-    premiumShowcaseIndex = (premiumShowcaseIndex + 7) % 8; updatePremiumShowcaseSlide(); return;
-  }
-  if (action === "premium-slide-next") {
-    premiumShowcaseIndex = (premiumShowcaseIndex + 1) % 8; updatePremiumShowcaseSlide(); return;
-  }
-  if (action === "premium-slide-go") {
-    premiumShowcaseIndex = Math.max(0,Math.min(7,Number(button.dataset.slideIndex || 0))); updatePremiumShowcaseSlide(); return;
   }
   if (action === "dismiss-push-prompt") {
     if (currentUser) localStorage.setItem(`lecturenex:push-prompt-dismissed:${currentUser.id}`, String(Date.now()));
