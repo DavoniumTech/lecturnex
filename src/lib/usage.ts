@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 
-export type PlanKey = "free" | "pro" | "extended_pro";
+export type PlanKey = "free" | "pro";
 
 export interface PlanSummary {
   planKey: PlanKey;
@@ -55,7 +55,6 @@ export const DEFAULT_ACCOUNT_USAGE: AccountUsage = {
   plans: [
     { planKey: "free", displayName: "Free", dailyCredits: 5, maxExamQuestions: 5, maxPresentationSlides: 5, maxCourses: 5, maxLibraryDocuments: 150, maxLibraryBytes: 10 * 1024 * 1024, maxActiveWorkflows: 3 },
     { planKey: "pro", displayName: "Pro", dailyCredits: 20, maxExamQuestions: 50, maxPresentationSlides: 15, maxCourses: 25, maxLibraryDocuments: 1000, maxLibraryBytes: 50 * 1024 * 1024, maxActiveWorkflows: 25 },
-    { planKey: "extended_pro", displayName: "Extended Pro", dailyCredits: 50, maxExamQuestions: 100, maxPresentationSlides: 30, maxCourses: 100, maxLibraryDocuments: 3000, maxLibraryBytes: 100 * 1024 * 1024, maxActiveWorkflows: 100 },
   ],
 };
 
@@ -88,10 +87,11 @@ export async function loadAccountUsage(userId: string): Promise<AccountUsage> {
   const entitlement = entitlementResult.data;
   const active = entitlement?.status === "active" &&
     (!entitlement.ends_at || new Date(entitlement.ends_at).getTime() > Date.now());
-  const planKey = (active ? entitlement?.plan_key : "free") as PlanKey;
-  const safePlanKey: PlanKey = ["free", "pro", "extended_pro"].includes(planKey) ? planKey : "free";
+  const rawPlanKey = active ? String(entitlement?.plan_key || "free") : "free";
+  // Legacy Extended Pro entitlements are folded into the single Pro tier.
+  const safePlanKey: PlanKey = rawPlanKey === "pro" || rawPlanKey === "extended_pro" ? "pro" : "free";
 
-  const plans: PlanSummary[] = (plansResult.data || []).map((plan) => ({
+  const plans: PlanSummary[] = (plansResult.data || []).filter((plan) => plan.plan_key === "free" || plan.plan_key === "pro").map((plan) => ({
     planKey: plan.plan_key as PlanKey,
     displayName: plan.display_name,
     dailyCredits: Math.max(1, Math.min(100, Number(plan.daily_ai_credits) || 5)),
