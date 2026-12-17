@@ -3915,3 +3915,27 @@ body > .notice.notice-floating {
 @media(prefers-reduced-motion:reduce) {
   .first-visit-action { transition:none; }
 }
+
+
+/* Assistant guidance is deliberately distinct from the LECTURENEX workspace. */
+.first-visit-welcome,.context-help-card{isolation:isolate;overflow:hidden}
+.first-visit-welcome::after,.context-help-card::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;transform-origin:left center;animation:guidanceAutoDismiss 120s linear forwards;pointer-events:none}
+.first-visit-welcome::after{background:linear-gradient(90deg,#fbbf24,#fb7185,#67e8f9)}
+.context-help-card::after{background:linear-gradient(90deg,#7c3aed,#06b6d4,#f59e0b)}
+.first-visit-welcome.is-leaving,.context-help-card.is-leaving{animation:guidanceCardExit .26s ease-in forwards}
+@keyframes guidanceAutoDismiss{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes guidanceCardExit{to{opacity:0;transform:translateY(12px) scale(.985)}}
+
+/* The update confirmation is a true full-screen hand-off, not a small toast. */
+.lecturenex-update-success{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center;background:radial-gradient(circle at 50% 38%,#243d70 0%,#111a36 46%,#090f20 100%);color:#fff;animation:updateSuccessEnter .35s ease-out}
+.lecturenex-update-success strong{font:800 clamp(1.45rem,4vw,2rem)/1.2 Manrope,sans-serif;letter-spacing:-.035em}
+.lecturenex-update-success p{max-width:340px;margin:0;color:rgba(255,255,255,.78);line-height:1.6}
+.lecturenex-success-check{width:112px;height:112px;display:grid;place-items:center;border:2px solid rgba(110,231,183,.32);border-radius:50%;background:rgba(16,185,129,.14);box-shadow:0 0 0 14px rgba(16,185,129,.07),0 18px 70px rgba(16,185,129,.2);animation:updateCheckPop .55s cubic-bezier(.2,.9,.25,1.2) both}
+.lecturenex-success-check svg{width:72px;height:72px;fill:none;stroke:#6ee7b7;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.lecturenex-success-check path{stroke-dasharray:70;stroke-dashoffset:70;animation:updateCheckDraw .55s .2s ease-out forwards}
+.lecturenex-update-success.is-leaving{animation:updateSuccessExit .42s ease-in forwards}
+@keyframes updateSuccessEnter{from{opacity:0}to{opacity:1}}
+@keyframes updateSuccessExit{to{opacity:0;visibility:hidden}}
+@keyframes updateCheckPop{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:scale(1)}}
+@keyframes updateCheckDraw{to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.first-visit-welcome::after,.context-help-card::after{animation:none}.lecturenex-update-success,.lecturenex-success-check,.lecturenex-success-check path{animation:none}.lecturenex-success-check path{stroke-dashoffset:0}}
