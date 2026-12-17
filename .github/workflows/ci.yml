@@ -39,8 +39,10 @@ jobs:
       - name: Type-check and build
         run: npm run build
 
-      - name: Confirm built application exists
-        run: test -s dist/index.html
+      - name: Confirm built application and release manifest
+        run: |
+          test -s dist/index.html
+          node -e "const fs=require('node:fs'); const release=JSON.parse(fs.readFileSync('dist/release.json','utf8')); if (!/^[0-9a-f]{40}$/i.test(release.commit) || release.commit !== process.env.GITHUB_SHA || release.releaseId !== process.env.GITHUB_SHA) throw new Error('Release manifest does not match this exact build commit.')"
 
       - name: Install Chromium for real browser tests
         run: npx playwright install chromium
