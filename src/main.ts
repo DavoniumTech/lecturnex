@@ -2072,9 +2072,8 @@ function render() {
       welcomeDismissTimer = window.setTimeout(() => {
         welcomeDismissTimer = null;
         if (currentUser) localStorage.setItem(`lecturenex:welcome-card-v2:${currentUser.id}`, "1");
-        const card = app!.querySelector<HTMLElement>(".first-visit-welcome");
-        card?.classList.add("is-leaving");
-        window.setTimeout(() => card?.remove(), 260);
+        welcomeCard.classList.add("is-leaving");
+        window.setTimeout(() => welcomeCard.remove(), 260);
       }, 120000);
     }
     const contextCard = app!.querySelector<HTMLElement>(".context-help-card");
@@ -2083,9 +2082,8 @@ function render() {
         contextHelpDismissTimer = null;
         const helpKey = contextCard.dataset.helpKey;
         if (currentUser && helpKey) localStorage.setItem(`lecturenex:context-help:${currentUser.id}:${helpKey}`, "1");
-        const card = app!.querySelector<HTMLElement>(".context-help-card");
-        card?.classList.add("is-leaving");
-        window.setTimeout(() => card?.remove(), 260);
+        contextCard.classList.add("is-leaving");
+        window.setTimeout(() => contextCard.remove(), 260);
       }, 120000);
     }
   }
