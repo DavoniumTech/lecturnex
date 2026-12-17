@@ -2072,7 +2072,7 @@ function render() {
         welcomeDismissTimer = null;
         if (currentUser) localStorage.setItem(`lecturenex:welcome-card-v2:${currentUser.id}`, "1");
         welcomeCard.classList.add("is-leaving");
-        window.setTimeout(() => welcomeCard.remove(), 260);
+        window.setTimeout(() => { welcomeCard.remove(); render(); }, 260);
       }, 10000);
     }
     const contextCard = app!.querySelector<HTMLElement>(".context-help-card");
