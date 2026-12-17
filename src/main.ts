@@ -654,7 +654,6 @@ function header() {
         <div class="topbar-date">${new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(new Date())}</div>
         <button type="button" class="topbar-credit-pill" data-page="usage" aria-label="View AI credits"><span>${icon("sparkles", 14)}</span><strong>${accountUsage.available ? accountUsage.remaining : "—"}</strong><small>credits</small></button>
         ${topbarLanguageControl()}
-        <button type="button" class="icon-button help-center-button" data-page="guide" aria-label="Help and guidance" title="Help and guidance">${icon("info",19)}</button>
         <button type="button" class="icon-button notification-bell" data-page="notifications" aria-label="Notifications" title="Notifications">
           ${icon("bell", 19)}${unreadNotifications > 0 ? `<span class="notification-count">${unreadNotifications > 99 ? "99+" : unreadNotifications}</span>` : ""}
         </button>
@@ -1811,7 +1810,7 @@ function welcomeCard(): string {
       <button type="button" class="first-visit-action" data-page="courses" data-welcome-dismiss="1"><span>${icon("book",18)}</span><strong>Organise your courses</strong><small>Keep teaching work grouped by course.</small></button>
       <button type="button" class="first-visit-action" data-page="library" data-welcome-dismiss="1"><span>${icon("library",18)}</span><strong>Explore your library</strong><small>Return to documents you've already saved.</small></button>
     </div>
-    <div class="first-visit-welcome-footer"><span>You can revisit this introduction from Help at any time.</span><button type="button" class="button button-secondary" data-action="dismiss-welcome">Got it</button></div>
+    <div class="first-visit-welcome-footer"><span>You can revisit this introduction in Settings → Guidance &amp; insights.</span><button type="button" class="button button-secondary" data-action="dismiss-welcome">Got it</button></div>
   </section>`;
 }
 
@@ -1833,7 +1832,7 @@ function contextualHelpMarkup(): string {
   return `<aside class="context-help-card" data-help-key="${page}" aria-label="Helpful tip for this page">
     <span class="context-help-icon">${icon("info",18)}</span>
     <div class="context-help-copy"><strong>${translateUiText(tip.title,uiLanguage)}</strong><p>${translateUiText(tip.body,uiLanguage)}</p></div>
-    <button type="button" class="context-help-more" data-page="guide">More help</button>
+    <button type="button" class="context-help-more" data-page="settings">Open Settings</button>
     <button type="button" class="icon-button context-help-dismiss" data-action="dismiss-context-help" data-help-key="${page}" aria-label="Dismiss tip" title="Dismiss tip">${icon("close",15)}</button>
   </aside>`;
 }
@@ -2073,7 +2072,9 @@ function render() {
       welcomeDismissTimer = window.setTimeout(() => {
         welcomeDismissTimer = null;
         if (currentUser) localStorage.setItem(`lecturenex:welcome-card-v2:${currentUser.id}`, "1");
-        app!.querySelector(".first-visit-welcome")?.remove();
+        const card = app!.querySelector<HTMLElement>(".first-visit-welcome");
+        card?.classList.add("is-leaving");
+        window.setTimeout(() => card?.remove(), 260);
       }, 120000);
     }
     const contextCard = app!.querySelector<HTMLElement>(".context-help-card");
@@ -2082,7 +2083,9 @@ function render() {
         contextHelpDismissTimer = null;
         const helpKey = contextCard.dataset.helpKey;
         if (currentUser && helpKey) localStorage.setItem(`lecturenex:context-help:${currentUser.id}:${helpKey}`, "1");
-        app!.querySelector(".context-help-card")?.remove();
+        const card = app!.querySelector<HTMLElement>(".context-help-card");
+        card?.classList.add("is-leaving");
+        window.setTimeout(() => card?.remove(), 260);
       }, 120000);
     }
   }
@@ -2813,7 +2816,11 @@ app.addEventListener("click", async (event) => {
   }
   if (!button) return;
 
-  if (button.dataset.welcomeDismiss === "1" && currentUser) localStorage.setItem(`lecturenex:welcome-card-v2:${currentUser.id}`, "1");
+  if (button.dataset.welcomeDismiss === "1" && currentUser) {
+    localStorage.setItem(`lecturenex:welcome-card-v2:${currentUser.id}`, "1");
+    if (welcomeDismissTimer !== null) window.clearTimeout(welcomeDismissTimer);
+    welcomeDismissTimer = null;
+  }
   if (button.dataset.settingsPage) {
     event.preventDefault();
     const nextSection = button.dataset.settingsPage as SettingsSection;
@@ -2865,6 +2872,8 @@ app.addEventListener("click", async (event) => {
   const action = button.dataset.action;
   if (action === "dismiss-welcome") {
     if (currentUser) localStorage.setItem(`lecturenex:welcome-card-v2:${currentUser.id}`, "1");
+    if (welcomeDismissTimer !== null) window.clearTimeout(welcomeDismissTimer);
+    welcomeDismissTimer = null;
     render(); return;
   } else if (action === "replay-welcome") {
     if (!currentUser) return;
@@ -2878,6 +2887,8 @@ app.addEventListener("click", async (event) => {
     writeNavigationHistory("push"); render(); return;
   } else if (action === "dismiss-context-help") {
     if (currentUser && button.dataset.helpKey) localStorage.setItem(`lecturenex:context-help:${currentUser.id}:${button.dataset.helpKey}`, "1");
+    if (contextHelpDismissTimer !== null) window.clearTimeout(contextHelpDismissTimer);
+    contextHelpDismissTimer = null;
     render(); return;
   } else if (action === "dismiss-install-invite") {
     if (currentUser) localStorage.setItem(`lecturenex:install-invite-dismissed:${currentUser.id}`, "1");
