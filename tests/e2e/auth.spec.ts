@@ -103,6 +103,15 @@ test("first-visit guidance and invitations are respectful, replayable and do not
   expect(releaseWorkflow).toContain("release.json");
   expect(styles).toContain(".first-visit-welcome");
   expect(styles).toContain("@media(prefers-reduced-motion:reduce)");
+  expect(application).toContain("}, 10000);");
+  expect(application).toContain("}, 3200);");
+  expect(application).toContain("tour-step-top-right");
+  expect(application).toContain("tour-step-bottom-left");
+  expect(application).toContain("tour-step-center");
+  expect(application).toContain("if (!currentUser || page !== \"home\") return \"\";");
+  expect(application).toContain("Skip introduction");
+  expect(application).toContain("Keep working offline");
+  expect(styles).toContain("grid-template-columns:repeat(4,minmax(0,1fr))");
 });
 
 test("free-plan reminders are opt-out aware and idempotent at one and three inactive days", () => {
