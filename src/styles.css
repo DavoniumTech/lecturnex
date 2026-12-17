@@ -4122,7 +4122,7 @@ body > .notice.notice-floating {
 .context-help-card.tour-step-top-right{top:calc(104px + env(safe-area-inset-top));right:24px}
 .context-help-card.tour-step-bottom-left{left:24px;bottom:calc(96px + env(safe-area-inset-bottom))}
 .context-help-card.tour-step-center{top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%)}
-@keyframes tourCardEnter{from{opacity:0;transform:translate3d(0,12px,0) scale(.985)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes tourCardEnter{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:blur(0)}}
 @media(max-width:760px){
  .first-visit-welcome{left:12px;bottom:calc(78px + env(safe-area-inset-bottom));width:calc(100vw - 24px);max-height:76dvh;padding:20px}
  .first-visit-welcome-heading{align-items:flex-start;gap:12px}
