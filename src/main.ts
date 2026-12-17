@@ -791,7 +791,8 @@ function homeView() {
   return `
     <section class="welcome-row">
       <div>
-        <div class="welcome-greeting"><strong>${escapeHtml(lecturerGreeting(profile, uiLanguage))}</strong><span class="wave" aria-hidden="true">✦</span><button type="button" class="plan-badge plan-${accountUsage.planKey || "free"}" data-action="open-current-plan" aria-label="View your ${currentPlanName} plan, medal number ${currentPlanRank}"><span class="plan-medal-emblem plan-medal-${currentPlanMetal}" aria-hidden="true"><span class="plan-medal-ribbon"></span><span class="plan-medal-number">${currentPlanRank}</span></span><span class="plan-badge-name">${currentPlanName}</span><span class="plan-badge-chevron">${icon("chevron",11)}</span></button></div>
+        <div class="welcome-greeting"><strong>${escapeHtml(lecturerGreeting(profile, uiLanguage))}</strong><span class="wave" aria-hidden="true">✦</span></div>
+        <div class="welcome-plan-row"><button type="button" class="plan-badge plan-${accountUsage.planKey || "free"}" data-action="open-current-plan" aria-label="View your ${currentPlanName} plan, medal number ${currentPlanRank}"><span class="plan-medal-emblem plan-medal-${currentPlanMetal}" aria-hidden="true"><span class="plan-medal-ribbon"></span><span class="plan-medal-number">${currentPlanRank}</span></span><span class="plan-badge-name">${currentPlanName} plan</span><span class="plan-badge-chevron">${icon("chevron",11)}</span></button></div>
         <h2>Your academic work, <span>in one place.</span></h2>
         <p>Pick up where you left off or start something new.</p>
       </div>
@@ -1213,7 +1214,6 @@ function settingsView() {
           <div class="offline-settings-row"><span class="offline-settings-dot ${navigator.onLine ? "online" : "offline"}"></span><div><strong>${navigator.onLine ? "You are connected" : "You are currently offline"}</strong><small>${offlineAccess ? "Read-only offline access is active. Sign in again when connected to sync changes." : "Your latest successful sync is stored on this device for offline reading."}</small></div></div>
           <div class="offline-settings-stats"><div><strong>${courses.length}</strong><span>Cached courses</span></div><div><strong>${documents.length}</strong><span>Cached library items</span></div><div><strong>${getOfflineDrafts().length}</strong><span>Offline drafts</span></div></div>
           <p class="field-help">Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.</p>
-          <div class="r2-connection-card"><div class="r2-connection-copy"><span class="settings-symbol">${icon("cloud", 20)}</span><div><strong>Private cloud file storage</strong><p>LECTURENEX uses Cloudflare R2 for private copies of uploaded files and generated PDFs or PowerPoint presentations saved to My Library.</p><span class="r2-connection-status" id="r2-connection-status" role="status">Connection not checked on this visit</span></div></div><button type="button" class="button button-secondary" data-action="check-r2-connection">${icon("refresh-cw",15)} Check Cloudflare connection</button><small>Only your signed-in account can request access to its files. This check verifies the private bucket through Supabase; it does not expose storage credentials.</small></div>
           <div class="offline-storage-card">
             <div><strong>Last successful workspace sync</strong><p>${escapeHtml(lastWorkspaceSyncLabel())}</p></div>
             <div><strong>Device storage</strong><p>${escapeHtml(offlineStorageUsageLabel)}</p><small>${escapeHtml(offlineStoragePersistenceLabel)}</small></div>
@@ -1678,11 +1678,6 @@ function exportDialogView(): string {
           <span class="export-identity-check">${exportIncludeLecturerIdentity ? icon("check",14) : ""}</span>
           <span><strong>Include my lecturer name and institution</strong><small>Optional. Off by default, especially for student-facing handouts.</small></span>
           <span class="export-identity-state">${exportIncludeLecturerIdentity ? "Included" : "Not included"}</span>
-        </button>
-        <button type="button" class="export-identity-choice" data-action="toggle-export-save" aria-pressed="${exportSaveToLibrary}">
-          <span class="export-identity-check">${exportSaveToLibrary ? icon("check",14) : ""}</span>
-          <span><strong>Save a copy to My Library</strong><small>Store this PDF or PowerPoint privately in your Cloudflare R2 library.</small></span>
-          <span class="export-identity-state">${exportSaveToLibrary ? "On" : "Off"}</span>
         </button>
         <div class="export-brand-choice"><span><strong>LECTURENEX publishing mark</strong><small>A discreet LECTURENEX mark remains on the exported file.</small></span></div>
         <div class="export-format-list">
@@ -3732,21 +3727,7 @@ app.addEventListener("click", async (event) => {
       const exportedFile = await downloadPowerPoint({ ...targetForExport, audience: exportAudience, lecturerName: exportIncludeLecturerIdentity ? (profile?.preferred_name || profile?.full_name || undefined) : undefined, institutionName: exportIncludeLecturerIdentity ? (profile?.institution_name || undefined) : undefined, includeLecturerIdentity: exportIncludeLecturerIdentity, includeBranding: true });
       pendingShareFile = exportedFile;
       exportInProgress = false;
-      if (exportSaveToLibrary) {
-        try {
-          await uploadGeneratedExport(exportedFile, targetForExport.title + " — " + (exportAudience === "student" ? "Student Edition" : "Lecturer Edition"), exportAudience);
-          const exportOwnerId = currentUser?.id;
-          if (exportOwnerId) {
-            try { uploadedMaterials = await listUploadedMaterials(); uploadedMaterialsLoadedFor = exportOwnerId; }
-            catch { uploadedMaterialsLoadedFor = null; }
-          }
-          setNotice("Your PowerPoint was downloaded and saved privately to My Library.", "success", true);
-        } catch (saveError) {
-          setNotice("Your PowerPoint was downloaded, but its cloud copy could not be saved: " + (saveError instanceof Error ? saveError.message : "Please try again."), "error", true);
-        }
-      } else {
-        setNotice("Your editable PowerPoint is ready. Tap the share icon to send it to WhatsApp or another app.", "success", true);
-      }
+      setNotice("Your editable PowerPoint is ready. Tap the share icon to send it to WhatsApp or another app.", "success", true);
     } catch (error) {
       exportInProgress = false;
       setNotice(error instanceof Error ? error.message : "The PowerPoint file could not be created. Please try again.", "error", true);
@@ -3762,21 +3743,7 @@ app.addEventListener("click", async (event) => {
       const exportedFile = await downloadHandoutPdf({ ...targetForExport, audience: exportAudience, lecturerName: exportIncludeLecturerIdentity ? (profile?.preferred_name || profile?.full_name || undefined) : undefined, institutionName: exportIncludeLecturerIdentity ? (profile?.institution_name || undefined) : undefined, includeLecturerIdentity: exportIncludeLecturerIdentity, includeBranding: true });
       pendingShareFile = exportedFile;
       exportInProgress = false;
-      if (exportSaveToLibrary) {
-        try {
-          await uploadGeneratedExport(exportedFile, targetForExport.title + " — " + (exportAudience === "student" ? "Student Edition" : "Lecturer Edition"), exportAudience);
-          const exportOwnerId = currentUser?.id;
-          if (exportOwnerId) {
-            try { uploadedMaterials = await listUploadedMaterials(); uploadedMaterialsLoadedFor = exportOwnerId; }
-            catch { uploadedMaterialsLoadedFor = null; }
-          }
-          setNotice("Your PDF was downloaded and saved privately to My Library.", "success", true);
-        } catch (saveError) {
-          setNotice("Your PDF was downloaded, but its cloud copy could not be saved: " + (saveError instanceof Error ? saveError.message : "Please try again."), "error", true);
-        }
-      } else {
-        setNotice("Your multi-page PDF handout is ready. Tap the share icon to send it to WhatsApp or another app.", "success", true);
-      }
+      setNotice("Your multi-page PDF handout is ready. Tap the share icon to send it to WhatsApp or another app.", "success", true);
     } catch (error) {
       console.warn("LECTURENEX PDF export failed:", error);
       exportInProgress = false;
