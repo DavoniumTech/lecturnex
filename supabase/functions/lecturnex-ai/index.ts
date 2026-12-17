@@ -28,7 +28,7 @@ const MODEL_ID = "openai/gpt-oss-120b";
 const DAILY_LIMIT = 5;
 const MINUTE_LIMIT = 2;
 const MAX_REQUEST_SIZE = 64_000;
-const MAX_OUTPUT_TOKENS = 5_000;
+const MAX_OUTPUT_TOKENS = 6_500;
 const PROVIDER_TIMEOUT_MS = 55_000;
 
 const TASKS = [
@@ -1272,8 +1272,8 @@ Produce the best useful work product for this lecturer, in the lecturer's select
         code: "ai_temporarily_unavailable",
       }, 503, { "Retry-After": "30" });
     }
-    const providerName = providerResult.provider;
-    const providerModel = providerResult.model;
+    let providerName = providerResult.provider;
+    let providerModel = providerResult.model;
     const providerData: JsonObject = providerResult.data;
 
     // 13. Extract and validate the model's JSON response.
@@ -1301,16 +1301,16 @@ Produce the best useful work product for this lecturer, in the lecturer's select
     }
 
     const usage = asObject(providerData?.usage);
-    const inputTokens = typeof usage?.prompt_tokens === "number" &&
+    let inputTokens = typeof usage?.prompt_tokens === "number" &&
         Number.isFinite(usage.prompt_tokens)
       ? usage.prompt_tokens
       : null;
-    const outputTokens = typeof usage?.completion_tokens === "number" &&
+    let outputTokens = typeof usage?.completion_tokens === "number" &&
         Number.isFinite(usage.completion_tokens)
       ? usage.completion_tokens
       : null;
 
-    const output = parseModelJson(rawOutput);
+    let output = parseModelJson(rawOutput);
     if (!output) {
       console.error("AI provider returned content that was not a valid JSON object.");
       await recordEvent(db, {
@@ -1328,8 +1328,8 @@ Produce the best useful work product for this lecturer, in the lecturer's select
       }, 502);
     }
 
-    const title = cleanText(output.title, 180);
-    const contentMarkdown = cleanText(output.content_markdown, 30_000);
+    let title = cleanText(output.title, 180);
+    let contentMarkdown = cleanText(output.content_markdown, 30_000);
 
     if (!title || contentMarkdown.length < 100) {
       await recordEvent(db, {
@@ -1347,46 +1347,91 @@ Produce the best useful work product for this lecturer, in the lecturer's select
       }, 502);
     }
 
-    if (task === "presentation_deck") {
-      // Accept common punctuation variations from otherwise valid model output,
-      // but require the exact sequential content-slide count and one notes marker
-      // per content slide. The exporter supplies the separate cover slide.
-      // Providers vary between "## Slide 1 — Title" and "## 1. Title".
-      // Recognise both common heading forms while rejecting unrelated numbered bullets.
-      const slideNumbers = [...contentMarkdown.matchAll(/^\s*(?:#{1,3}\s*)?(?:Slide\s+)?(\d+)\s*(?:[.)—:–-])\s+[^\n]+$/gim)]
+    // One controlled repair pass gives the model a chance to correct structural
+    // omissions before LECTURENEX rejects a useful but incorrectly formatted draft.
+    const repairStructuredOutput = async (validationIssue: string): Promise<boolean> => {
+      try {
+        const repairSystem = systemPrompt + `
+
+CRITICAL REPAIR MODE:
+The previous draft failed this exact structural check: ${validationIssue}
+Return a corrected complete academic document in the same mandatory JSON schema.
+Preserve the topic, academic level, requested counts and all lecturer instructions.
+Do not explain the repair. Put the corrected full deliverable in content_markdown.
+`;
+        const repairUser = userPrompt + `
+
+STRUCTURAL REQUIREMENT TO FIX:
+${validationIssue}
+Return only the corrected JSON document. Recalculate all marks and counts.
+`;
+        const repaired = await generateWithFallback(repairSystem, repairUser);
+        const choices = Array.isArray(repaired.data?.choices) ? repaired.data.choices : [];
+        const first = asObject(choices[0]);
+        const message = asObject(first?.message);
+        const repairedText = typeof message?.content === "string" ? message.content : "";
+        const repairedOutput = parseModelJson(repairedText);
+        if (!repairedOutput) return false;
+        const repairedTitle = cleanText(repairedOutput.title, 180);
+        const repairedMarkdown = cleanText(repairedOutput.content_markdown, 30_000);
+        if (!repairedTitle || repairedMarkdown.length < 100) return false;
+        output = repairedOutput;
+        title = repairedTitle;
+        contentMarkdown = repairedMarkdown;
+        providerName = repaired.provider;
+        providerModel = repaired.model;
+        const repairedUsage = asObject(repaired.data?.usage);
+        if (typeof repairedUsage?.prompt_tokens === "number") inputTokens = repairedUsage.prompt_tokens;
+        if (typeof repairedUsage?.completion_tokens === "number") outputTokens = repairedUsage.completion_tokens;
+        return true;
+      } catch (error) {
+        console.warn("LECTURENEX structural repair unavailable:", error instanceof Error ? error.message : "repair_failed");
+        return false;
+      }
+    };
+
+    const presentationIssue = (): string | null => {
+      if (task !== "presentation_deck") return null;
+      const slideNumbers = [...contentMarkdown.matchAll(/^\\s*(?:#{1,3}\\s*)?(?:Slide\\s+)?(\\d+)\\s*(?:[.)—:–-])\\s+[^\\n]+$/gim)]
         .map((match) => Number(match[1]));
-      const expectedNumbers = Array.from({ length: slideCount - 1 }, (_, index) => index + 1);
-      const presenterNotes = contentMarkdown.match(/^\s*(?:\*\*)?Presenter(?:'s)?\s+notes?(?:\*\*)?\s*:/gim) || [];
-      const headingsAreExact = slideNumbers.length === expectedNumbers.length &&
-        slideNumbers.every((number, index) => number === expectedNumbers[index]);
-      if (!headingsAreExact || presenterNotes.length !== slideCount - 1) {
-        await recordEvent(db, { userId: user.id, task, status: "failed", duration: Date.now() - startedAt, inputTokens, outputTokens, errorCode: "presentation_structure_invalid" });
-        console.warn("Presentation structure validation failed:", JSON.stringify({
-          expectedContentSlides: slideCount - 1,
-          actualSlideNumbers: slideNumbers,
-          expectedPresenterNotes: slideCount - 1,
-          actualPresenterNotes: presenterNotes.length,
-        }));
-        return reply({ success: false, error: "The presentation draft was incomplete. LECTURENEX requires exactly " + slideCount + " slides including the cover and one set of presenter notes for every teaching slide. Please try again.", code: "presentation_structure_invalid" }, 502);
+      const expected = Array.from({ length: slideCount - 1 }, (_, index) => index + 1);
+      const notes = contentMarkdown.match(/^\\s*(?:\\*\\*)?Presenter(?:'s)?\\s+notes?(?:\\*\\*)?\\s*:/gim) || [];
+      if (slideNumbers.length !== expected.length || !slideNumbers.every((number, index) => number === expected[index])) {
+        return "Presentation must contain exactly " + (slideCount - 1) + " sequential content-slide headings (Slide 1 through Slide " + (slideCount - 1) + ") plus the cover slide.";
+      }
+      if (notes.length !== slideCount - 1) {
+        return "Every one of the " + (slideCount - 1) + " content slides must have exactly one paragraph beginning Presenter notes:.";
+      }
+      return null;
+    };
+
+    let currentPresentationIssue = presentationIssue();
+    if (currentPresentationIssue) {
+      console.warn("Presentation structure validation failed; attempting one repair:", currentPresentationIssue);
+      await repairStructuredOutput(currentPresentationIssue);
+      currentPresentationIssue = presentationIssue();
+      if (currentPresentationIssue) {
+        await recordEvent(db, { userId: user.id, task, status: "failed", duration: Date.now() - startedAt, inputTokens, outputTokens, errorCode: "presentation_structure_invalid", provider: providerName, model: providerModel });
+        console.warn("Presentation structure repair did not pass:", currentPresentationIssue);
+        return reply({ success: false, error: "The presentation draft could not be completed to the required slide count and presenter-note standard. Please try again shortly.", code: "presentation_structure_invalid" }, 502);
       }
     }
 
     if (task === "exam_questions") {
-      const assessmentIssue = validateAssessmentMarkdown(contentMarkdown, questionCount, totalMarks, learningOutcomes.length);
+      let assessmentIssue = validateAssessmentMarkdown(contentMarkdown, questionCount, totalMarks, learningOutcomes.length);
       if (assessmentIssue) {
-        console.warn("Assessment structure validation failed:", assessmentIssue);
-        await recordEvent(db, {
-          userId: user.id,
-          task,
-          status: "failed",
-          duration: Date.now() - startedAt,
-          errorCode: "assessment_validation_failed",
-        });
-        return reply({
-          success: false,
-          error: "The assessment draft did not pass its question-count and mark-total checks. Please try again; no incorrect paper was saved.",
-          code: "assessment_validation_failed",
-        }, 502);
+        console.warn("Assessment structure validation failed; attempting one repair:", assessmentIssue);
+        await repairStructuredOutput(assessmentIssue);
+        assessmentIssue = validateAssessmentMarkdown(contentMarkdown, questionCount, totalMarks, learningOutcomes.length);
+        if (assessmentIssue) {
+          console.warn("Assessment structure repair did not pass:", assessmentIssue);
+          await recordEvent(db, { userId: user.id, task, status: "failed", duration: Date.now() - startedAt, inputTokens, outputTokens, errorCode: "assessment_validation_failed", provider: providerName, model: providerModel });
+          return reply({
+            success: false,
+            error: "The assessment could not be verified against the requested question count and total marks. No incorrect paper was saved. Please try again shortly.",
+            code: "assessment_validation_failed",
+          }, 502);
+        }
       }
     }
 
