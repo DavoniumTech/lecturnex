@@ -43,7 +43,7 @@ export function renderUsageCard(accountUsage: AccountUsage, icon: IconRenderer, 
 }
 
 function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer): string {
-  const isCurrent = plan.planKey === (currentPlan === "extended_pro" ? "pro" : currentPlan);
+  const isCurrent = plan.planKey === currentPlan;
   return `
     <article class="usage-plan-card ${isCurrent ? "is-current" : ""}">
       <div class="usage-plan-top"><span>${plan.displayName}</span>${isCurrent ? '<span class="current-plan-tag">Your current plan</span>' : ""}</div>
@@ -68,7 +68,7 @@ function pageHeader(title: string, description: string, icon: IconRenderer): str
 
 export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, selectedPlanPage = 0, section: UsageSection = "overview", faqIndex = 0, faqPage = 0): string {
   const plans = accountUsage.plans.filter((plan) => plan.planKey === "free" || plan.planKey === "pro").sort((a,b) => a.dailyCredits - b.dailyCredits);
-  const currentPlanKey = accountUsage.planKey === "extended_pro" ? "pro" : accountUsage.planKey;
+  const currentPlanKey = accountUsage.planKey;
   const currentPlan = plans.find((plan) => plan.planKey === currentPlanKey);
   const safePlanPage = Math.max(0, Math.min(plans.length - 1, selectedPlanPage));
   const selectedPlan = plans[safePlanPage];
