@@ -1,0 +1,61 @@
+name: LECTURENEX production release notifications
+
+on:
+  workflow_run:
+    workflows: ["LECTURNEX build verification"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  announce-production-release:
+    if: >-
+      ${{ github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.head_branch == 'main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Wait for the exact commit to be live on production
+        env:
+          RELEASE_ID: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 36); do
+            response="$(curl -fsS -H 'Cache-Control: no-cache' "https://lecturenex.davoniumtech.com/release.json?release-check=$RELEASE_ID" || true)"
+            if node -e 'const d=JSON.parse(process.argv[1] || "{}"); process.exit(d.releaseId === process.argv[2] && d.commit === process.argv[2] ? 0 : 1)' "$response" "$RELEASE_ID"; then
+              echo "Verified production release $RELEASE_ID"
+              exit 0
+            fi
+            echo "Production has not published $RELEASE_ID yet (attempt $attempt/36)."
+            sleep 10
+          done
+          echo "The exact commit did not become available on production; no lecturer notifications were sent."
+          exit 1
+
+      - name: Request a GitHub OIDC token for the release notifier
+        id: oidc
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_URL: ${{ env.ACTIONS_ID_TOKEN_REQUEST_URL }}
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ${{ env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
+        run: |
+          set -euo pipefail
+          response="$(curl -fsS "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=lecturenex-release-notify" \
+            -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN")"
+          token="$(node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s).value))' <<< "$response")"
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+
+      - name: Notify lecturers in the app and through enabled push devices
+        env:
+          RELEASE_ID: ${{ github.event.workflow_run.head_sha }}
+          OIDC_TOKEN: ${{ steps.oidc.outputs.token }}
+        run: |
+          set -euo pipefail
+          curl -fsS -X POST \
+            "https://nldydufapvnnajmsbubb.supabase.co/functions/v1/lecturenex-release-notify" \
+            -H "Authorization: Bearer $OIDC_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data "{\"releaseId\":\"$RELEASE_ID\"}"
