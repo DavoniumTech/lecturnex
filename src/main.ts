@@ -135,7 +135,7 @@ let lastActivityTouchAt = 0;
 let lastActivityTouchUserId: string | null = null;
 let installPrompt: BeforeInstallPromptEvent | null = null;
 const storedThemeMode = localStorage.getItem("lecturnex-theme");
-let themeMode: ThemeMode = storedThemeMode === "light" || storedThemeMode === "dark" || storedThemeMode === "system" ? storedThemeMode : "system";
+let themeMode: ThemeMode = storedThemeMode === "light" || storedThemeMode === "dark" ? storedThemeMode : "light";
 let uiLanguage: UiLanguage = (localStorage.getItem("lecturnex-ui-language") as UiLanguage) || "en";
 if (!isUiLanguageAvailable(uiLanguage)) {
   uiLanguage = "en";
@@ -477,8 +477,8 @@ function hydrateAppearanceFromProfile(value: LecturerProfile | null): void {
     themeMode = savedTheme;
     localStorage.setItem(THEME_USER_CHOICE_KEY, "1");
   } else if (localStorage.getItem(THEME_USER_CHOICE_KEY) !== "1") {
-    // Migrate the previous implicit dark default to the new system default.
-    themeMode = "system";
+    // New and existing accounts without an explicit choice start in light mode.
+    themeMode = "light";
   }
   const accents: AccentColor[] = ["blue", "teal", "violet", "amber", "rose", "emerald", "indigo", "cyan", "coral", "slate"];
   if (typeof savedAccent === "string" && accents.includes(savedAccent as AccentColor)) accentColor = savedAccent as AccentColor;
