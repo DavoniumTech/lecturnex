@@ -4304,7 +4304,7 @@ app.addEventListener("input", (event) => {
       if (query) {
         const exactMatch = options.find((option, index) => index > 0 &&
           (option.value.toLocaleLowerCase() === query ||
-           (option.textContent || "").replace(/^\\S+\\s+/, "").trim().toLocaleLowerCase() === query));
+           (option.textContent || "").replace(/^\S+\s+/, "").trim().toLocaleLowerCase() === query));
         if (exactMatch) countrySelectElement.value = exactMatch.value;
       }
     }
