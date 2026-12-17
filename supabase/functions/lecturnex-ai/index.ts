@@ -495,7 +495,7 @@ async function callOpenAICompatible(
       ...(provider === "groq" || provider === "cloudflare" ? {} : { response_format: { type: "json_object" } }),
       stream: false,
     }),
-    signal: AbortSignal.timeout(provider === "cloudflare" ? 52_000 : 30_000),
+    signal: AbortSignal.timeout(provider === "cloudflare" ? 15_000 : 20_000),
   });
   const raw = await response.text();
   let parsed: JsonObject | null = null;
@@ -548,14 +548,12 @@ async function generateWithFallback(systemPrompt: string, userPrompt: string): P
   const groq = Deno.env.get("GROQ_API_KEY");
   const gemini = Deno.env.get("GEMINI_API_KEY");
   const openrouter = Deno.env.get("OPENROUTER_API_KEY");
-  const nvidia = Deno.env.get("NVIDIA_NIM_API_KEY");
   const cfAccount = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
   const cfToken = Deno.env.get("CLOUDFLARE_API_TOKEN");
 
   if (groq) attempts.push({ name: "groq", run: () => callOpenAICompatible("groq", "https://api.groq.com/openai/v1/chat/completions", groq, MODEL_ID, systemPrompt, userPrompt) });
   if (gemini) attempts.push({ name: "gemini", run: () => callGemini(gemini, systemPrompt, userPrompt) });
-  if (openrouter) attempts.push({ name: "openrouter", run: () => callOpenAICompatible("openrouter", "https://openrouter.ai/api/v1/chat/completions", openrouter, "meta-llama/llama-3.3-70b-instruct:free", systemPrompt, userPrompt, { "HTTP-Referer": "https://lecturenex.davoniumtech.com", "X-Title": "LECTURENEX" }) });
-  if (nvidia) attempts.push({ name: "nvidia", run: () => callOpenAICompatible("nvidia", "https://integrate.api.nvidia.com/v1/chat/completions", nvidia, "meta/llama-3.3-70b-instruct", systemPrompt, userPrompt) });
+  if (openrouter) attempts.push({ name: "openrouter", run: () => callOpenAICompatible("openrouter", "https://openrouter.ai/api/v1/chat/completions", openrouter, "openrouter/free", systemPrompt, userPrompt, { "HTTP-Referer": "https://lecturenex.davoniumtech.com", "X-Title": "LECTURENEX" }) });
   if (cfAccount && cfToken) attempts.push({ name: "cloudflare", run: () => callOpenAICompatible("cloudflare", `https://api.cloudflare.com/client/v4/accounts/${cfAccount}/ai/v1/chat/completions`, cfToken, "@cf/meta/llama-3.3-70b-instruct-fp8-fast", systemPrompt, userPrompt) });
 
   if (!attempts.length) throw new Error("no_ai_provider_configured");
