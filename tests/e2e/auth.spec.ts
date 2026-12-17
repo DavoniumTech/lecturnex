@@ -1498,6 +1498,7 @@ test("service-worker update shows a full-screen animated success hand-off", () =
   expect(pwa).toContain('class="lecturenex-update-later">Dismiss');
   expect(pwa).toContain("lecturenex:update-dismissed:");
   expect(pwa).toContain("currentReleaseId");
+  expect(pwa).toContain("if (wasDismissed) { updatePromptPending = false; return; }");
   expect(pwa).toContain("Taking you to your workspace");
   expect(pwa).toContain('classList.add("is-leaving")');
   expect(styles).toContain(".lecturenex-update-success{position:fixed;inset:0");

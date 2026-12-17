@@ -22,7 +22,7 @@ async function showUpdateReady(registration: ServiceWorkerRegistration): Promise
     const wasDismissed = releaseId
       ? localStorage.getItem(dismissedKey) === "1"
       : sessionStorage.getItem(dismissedKey) === "1";
-    if (wasDismissed) return;
+    if (wasDismissed) { updatePromptPending = false; return; }
   } catch {
     // Keep the update prompt available if browser storage is restricted.
   }
