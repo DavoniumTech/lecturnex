@@ -3836,11 +3836,11 @@ body > .notice.notice-floating {
 .first-visit-welcome {
   position:fixed;z-index:115;left:18px;bottom:calc(22px + env(safe-area-inset-bottom));
   width:min(650px,calc(100vw - 36px));max-height:min(78vh,620px);overflow:auto;
-  margin:0;padding:clamp(18px,2.6vw,25px);border:1px solid rgba(255,255,255,.24);
+  margin:0;padding:clamp(18px,2.6vw,25px);border:1px solid rgba(159,205,255,.34);
   border-radius:20px;color:#fff;
   background:linear-gradient(135deg,#25205f 0%,#4a348e 52%,#176b82 100%);
   box-shadow:0 22px 70px rgba(20,15,65,.34);
-  animation:welcomeCardEnter .28s ease-out;
+  animation:none;
 }
 .first-visit-welcome .eyebrow,.first-visit-welcome-heading p,.first-visit-welcome-footer>span,.first-visit-action small{color:rgba(255,255,255,.82)}
 .first-visit-welcome-heading h2{color:#fff}
@@ -3876,7 +3876,7 @@ body > .notice.notice-floating {
 .first-visit-action small { color:var(--muted);font-size:.78rem;line-height:1.4; }
 .first-visit-welcome-footer { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:13px;border-top:1px solid var(--line); }
 .first-visit-welcome-footer > span { color:var(--muted);font-size:.8rem;line-height:1.45; }
-.context-help-card { position:fixed;z-index:114;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:min(470px,calc(100vw - 36px));display:grid;grid-template-columns:34px minmax(0,1fr) auto 34px;align-items:center;gap:10px;margin:0;padding:14px;border:1px solid rgba(11,91,119,.22);border-radius:17px;background:linear-gradient(135deg,#e5f6ff 0%,#e9e9ff 100%);color:#18324b;box-shadow:0 18px 48px rgba(35,54,110,.2);animation:welcomeCardEnter .25s ease-out; }
+.context-help-card { position:fixed;z-index:114;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:min(470px,calc(100vw - 36px));display:grid;grid-template-columns:34px minmax(0,1fr) auto 34px;align-items:center;gap:10px;margin:0;padding:14px;border:1px solid rgba(11,91,119,.22);border-radius:17px;background:linear-gradient(135deg,#e5f6ff 0%,#e9e9ff 100%);color:#18324b;box-shadow:0 18px 48px rgba(35,54,110,.2);animation:none; }
 .context-help-copy strong{color:#18324b}.context-help-copy p{color:#405b73}
 .context-help-icon{background:#c8e9fa;color:#145b86}
 .context-help-more{color:#4d45a5;font-weight:800}
