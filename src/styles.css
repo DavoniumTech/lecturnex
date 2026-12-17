@@ -3821,15 +3821,17 @@ body > .notice.notice-floating {
 }
 
 
-/* Clean, quiet plan indicator on Home. No medal, animation or oversized pill. */
-/* Clean, quiet plan indicator on Home. No medal, animation or oversized pill. */
-.welcome-plan-row{display:flex;align-items:center;margin:9px 0 12px}
-.welcome-plan-row .plan-badge{display:inline-flex;align-items:center;gap:7px;min-height:27px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);font-size:11px;font-weight:700;letter-spacing:0;line-height:1.2;box-shadow:none;text-transform:none;transition:background .15s,border-color .15s,color .15s}
-.welcome-plan-row .plan-badge.plan-pro{color:#176b50;border-color:rgba(36,160,112,.28);background:rgba(36,160,112,.07)}
-.welcome-plan-row .plan-badge-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:currentColor;opacity:.75}
-.welcome-plan-row .plan-badge-chevron{opacity:.55}
-.welcome-plan-row .plan-badge:hover{filter:brightness(.98);box-shadow:none}
-@media(max-width:520px){.welcome-plan-row{margin:8px 0 10px}.welcome-plan-row .plan-badge{min-height:26px;padding:4px 9px;font-size:10px}}
+/* Current-plan medal sits in the right-hand action rail, away from workspace copy. */
+.welcome-side-actions{display:flex;flex:0 0 auto;flex-direction:column;align-items:flex-end;gap:12px;min-width:168px}
+.welcome-side-actions .plan-badge{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:5px 11px;border:1px solid #d8b66a;border-radius:999px;background:linear-gradient(135deg,#fff9e9,#f5e4b9 58%,#fffaf0);color:#745019;font-size:11px;font-weight:850;letter-spacing:.075em;line-height:1.2;box-shadow:0 3px 10px rgba(150,112,38,.12),inset 0 1px 0 rgba(255,255,255,.9);transition:transform .16s ease,box-shadow .16s ease}
+.welcome-side-actions .plan-badge.plan-pro{border-color:#b8c6d8;background:linear-gradient(135deg,#f8fbff,#dce5f0 58%,#fff);color:#40536d;box-shadow:0 3px 10px rgba(74,94,121,.13),inset 0 1px 0 rgba(255,255,255,.95)}
+.welcome-side-actions .plan-medal{display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:rgba(255,255,255,.68);box-shadow:inset 0 0 0 1px currentColor}
+.welcome-side-actions .plan-badge-chevron{opacity:.7}
+.welcome-side-actions .plan-badge:hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(90,78,54,.16)}
+:root[data-theme="dark"] .welcome-side-actions .plan-badge{background:linear-gradient(135deg,#5c4924,#392d18);border-color:#9d7c3e;color:#ffdfa0}
+:root[data-theme="dark"] .welcome-side-actions .plan-badge.plan-pro{background:linear-gradient(135deg,#3d4a5c,#263342);border-color:#7589a4;color:#d9e7fa}
+@media(max-width:760px){.welcome-side-actions{min-width:0;flex-direction:row;align-items:center;justify-content:space-between;width:100%}.welcome-side-actions .welcome-cta{width:auto;min-height:42px}}
+@media(max-width:520px){.welcome-side-actions{gap:9px}.welcome-side-actions .plan-badge{min-height:32px;padding:5px 9px;font-size:10px}.welcome-side-actions .welcome-cta{flex:1;min-width:0}}
 
 
 /* LECTURENEX first-visit and contextual guidance */

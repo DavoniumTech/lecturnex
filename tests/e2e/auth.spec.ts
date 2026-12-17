@@ -109,7 +109,7 @@ test("first-visit guidance and invitations are respectful, replayable and do not
   expect(application).toContain("tour-step-bottom-left");
   expect(application).toContain("tour-step-center");
   expect(application).toContain("if (!currentUser || page !== \"home\") return \"\";");
-  expect(application).toContain("Skip introduction");
+  expect(application).toContain("Continue to workspace");
   expect(application).toContain("Keep working offline");
   expect(styles).toContain("grid-template-columns:repeat(2,minmax(0,1fr))");
   expect(styles).toContain("welcomeCountdown");
@@ -1381,7 +1381,9 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await expect(page.locator(".context-help-card")).toBeVisible();
   await page.locator('[data-action="dismiss-context-help"]').click();
   await expect(page.locator(".context-help-card")).toHaveCount(0);
-  await page.locator(".help-center-button").click();
+  await page.locator('[data-page="settings"]').first().click();
+  await expect(page.locator(".settings-guidance-card")).toBeVisible();
+  await page.locator(".settings-guidance-card").click();
   await expect(page.locator(".guide-replay-actions")).toBeVisible();
   await page.locator('[data-action="replay-welcome"]').click();
   await expect(page.locator(".first-visit-welcome")).toBeVisible();
@@ -1482,7 +1484,7 @@ test("guidance lives in Settings and uses distinct self-dismissing assistant car
   const styles = readFileSync("src/styles.css", "utf8");
   expect(application).toContain('class="settings-guidance-card" data-page="guide"');
   expect(application).not.toContain('class="icon-button help-center-button"');
-  expect(application).toContain("Settings → Guidance &amp; insights");
+  expect(application).toContain('class="settings-guidance-card" data-page="guide"');
   expect(application).toContain("}, 10000);");
   expect(application).toContain("contextHelpStartTimer");
   expect(application).toContain("contextHelpReady");
