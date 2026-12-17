@@ -26,6 +26,7 @@ jobs:
           set -euo pipefail
           for attempt in $(seq 1 36); do
             response="$(curl -fsS -H 'Cache-Control: no-cache' "https://lecturenex.davoniumtech.com/release.json?release-check=$RELEASE_ID" || true)"
+            echo "Production release manifest: ${response:-<unavailable>}"
             if node -e 'const d=JSON.parse(process.argv[1] || "{}"); process.exit(d.releaseId === process.argv[2] && d.commit === process.argv[2] ? 0 : 1)' "$response" "$RELEASE_ID"; then
               echo "Verified production release $RELEASE_ID"
               exit 0
