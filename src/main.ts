@@ -774,7 +774,7 @@ function premiumShowcaseView(): string {
         <div class="premium-showcase-controls" aria-label="Choose a feature">
           ${slides.map((slide,index)=>`<button type="button" class="premium-carousel-dot${index===0?" is-active":""}" data-action="premium-slide-go" data-slide-index="${index}" aria-label="Show feature ${index+1}" aria-current="${index===0?"true":"false"}"></button>`).join("")}
         </div>
-        <div class="premium-showcase-foot"><span><i></i> Eight feature previews · closes automatically in 30 seconds</span><div class="premium-showcase-foot-actions"><button type="button" data-action="premium-showcase-dismiss">Skip showcase</button><button type="button" data-action="open-premium-plan" data-plan-key="pro">Compare plans ${icon("arrow",14)}</button></div></div>
+        <div class="premium-showcase-foot"><span><i></i> Eight feature previews · closes automatically in 50 seconds</span><div class="premium-showcase-foot-actions"><button type="button" data-action="premium-showcase-dismiss">Skip showcase</button><button type="button" data-action="open-premium-plan" data-plan-key="pro">Compare plans ${icon("arrow",14)}</button></div></div>
       </section>
     </div>`;
 }
@@ -2206,7 +2206,7 @@ function render() {
       app!.insertAdjacentHTML("beforeend", premiumShowcaseView());
       updatePremiumShowcaseSlide();
       if (premiumShowcaseTimeout === null) {
-        premiumShowcaseTimeout = window.setTimeout(() => dismissPremiumShowcase(), 30000);
+        premiumShowcaseTimeout = window.setTimeout(() => dismissPremiumShowcase(), 50000);
       }
       if (premiumShowcaseInterval === null) {
         premiumShowcaseInterval = window.setInterval(() => {
