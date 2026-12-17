@@ -1473,6 +1473,7 @@ test("guidance lives in Settings and uses distinct self-dismissing assistant car
   expect(application).toContain("}, 120000);");
   expect(styles).toContain(".first-visit-welcome::after,.context-help-card::after");
   expect(styles).toContain("@keyframes guidanceAutoDismiss");
+  expect(styles).toContain(".context-help-card,.first-visit-welcome{pointer-events:none}");
 });
 
 test("service-worker update shows a full-screen animated success hand-off", () => {
