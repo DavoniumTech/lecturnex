@@ -285,7 +285,7 @@ Ensure the time allocations add up sensibly to the requested duration.
       return `
 CREATE A UNIVERSITY ASSESSMENT PAPER.
 
-Generate exactly ${options.questionCount} questions with a combined total of exactly ${options.totalMarks} marks.
+Generate exactly ${options.questionCount} distinct numbered questions with a combined total of exactly ${options.totalMarks} marks. Allocate marks before writing the questions and use those same marks, in the same order, in both the question paper and marking guide.
 
 Requested formats:
 ${options.questionTypes.join(", ") || "A balanced suitable mixture"}.
@@ -318,7 +318,7 @@ Create exactly ${options.slideCount - 1} content slides plus the automatically g
 Output rules:
 - Begin with the exact machine-readable theme marker: <!--LECTURENEX_THEME:${options.presentationStyle}-->.
 - Produce exactly ${options.slideCount - 1} content-slide sections. The PowerPoint exporter adds exactly one cover slide, giving ${options.slideCount} slides total.
-- For every content slide, use exactly one standalone Markdown heading in this format: ## Slide 1 — Slide title. Number headings consecutively from 1 through ${options.slideCount - 1}; do not add a second title or extra slide heading.
+- For every content slide, use exactly one standalone Markdown heading in this format: ## Slide 1 — Slide title. Number headings consecutively from 1 through ${options.slideCount - 1}; do not add a second title or extra slide heading. Do not use numbered bullet lists as slide headings.
 - Give each slide 3–5 concise, meaningful bullet points. Avoid paragraph-heavy slides.
 - Use clear definitions, examples, comparisons, processes or simple text-based diagrams where they genuinely improve understanding.
 - Make Slide 1 an opening/context slide and Slide ${options.slideCount - 1} a recap or discussion slide.
@@ -618,45 +618,60 @@ function extractAssessmentTables(markdown: string): string[][][] {
 
 function validateAssessmentMarkdown(markdown: string, questionCount: number, totalMarks: number, learningOutcomeCount = 0): string | null {
   const tables = extractAssessmentTables(markdown);
+  const isQuestionHeader = (value: string) =>
+    /^(?:no\\.?|question\\s*(?:no\\.?|number)?|number|q\\.?\\s*(?:no\\.?)?)$/i.test(value.trim());
   const questionTable = tables.find((table) =>
-    /^(no\.?|question no\.?|number)$/i.test(table[0][0] || "") &&
-    table[0].some((cell) => /^marks?$/i.test(cell))
+    isQuestionHeader(table[0][0] || "") && table[0].some((cell) => /^marks?$/i.test(cell.trim()))
   );
   const markingTable = tables.find((table) =>
-    table[0].some((cell) => /expected answer|key points/i.test(cell)) &&
-    table[0].some((cell) => /^marks?$/i.test(cell))
+    table[0].some((cell) => /expected\\s*answer|key\\s*points|model\\s*answer/i.test(cell)) &&
+    table[0].some((cell) => /^marks?$/i.test(cell.trim()))
   );
-  const checkTable = (table: string[][] | undefined, label: string): string | null => {
-    if (!table) return `The ${label} table is missing.`;
-    const header = table[0];
+
+  const validateTable = (table: string[][] | undefined, label: string, requireOutcome: boolean): string | null => {
+    if (!table) return `The ${label} table is missing or does not have a recognised question-number and marks header.`;
+    const header = table[0].map((cell) => cell.trim());
     const marksColumn = header.findIndex((cell) => /^marks?$/i.test(cell));
-    const outcomeColumn = header.findIndex((cell) => /learning outcome/i.test(cell));
-    const rows = table.slice(1);
-    if (label === "question paper" && learningOutcomeCount > 0 && outcomeColumn < 0) return "The question paper must include a Learning outcome column for the lecturer-provided outcomes.";
-    if (label === "question paper" && learningOutcomeCount > 0) {
-      const missingMappings = rows.some((row) => {
-        const mapped = (row[outcomeColumn] || "").match(/\bLO(\d+)\b/gi) || [];
-        return !mapped.some((code) => Number(code.replace(/\D/g, "")) >= 1 && Number(code.replace(/\D/g, "")) <= learningOutcomeCount);
-      });
-      if (missingMappings) return "Every exam question must map to at least one supplied learning outcome using its LO code.";
+    const outcomeColumn = header.findIndex((cell) => /learning\\s*outcome/i.test(cell));
+    const rows = table.slice(1).filter((row) => row.some((cell) => cell.trim().length > 0));
+    if (requireOutcome && learningOutcomeCount > 0 && outcomeColumn < 0) {
+      return "The question paper must include a Learning outcome column for the lecturer-provided outcomes.";
+    }
+    if (requireOutcome && learningOutcomeCount > 0) {
+      const mappedCodes = new Set<number>();
+      for (const row of rows) {
+        const codes = (row[outcomeColumn] || "").match(/\\bLO\\s*\\d+\\b/gi) || [];
+        const validCodes = codes.map((code) => Number(code.replace(/\\D/g, "")))
+          .filter((number) => number >= 1 && number <= learningOutcomeCount);
+        if (!validCodes.length) return "Every exam question must map to at least one supplied learning outcome using its LO code.";
+        validCodes.forEach((number) => mappedCodes.add(number));
+      }
       if (questionCount >= learningOutcomeCount) {
-        const mappedCodes = new Set(rows.flatMap((row) => (row[outcomeColumn] || "").match(/\bLO\d+\b/gi) || []).map((code) => Number(code.replace(/\D/g, ""))));
-        for (let outcomeNumber = 1; outcomeNumber <= learningOutcomeCount; outcomeNumber += 1) {
-          if (!mappedCodes.has(outcomeNumber)) return `The assessment blueprint does not cover supplied outcome LO${outcomeNumber}.`;
+        for (let number = 1; number <= learningOutcomeCount; number += 1) {
+          if (!mappedCodes.has(number)) return `The assessment blueprint does not cover supplied outcome LO${number}.`;
         }
       }
     }
-    if (rows.length !== questionCount) return `The ${label} must contain exactly ${questionCount} question rows.`;
+    if (rows.length !== questionCount) {
+      return `The ${label} must contain exactly ${questionCount} question rows; found ${rows.length}.`;
+    }
     const marks = rows.map((row) => {
-      const match = (row[marksColumn] || "").replace(/,/g, "").match(/\d+(?:\.\d+)?/);
-      return match ? Number(match[0]) : Number.NaN;
+      const raw = (row[marksColumn] || "").replace(/,/g, "").trim();
+      const match = raw.match(/^\\s*(\\d+(?:\\.\\d+)?)\\s*(?:marks?)?\\s*$/i);
+      return match ? Number(match[1]) : Number.NaN;
     });
-    if (marks.some((mark) => !Number.isFinite(mark) || mark <= 0)) return `Every question in the ${label} needs a positive numeric mark value.`;
+    if (marks.some((mark) => !Number.isFinite(mark) || mark <= 0)) {
+      return `Every question in the ${label} needs a positive numeric mark value.`;
+    }
     const sum = marks.reduce((total, mark) => total + mark, 0);
-    if (Math.abs(sum - totalMarks) > 0.001) return `The ${label} marks must add up to exactly ${totalMarks}.`;
+    if (Math.abs(sum - totalMarks) > 0.001) {
+      return `The ${label} marks total ${sum}, but must add up to exactly ${totalMarks}.`;
+    }
     return null;
   };
-  return checkTable(questionTable, "question paper") || checkTable(markingTable, "marking guide");
+
+  return validateTable(questionTable, "question paper", true) ||
+    validateTable(markingTable, "marking guide", false);
 }
 
 Deno.serve(async (request: Request): Promise<Response> => {
@@ -1334,10 +1349,12 @@ Produce the best useful work product for this lecturer, in the lecturer's select
       // Accept common punctuation variations from otherwise valid model output,
       // but require the exact sequential content-slide count and one notes marker
       // per content slide. The exporter supplies the separate cover slide.
-      const slideNumbers = [...contentMarkdown.matchAll(/^\\s*#{1,3}\\s*Slide\\s+(\\d+)\\b[^\\n]*$/gim)]
+      // Providers vary between "## Slide 1 — Title" and "## 1. Title".
+      // Recognise both common heading forms while rejecting unrelated numbered bullets.
+      const slideNumbers = [...contentMarkdown.matchAll(/^\\s*(?:#{1,3}\\s*)?(?:Slide\\s+)?(\\d+)\\s*(?:[.)—:–-])\\s+[^\\n]+$/gim)]
         .map((match) => Number(match[1]));
       const expectedNumbers = Array.from({ length: slideCount - 1 }, (_, index) => index + 1);
-      const presenterNotes = contentMarkdown.match(/\\bPresenter(?:'s)?\\s+notes?\\s*:/gim) || [];
+      const presenterNotes = contentMarkdown.match(/^\\s*(?:\\*\\*)?Presenter(?:'s)?\\s+notes?(?:\\*\\*)?\\s*:/gim) || [];
       const headingsAreExact = slideNumbers.length === expectedNumbers.length &&
         slideNumbers.every((number, index) => number === expectedNumbers[index]);
       if (!headingsAreExact || presenterNotes.length !== slideCount - 1) {
@@ -1355,6 +1372,7 @@ Produce the best useful work product for this lecturer, in the lecturer's select
     if (task === "exam_questions") {
       const assessmentIssue = validateAssessmentMarkdown(contentMarkdown, questionCount, totalMarks, learningOutcomes.length);
       if (assessmentIssue) {
+        console.warn("Assessment structure validation failed:", assessmentIssue);
         await recordEvent(db, {
           userId: user.id,
           task,
