@@ -149,6 +149,8 @@ let noticeTimer: number | null = null;
 let noticeTimerKey = "";
 let welcomeDismissTimer: number | null = null;
 let contextHelpDismissTimer: number | null = null;
+let contextHelpStartTimer: number | null = null;
+let contextHelpReady = false;
 let contextHelpStep = 0;
 let cookiePreferencesOpen = false;
 const COOKIE_CONSENT_KEY = "lecturenex-cookie-consent-v1";
@@ -1822,7 +1824,7 @@ function contextualHelpMarkup(): string {
   if (!currentUser || page !== "home") return "";
   if (localStorage.getItem(`lecturenex:welcome-card-v2:${currentUser.id}`) !== "1") return "";
   const key = `lecturenex:context-help:${currentUser.id}:home`;
-  if (localStorage.getItem(key) === "1") return "";
+  if (localStorage.getItem(key) === "1" || !contextHelpReady) return "";
   const steps = [
     { title:"Start from your dashboard", body:"Your homepage brings your courses, recent academic work and key actions together in one calm overview.", position:"tour-step-top-right", number:"01" },
     { title:"Choose the work you need", body:"Use the action cards to prepare teaching materials, assessments and research support when you are ready.", position:"tour-step-bottom-left", number:"02" },
@@ -2075,6 +2077,17 @@ function render() {
         window.setTimeout(() => { welcomeCard.remove(); render(); }, 260);
       }, 10000);
     }
+    if (!welcomeCard && currentUser && page === "home" && profile?.onboarding_completed &&
+        localStorage.getItem(`lecturenex:welcome-card-v2:${currentUser.id}`) === "1" &&
+        localStorage.getItem(`lecturenex:context-help:${currentUser.id}:home`) !== "1" &&
+        !contextHelpReady && contextHelpStartTimer === null) {
+      contextHelpStartTimer = window.setTimeout(() => {
+        contextHelpStartTimer = null;
+        if (page !== "home" || !currentUser) return;
+        contextHelpReady = true;
+        render();
+      }, 2600);
+    }
     const contextCard = app!.querySelector<HTMLElement>(".context-help-card");
     if (contextCard && contextHelpDismissTimer === null && page === "home") {
       contextHelpDismissTimer = window.setTimeout(() => {
@@ -2086,9 +2099,10 @@ function render() {
         } else {
           localStorage.setItem(`lecturenex:context-help:${currentUser.id}:home`, "1");
           contextHelpStep = 0;
+          contextHelpReady = false;
           render();
         }
-      }, 3200);
+      }, 3000);
     }
   }
   applyUiLanguage();
@@ -2498,7 +2512,13 @@ function navigate(next: Page) {
     return;
   }
   if (contextHelpDismissTimer !== null && next !== "home") window.clearTimeout(contextHelpDismissTimer);
-  if (next !== "home") { contextHelpDismissTimer = null; contextHelpStep = 0; }
+  if (contextHelpStartTimer !== null && next !== "home") window.clearTimeout(contextHelpStartTimer);
+  if (next !== "home") {
+    contextHelpDismissTimer = null;
+    contextHelpStartTimer = null;
+    contextHelpReady = false;
+    contextHelpStep = 0;
+  }
   if (next === "privacy" || next === "terms") legalReturnPage = page;
   if (next === "settings") settingsSection = "overview";
   if (next === "usage") { usageSection = "overview"; usageFaqIndex = 0; usageFaqPage = 0; planComparisonPage = 0; }
@@ -2883,19 +2903,28 @@ app.addEventListener("click", async (event) => {
     if (!currentUser) return;
     localStorage.removeItem(`lecturenex:welcome-card-v2:${currentUser.id}`);
     localStorage.removeItem(`lecturenex:context-help:${currentUser.id}:home`);
+    if (contextHelpStartTimer !== null) window.clearTimeout(contextHelpStartTimer);
+    if (contextHelpDismissTimer !== null) window.clearTimeout(contextHelpDismissTimer);
+    contextHelpStartTimer = null; contextHelpDismissTimer = null; contextHelpReady = false;
     contextHelpStep = 0;
     page = "home"; selectedCourseId = null; selectedDocument = null;
     writeNavigationHistory("push"); render(); return;
   } else if (action === "reset-context-help") {
     if (!currentUser) return;
     localStorage.removeItem(`lecturenex:context-help:${currentUser.id}:home`);
+    if (contextHelpStartTimer !== null) window.clearTimeout(contextHelpStartTimer);
+    if (contextHelpDismissTimer !== null) window.clearTimeout(contextHelpDismissTimer);
+    contextHelpStartTimer = null; contextHelpDismissTimer = null; contextHelpReady = false;
     contextHelpStep = 0;
     page = "home"; selectedCourseId = null; selectedDocument = null;
     writeNavigationHistory("push"); render(); return;
   } else if (action === "dismiss-context-help") {
     if (currentUser) localStorage.setItem(`lecturenex:context-help:${currentUser.id}:home`, "1");
     if (contextHelpDismissTimer !== null) window.clearTimeout(contextHelpDismissTimer);
+    if (contextHelpStartTimer !== null) window.clearTimeout(contextHelpStartTimer);
     contextHelpDismissTimer = null;
+    contextHelpStartTimer = null;
+    contextHelpReady = false;
     contextHelpStep = 0;
     render(); return;
   } else if (action === "dismiss-install-invite") {

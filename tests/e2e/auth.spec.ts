@@ -1479,7 +1479,14 @@ test("guidance lives in Settings and uses distinct self-dismissing assistant car
   expect(application).toContain('class="settings-guidance-card" data-page="guide"');
   expect(application).not.toContain('class="icon-button help-center-button"');
   expect(application).toContain("Settings → Guidance &amp; insights");
-  expect(application).toContain("}, 120000);");
+  expect(application).toContain("}, 10000);");
+  expect(application).toContain("contextHelpStartTimer");
+  expect(application).toContain("contextHelpReady");
+  expect(application).toContain("}, 2600);");
+  expect(application).toContain("}, 3000);");
+  expect(styles).toContain("welcomeStarFloat");
+  expect(styles).toContain("animation-duration:10s");
+  expect(styles).toContain("animation-duration:3s");
   expect(styles).toContain(".first-visit-welcome::after,.context-help-card::after");
   expect(styles).toContain("@keyframes guidanceAutoDismiss");
   expect(styles).toContain(".context-help-card,.first-visit-welcome{pointer-events:none}");

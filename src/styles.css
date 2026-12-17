@@ -3932,8 +3932,8 @@ body > .notice.notice-floating {
 /* Assistant guidance is deliberately distinct from the LECTURENEX workspace. */
 .first-visit-welcome,.context-help-card{isolation:isolate;overflow:hidden}
 .first-visit-welcome::after,.context-help-card::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;transform-origin:left center;animation:guidanceAutoDismiss 120s linear forwards;pointer-events:none}
-.first-visit-welcome::after{background:linear-gradient(90deg,#fbbf24,#fb7185,#67e8f9)}
-.context-help-card::after{background:linear-gradient(90deg,#7c3aed,#06b6d4,#f59e0b)}
+.first-visit-welcome::after{background:linear-gradient(90deg,#fbbf24,#fb7185,#67e8f9);animation-duration:10s}
+.context-help-card::after{background:linear-gradient(90deg,#7c3aed,#06b6d4,#f59e0b);animation-duration:3s}
 .first-visit-welcome.is-leaving,.context-help-card.is-leaving{animation:guidanceCardExit .26s ease-in forwards}
 @keyframes guidanceAutoDismiss{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 @keyframes guidanceCardExit{to{opacity:0;transform:translateY(12px) scale(.985)}}
@@ -3959,8 +3959,8 @@ body > .notice.notice-floating {
 
 /* Refined first-run experience: clear, colourful and deliberately brief. */
 .first-visit-welcome {
-  width:min(760px,calc(100vw - 36px));
-  padding:clamp(21px,3vw,29px);
+  width:min(800px,calc(100vw - 36px));
+  padding:clamp(23px,3.2vw,32px);
   overflow:hidden;
   isolation:isolate;
 }
@@ -3975,9 +3975,10 @@ body > .notice.notice-floating {
 .first-visit-welcome::before { top:-94px;right:8%;background:radial-gradient(circle,rgba(117,202,255,.24),transparent 70%); }
 .first-visit-welcome::after { bottom:-118px;left:34%;background:radial-gradient(circle,rgba(219,151,255,.2),transparent 70%); }
 .welcome-decoration { position:absolute;z-index:0;pointer-events:none;color:rgba(255,255,255,.8);text-shadow:0 0 18px rgba(255,255,255,.45); }
-.welcome-decoration-one { top:20px;right:34px;font-size:19px; }
-.welcome-decoration-two { top:68px;right:76px;font-size:14px;color:#a9e8ff; }
-.welcome-decoration-three { bottom:78px;right:24px;font-size:12px;color:#e1c5ff; }
+.welcome-decoration-one { top:20px;right:34px;font-size:19px;animation:welcomeStarFloat 5.8s ease-in-out infinite; }
+.welcome-decoration-two { top:68px;right:76px;font-size:14px;color:#a9e8ff;animation:welcomeStarFloat 6.6s ease-in-out -1.8s infinite reverse; }
+.welcome-decoration-three { bottom:78px;right:24px;font-size:12px;color:#e1c5ff;animation:welcomeStarFloat 5.2s ease-in-out -2.4s infinite; }
+@keyframes welcomeStarFloat { 0%,100%{transform:translate3d(0,0,0) rotate(0)} 50%{transform:translate3d(0,-7px,0) rotate(12deg)} }
 .first-visit-welcome-heading,.first-visit-actions,.first-visit-welcome-footer { position:relative;z-index:1; }
 .first-visit-actions { grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-top:22px; }
 .first-visit-action { min-height:116px;grid-template-columns:30px minmax(0,1fr);align-content:start;padding:14px 12px; }
