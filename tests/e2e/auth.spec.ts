@@ -78,20 +78,12 @@ test("PDF handouts are generated locally and prepared for native phone sharing",
   expect(headers).toContain("web-share=(self)");
 });
 
-test("premium showcase has eight planned feature cards and clickable plan routes", () => {
+test("premium showcase remains removed from the workspace", () => {
   const application = readFileSync("src/main.ts", "utf8");
   const styles = readFileSync("src/styles.css", "utf8");
-  const start = application.indexOf("function premiumShowcaseView()");
-  const end = application.indexOf("function homeView()", start);
-  const showcase = application.slice(start, end);
-  expect(start).toBeGreaterThanOrEqual(0);
-  expect(showcase.match(/plan: "pro"/g)).toHaveLength(4);
-  expect(showcase.match(/plan: "extended_pro"/g)).toHaveLength(4);
-  expect(application).toContain('data-action="open-current-plan"');
-  expect(application).toContain('action === "open-current-plan"');
-  expect(application).toContain('action === "open-premium-plan"');
-  expect(styles).toContain("@keyframes lecturenex-premium-rotate");
-  expect(styles).toContain("@media(prefers-reduced-motion:reduce)");
+  expect(application).not.toContain("function premiumShowcaseView()");
+  expect(application).not.toContain('action === "open-premium-plan"');
+  expect(styles).not.toContain("@keyframes lecturenex-premium-rotate");
 });
 
 test("free-plan reminders are opt-out aware and idempotent at one and three inactive days", () => {
