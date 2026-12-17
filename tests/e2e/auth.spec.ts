@@ -1462,3 +1462,25 @@ test("workspace capacity is plan-aware, visible and enforced by the server", () 
   expect(usagePage).toContain("Library storage");
   expect(usagePage).toContain("Active workflows");
 });
+
+
+test("guidance lives in Settings and uses distinct self-dismissing assistant cards", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const styles = readFileSync("src/styles.css", "utf8");
+  expect(application).toContain('class="settings-guidance-card" data-page="guide"');
+  expect(application).not.toContain('class="icon-button help-center-button"');
+  expect(application).toContain("Settings → Guidance &amp; insights");
+  expect(application).toContain("}, 120000);");
+  expect(styles).toContain(".first-visit-welcome::after,.context-help-card::after");
+  expect(styles).toContain("@keyframes guidanceAutoDismiss");
+});
+
+test("service-worker update shows a full-screen animated success hand-off", () => {
+  const pwa = readFileSync("src/pwa.ts", "utf8");
+  const styles = readFileSync("src/styles.css", "utf8");
+  expect(pwa).toContain('class="lecturenex-update-later">Dismiss');
+  expect(pwa).toContain("Taking you to your workspace");
+  expect(pwa).toContain('classList.add("is-leaving")');
+  expect(styles).toContain(".lecturenex-update-success{position:fixed;inset:0");
+  expect(styles).toContain("@keyframes updateCheckDraw");
+});
