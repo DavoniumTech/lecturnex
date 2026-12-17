@@ -1,8 +1,31 @@
 const base = import.meta.env.BASE_URL;
+let updatePromptPending = false;
 
-function showUpdateReady(registration: ServiceWorkerRegistration): void {
-  if (!registration.waiting || !navigator.serviceWorker.controller) return;
+async function currentReleaseId(): Promise<string> {
+  try {
+    const response = await fetch(`${base}release.json`, { cache: "no-store" });
+    if (!response.ok) return "";
+    const manifest = await response.json() as { releaseId?: string; commit?: string };
+    return manifest.releaseId || manifest.commit || "";
+  } catch {
+    return "";
+  }
+}
+
+async function showUpdateReady(registration: ServiceWorkerRegistration): Promise<void> {
+  if (!registration.waiting || !navigator.serviceWorker.controller || updatePromptPending) return;
   if (document.querySelector(".lecturenex-update-card")) return;
+  updatePromptPending = true;
+  const releaseId = await currentReleaseId();
+  const dismissedKey = releaseId ? `lecturenex:update-dismissed:${releaseId}` : "lecturenex:update-dismissed:unversioned";
+  try {
+    const wasDismissed = releaseId
+      ? localStorage.getItem(dismissedKey) === "1"
+      : sessionStorage.getItem(dismissedKey) === "1";
+    if (wasDismissed) return;
+  } catch {
+    // Keep the update prompt available if browser storage is restricted.
+  }
 
   const card = document.createElement("section");
   card.className = "lecturenex-update-card";
@@ -14,7 +37,15 @@ function showUpdateReady(registration: ServiceWorkerRegistration): void {
     <div class="lecturenex-update-actions"><button type="button" class="lecturenex-update-button">Update</button><button type="button" class="lecturenex-update-later">Dismiss</button></div>`;
   document.body.append(card);
 
-  card.querySelector<HTMLButtonElement>(".lecturenex-update-later")?.addEventListener("click", () => card.remove());
+  card.querySelector<HTMLButtonElement>(".lecturenex-update-later")?.addEventListener("click", () => {
+    try {
+      if (releaseId) localStorage.setItem(dismissedKey, "1");
+      else sessionStorage.setItem(dismissedKey, "1");
+    } catch {
+      // Dismiss for this view even when storage is unavailable.
+    }
+    card.remove();
+  });
   card.querySelector<HTMLButtonElement>(".lecturenex-update-button")?.addEventListener("click", () => {
     const button = card.querySelector<HTMLButtonElement>(".lecturenex-update-button");
     const status = card.querySelector<HTMLElement>(".lecturenex-update-status");
@@ -23,6 +54,7 @@ function showUpdateReady(registration: ServiceWorkerRegistration): void {
     sessionStorage.setItem("lecturenex:update-in-progress", "1");
     registration.waiting?.postMessage({ type: "LECTURENEX_SKIP_WAITING" });
   });
+  updatePromptPending = false;
 }
 
 function showUpdateSuccess(): void {
@@ -44,11 +76,11 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
     showUpdateSuccess();
     navigator.serviceWorker.register(`${base}sw.js`, { scope: base })
       .then((registration) => {
-        showUpdateReady(registration);
+        void showUpdateReady(registration);
         registration.addEventListener("updatefound", () => {
           const installing = registration.installing;
           installing?.addEventListener("statechange", () => {
-            if (installing.state === "installed") showUpdateReady(registration);
+            if (installing.state === "installed") void showUpdateReady(registration);
           });
         });
         void registration.update().catch(() => undefined);

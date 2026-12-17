@@ -1496,6 +1496,8 @@ test("service-worker update shows a full-screen animated success hand-off", () =
   const pwa = readFileSync("src/pwa.ts", "utf8");
   const styles = readFileSync("src/styles.css", "utf8");
   expect(pwa).toContain('class="lecturenex-update-later">Dismiss');
+  expect(pwa).toContain("lecturenex:update-dismissed:");
+  expect(pwa).toContain("currentReleaseId");
   expect(pwa).toContain("Taking you to your workspace");
   expect(pwa).toContain('classList.add("is-leaving")');
   expect(styles).toContain(".lecturenex-update-success{position:fixed;inset:0");
