@@ -633,7 +633,7 @@ function validateAssessmentMarkdown(markdown: string, questionCount: number, tot
   );
 
   const validateTable = (table: string[][] | undefined, label: string, requireOutcome: boolean): string | null => {
-    if (!table) return \`The \${label} table is missing or does not have a recognised question-number and marks header.\`;
+    if (!table) return "The " + label + " table is missing or does not have a recognised question-number and marks header.";
     const header = table[0].map((cell) => cell.trim());
     const marksColumn = header.findIndex((cell) => /^marks?$/i.test(cell));
     const outcomeColumn = header.findIndex((cell) => /learning\s*outcome/i.test(cell));
@@ -652,12 +652,12 @@ function validateAssessmentMarkdown(markdown: string, questionCount: number, tot
       }
       if (questionCount >= learningOutcomeCount) {
         for (let number = 1; number <= learningOutcomeCount; number += 1) {
-          if (!mappedCodes.has(number)) return \`The assessment blueprint does not cover supplied outcome LO\${number}.\`;
+          if (!mappedCodes.has(number)) return "The assessment blueprint does not cover supplied outcome LO" + number + ".";
         }
       }
     }
     if (rows.length !== questionCount) {
-      return \`The \${label} must contain exactly \${questionCount} question rows; found \${rows.length}.\`;
+      return "The " + label + " must contain exactly " + questionCount + " question rows; found " + rows.length + ".";
     }
     const marks = rows.map((row) => {
       const raw = (row[marksColumn] || "").replace(/,/g, "").trim();
@@ -665,11 +665,11 @@ function validateAssessmentMarkdown(markdown: string, questionCount: number, tot
       return match ? Number(match[1]) : Number.NaN;
     });
     if (marks.some((mark) => !Number.isFinite(mark) || mark <= 0)) {
-      return \`Every question in the \${label} needs a positive numeric mark value.\`;
+      return "Every question in the " + label + " needs a positive numeric mark value.";
     }
     const sum = marks.reduce((total, mark) => total + mark, 0);
     if (Math.abs(sum - totalMarks) > 0.001) {
-      return \`The \${label} marks total \${sum}, but must add up to exactly \${totalMarks}.\`;
+      return "The " + label + " marks total " + sum + ", but must add up to exactly " + totalMarks + ".";
     }
     return null;
   };
@@ -1355,10 +1355,10 @@ Produce the best useful work product for this lecturer, in the lecturer's select
       // per content slide. The exporter supplies the separate cover slide.
       // Providers vary between "## Slide 1 — Title" and "## 1. Title".
       // Recognise both common heading forms while rejecting unrelated numbered bullets.
-      const slideNumbers = [...contentMarkdown.matchAll(/^\\s*(?:#{1,3}\\s*)?(?:Slide\\s+)?(\\d+)\\s*(?:[.)—:–-])\\s+[^\\n]+$/gim)]
+      const slideNumbers = [...contentMarkdown.matchAll(/^\s*(?:#{1,3}\s*)?(?:Slide\s+)?(\d+)\s*(?:[.)—:–-])\s+[^\n]+$/gim)]
         .map((match) => Number(match[1]));
       const expectedNumbers = Array.from({ length: slideCount - 1 }, (_, index) => index + 1);
-      const presenterNotes = contentMarkdown.match(/^\\s*(?:\\*\\*)?Presenter(?:'s)?\\s+notes?(?:\\*\\*)?\\s*:/gim) || [];
+      const presenterNotes = contentMarkdown.match(/^\s*(?:\*\*)?Presenter(?:'s)?\s+notes?(?:\*\*)?\s*:/gim) || [];
       const headingsAreExact = slideNumbers.length === expectedNumbers.length &&
         slideNumbers.every((number, index) => number === expectedNumbers[index]);
       if (!headingsAreExact || presenterNotes.length !== slideCount - 1) {
