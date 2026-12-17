@@ -3834,13 +3834,23 @@ body > .notice.notice-floating {
 
 /* LECTURENEX first-visit and contextual guidance */
 .first-visit-welcome {
-  margin:0 0 22px;
-  padding:clamp(18px,2.6vw,25px);
-  border:1px solid color-mix(in srgb,var(--blue) 22%,var(--line));
-  border-radius:18px;
-  background:linear-gradient(135deg,color-mix(in srgb,var(--blue-soft) 58%,var(--surface)),var(--surface) 72%);
-  box-shadow:0 8px 24px rgba(20,35,50,.045);
+  position:fixed;z-index:115;left:18px;bottom:calc(22px + env(safe-area-inset-bottom));
+  width:min(650px,calc(100vw - 36px));max-height:min(78vh,620px);overflow:auto;
+  margin:0;padding:clamp(18px,2.6vw,25px);border:1px solid rgba(255,255,255,.24);
+  border-radius:20px;color:#fff;
+  background:linear-gradient(135deg,#25205f 0%,#4a348e 52%,#176b82 100%);
+  box-shadow:0 22px 70px rgba(20,15,65,.34);
+  animation:welcomeCardEnter .28s ease-out;
 }
+.first-visit-welcome .eyebrow,.first-visit-welcome-heading p,.first-visit-welcome-footer>span,.first-visit-action small{color:rgba(255,255,255,.82)}
+.first-visit-welcome-heading h2{color:#fff}
+.first-visit-welcome-icon{background:rgba(255,255,255,.16);color:#fff}
+.first-visit-action{border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff}
+.first-visit-action:hover{border-color:#fff;background:rgba(255,255,255,.18)}
+.first-visit-action>span{background:rgba(255,255,255,.16);color:#fff}
+.first-visit-welcome-footer{border-color:rgba(255,255,255,.2)}
+.first-visit-welcome-footer .button{background:#fff;color:#30256e;border-color:#fff}
+@keyframes welcomeCardEnter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 .first-visit-welcome-heading { display:flex;align-items:flex-start;gap:14px;max-width:820px; }
 .first-visit-welcome-icon { width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:13px;background:var(--blue-soft);color:var(--blue); }
 .first-visit-welcome-heading .eyebrow { display:block;margin:1px 0 6px; }
@@ -3854,7 +3864,21 @@ body > .notice.notice-floating {
 .first-visit-action small { color:var(--muted);font-size:.78rem;line-height:1.4; }
 .first-visit-welcome-footer { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:13px;border-top:1px solid var(--line); }
 .first-visit-welcome-footer > span { color:var(--muted);font-size:.8rem;line-height:1.45; }
-.context-help-card { display:grid;grid-template-columns:34px minmax(0,1fr) auto 34px;align-items:center;gap:10px;margin:0 0 18px;padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:var(--surface); }
+.context-help-card { position:fixed;z-index:114;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:min(470px,calc(100vw - 36px));display:grid;grid-template-columns:34px minmax(0,1fr) auto 34px;align-items:center;gap:10px;margin:0;padding:14px;border:1px solid rgba(11,91,119,.22);border-radius:17px;background:linear-gradient(135deg,#e5f6ff 0%,#e9e9ff 100%);color:#18324b;box-shadow:0 18px 48px rgba(35,54,110,.2);animation:welcomeCardEnter .25s ease-out; }
+.context-help-copy strong{color:#18324b}.context-help-copy p{color:#405b73}
+.context-help-icon{background:#c8e9fa;color:#145b86}
+.context-help-more{color:#4d45a5;font-weight:800}
+.context-help-dismiss{color:#43566c}
+.settings-guidance-card{width:100%;display:grid;grid-template-columns:48px minmax(0,1fr) 20px;align-items:center;gap:14px;margin:22px 0 0;padding:18px;text-align:left;border:1px solid rgba(109,82,198,.28);border-radius:17px;background:linear-gradient(120deg,#f1eaff 0%,#e5f6ff 100%);color:#26345d;cursor:pointer;box-shadow:0 8px 24px rgba(70,58,145,.08);transition:transform .18s ease,box-shadow .18s ease}
+.settings-guidance-card:hover{transform:translateY(-2px);box-shadow:0 13px 30px rgba(70,58,145,.15)}
+.settings-guidance-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:#5945a8;color:#fff}
+.settings-guidance-copy{display:grid;gap:5px;min-width:0}
+.settings-guidance-copy strong{font-size:1rem;font-weight:850;color:#29265e}
+.settings-guidance-copy small{font-size:.82rem;line-height:1.5;color:#4d587c}
+.settings-guidance-copy em{display:flex;align-items:center;gap:6px;margin-top:3px;color:#4b3b9a;font-size:.78rem;font-style:normal;font-weight:850}
+.settings-guidance-arrow{color:#5945a8}
+@media(max-width:760px){.first-visit-welcome{left:12px;bottom:calc(82px + env(safe-area-inset-bottom));width:calc(100vw - 24px);max-height:72vh;padding:16px 13px}.context-help-card{right:12px;bottom:calc(82px + env(safe-area-inset-bottom));width:calc(100vw - 24px);grid-template-columns:32px minmax(0,1fr) 32px;gap:9px;padding:12px}.settings-guidance-card{padding:15px;grid-template-columns:42px minmax(0,1fr) 18px}.settings-guidance-icon{width:42px;height:42px}}
+@media(prefers-reduced-motion:reduce){.first-visit-welcome,.context-help-card{animation:none}.settings-guidance-card{transition:none}}
 .context-help-icon { width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:var(--blue-soft);color:var(--blue); }
 .context-help-copy { min-width:0; }
 .context-help-copy strong { display:block;font-size:.87rem; }
