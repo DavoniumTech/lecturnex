@@ -3845,9 +3845,21 @@ body > .notice.notice-floating {
 .first-visit-welcome .eyebrow,.first-visit-welcome-heading p,.first-visit-welcome-footer>span,.first-visit-action small{color:rgba(255,255,255,.82)}
 .first-visit-welcome-heading h2{color:#fff}
 .first-visit-welcome-icon{background:rgba(255,255,255,.16);color:#fff}
-.first-visit-action{border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff}
-.first-visit-action:hover{border-color:#fff;background:rgba(255,255,255,.18)}
-.first-visit-action>span{background:rgba(255,255,255,.16);color:#fff}
+.first-visit-action{border-color:rgba(190,190,255,.38);background:linear-gradient(145deg,rgba(112,91,190,.42),rgba(35,132,151,.34));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.first-visit-action:hover{border-color:rgba(255,255,255,.72);background:linear-gradient(145deg,rgba(128,105,211,.58),rgba(40,151,166,.48))}
+.first-visit-action>span{background:rgba(255,255,255,.18);color:#fff}
+.first-visit-welcome.is-leaving,.context-help-card.is-leaving{opacity:0;transform:translateY(8px);transition:opacity .22s ease,transform .22s ease}
+.context-help-card{background:linear-gradient(135deg,#263c72 0%,#285d78 55%,#31517f 100%);border-color:rgba(159,205,255,.35);color:#f7fbff}
+.context-help-copy strong,.context-help-copy p{color:#f7fbff}
+.context-help-copy p{opacity:.84}
+.context-help-icon{background:rgba(255,255,255,.16);color:#fff}
+.context-help-more{color:#d7caff;font-weight:800}
+.context-help-dismiss{color:#fff}
+.settings-guidance-card{background:linear-gradient(120deg,#29245f 0%,#344d80 55%,#176b82 100%);border-color:rgba(109,150,220,.45);color:#fff}
+.settings-guidance-copy strong,.settings-guidance-copy small,.settings-guidance-copy em,.settings-guidance-arrow{color:#fff}
+.settings-guidance-copy small{opacity:.82}
+.settings-guidance-icon{background:rgba(255,255,255,.16);color:#fff}
+.settings-guidance-card:hover{background:linear-gradient(120deg,#342b76 0%,#3c5b91 55%,#1a7a91 100%)}
 .first-visit-welcome-footer{border-color:rgba(255,255,255,.2)}
 .first-visit-welcome-footer .button{background:#fff;color:#30256e;border-color:#fff}
 @keyframes welcomeCardEnter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
