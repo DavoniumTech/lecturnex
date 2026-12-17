@@ -187,7 +187,8 @@ export async function hydrateOfflineDrafts(): Promise<OfflineDraft[]> {
     const legacy = readLegacyDrafts();
     let indexed: OfflineDraft[] = [];
     try { indexed = await readIndexedDrafts(); } catch { /* localStorage fallback */ }
-    cachedDrafts = mergeDrafts(legacy, indexed);
+    // Preserve any draft saved while this asynchronous hydration was in flight.
+    cachedDrafts = mergeDrafts(mergeDrafts(legacy, indexed), cachedDrafts ?? []);
     writeLegacyDrafts(cachedDrafts);
     try { await writeIndexedDrafts(cachedDrafts); } catch { /* legacy copy remains */ }
     return getOfflineDrafts();

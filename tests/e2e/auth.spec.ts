@@ -84,6 +84,27 @@ test("automatic premium showcase remains removed from the workspace", () => {
   expect(application).not.toContain("premium-showcase-modal");
 });
 
+test("first-visit guidance and invitations are respectful, replayable and do not restore file uploads", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const styles = readFileSync("src/styles.css", "utf8");
+  const plans = readFileSync("src/lib/usage.ts", "utf8");
+  const releaseWorkflow = readFileSync(".github/workflows/release-notifications.yml", "utf8");
+  expect(application).toContain("lecturenex:welcome-card-v2:");
+  expect(application).toContain('data-action="replay-welcome"');
+  expect(application).toContain("lecturenex:context-help:");
+  expect(application).toContain("lecturenex:notification-invite-eligible:");
+  expect(application).toContain("lecturenex:install-invite-eligible:");
+  expect(application).toContain('data-action="dismiss-install-invite"');
+  expect(application).not.toContain("uploadSourceFile");
+  expect(application).not.toContain("listUploadedMaterials");
+  expect(application).not.toContain("Extended Pro");
+  expect(plans).toContain('filter((plan) => plan.plan_key === "free" || plan.plan_key === "pro")');
+  expect(releaseWorkflow).toContain("github.event.workflow_run.event == 'push'");
+  expect(releaseWorkflow).toContain("release.json");
+  expect(styles).toContain(".first-visit-welcome");
+  expect(styles).toContain("@media(prefers-reduced-motion:reduce)");
+});
+
 test("free-plan reminders are opt-out aware and idempotent at one and three inactive days", () => {
   const scheduler = readFileSync("supabase/functions/lecturenex-notification-scheduler/index.ts", "utf8");
   const push = readFileSync("supabase/functions/lecturenex-push/index.ts", "utf8");
@@ -1237,21 +1258,22 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
 
 
 
-test("new installs follow the device colour scheme until a lecturer chooses a fixed theme", async ({ browser }) => {
+test("new installs default to light mode regardless of device colour scheme", async ({ browser }) => {
   const context = await browser.newContext({ colorScheme: "dark" });
   const page = await context.newPage();
   await page.addInitScript(() => {
     localStorage.removeItem("lecturnex-theme");
+    localStorage.removeItem("lecturnex-theme-user-choice");
     localStorage.setItem("lecturnex-launch-seen", "1");
     localStorage.setItem("lecturnex-cookie-consent-v1", JSON.stringify({ necessary: true, analytics: false, savedAt: new Date().toISOString() }));
   });
   await page.goto("http://127.0.0.1:4173/");
-  await expect(page.locator("html")).toHaveAttribute("data-theme-mode", "system");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme-mode", "light");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.emulateMedia({ colorScheme: "light" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await context.close();
 });
 
@@ -1339,8 +1361,19 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   });
   await page.goto("/");
   await expect(page.locator(".application-shell")).toBeVisible({ timeout:15000 });
-  const showcaseClose = page.locator(".premium-showcase-close");
-  if (await showcaseClose.isVisible().catch(() => false)) await showcaseClose.click();
+  await expect(page.locator(".first-visit-welcome")).toBeVisible();
+  await expect(page.locator(".first-visit-action")).toHaveCount(3);
+  await page.locator('[data-action="dismiss-welcome"]').click();
+  await expect(page.locator(".first-visit-welcome")).toHaveCount(0);
+  await expect(page.locator(".context-help-card")).toBeVisible();
+  await page.locator('[data-action="dismiss-context-help"]').click();
+  await expect(page.locator(".context-help-card")).toHaveCount(0);
+  await page.locator(".help-center-button").click();
+  await expect(page.locator(".guide-replay-actions")).toBeVisible();
+  await page.locator('[data-action="replay-welcome"]').click();
+  await expect(page.locator(".first-visit-welcome")).toBeVisible();
+  await page.locator('[data-action="dismiss-welcome"]').click();
+  await expect(page.locator(".first-visit-welcome")).toHaveCount(0);
   const creditPill = page.getByRole("button", { name: "View AI credits" });
   await expect(creditPill).toBeVisible();
   await creditPill.click();
@@ -1357,11 +1390,10 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await page.locator('[data-action="usage-plan-next"]').click();
   await expect(page.locator(".usage-plan-card")).toContainText("Pro");
   await expect(page.locator(".usage-pricing-note")).toContainText("Paid checkout is not active yet.");
-  await page.locator('[data-action="usage-plan-next"]').click();
-  await expect(page.locator(".usage-plan-card")).toContainText("Extended Pro");
   await expect(page.locator('[data-action="usage-plan-next"]')).toBeDisabled();
+  await expect(page.locator(".usage-plan-card")).not.toContainText("Extended Pro");
   await page.locator('[data-action="usage-plan-prev"]').click();
-  await expect(page.locator(".usage-plan-card")).toContainText("Pro");
+  await expect(page.locator(".usage-plan-card")).toContainText("Free");
 });
 
 
@@ -1419,7 +1451,7 @@ test("workspace capacity is plan-aware, visible and enforced by the server", () 
   expect(platformGuardMigration).toContain("platform_capacity_available");
   expect(idempotencyMigration).toContain("Recheck after acquiring the per-user lock");
   expect(usage).toContain("dailyCredits: 20");
-  expect(usage).toContain("dailyCredits: 50");
+  expect(usage).not.toContain("dailyCredits: 50");
   expect(readFileSync("supabase/functions/lecturnex-ai/index.ts", "utf8")).toContain("libraryOutputReserveBytes = 25_000");
   expect(usage).toContain('rpc("get_lecturnex_workspace_usage")');
   expect(data).toContain("listLibraryDocuments");

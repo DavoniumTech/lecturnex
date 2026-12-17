@@ -9,18 +9,17 @@ function formatMegabytes(bytes: number): string {
 export type IconRenderer = (name: string, size?: number) => string;
 export type UsageSection = "overview" | "allowance" | "workspace" | "my-plan" | "plans" | "faq-list" | "faq-answer";
 
-const planDescriptions: Record<PlanSummary["planKey"], string> = {
+const planDescriptions: Partial<Record<PlanSummary["planKey"], string>> = {
   free: "Explore the academic workspace and build a consistent teaching workflow.",
   pro: "For lecturers who prepare academic material regularly throughout the week.",
-  extended_pro: "For intensive academic preparation with a higher generation allowance.",
 };
 
 const faqItems = [
   { question: "When do my AI credits refresh?", answer: "Your AI allowance uses a rolling 24-hour window, not a midnight reset. Each successful generation returns one credit exactly when that generation reaches 24 hours old. The countdown on your allowance page shows the next expected unlock." },
   { question: "What counts as one AI credit?", answer: "One successful AI generation request uses one credit, whether it creates lecture notes, a lesson plan, an assessment, a marking guide, a course outline, a research summary or a presentation. Failed requests are not counted as successful generations." },
   { question: "Does my library allowance reset?", answer: "No. Saved-document count and saved-content storage are account capacity limits, not daily or monthly allowances. They remain until you delete saved documents or your plan changes. Storage measures saved text and structured content, not exported PDF or PowerPoint files." },
-  { question: "Which languages can I use?", answer: "Every plan can use all six application-interface languages: English, Hausa, Arabic, Spanish, French and Chinese. Free AI generation is in English. Pro and Extended Pro unlock the other supported AI generation languages, including Yoruba and Igbo, across lesson plans, lecture notes, assessments and all other academic tasks." },
-  { question: "Can I upgrade to Pro or Extended Pro now?", answer: "The plan limits and upgrade paths are being prepared, but paid checkout and paid-plan activation are not available yet. You will not be charged by viewing plans. We will publish the price, billing period, payment options, renewal and cancellation terms before accepting payment." },
+  { question: "Which languages can I use?", answer: "Every plan can use all six application-interface languages: English, Hausa, Arabic, Spanish, French and Chinese. Free AI generation is in English. Pro unlocks the other supported AI generation languages, including Yoruba and Igbo, across lesson plans, lecture notes, assessments and all other academic tasks." },
+  { question: "Can I upgrade to Pro now?", answer: "The plan limits and upgrade paths are being prepared, but paid checkout and paid-plan activation are not available yet. You will not be charged by viewing plans. We will publish the price, billing period, payment options, renewal and cancellation terms before accepting payment." },
   { question: "What happens if an AI provider is unavailable?", answer: "LECTURENEX can try configured alternative AI providers. If the service still cannot complete a request, the app should show an actionable error. It must not mark an unfinished generation as successful or charge a credit for a failed request." },
   { question: "Does a larger plan guarantee more accurate academic work?", answer: "No. A higher plan increases available capacity and unlocks generation options; it does not guarantee factual accuracy. Lecturers should review sources, references, assessment questions and marking guidance before using or distributing academic material." },
 ];
@@ -68,8 +67,9 @@ function pageHeader(title: string, description: string, icon: IconRenderer): str
 }
 
 export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, selectedPlanPage = 0, section: UsageSection = "overview", faqIndex = 0, faqPage = 0): string {
-  const currentPlan = accountUsage.plans.find((plan) => plan.planKey === accountUsage.planKey);
-  const plans = [...accountUsage.plans].sort((a,b) => a.dailyCredits - b.dailyCredits);
+  const plans = accountUsage.plans.filter((plan) => plan.planKey === "free" || plan.planKey === "pro").sort((a,b) => a.dailyCredits - b.dailyCredits);
+  const currentPlanKey = accountUsage.planKey;
+  const currentPlan = plans.find((plan) => plan.planKey === currentPlanKey);
   const safePlanPage = Math.max(0, Math.min(plans.length - 1, selectedPlanPage));
   const selectedPlan = plans[safePlanPage];
   const safeFaqIndex = Math.max(0, Math.min(faqItems.length - 1, faqIndex));
@@ -79,7 +79,7 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
     ["allowance","My AI allowance","See credits remaining and exactly when the next credit unlocks.","sparkles"],
     ["workspace","Workspace limits","Check courses, library capacity, storage and workflow limits.","workflow"],
     ["my-plan","My current plan","Review the plan assigned to this account.","shield-check"],
-    ["plans","View all plans","Compare Free, Pro and Extended Pro one plan at a time.","book"],
+    ["plans","View all plans","Compare Free and Pro one plan at a time.","book"],
     ["faq-list","Frequently asked questions","Get clear answers about credits, languages and upgrades.","info"],
   ] as const;
   let content = "";
@@ -105,17 +105,17 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
     content = pageHeader("My current plan","The plan currently assigned to your account.",icon) + (currentPlan ? planCard(currentPlan,accountUsage.planKey,icon) : '<p class="usage-empty-state">Your plan details have not synced yet.</p>') + `
       <div class="usage-subpage-actions"><button type="button" class="button button-primary" data-action="usage-open-section" data-section="plans">Compare all plans ${icon("arrow",15)}</button></div>`;
   } else if (section === "plans") {
-    content = pageHeader("Compare plans","Review one plan at a time. Use the arrows to move between Free, Pro and Extended Pro.",icon) + `
+    content = pageHeader("Compare plans","Review Free and Pro. Use the arrows to compare the two plans.",icon) + `
       <div class="usage-plan-pager" aria-label="Plan comparison pages"><button type="button" class="button button-secondary" data-action="usage-plan-prev" ${safePlanPage===0?"disabled":""}>${icon("arrow-left",15)} Previous</button><span>${selectedPlan?.displayName || "Plan"} · ${safePlanPage+1} of ${plans.length}</span><button type="button" class="button button-secondary" data-action="usage-plan-next" ${safePlanPage>=plans.length-1?"disabled":""}>Next ${icon("arrow",15)}</button></div>
       <div class="usage-plan-grid">${selectedPlan ? planCard(selectedPlan,accountUsage.planKey,icon) : ""}</div>
-      <div class="usage-pricing-note"><span>${icon("info",17)}</span><p><strong>Paid checkout is not active yet.</strong> Pro and Extended Pro are being prepared. No payment is taken from this screen; exact prices and payment terms will be shown before checkout is enabled.</p></div>`;
+      <div class="usage-pricing-note"><span>${icon("info",17)}</span><p><strong>Paid checkout is not active yet.</strong> Pro is being prepared. No payment is taken from this screen; exact prices and payment terms will be shown before checkout is enabled.</p></div>`;
   } else if (section === "faq-list") {
     content = pageHeader("Frequently asked questions","Choose a question to read a focused answer.",icon) + `
       <div class="usage-faq-list">${visibleFaqs.map((faq,index) => `<button type="button" class="usage-faq-link" data-action="usage-open-faq" data-index="${faqStart+index}"><span>${faq.question}</span>${icon("chevron",18)}</button>`).join("")}</div>
       <div class="usage-plan-pager"><button type="button" class="button button-secondary" data-action="usage-faq-page-prev" ${faqPage===0?"disabled":""}>${icon("arrow-left",15)} Previous</button><span>Page ${faqPage+1} of 2</span><button type="button" class="button button-secondary" data-action="usage-faq-page-next" ${faqPage>=1?"disabled":""}>Next ${icon("arrow",15)}</button></div>`;
   } else {
     const faq = faqItems[safeFaqIndex];
-    content = pageHeader(faq.question,"Account guidance and plan information.",icon) + `<article class="usage-faq-answer"><span class="usage-menu-icon">${icon("info",22)}</span><p>${faq.answer}</p></article>` + (safeFaqIndex===3 ? '<button type="button" class="button button-primary" data-action="view-plans">View Pro and Extended Pro plans</button>' : "");
+    content = pageHeader(faq.question,"Account guidance and plan information.",icon) + `<article class="usage-faq-answer"><span class="usage-menu-icon">${icon("info",22)}</span><p>${faq.answer}</p></article>` + (safeFaqIndex===3 ? '<button type="button" class="button button-primary" data-action="view-plans">View Pro plans</button>' : "");
   }
   return `<section class="usage-page usage-page-${section}">${content}</section>`;
 }

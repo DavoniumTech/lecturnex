@@ -900,7 +900,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
       return reply({ success: false, error: "We could not verify your account allowance. Please try again.", code: "plan_lookup_unavailable" }, 503);
     }
     const entitlementActive = entitlement?.status === "active" && (!entitlement?.ends_at || new Date(entitlement.ends_at).getTime() > Date.now());
-    const planKey = entitlementActive ? (cleanText(entitlement?.plan_key, 30) || "free") : "free";
+    const rawPlanKey = entitlementActive ? (cleanText(entitlement?.plan_key, 30) || "free") : "free";
+    const planKey = rawPlanKey === "extended_pro" ? "pro" : rawPlanKey;
     const { data: plan, error: planError } = await db
       .from("lecturnex_plan_catalog")
       .select("daily_ai_credits,max_exam_questions,max_presentation_slides,max_courses,max_library_documents,max_library_bytes")
@@ -924,7 +925,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       return reply({ success: false, error: "Select a supported academic language.", code: "unsupported_generation_language" }, 400);
     }
     if (planKey === "free" && preferredLanguageCode !== "en") {
-      return reply({ success: false, error: "Free accounts can generate academic documents in English. Pro and Extended Pro unlock all other supported AI generation languages.", code: "generation_language_plan_required", requiredPlan: "pro", plan: planKey, task }, 403);
+      return reply({ success: false, error: "Free accounts can generate academic documents in English. Pro unlocks all other supported AI generation languages.", code: "generation_language_plan_required", requiredPlan: "pro", plan: planKey, task }, 403);
     }
 
     // Read authoritative workspace usage before spending a provider request.
