@@ -127,7 +127,6 @@ let workflowPromptOpen = false;
 let exportTarget: { title: string; content: string; documentType?: string; courseTitle?: string } | null = null;
 let exportAudience: "student" | "lecturer" = "student";
 let exportIncludeLecturerIdentity = false;
-let exportSaveToLibrary = false;
 let pendingShareFile: File | null = null;
 let exportInProgress = false;
 let connectionState: "online" | "offline" = navigator.onLine ? "online" : "offline";
@@ -735,14 +734,14 @@ function adminView(): string {
 
 function premiumShowcaseView(): string {
   const slides = [
-    { plan: "pro", tag: "PRO EXCLUSIVE", title: "Assessment Marking Studio", body: "Build rubric-led marking guidance, partial-credit suggestions and thoughtful feedback drafts. You always approve the final mark.", glyph: "clipboard", tone: "violet", art: "assessment" },
-    { plan: "pro", tag: "PRO EXCLUSIVE", title: "Course Alignment Checker", body: "Connect learning outcomes, weekly topics, teaching activities and assessments. Spot gaps before they reach your students.", glyph: "workflow", tone: "blue", art: "alignment" },
-    { plan: "pro", tag: "PRO BENEFIT", title: "Academic language generation", body: "Prepare academic work in supported languages beyond English, while keeping your interface language choice.", glyph: "graduation", tone: "mint", art: "language" },
-    { plan: "pro", tag: "PRO BENEFIT", title: "Expanded academic workspace", body: "Get higher monthly workspace allowances and more room to prepare, refine and organise your teaching materials.", glyph: "library", tone: "amber", art: "workspace" },
-    { plan: "extended_pro", tag: "EXTENDED PRO EXCLUSIVE", title: "Research Evidence Assistant", body: "Discover, organise and evaluate academic evidence with clear source verification. No invented references.", glyph: "search", tone: "blue", art: "research" },
+    { plan: "pro", tag: "PRO EXCLUSIVE", title: "Assessment Marking Studio", body: "Build rubric-led marking guidance, partial-credit suggestions and thoughtful feedback drafts. You always approve the final mark.", glyph: "clipboard", tone: "coral", art: "assessment" },
+    { plan: "pro", tag: "PRO EXCLUSIVE", title: "Course Alignment Checker", body: "Connect learning outcomes, weekly topics, teaching activities and assessments. Spot gaps before they reach your students.", glyph: "workflow", tone: "fuchsia", art: "alignment" },
+    { plan: "pro", tag: "PRO BENEFIT", title: "Academic language generation", body: "Prepare academic work in supported languages beyond English, while keeping your interface language choice.", glyph: "graduation", tone: "indigo", art: "language" },
+    { plan: "pro", tag: "PRO BENEFIT", title: "Expanded academic workspace", body: "Get higher monthly workspace allowances and more room to prepare, refine and organise your teaching materials.", glyph: "library", tone: "cyan", art: "workspace" },
+    { plan: "extended_pro", tag: "EXTENDED PRO EXCLUSIVE", title: "Research Evidence Assistant", body: "Discover, organise and evaluate academic evidence with clear source verification. No invented references.", glyph: "search", tone: "emerald", art: "research" },
     { plan: "extended_pro", tag: "EXTENDED PRO EXCLUSIVE", title: "Advanced Academic Analytics", body: "Explore assessment results, grade distributions, question difficulty and topic coverage from your own data.", glyph: "workflow", tone: "violet", art: "analytics" },
     { plan: "extended_pro", tag: "EXTENDED PRO BENEFIT", title: "Voice-guided workspace", body: "Choose from prerecorded guide voices and follow spoken, visual walkthroughs through your workspace.", glyph: "sparkles", tone: "amber", art: "voice" },
-    { plan: "extended_pro", tag: "EXTENDED PRO BENEFIT", title: "More room for complex work", body: "Get higher workspace allowances for broader teaching, research and academic workflows.", glyph: "library", tone: "mint", art: "workspace" },
+    { plan: "extended_pro", tag: "EXTENDED PRO BENEFIT", title: "More room for complex work", body: "Get higher workspace allowances for broader teaching, research and academic workflows.", glyph: "library", tone: "blue", art: "workspace" },
   ];
   const activePlan = accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free";
   return `
@@ -775,7 +774,7 @@ function premiumShowcaseView(): string {
         <div class="premium-showcase-controls" aria-label="Choose a feature">
           ${slides.map((slide,index)=>`<button type="button" class="premium-carousel-dot${index===0?" is-active":""}" data-action="premium-slide-go" data-slide-index="${index}" aria-label="Show feature ${index+1}" aria-current="${index===0?"true":"false"}"></button>`).join("")}
         </div>
-        <div class="premium-showcase-foot"><span><i></i> Eight feature previews · closes automatically in 30 seconds</span><button type="button" data-action="open-premium-plan" data-plan-key="pro">Compare plans ${icon("arrow",14)}</button></div>
+        <div class="premium-showcase-foot"><span><i></i> Eight feature previews · closes automatically in 30 seconds</span><div class="premium-showcase-foot-actions"><button type="button" data-action="premium-showcase-dismiss">Skip showcase</button><button type="button" data-action="open-premium-plan" data-plan-key="pro">Compare plans ${icon("arrow",14)}</button></div></div>
       </section>
     </div>`;
 }
@@ -3014,11 +3013,6 @@ app.addEventListener("click", async (event) => {
   }
   if (action === "toggle-export-identity") {
     exportIncludeLecturerIdentity = !exportIncludeLecturerIdentity;
-    render();
-    return;
-  }
-  if (action === "toggle-export-save") {
-    exportSaveToLibrary = !exportSaveToLibrary;
     render();
     return;
   }
