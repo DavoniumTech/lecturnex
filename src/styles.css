@@ -3939,3 +3939,7 @@ body > .notice.notice-floating {
 @keyframes updateCheckPop{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:scale(1)}}
 @keyframes updateCheckDraw{to{stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){.first-visit-welcome::after,.context-help-card::after{animation:none}.lecturenex-update-success,.lecturenex-success-check,.lecturenex-success-check path{animation:none}.lecturenex-success-check path{stroke-dashoffset:0}}
+
+/* Guidance surfaces never block the workspace beneath their non-interactive areas. */
+.context-help-card,.first-visit-welcome{pointer-events:none}
+.context-help-card button,.first-visit-welcome button,.first-visit-welcome a{pointer-events:auto}
