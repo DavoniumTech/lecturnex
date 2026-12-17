@@ -971,7 +971,7 @@ function createView() {
           <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
           <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>
           <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Your work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save task offline</button><button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
-          <div class="usage-note">Your ${accountUsage.planKey === "pro" || accountUsage.planKey === "extended_pro" ? "Pro" : "Free"} plan includes up to ${accountUsage.dailyLimit} AI generations in a rolling 24-hour window. A short cooldown also applies between requests.</div>
+          <div class="usage-note">Your ${accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to ${accountUsage.dailyLimit} AI generations in a rolling 24-hour window. A short cooldown also applies between requests.</div>
         </form>
       </div>
     </section>
