@@ -623,20 +623,20 @@ function extractAssessmentTables(markdown: string): string[][][] {
 function validateAssessmentMarkdown(markdown: string, questionCount: number, totalMarks: number, learningOutcomeCount = 0): string | null {
   const tables = extractAssessmentTables(markdown);
   const isQuestionHeader = (value: string) =>
-    /^(?:no\\.?|question\\s*(?:no\\.?|number)?|number|q\\.?\\s*(?:no\\.?)?)$/i.test(value.trim());
+    /^(?:no\.?|question\s*(?:no\.?|number)?|number|q\.?\s*(?:no\.?)?)$/i.test(value.trim());
   const questionTable = tables.find((table) =>
     isQuestionHeader(table[0][0] || "") && table[0].some((cell) => /^marks?$/i.test(cell.trim()))
   );
   const markingTable = tables.find((table) =>
-    table[0].some((cell) => /expected\\s*answer|key\\s*points|model\\s*answer/i.test(cell)) &&
+    table[0].some((cell) => /expected\s*answer|key\s*points|model\s*answer/i.test(cell)) &&
     table[0].some((cell) => /^marks?$/i.test(cell.trim()))
   );
 
   const validateTable = (table: string[][] | undefined, label: string, requireOutcome: boolean): string | null => {
-    if (!table) return `The ${label} table is missing or does not have a recognised question-number and marks header.`;
+    if (!table) return \`The \${label} table is missing or does not have a recognised question-number and marks header.\`;
     const header = table[0].map((cell) => cell.trim());
     const marksColumn = header.findIndex((cell) => /^marks?$/i.test(cell));
-    const outcomeColumn = header.findIndex((cell) => /learning\\s*outcome/i.test(cell));
+    const outcomeColumn = header.findIndex((cell) => /learning\s*outcome/i.test(cell));
     const rows = table.slice(1).filter((row) => row.some((cell) => cell.trim().length > 0));
     if (requireOutcome && learningOutcomeCount > 0 && outcomeColumn < 0) {
       return "The question paper must include a Learning outcome column for the lecturer-provided outcomes.";
@@ -644,32 +644,32 @@ function validateAssessmentMarkdown(markdown: string, questionCount: number, tot
     if (requireOutcome && learningOutcomeCount > 0) {
       const mappedCodes = new Set<number>();
       for (const row of rows) {
-        const codes = (row[outcomeColumn] || "").match(/\\bLO\\s*\\d+\\b/gi) || [];
-        const validCodes = codes.map((code) => Number(code.replace(/\\D/g, "")))
+        const codes = (row[outcomeColumn] || "").match(/\bLO\s*\d+\b/gi) || [];
+        const validCodes = codes.map((code) => Number(code.replace(/\D/g, "")))
           .filter((number) => number >= 1 && number <= learningOutcomeCount);
         if (!validCodes.length) return "Every exam question must map to at least one supplied learning outcome using its LO code.";
         validCodes.forEach((number) => mappedCodes.add(number));
       }
       if (questionCount >= learningOutcomeCount) {
         for (let number = 1; number <= learningOutcomeCount; number += 1) {
-          if (!mappedCodes.has(number)) return `The assessment blueprint does not cover supplied outcome LO${number}.`;
+          if (!mappedCodes.has(number)) return \`The assessment blueprint does not cover supplied outcome LO\${number}.\`;
         }
       }
     }
     if (rows.length !== questionCount) {
-      return `The ${label} must contain exactly ${questionCount} question rows; found ${rows.length}.`;
+      return \`The \${label} must contain exactly \${questionCount} question rows; found \${rows.length}.\`;
     }
     const marks = rows.map((row) => {
       const raw = (row[marksColumn] || "").replace(/,/g, "").trim();
-      const match = raw.match(/^\\s*(\\d+(?:\\.\\d+)?)\\s*(?:marks?)?\\s*$/i);
+      const match = raw.match(/^\s*(\d+(?:\.\d+)?)\s*(?:marks?)?\s*$/i);
       return match ? Number(match[1]) : Number.NaN;
     });
     if (marks.some((mark) => !Number.isFinite(mark) || mark <= 0)) {
-      return `Every question in the ${label} needs a positive numeric mark value.`;
+      return \`Every question in the \${label} needs a positive numeric mark value.\`;
     }
     const sum = marks.reduce((total, mark) => total + mark, 0);
     if (Math.abs(sum - totalMarks) > 0.001) {
-      return `The ${label} marks total ${sum}, but must add up to exactly ${totalMarks}.`;
+      return \`The \${label} marks total \${sum}, but must add up to exactly \${totalMarks}.\`;
     }
     return null;
   };
