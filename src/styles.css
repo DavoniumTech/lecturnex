@@ -3790,10 +3790,6 @@ body > .notice.notice-floating {
   .source-files-heading { align-items:flex-start;flex-direction:column; }
   .source-upload-label { min-height:36px; }
 }
-@media(prefers-reduced-motion:reduce) {
-  .plan-medal-emblem,.plan-medal-emblem::before,.plan-medal-emblem::after,
-  .lecturenex-guide-pointer,.premium-showcase-backdrop,.premium-showcase-dialog { animation:none!important;transition:none!important; }
-}
 
 
 /* Clear, print-ready audience selection for student and lecturer editions. */
@@ -3826,136 +3822,7 @@ body > .notice.notice-floating {
 }
 
 
-/* Keep the first-run explanation compact so the animated hand remains the focus. */
-.lecturenex-guide {
-  width:min(360px,calc(100vw - 32px));
-  grid-template-columns:48px minmax(0,1fr);
-  gap:10px;padding:14px 42px 14px 13px;border-radius:18px;
-}
-.lecturenex-guide-mark { width:46px;height:48px;border-radius:14px; }
-.lecturenex-guide-mark svg { width:34px;height:34px; }
-.lecturenex-guide-copy>strong { font-size:14px; }
-.lecturenex-guide-copy p { margin:5px 0 10px;font-size:11px;line-height:1.45; }
-.lecturenex-guide-actions { gap:9px; }
-.lecturenex-guide-actions .button { min-height:32px;padding:7px 11px;font-size:10px; }
-.lecturenex-guide-dismiss { font-size:10px; }
-@media(max-width:600px) {
-  .lecturenex-guide {
-    right:12px;bottom:calc(88px + env(safe-area-inset-bottom));
-    width:calc(100vw - 24px);grid-template-columns:42px minmax(0,1fr);
-    gap:9px;padding:12px 39px 12px 12px;border-radius:17px;
-  }
-  .lecturenex-guide-mark { width:41px;height:44px;border-radius:13px; }
-  .lecturenex-guide-mark svg { width:30px;height:30px; }
-}
-
-
-/* Premium showcase refinement: confident, vivid product-card presentation. */
-.premium-showcase-dialog{
-  border:1px solid rgba(255,255,255,.78);
-  background:linear-gradient(155deg,#fff 0%,#f7fbff 56%,#eef5fb 100%);
-  box-shadow:0 38px 110px rgba(4,13,28,.48),0 0 0 1px rgba(255,255,255,.5) inset;
-}
-.premium-showcase-dialog .premium-showcase-head h2{color:#101c2b;letter-spacing:-.045em}
-.premium-showcase-dialog .premium-showcase-head p{color:#667487}
-.premium-current-plan{background:#fff;color:#526176;border-color:#dce5ee;box-shadow:0 4px 14px rgba(22,43,69,.07)}
-.premium-feature-slide{min-height:360px;isolation:isolate}
-.premium-feature-slide::before{
-  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:radial-gradient(circle at 86% 22%,rgba(255,255,255,.23),transparent 27%),
-    radial-gradient(circle at 12% 110%,rgba(255,255,255,.13),transparent 42%),
-    linear-gradient(115deg,transparent 38%,rgba(255,255,255,.055) 38.2%,transparent 38.7%);
-}
-.premium-tone-violet{background:linear-gradient(125deg,#24133f 0%,#54328b 52%,#9461ca 100%)}
-.premium-tone-blue{background:linear-gradient(125deg,#082844 0%,#075b88 52%,#1d9bc0 100%)}
-.premium-tone-mint{background:linear-gradient(125deg,#073d3c 0%,#087b70 52%,#20b49a 100%)}
-.premium-tone-amber{background:linear-gradient(125deg,#402313 0%,#86511d 52%,#d08c32 100%)}
-.premium-slide-tag{padding:7px 11px;background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.38);box-shadow:0 4px 18px rgba(0,0,0,.1)}
-.premium-slide-copy h3{text-wrap:balance;text-shadow:0 2px 22px rgba(0,0,0,.16)}
-.premium-slide-copy p{color:rgba(255,255,255,.9);max-width:490px}
-.premium-slide-cta{
-  min-height:48px;padding:0 19px;margin-top:23px;border:1px solid rgba(255,255,255,.64);
-  border-radius:13px;background:linear-gradient(135deg,#fff 0%,#e9f7ff 100%);
-  color:#10283d;font-size:13px;font-weight:900;box-shadow:0 10px 26px rgba(0,0,0,.2),inset 0 1px 0 #fff;
-}
-.premium-slide-cta:hover{background:#fff;transform:translateY(-3px);box-shadow:0 14px 30px rgba(0,0,0,.24)}
-.premium-slide-art{filter:drop-shadow(0 20px 28px rgba(0,0,0,.2))}
-.premium-art-icon{background:linear-gradient(145deg,rgba(255,255,255,.4),rgba(255,255,255,.12));border-color:rgba(255,255,255,.58);box-shadow:0 20px 44px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.75)}
-.premium-art-halo{background:radial-gradient(circle,rgba(255,255,255,.4),rgba(255,255,255,.06) 67%,transparent 70%)}
-.premium-carousel-edge{width:42px;height:42px;border:1px solid #d6e0ea;background:linear-gradient(145deg,#fff,#edf3f8);box-shadow:0 8px 22px rgba(10,28,48,.16)}
-.premium-carousel-dot.is-active{background:linear-gradient(90deg,#127c83,#31b89f);box-shadow:0 0 16px rgba(31,166,153,.35)}
-.premium-showcase-dialog .premium-showcase-foot{color:#6b7887}
-.premium-showcase-dialog .premium-showcase-foot button{color:#087d83;font-weight:900}
-@media(max-width:650px){
-  .premium-feature-slide{min-height:355px;padding:28px 20px 58px}
-  .premium-slide-art{right:2px;top:4px;width:142px;height:132px;opacity:.78;transform:scale(.9) rotateY(-12deg)}
-  .premium-art-icon{width:82px;height:82px;border-radius:25px}
-  .premium-art-ring{width:130px;height:130px}
-  .premium-art-halo{width:118px;height:118px}
-  .premium-art-orbit{width:145px;height:145px}
-  .premium-slide-copy{padding-right:12px}
-  .premium-slide-copy h3{max-width:92%;font-size:clamp(24px,6.5vw,31px)}
-  .premium-slide-copy p{max-width:96%;font-size:13px}
-  .premium-slide-cta{min-height:46px;margin-top:20px}
-}
-/* The hand is a separate overlay so it can point to any highlighted control. */
-.lecturenex-guide-pointer{
-  position:fixed!important;left:0;top:0;z-index:2600!important;
-  width:48px;height:58px;display:block;pointer-events:none;
-  transform-origin:22% 18%;
-  filter:drop-shadow(0 8px 12px rgba(0,0,0,.28)) drop-shadow(0 0 9px rgba(70,220,198,.6));
-  animation:lecturenex-guide-hand-tap 1.05s ease-in-out infinite!important;
-}
-.lecturenex-guide-pointer svg{display:block;width:100%;height:100%;overflow:visible}
-@keyframes lecturenex-guide-hand-tap{
-  0%,100%{transform:translate(0,0) rotate(-8deg) scale(1)}
-  42%{transform:translate(5px,8px) rotate(-2deg) scale(.94)}
-  60%{transform:translate(2px,2px) rotate(-5deg) scale(1.02)}
-}
-
-/* Compact guided tip card, with the hand remaining independently anchored to its target. */
-.lecturenex-guide{
-  grid-template-columns:48px minmax(0,1fr);
-  gap:11px;width:min(370px,calc(100vw - 28px));
-  padding:14px 43px 14px 14px;border-radius:19px;
-  background:linear-gradient(145deg,rgba(10,35,47,.985),rgba(19,35,54,.99));
-  box-shadow:0 18px 54px rgba(0,0,0,.32),0 0 0 1px rgba(255,255,255,.08) inset,0 0 26px rgba(65,210,193,.13);
-}
-.lecturenex-guide-mark{width:46px;height:48px;border-radius:14px}
-.lecturenex-guide-mark svg{width:34px;height:34px}
-.lecturenex-guide-copy>strong{font-size:14px;line-height:1.28}
-.lecturenex-guide-copy p{font-size:11px;line-height:1.48;margin:6px 0 10px}
-.lecturenex-guide-actions .button{min-height:33px;padding:7px 12px;font-size:10px}
-.lecturenex-guide-dismiss{font-size:10px}
-@media(max-width:600px){
-  .lecturenex-guide{right:12px;bottom:calc(86px + env(safe-area-inset-bottom));grid-template-columns:42px minmax(0,1fr);gap:9px;padding:12px 39px 12px 12px;width:calc(100vw - 24px);border-radius:17px}
-  .lecturenex-guide-mark{width:41px;height:43px;border-radius:13px}
-  .lecturenex-guide-mark svg{width:30px;height:30px}
-  .lecturenex-guide-copy>strong{font-size:13px}
-  .lecturenex-guide-copy p{font-size:10.5px}
-}
-
-
-.r2-connection-card {
-  display: grid;
-  gap: 14px;
-  margin: 18px 0;
-  padding: 18px;
-  border: 1px solid var(--border, rgba(120,130,145,.22));
-  border-radius: 18px;
-  background: var(--surface-raised, var(--surface, #fff));
-}
-.r2-connection-copy { display: flex; align-items: flex-start; gap: 12px; }
-.r2-connection-copy > div { min-width: 0; }
-.r2-connection-copy strong { display: block; font-weight: 700; }
-.r2-connection-copy p { margin: 5px 0 9px; color: var(--text-muted, #68727d); line-height: 1.55; }
-.r2-connection-status { display: inline-flex; align-items: center; gap: 7px; font-size: .86rem; font-weight: 650; color: var(--text-muted, #68727d); }
-.r2-connection-status.connected { color: #16845b; }
-.r2-connection-card > small { color: var(--text-muted, #68727d); line-height: 1.5; }
-.r2-connection-card button { justify-self: start; }
-
-
-/* LECTURENEX welcome row: keep the plan medal on the greeting line. */
+/* Clean, quiet plan indicator on Home. No medal, animation or oversized pill. */
 /* Clean, quiet plan indicator on Home. No medal, animation or oversized pill. */
 .welcome-plan-row{display:flex;align-items:center;margin:9px 0 12px}
 .welcome-plan-row .plan-badge{display:inline-flex;align-items:center;gap:7px;min-height:27px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);font-size:11px;font-weight:700;letter-spacing:0;line-height:1.2;box-shadow:none;text-transform:none;transition:background .15s,border-color .15s,color .15s}
