@@ -138,6 +138,9 @@ Deno.serve(async (request: Request) => {
     let accepted = 0;
     let skipped = 0;
     let failed = 0;
+    let inAppCreated = 0;
+    let pushSent = 0;
+    let pushFailures = 0;
     const message = "A new LECTURENEX release is available. Open your academic workspace to explore the latest improvements.";
 
     // Keep concurrency modest so a release does not overwhelm Supabase or Firebase.
@@ -162,22 +165,29 @@ Deno.serve(async (request: Request) => {
             }),
           });
           const result = await response.json().catch(() => ({}));
-          if (!response.ok || result?.error) return "failed";
-          if (result?.skipped || result?.duplicate) return "skipped";
-          return "accepted";
+          if (!response.ok || result?.error) return { outcome: "failed" as const, inApp: false, sent: 0, pushFailed: 0 };
+          return {
+            outcome: result?.skipped || result?.duplicate ? "skipped" as const : "accepted" as const,
+            inApp: result?.inAppCreated === true,
+            sent: Number(result?.sent) || 0,
+            pushFailed: Number(result?.failed) || 0,
+          };
         } catch (error) {
           console.error("Release notification failed for one lecturer:", profile.id, error);
           return "failed";
         }
       }));
       for (const result of results) {
-        if (result === "accepted") accepted++;
-        else if (result === "skipped") skipped++;
+        if (result.outcome === "accepted") accepted++;
+        else if (result.outcome === "skipped") skipped++;
         else failed++;
+        if (result.inApp) inAppCreated++;
+        pushSent += result.sent;
+        pushFailures += result.pushFailed;
       }
     }
 
-    console.log("LECTURENEX release announcement:", { releaseId, lecturers: users.length, accepted, skipped, failed });
+    console.log("LECTURENEX release announcement:", { releaseId, lecturers: users.length, accepted, skipped, failed, inAppCreated, pushSent, pushFailures });
     return Response.json({
       success: failed === 0,
       releaseId,
@@ -185,6 +195,9 @@ Deno.serve(async (request: Request) => {
       accepted,
       skipped,
       failed,
+      inAppCreated,
+      pushSent,
+      pushFailures,
     }, { status: failed === 0 ? 200 : 502 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "release_notification_failed";
