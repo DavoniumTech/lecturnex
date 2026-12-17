@@ -723,8 +723,8 @@ function adminView(): string {
 
 function homeView() {
   const name = profile?.preferred_name || profile?.full_name || "Lecturer";
-  const currentPlanName = accountUsage.planKey === "pro" || accountUsage.planKey === "extended_pro" ? "Pro" : "Free";
-  const visiblePlanKey = accountUsage.planKey === "extended_pro" ? "pro" : accountUsage.planKey || "free";
+  const currentPlanName = accountUsage.planKey === "pro" ? "Pro" : "Free";
+  const visiblePlanKey = accountUsage.planKey || "free";
   const active = courses.filter((course) => course.is_active).length;
   const recent = documents.slice(0, 1);
   return `
@@ -3002,7 +3002,7 @@ app.addEventListener("click", async (event) => {
   } else if (action === "usage-faq-page-prev") { usageFaqPage = Math.max(0,usageFaqPage-1); render(); return;
   } else if (action === "usage-faq-page-next") { usageFaqPage = Math.min(1,usageFaqPage+1); render(); return;
   } else if (action === "usage-plan-prev") { planComparisonPage = Math.max(0,planComparisonPage-1); render(); return;
-  } else if (action === "usage-plan-next") { planComparisonPage = Math.min(Math.max(0,accountUsage.plans.filter((plan) => plan.planKey !== "extended_pro").length-1),planComparisonPage+1); render(); return;
+  } else if (action === "usage-plan-next") { planComparisonPage = Math.min(Math.max(0,accountUsage.plans.length-1),planComparisonPage+1); render(); return;
   } else if (action === "usage-back") { if (history.state?.app === "lecturnex" && history.state.page === "usage" && history.length>1) { history.back(); return; } if (usageSection === "overview") { page = "home"; writeNavigationHistory("replace"); } else { usageSection = usageSection === "faq-answer" ? "faq-list" : "overview"; } render(); return;
   } else if (action === "view-plans") { usageSection="plans"; planComparisonPage=0; page="usage"; writeNavigationHistory("push"); render(); return;
   } else if (action === "dismiss-generated") { generatedResultVisible=false; workflowPromptOpen=false; render(); return;
