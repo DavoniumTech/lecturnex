@@ -12,7 +12,7 @@ import { submitLecturerFeedback } from "./lib/feedback";
 import { getResumableWorkflow, listAcademicWorkflows, renderAcademicWorkflowProgress, workflowStageLabel, type AcademicWorkflowSummary } from "./lib/workflow";
 import { renderUsagePage } from "./pages/usage";
 import { UI_LANGUAGES, translateUiText, type UiLanguage } from "./lib/i18n";
-import { listUploadedMaterials, uploadSourceFile, uploadGeneratedExport, getUploadedMaterialDownload, deleteUploadedMaterial, checkCloudflareR2Connection, type UploadedMaterial } from "./lib/storage";
+import { listUploadedMaterials, uploadSourceFile, uploadGeneratedExport, getUploadedMaterialDownload, deleteUploadedMaterial, type UploadedMaterial } from "./lib/storage";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES, enablePushNotifications, disablePushNotifications,
   loadNotificationPreferences, saveNotificationPreferences, listNotifications,
@@ -3679,25 +3679,6 @@ app.addEventListener("click", async (event) => {
         input.checked = task.sourceDocumentIds.includes(input.value);
       });
     }));
-  } else if (action === "check-r2-connection") {
-    const checkButton = button as HTMLButtonElement;
-    checkButton.disabled = true;
-    checkButton.textContent = "Checking secure storage…";
-    try {
-      const result = await checkCloudflareR2Connection();
-      const status = document.querySelector<HTMLElement>("#r2-connection-status");
-      if (result.ok && result.provider === "cloudflare-r2" && result.privateBucket) {
-        if (status) { status.textContent = "Connected · Cloudflare R2 private bucket verified"; status.classList.add("connected"); }
-        setNotice("Cloudflare R2 is connected. The private bucket responded successfully.", "success");
-      } else {
-        if (status) { status.textContent = "Connection could not be verified"; status.classList.remove("connected"); }
-        setNotice("Cloudflare R2 did not return a valid connection confirmation.", "error");
-      }
-    } catch (error) {
-      const status = document.querySelector<HTMLElement>("#r2-connection-status");
-      if (status) { status.textContent = "Not connected · " + friendlyError(error); status.classList.remove("connected"); }
-      setNotice("Cloudflare R2 connection failed: " + friendlyError(error), "error");
-    } finally { checkButton.disabled = false; checkButton.textContent = "Check Cloudflare connection"; }
   } else if (action === "check-offline-storage") {
     await inspectOfflineStorage();
     render();
