@@ -28,7 +28,7 @@ const MODEL_ID = "openai/gpt-oss-120b";
 const DAILY_LIMIT = 5;
 const MINUTE_LIMIT = 2;
 const MAX_REQUEST_SIZE = 64_000;
-const MAX_OUTPUT_TOKENS = 3_500;
+const MAX_OUTPUT_TOKENS = 5_000;
 const PROVIDER_TIMEOUT_MS = 55_000;
 
 const TASKS = [
@@ -318,11 +318,13 @@ Create exactly ${options.slideCount - 1} content slides plus the automatically g
 Output rules:
 - Begin with the exact machine-readable theme marker: <!--LECTURENEX_THEME:${options.presentationStyle}-->.
 - Produce exactly ${options.slideCount - 1} content-slide sections. The PowerPoint exporter adds exactly one cover slide, giving ${options.slideCount} slides total.
-- For every content slide, use exactly one standalone Markdown heading in this format: ## Slide 1 — Slide title. Number headings consecutively from 1 through ${options.slideCount - 1}; do not add a second title or extra slide heading. Do not use numbered bullet lists as slide headings.
+- Every content slide MUST start with a Markdown heading whose literal text begins "## Slide " followed by its sequential number, a space, an em dash, and a short title. Example: ## Slide 1 — Introduction to Software Engineering. Do not use numbered-list headings, bold-only headings, "Section", or unnumbered headings.
+- Number content headings consecutively from 1 through ${options.slideCount - 1}. Do not add a second heading for the same slide or any other heading that could be interpreted as a slide. Do not use numbered bullet lists as slide headings.
 - Give each slide 3–5 concise, meaningful bullet points. Avoid paragraph-heavy slides.
 - Use clear definitions, examples, comparisons, processes or simple text-based diagrams where they genuinely improve understanding.
 - Make Slide 1 an opening/context slide and Slide ${options.slideCount - 1} a recap or discussion slide.
-- Immediately after the bullet points for EACH slide, put one standalone paragraph beginning exactly **Presenter notes:**. Include lecturer-facing explanation, transitions, examples to say aloud, and a teaching prompt. Never omit notes. Do not use “presenter's notes”, “speaker notes”, or another label. Notes are embedded in the PowerPoint notes area and must not appear as visible slide bullets.
+- Immediately after the bullet points for EACH slide, put one standalone paragraph beginning exactly **Presenter notes:**. Include lecturer-facing explanation, transitions, examples to say aloud, and a teaching prompt. Never omit notes. Do not use “presenter's notes”, “speaker notes”, or another label.
+- Required pattern for every content slide: heading, 3–5 bullet points, then one **Presenter notes:** paragraph. Repeat this pattern exactly ${options.slideCount - 1} times. Notes are embedded in the PowerPoint notes area and must not appear as visible slide bullets.
 - Do not create a separate notes slide or any additional slide sections.
 - Keep factual claims appropriately qualified. Do not invent citations, data or references. Do not add a separate notes slide.
 - Make the deck suitable for a real university lecture and readable on a projector.
@@ -488,10 +490,12 @@ async function callOpenAICompatible(
       model,
       messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }],
       ...(provider === "groq" ? { max_completion_tokens: MAX_OUTPUT_TOKENS } : { max_tokens: MAX_OUTPUT_TOKENS }),
-      ...(provider === "cloudflare" ? {} : { response_format: { type: "json_object" } }),
+      // Groq GPT-OSS currently rejects JSON response_format with json_validate_failed.
+      // The system prompt requires strict JSON and parseModelJson validates it server-side.
+      ...(provider === "groq" || provider === "cloudflare" ? {} : { response_format: { type: "json_object" } }),
       stream: false,
     }),
-    signal: AbortSignal.timeout(18_000),
+    signal: AbortSignal.timeout(provider === "cloudflare" ? 52_000 : 30_000),
   });
   const raw = await response.text();
   let parsed: JsonObject | null = null;
