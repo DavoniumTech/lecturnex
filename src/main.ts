@@ -3234,6 +3234,9 @@ app.addEventListener("click", async (event) => {
     setNotice(accountUsage.available ? "Your AI allowance has been refreshed." : "We could not refresh your AI allowance. Check your connection and try again.", accountUsage.available ? "success" : "error");
   } else if (action === "signout") {
     const signedOutId = currentUser?.id;
+    // Clear the offline identity marker before Supabase emits SIGNED_OUT,
+    // so an intentional logout can never be mistaken for a lost connection.
+    localStorage.removeItem(LAST_SIGNED_IN_USER_KEY);
     await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
     if (signedOutId) {
       localStorage.removeItem(profileCacheKey(signedOutId));
@@ -4386,6 +4389,23 @@ const initialAuthFallbackTimer = window.setTimeout(() => {
   }
 }, 8_000);
 
+async function isSupabaseReachable(): Promise<boolean> {
+  if (!navigator.onLine) return false;
+  try {
+    // navigator.onLine can remain true when Wi-Fi is connected but the internet is unavailable.
+    // A no-cors HEAD request only tests reachability; it never sends account credentials.
+    await fetch(SUPABASE_URL, {
+      method: "HEAD",
+      mode: "no-cors",
+      cache: "no-store",
+      signal: AbortSignal.timeout(2500),
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function completeInitialBootstrap(sessionUser: { id: string; email?: string } | null): Promise<void> {
   if (sessionUser) {
     currentUser = sessionUser;
@@ -4408,7 +4428,7 @@ async function completeInitialBootstrap(sessionUser: { id: string; email?: strin
   if (remembered) {
     // Prefer an immediate local workspace over waiting for a network refresh.
     if (restoreOfflineAccount()) {
-      if (navigator.onLine) {
+      if (await isSupabaseReachable()) {
         void supabase.auth.refreshSession().then(({ data, error }) => {
           const refreshed = data.session?.user;
           if (error || !refreshed || refreshed.id !== remembered.id) return;
@@ -4416,14 +4436,20 @@ async function completeInitialBootstrap(sessionUser: { id: string; email?: strin
           offlineAccess = false;
           rememberSignedInUser(currentUser);
           void loadProfile();
-        }).catch(() => undefined);
+        }).catch(() => {
+          // Keep the already-rendered local workspace available if refresh fails.
+          if (restoreOfflineAccount()) {
+            notice = "You are offline. Your last-synced workspace is available on this device.";
+            noticeType = "info";
+          }
+        });
       }
       return;
     }
     // No local copy: show sign-in immediately, then try to recover the session quietly.
     appBootstrapping = false;
     render();
-    if (navigator.onLine) {
+    if (await isSupabaseReachable()) {
       void supabase.auth.refreshSession().then(({ data, error }) => {
         const refreshed = data.session?.user;
         if (error || !refreshed || refreshed.id !== remembered.id) return;
@@ -4442,6 +4468,11 @@ async function completeInitialBootstrap(sessionUser: { id: string; email?: strin
 }
 
 supabase.auth.onAuthStateChange((event, session) => {
+  // A failed refresh while genuinely offline can emit SIGNED_OUT even though
+  // the lecturer did not choose to sign out. Preserve the account-scoped
+  // read-only workspace; explicit sign-out clears the remembered marker first.
+  if (event === "SIGNED_OUT" && !navigator.onLine && restoreOfflineAccount()) return;
+
   const previousUserId = currentUser?.id ?? null;
   const nextUser = session?.user ? { id: session.user.id, email: session.user.email } : null;
   const identityChanged = previousUserId !== (nextUser?.id ?? null);
