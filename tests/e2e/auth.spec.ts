@@ -1507,7 +1507,7 @@ test("guidance lives in Settings and uses distinct self-dismissing assistant car
   expect(application).toContain("}, 2000);");
   expect(styles).toContain("welcomeStarFloat");
   expect(styles).toContain("animation-duration:10s");
-  expect(styles).toContain(".context-help-card::after{background:linear-gradient(90deg,#7c3aed,#06b6d4,#f59e0b);animation-duration:5s}");
+  expect(styles).toContain(".context-help-card::after{height:3px;background:linear-gradient(90deg,#ffc18d,#ff8587,#8fe0e8);animation-duration:5s}");
   expect(styles).toContain(".first-visit-welcome::after,.context-help-card::after");
   expect(styles).toContain("@keyframes guidanceAutoDismiss");
   expect(styles).toContain(".context-help-card,.first-visit-welcome{pointer-events:none}");
