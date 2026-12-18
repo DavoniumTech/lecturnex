@@ -1,5 +1,5 @@
 import { supabase } from "./lib/supabase";
-import { APP_URL, COMPANY_URL, PRIVACY_EMAIL } from "./lib/config";
+import { APP_URL, COMPANY_URL, PRIVACY_EMAIL, SUPABASE_URL } from "./lib/config";
 import { getLegacyHostRedirect } from "./lib/canonicalHost";
 import { createCourse, deleteDocument, getDashboardData, getProfile, listCourses, listDocuments, listLibraryDocuments, saveProfile, setCourseActive, updateCourse, updateDocument } from "./lib/data";
 import { generateAcademicWork } from "./lib/ai";
