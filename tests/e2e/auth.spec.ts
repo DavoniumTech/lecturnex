@@ -632,7 +632,7 @@ test("the /admin route does not expose feedback to signed-out visitors", async (
   await expect(page.getByText("Administrator access required")).toHaveCount(0);
 });
 
-test("four-step lecturer onboarding saves the complete academic profile", async ({ page }) => {
+test("five-step lecturer onboarding saves the complete academic profile", async ({ page }) => {
   // This end-to-end scenario covers onboarding, course setup, offline saving,
   // generation retries, document reading and settings across three viewports.
   test.setTimeout(120_000);
@@ -793,6 +793,9 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   }, { token: fakeToken, uid: userId });
 
   await page.reload();
+  // New accounts first see the onboarding introduction before the five setup steps.
+  await expect(page.getByRole("heading", { name: "Let's make your workspace yours." })).toBeVisible();
+  await page.locator('[data-action="onboarding-intro-continue"]').click();
   await expect(page.locator('[data-onboarding-step="1"]')).toBeVisible();
 
   await page.locator("#on-name").fill("Dawud Aminu");
@@ -811,13 +814,16 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await expect(page.locator('[data-onboarding-step="3"]')).toBeVisible();
   await page.locator("#on-discipline").fill("Political Science");
   await page.locator("#on-secondary-disciplines").fill("Public Policy, International Relations");
-  await page.getByLabel("Undergraduate — Year 2").check();
-  await page.getByLabel("Postgraduate Diploma").check();
-  await page.getByLabel("Prepare lecture notes and teaching materials").check();
-  await page.getByLabel("Create tests, examinations and question banks").check();
+  await page.locator("label.selection-row").filter({ hasText: "Undergraduate — Year 2" }).click();
+  await page.locator("label.selection-row").filter({ hasText: "Postgraduate Diploma" }).click();
   await page.getByRole("button", { name: /Continue/ }).click();
 
   await expect(page.locator('[data-onboarding-step="4"]')).toBeVisible();
+  await page.locator("label.selection-row").filter({ hasText: "Prepare lecture notes and teaching materials" }).click();
+  await page.locator("label.selection-row").filter({ hasText: "Create tests, examinations and question banks" }).click();
+  await page.getByRole("button", { name: /Continue/ }).click();
+
+  await expect(page.locator('[data-onboarding-step="5"]')).toBeVisible();
   await page.locator("#on-language").selectOption("en");
   await expect(page.locator("#on-country option")).toHaveCount(250);
   await expect(page.locator("#on-country option[value='Nigeria']")).toContainText("🇳🇬 Nigeria");
@@ -1385,7 +1391,8 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await expect(page.locator(".context-help-card")).toBeVisible();
   await page.locator('[data-action="dismiss-context-help"]').click();
   await expect(page.locator(".context-help-card")).toHaveCount(0);
-  await page.locator('[data-page="settings"]').first().click();
+  // Use whichever Settings navigation control is visible at this viewport.
+  await page.locator('[data-page="settings"]:visible').first().click();
   await expect(page.locator(".settings-guidance-card")).toBeVisible();
   await page.locator(".settings-guidance-card").click();
   await expect(page.locator(".guide-replay-actions")).toBeVisible();
@@ -1404,15 +1411,17 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("button", { name: /View all plans/ }).click();
   await expect(page.getByRole("heading", { name: "Compare plans" })).toBeVisible();
-  await expect(page.locator(".usage-plan-card")).toHaveCount(1);
-  await expect(page.locator(".usage-plan-card")).toContainText("Free access is available now.");
-  await page.locator('[data-action="usage-plan-next"]').click();
-  await expect(page.locator(".usage-plan-card")).toContainText("Pro");
+  // The current comparison page intentionally displays Free and Pro side by side.
+  // The current comparison view displays all three available plans together.
+  await expect(page.locator(".usage-plan-card")).toHaveCount(3);
+  await expect(page.locator(".usage-plan-card").nth(0)).toContainText("Free");
+  await expect(page.locator(".usage-plan-card").nth(0)).toContainText("Free access is available now.");
+  await expect(page.locator(".usage-plan-card").nth(1)).toContainText("Pro");
+  await expect(page.locator(".usage-plan-card").nth(1)).toContainText("Paid activation is not available yet.");
+  await expect(page.locator(".usage-plan-card").nth(2)).toContainText("Extended Pro");
+  await expect(page.locator(".usage-plan-card").nth(2)).toContainText("Paid activation is not available yet.");
+  await expect(page.locator('[data-action="usage-plan-next"],[data-action="usage-plan-prev"]')).toHaveCount(0);
   await expect(page.locator(".usage-pricing-note")).toContainText("Paid checkout is not active yet.");
-  await expect(page.locator('[data-action="usage-plan-next"]')).toBeDisabled();
-  await expect(page.locator(".usage-plan-card")).not.toContainText("Extended Pro");
-  await page.locator('[data-action="usage-plan-prev"]').click();
-  await expect(page.locator(".usage-plan-card")).toContainText("Free");
 });
 
 
@@ -1492,12 +1501,13 @@ test("guidance lives in Settings and uses distinct self-dismissing assistant car
   expect(application).toContain("}, 10000);");
   expect(application).toContain("contextHelpStartTimer");
   expect(application).toContain("contextHelpReady");
-  expect(application).toContain("}, 2600);");
+  expect(application).toContain('contextCard.classList.add("is-leaving")');
+  expect(application).toContain("}, 260);");
   expect(application).toContain("}, 10000);");
   expect(application).toContain("}, 2000);");
   expect(styles).toContain("welcomeStarFloat");
   expect(styles).toContain("animation-duration:10s");
-  expect(styles).toContain("animation-duration:3s");
+  expect(styles).toContain(".context-help-card::after{height:3px;background:linear-gradient(90deg,#ffc18d,#ff8587,#8fe0e8);animation-duration:5s}");
   expect(styles).toContain(".first-visit-welcome::after,.context-help-card::after");
   expect(styles).toContain("@keyframes guidanceAutoDismiss");
   expect(styles).toContain(".context-help-card,.first-visit-welcome{pointer-events:none}");
