@@ -793,6 +793,9 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   }, { token: fakeToken, uid: userId });
 
   await page.reload();
+  // New accounts first see the onboarding introduction before step one.
+  await expect(page.getByRole("heading", { name: /make your workspace yours/i })).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.locator('[data-onboarding-step="1"]')).toBeVisible();
 
   await page.locator("#on-name").fill("Dawud Aminu");
@@ -1404,15 +1407,15 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("button", { name: /View all plans/ }).click();
   await expect(page.getByRole("heading", { name: "Compare plans" })).toBeVisible();
-  await expect(page.locator(".usage-plan-card")).toHaveCount(1);
-  await expect(page.locator(".usage-plan-card")).toContainText("Free access is available now.");
-  await page.locator('[data-action="usage-plan-next"]').click();
-  await expect(page.locator(".usage-plan-card")).toContainText("Pro");
-  await expect(page.locator(".usage-pricing-note")).toContainText("Paid checkout is not active yet.");
-  await expect(page.locator('[data-action="usage-plan-next"]')).toBeDisabled();
+  // The current comparison page intentionally displays Free and Pro side by side.
+  await expect(page.locator(".usage-plan-card")).toHaveCount(2);
+  await expect(page.locator(".usage-plan-card").nth(0)).toContainText("Free");
+  await expect(page.locator(".usage-plan-card").nth(0)).toContainText("Free access is available now.");
+  await expect(page.locator(".usage-plan-card").nth(1)).toContainText("Pro");
+  await expect(page.locator(".usage-plan-card").nth(1)).toContainText("Paid activation is not available yet.");
   await expect(page.locator(".usage-plan-card")).not.toContainText("Extended Pro");
-  await page.locator('[data-action="usage-plan-prev"]').click();
-  await expect(page.locator(".usage-plan-card")).toContainText("Free");
+  await expect(page.locator('[data-action="usage-plan-next"],[data-action="usage-plan-prev"]')).toHaveCount(0);
+  await expect(page.locator(".usage-pricing-note")).toContainText("Paid checkout is not active yet.");
 });
 
 
@@ -1492,7 +1495,8 @@ test("guidance lives in Settings and uses distinct self-dismissing assistant car
   expect(application).toContain("}, 10000);");
   expect(application).toContain("contextHelpStartTimer");
   expect(application).toContain("contextHelpReady");
-  expect(application).toContain("}, 2600);");
+  expect(application).toContain('contextCard.classList.add("is-leaving")');
+  expect(application).toContain("}, 260);");
   expect(application).toContain("}, 10000);");
   expect(application).toContain("}, 2000);");
   expect(styles).toContain("welcomeStarFloat");
