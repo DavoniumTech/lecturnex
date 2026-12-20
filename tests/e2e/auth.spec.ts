@@ -1768,4 +1768,8 @@ test("notification loaders discard stale account responses after an account swit
   expect(application).toContain("if (currentUser?.id !== userId) return;");
   expect(application).toContain("const latestCount = await unreadNotificationCount();");
   expect(application).toContain("if (currentUser?.id === requestedUserId) updateNotificationBell();");
+  expect(application).toContain("releaseCurrentPushRegistration().finally(() =>");
+  const notificationModule = readFileSync("src/lib/notifications.ts", "utf8");
+  expect(notificationModule).toContain("export async function releaseCurrentPushRegistration()");
+  expect(notificationModule).toContain("Account-wide push preferences remain unchanged.");
 });
