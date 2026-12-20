@@ -34,7 +34,7 @@ jobs:
             echo "Production has not published $RELEASE_ID yet (attempt $attempt/36)."
             sleep 10
           done
-          echo "The exact commit did not become available on production; no lecturer notifications were sent."
+          echo "The exact commit did not become available on production; no notifications were sent."
           exit 1
 
       - name: Request a GitHub OIDC token for the release notifier
@@ -47,7 +47,7 @@ jobs:
           echo "::add-mask::$token"
           echo "token=$token" >> "$GITHUB_OUTPUT"
 
-      - name: Notify lecturers in the app and through enabled push devices
+      - name: Notify verified owner in the app and through enabled push devices
         env:
           RELEASE_ID: ${{ github.event.workflow_run.head_sha }}
           OIDC_TOKEN: ${{ steps.oidc.outputs.token }}

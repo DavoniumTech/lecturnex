@@ -118,80 +118,73 @@ Deno.serve(async (request: Request) => {
       return Response.json({ error: "notification_service_unavailable" }, { status: 500 });
     }
 
-    const users: Array<{ id: string }> = [];
-    for (let offset = 0; offset < 100000; offset += 1000) {
-      const { data: profiles, error: profileError } = await admin
-        .from("profiles")
-        .select("id")
-        .order("id")
-        .range(offset, offset + 999);
-      if (profileError) {
-        console.error("Release notification profile lookup failed:", profileError.message);
-        return Response.json({ error: "lecturer_lookup_failed" }, { status: 500 });
+    // Workspace release announcements are private owner notifications, never a lecturer broadcast.
+    const ownerEmail = "davoniumtech@gmail.com";
+    const ownerMatches: Array<{ id: string; email?: string }> = [];
+    for (let page = 1; page <= 10; page++) {
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) {
+        console.error("Release notification owner lookup failed:", error.message);
+        return Response.json({ error: "owner_lookup_failed" }, { status: 500 });
       }
-      users.push(...(profiles || []));
-      if (!profiles || profiles.length < 1000) break;
-    }
-    if (users.length === 100000) {
-      return Response.json({ error: "lecturer_batch_limit_reached" }, { status: 503 });
-    }
-    let accepted = 0;
-    let skipped = 0;
-    let failed = 0;
-    let inAppCreated = 0;
-    let pushSent = 0;
-    let pushFailures = 0;
-    const message = "A new LECTURENEX release is available. Open your academic workspace to explore the latest improvements.";
-
-    // Keep concurrency modest so a release does not overwhelm Supabase or Firebase.
-    for (let offset = 0; offset < users.length; offset += 8) {
-      const batch = users.slice(offset, offset + 8);
-      const results = await Promise.all(batch.map(async (profile) => {
-        try {
-          const response = await fetch(`${url}/functions/v1/lecturenex-push`, {
-            method: "POST",
-            headers: {
-              apikey: anonKey,
-              Authorization: `Bearer ${anonKey}`,
-              "x-lecturenex-internal-secret": authRow.secret,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              action: "system_event",
-              userId: profile.id,
-              event: "product_update",
-              idempotencyKey: releaseId,
-              message,
-            }),
-          });
-          const result = await response.json().catch(() => ({}));
-          if (!response.ok || result?.error) return { outcome: "failed" as const, inApp: false, sent: 0, pushFailed: 0 };
-          return {
-            outcome: result?.skipped || result?.duplicate ? "skipped" as const : "accepted" as const,
-            inApp: result?.inAppCreated === true,
-            sent: Number(result?.sent) || 0,
-            pushFailed: Number(result?.failed) || 0,
-          };
-        } catch (error) {
-          console.error("Release notification failed for one lecturer:", profile.id, error);
-          return "failed";
+      for (const user of data.users || []) {
+        if ((user.email || "").trim().toLowerCase() === ownerEmail &&
+            Boolean(user.email_confirmed_at) &&
+            user.app_metadata?.role === "admin" &&
+            user.app_metadata?.is_lecturnex_owner === true) {
+          ownerMatches.push({ id: user.id, email: user.email });
         }
-      }));
-      for (const result of results) {
-        if (result.outcome === "accepted") accepted++;
-        else if (result.outcome === "skipped") skipped++;
-        else failed++;
-        if (result.inApp) inAppCreated++;
-        pushSent += result.sent;
-        pushFailures += result.pushFailed;
       }
+      if (data.users.length < 1000) break;
+    }
+    if (ownerMatches.length !== 1) {
+      console.error("Expected exactly one verified LECTURENEX owner account; found:", ownerMatches.length);
+      return Response.json({ error: "verified_owner_account_not_unique" }, { status: 503 });
+    }
+    const owner = ownerMatches[0];
+    const { data: ownerProfile, error: profileError } = await admin
+      .from("profiles").select("id").eq("id", owner.id).maybeSingle();
+    if (profileError || !ownerProfile) {
+      console.error("Verified owner profile lookup failed:", profileError?.message || "profile_missing");
+      return Response.json({ error: "owner_profile_unavailable" }, { status: 500 });
     }
 
-    console.log("LECTURENEX release announcement:", { releaseId, lecturers: users.length, accepted, skipped, failed, inAppCreated, pushSent, pushFailures });
+    let accepted = 0, skipped = 0, failed = 0, inAppCreated = 0, pushSent = 0, pushFailures = 0;
+    const message = "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.";
+    try {
+      const response = await fetch(`${url}/functions/v1/lecturenex-push`, {
+        method: "POST",
+        headers: {
+          apikey: anonKey,
+          Authorization: `Bearer ${anonKey}`,
+          "x-lecturenex-internal-secret": authRow.secret,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ action: "system_event", userId: owner.id, event: "product_update", idempotencyKey: releaseId, message }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result?.error) {
+        failed = 1;
+        console.error("Owner release notification failed:", response.status, result?.error || "unknown_error");
+      } else {
+        if (result?.skipped || result?.duplicate) skipped = 1;
+        else accepted = 1;
+        if (result?.inAppCreated === true) inAppCreated = 1;
+        pushSent = Number(result?.sent) || 0;
+        pushFailures = Number(result?.failed) || 0;
+      }
+    } catch (error) {
+      failed = 1;
+      console.error("Owner release notification request failed:", error);
+    }
+
+    console.log("LECTURENEX private owner release notification:", { releaseId, recipient: ownerEmail, accepted, skipped, failed, inAppCreated, pushSent, pushFailures });
     return Response.json({
       success: failed === 0,
       releaseId,
-      lecturers: users.length,
+      recipient: ownerEmail,
+      recipientCount: 1,
+      ownerOnly: true,
       accepted,
       skipped,
       failed,
