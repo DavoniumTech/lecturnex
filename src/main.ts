@@ -1054,6 +1054,40 @@ function libraryView() {
     ${libraryTotal > LIBRARY_PAGE_SIZE ? `<nav class="library-pagination" aria-label="Library pages"><span>${translateUiText("Page", uiLanguage)} ${libraryPage + 1} ${translateUiText("of", uiLanguage)} ${libraryPages}</span><div><button class="button button-secondary" type="button" data-action="library-page-prev" ${libraryPage <= 0 ? "disabled" : ""}>Previous</button><button class="button button-secondary" type="button" data-action="library-page-next" ${libraryPage + 1 >= libraryPages ? "disabled" : ""}>Next</button></div></nav>` : ""}`;
 }
 
+async function saveTaskRecoveryDraft(form: HTMLFormElement): Promise<OfflineDraft> {
+  const data = new FormData(form);
+  const taskTitle = String(data.get("topic") || "Academic task").trim();
+  const taskPayload: OfflineTaskPayload = {
+    taskType: String(data.get("taskType") || "lecture_notes"),
+    preferredLanguage: String(data.get("preferredLanguage") || profile?.preferred_language || "en"),
+    courseId: String(data.get("courseId") || "") || null,
+    academicLevel: String(data.get("academicLevel") || ""),
+    depth: String(data.get("depth") || "standard"),
+    targetAudience: String(data.get("targetAudience") || ""),
+    questionCount: Number(data.get("questionCount") || 5),
+    totalMarks: Number(data.get("totalMarks") || 100),
+    questionTypes: data.getAll("questionTypes").map(String),
+    difficulty: String(data.get("difficulty") || "intermediate"),
+    durationMinutes: Number(data.get("durationMinutes") || 60),
+    extraContext: String(data.get("extraContext") || ""),
+    sourceDocumentIds: data.getAll("sourceDocumentIds").map(String).slice(0, 5),
+    learningOutcomes: String(data.get("learningOutcomes") || "").split("\\n").map((item) => item.trim()).filter(Boolean).slice(0, 8),
+    bloomFocus: String(data.get("bloomFocus") || "balanced") as NonNullable<OfflineTaskPayload["bloomFocus"]>,
+    slideCount: Number(data.get("slideCount") || 8),
+    presentationStyle: String(data.get("presentationStyle") || "classic"),
+  };
+  const taskText = [
+    "Task: " + taskPayload.taskType,
+    "Topic: " + taskTitle,
+    "Student level: " + taskPayload.academicLevel,
+    "Audience: " + taskPayload.targetAudience,
+    "Extra instructions: " + taskPayload.extraContext,
+    "",
+    "Saved locally as a recovery copy. Pasted source text is deliberately not stored in offline task backups.",
+  ].join("\\n");
+  return saveOfflineDraft({ title: taskTitle, content: taskText, kind: "task", taskPayload });
+}
+
 function offlineView() {
   offlineDrafts = getOfflineDrafts();
   const offlinePages = Math.max(1, Math.ceil(offlineDrafts.length / OFFLINE_DRAFT_PAGE_SIZE));
@@ -3596,38 +3630,8 @@ app.addEventListener("click", async (event) => {
   } else if (action === "save-offline-task") {
     const form = document.querySelector<HTMLFormElement>("#generate-form");
     if (!form) return;
-    const data = new FormData(form);
-    const taskTitle = String(data.get("topic") || "Academic task").trim();
-    const taskPayload: OfflineTaskPayload = {
-      taskType: String(data.get("taskType") || "lecture_notes"),
-      preferredLanguage: String(data.get("preferredLanguage") || profile?.preferred_language || "en"),
-      courseId: String(data.get("courseId") || "") || null,
-      academicLevel: String(data.get("academicLevel") || ""),
-      depth: String(data.get("depth") || "standard"),
-      targetAudience: String(data.get("targetAudience") || ""),
-      questionCount: Number(data.get("questionCount") || 5),
-      totalMarks: Number(data.get("totalMarks") || 100),
-      questionTypes: data.getAll("questionTypes").map(String),
-      difficulty: String(data.get("difficulty") || "intermediate"),
-      durationMinutes: Number(data.get("durationMinutes") || 60),
-      extraContext: String(data.get("extraContext") || ""),
-      sourceDocumentIds: data.getAll("sourceDocumentIds").map(String).slice(0, 5),
-      learningOutcomes: String(data.get("learningOutcomes") || "").split("\n").map((item) => item.trim()).filter(Boolean).slice(0, 8),
-      bloomFocus: String(data.get("bloomFocus") || "balanced") as NonNullable<OfflineTaskPayload["bloomFocus"]>,
-      slideCount: Number(data.get("slideCount") || 8),
-      presentationStyle: String(data.get("presentationStyle") || "classic"),
-    };
-    const taskText = [
-      "Task: " + taskPayload.taskType,
-      "Topic: " + taskTitle,
-      "Student level: " + taskPayload.academicLevel,
-      "Audience: " + taskPayload.targetAudience,
-      "Extra instructions: " + taskPayload.extraContext,
-      "",
-      "Saved locally to resume when online. Pasted source text is deliberately not stored in this offline task backup."
-    ].join("\n");
     try {
-      await saveOfflineDraft({ title: taskTitle, content: taskText, kind: "task", taskPayload });
+      await saveTaskRecoveryDraft(form);
       offlineDraftPage = 0;
       offlineDrafts = getOfflineDrafts();
       setNotice("Your task has been saved on this device and can be resumed later. AI generation and credit use happen only when you generate online.", "success");
@@ -4189,6 +4193,13 @@ app.addEventListener("submit", async (event) => {
     generatedDocument = null;
     notice = "";
     setFormPending(form, true, "Starting secure background generation…");
+    let recoveryDraft: OfflineDraft | null = null;
+    try {
+      recoveryDraft = await saveTaskRecoveryDraft(form);
+      offlineDrafts = getOfflineDrafts();
+    } catch (backupError) {
+      console.warn("The local recovery copy could not be saved; generation will still continue:", backupError);
+    }
     try {
       const result = await generateAcademicWorkInBackground({
         taskType: String(data.get("taskType")) as GenerateInputTask,
@@ -4212,6 +4223,10 @@ app.addEventListener("submit", async (event) => {
         slideCount: Number(data.get("slideCount") || 8),
         presentationStyle: String(data.get("presentationStyle") || "classic") as "classic" | "minimal" | "vibrant",
       });
+      if (recoveryDraft) {
+        await deleteOfflineDraft(recoveryDraft.id).catch(() => undefined);
+        offlineDrafts = getOfflineDrafts();
+      }
       await refreshAccountUsage(true);
       generatedDocument = {
         id: result.document!.id,
@@ -4230,7 +4245,7 @@ app.addEventListener("submit", async (event) => {
       const completedTask = String(data.get("taskType") || "");
       let workflowPersistenceWarning = "";
       generatedTask = completedTask;
-      generatedResultVisible = true;
+      generatedResultVisible = page === "create";
       if (currentUser) {
         localStorage.setItem(`lecturenex:notification-invite-eligible:${currentUser.id}`, "1");
         localStorage.setItem(`lecturenex:install-invite-eligible:${currentUser.id}`, "1");
@@ -4307,6 +4322,7 @@ app.addEventListener("submit", async (event) => {
       noticeType = workflowPersistenceWarning ? "info" : "success";
     } catch (error) {
       notice = friendlyError(error);
+      if (recoveryDraft) notice += " Your task settings are safely saved in Offline Drafts and can be resumed later.";
       noticeType = "error";
     } finally {
       busy = false;
