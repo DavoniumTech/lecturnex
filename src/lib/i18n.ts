@@ -1270,3 +1270,13 @@ zh: {
 }
 };
 for (const language of Object.keys(workspacePagePolishTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], workspacePagePolishTranslations[language]);
+
+
+const courseCountSuffixTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+ha: {"courses used on your current plan.":"darussan da aka yi amfani da su a tsarin yanzu."},
+ar: {"courses used on your current plan.":"من المقررات المستخدمة في خطتك الحالية."},
+es: {"courses used on your current plan.":"cursos utilizados en tu plan actual."},
+fr: {"courses used on your current plan.":"cours utilisés dans votre offre actuelle."},
+zh: {"courses used on your current plan.":"门课程已在当前套餐中使用。"}
+};
+for (const language of Object.keys(courseCountSuffixTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], courseCountSuffixTranslations[language]);
