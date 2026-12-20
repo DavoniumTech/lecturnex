@@ -1347,3 +1347,24 @@ const backgroundGenerationTranslations: Record<Exclude<UiLanguage, "en">, Record
 for (const language of Object.keys(backgroundGenerationTranslations) as Array<Exclude<UiLanguage, "en">>) {
   Object.assign(dictionaries[language], backgroundGenerationTranslations[language]);
 }
+
+const backgroundGenerationHintTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  ha: {
+    "Once the server accepts your task, it continues in the background even if you leave the page or close the app. LECTURENEX will notify you when the document is ready. Tasks are subject to the server execution limit; your local recovery copy remains available if one cannot finish.": "Da zarar uwar garken ta karɓi aikinka, zai ci gaba a bango ko da ka bar shafin ko ka rufe manhajar. LECTURENEX za ta sanar da kai idan takardar ta kammala. Ayyuka suna ƙarƙashin iyakar lokacin uwar garken; kwafin ajiyar na'urarka zai kasance idan ba a iya kammala ɗaya ba."
+  },
+  ar: {
+    "Once the server accepts your task, it continues in the background even if you leave the page or close the app. LECTURENEX will notify you when the document is ready. Tasks are subject to the server execution limit; your local recovery copy remains available if one cannot finish.": "بمجرد أن يقبل الخادم مهمتك، سيواصل تنفيذها في الخلفية حتى إذا غادرت الصفحة أو أغلقت التطبيق. سيُعلمك LECTURENEX عند جاهزية المستند. تخضع المهام لحدود وقت تنفيذ الخادم؛ وتظل نسخة الاستعادة المحلية متاحة إذا تعذر إكمال المهمة."
+  },
+  es: {
+    "Once the server accepts your task, it continues in the background even if you leave the page or close the app. LECTURENEX will notify you when the document is ready. Tasks are subject to the server execution limit; your local recovery copy remains available if one cannot finish.": "Una vez que el servidor acepta tu tarea, continúa en segundo plano aunque salgas de la página o cierres la aplicación. LECTURENEX te avisará cuando el documento esté listo. Las tareas están sujetas al límite de ejecución del servidor; tu copia local de recuperación seguirá disponible si alguna no puede terminarse."
+  },
+  fr: {
+    "Once the server accepts your task, it continues in the background even if you leave the page or close the app. LECTURENEX will notify you when the document is ready. Tasks are subject to the server execution limit; your local recovery copy remains available if one cannot finish.": "Une fois votre tâche acceptée par le serveur, elle continue en arrière-plan même si vous quittez la page ou fermez l’application. LECTURENEX vous avertira lorsque le document sera prêt. Les tâches restent soumises à la limite d’exécution du serveur ; votre copie locale de récupération reste disponible si une tâche ne peut pas aboutir."
+  },
+  zh: {
+    "Once the server accepts your task, it continues in the background even if you leave the page or close the app. LECTURENEX will notify you when the document is ready. Tasks are subject to the server execution limit; your local recovery copy remains available if one cannot finish.": "服务器接受任务后，即使你离开页面或关闭应用，任务也会在后台继续运行。文档准备就绪时，LECTURENEX 会向你发送通知。任务受服务器执行时限约束；如果任务未能完成，你仍可使用本地恢复副本。"
+  }
+};
+for (const language of Object.keys(backgroundGenerationHintTranslations) as Array<Exclude<UiLanguage, "en">>) {
+  Object.assign(dictionaries[language], backgroundGenerationHintTranslations[language]);
+}
