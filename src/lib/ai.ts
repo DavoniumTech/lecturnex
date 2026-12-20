@@ -120,8 +120,6 @@ export async function generateAcademicWorkInBackground(
       }
       return {
         success: true,
-        product: "LECTURENEX",
-        engine: "LECTURENEX Academic Work Engine",
         document: {
           id: document.id,
           title: document.title,
