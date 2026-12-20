@@ -386,9 +386,17 @@ test("AI generation is submitted as a background job and the saved result is rec
   await page.locator("#academicLevel").selectOption({ label: "Undergraduate — Year 2" });
   await page.locator("#targetAudience").fill("Second-year political science students");
 
+  const accepted = page.waitForResponse((response) =>
+    response.url().includes("/functions/v1/lecturenex-ai-background") && response.status() === 202
+  );
   await page.locator("#generate-form").getByRole("button", { name: /Generate academic work/ }).click();
+  await accepted;
 
-  await expect(page.getByRole("heading", { name: "Foundations of Political Theory" })).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator(".generated-compact-copy")).toContainText("saved");
+  // Leave the Create page while the server job is still being polled.
+  await page.locator('[data-page="courses"]:visible').first().click();
+  await expect(page.getByRole("heading", { name: "Your courses" })).toBeVisible();
+  await page.waitForTimeout(2500);
+  await page.locator('[data-page="library"]:visible').first().click();
+  await expect(page.getByText("Foundations of Political Theory", { exact: true })).toBeVisible({ timeout: 15_000 });
   expect(pageErrors).toEqual([]);
 });
