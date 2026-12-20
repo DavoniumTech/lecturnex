@@ -30,7 +30,7 @@ try {
   console.warn("LECTURENEX Firebase Messaging could not initialise; offline support remains available.", error);
 }
 
-const CACHE_NAME = "lecturnex-shell-v20";
+const CACHE_NAME = "lecturnex-shell-v21";
 const SHELL_FILES = [
   "./",
   "./index.html",
