@@ -1556,3 +1556,68 @@ test("owner workspace and website settings have complete translated labels", () 
     expect(missing, "Missing owner-workspace translations for " + language.value + ": " + missing.join(" | ")).toEqual([]);
   }
 });
+
+test("settings, support and privacy screens have translations for all interface languages", () => {
+  const requiredStrings = [
+    "Your identity, institution and teaching context.",
+    "Choose a comfortable visual style and readable text size.",
+    "Review your account, privacy information and sign-in controls.",
+    "Understand what remains available when your connection is interrupted.",
+    "Share feedback with the LECTURENEX team or get help using your academic workspace.",
+    "Choose which LECTURENEX updates you receive and where they appear.",
+    "Your name, institution, discipline and teaching context",
+    "Credit balance, current plan and feature limits",
+    "Theme, ten accent colours and readable text sizes",
+    "Privacy notice, terms and account access",
+    "Last-synced profile, courses, library and offline notes",
+    "Send feedback or get help with LECTURENEX",
+    "In-app alerts, browser push and notification preferences",
+    "Support and feedback",
+    "Notification preferences",
+    "Choose the updates that matter to your academic work.",
+    "In-app notifications",
+    "Outside-app push notifications",
+    "Billing and subscription",
+    "Account and security",
+    "Academic work",
+    "Academic engagement reminders",
+    "Product announcements",
+    "Weekly digest",
+    "Read privacy notice",
+    "Read terms of service",
+    "Cookies and browser storage",
+    "Send feedback",
+    "Feedback type",
+    "Product feedback",
+    "Report a problem",
+    "Share your experience",
+    "Plans or billing question",
+    "How useful is LECTURENEX?",
+    "Choose a rating",
+    "Not useful yet",
+    "Needs improvement",
+    "Fair",
+    "Very useful",
+    "Excellent",
+    "Subject",
+    "A short description",
+    "Your feedback",
+    "What happened? What were you trying to do? What should we improve?",
+    "Please do not include student names, confidential records, passwords or private examination material.",
+    "Send feedback",
+    "How to use LECTURENEX",
+    "A simple guide to your academic workspace.",
+    "Complete your academic profile.",
+    "Create or open a course.",
+    "Choose a task in Create.",
+    "Select your generation language.",
+    "Review every AI draft.",
+    "Continue an academic workflow.",
+    "Manage your library.",
+    "Work offline when needed."
+  ];
+  for (const language of UI_LANGUAGES) {
+    const missing = getMissingUiTranslations(requiredStrings, language.value);
+    expect(missing, "Missing Settings translations for " + language.value + ": " + missing.join(" | ")).toEqual([]);
+  }
+});
