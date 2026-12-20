@@ -884,8 +884,9 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
     const user = authData.user;
 
-    // Bind this persistent browser installation to its first LECTURENEX account.
-    // This check is enforced in Postgres, not by client-side UI state.
+    // Register this browser installation for the current signed-in account.
+    // Shared browsers may be used by multiple verified lecturers; AI quotas and
+    // rate limits remain scoped to each account. Postgres stores only a device hash.
     const deviceId = cleanText(body.deviceId, 64);
     if (!validUuid(deviceId)) {
       return reply({ success: false, error: "We could not verify this device. Refresh LECTURENEX and try again.", code: "device_identity_required" }, 400);
