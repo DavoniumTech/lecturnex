@@ -4566,6 +4566,13 @@ supabase.auth.onAuthStateChange((event, session) => {
   if (event === "SIGNED_OUT") recoveryMode = false;
 
   currentUser = nextUser;
+  if (previousUserId && previousUserId !== nextUser?.id) {
+    // Offline drafts are private to the account that created them. Clear the
+    // previous account's local drafts on every identity change, including a
+    // session switch that did not pass through the visible sign-out button.
+    offlineDrafts = [];
+    void clearOfflineDrafts().catch(() => undefined);
+  }
   if (identityChanged) {
     // Notifications are account-private. Never carry a previous identity's
     // rows, selected detail, unread count, or preferences into a new session.
