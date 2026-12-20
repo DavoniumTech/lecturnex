@@ -344,3 +344,32 @@ test("workspace navigation uses separate app screens without document-level scro
   await page.locator('[data-page="settings"]:visible').first().click();
   await expect(page.locator(".settings-home")).toBeVisible();
 });
+
+test("all six interface languages switch the live application and Arabic enables right-to-left layout", async ({ page }) => {
+  const languageLabels: Record<string, string> = {
+    en: "Home",
+    ha: "Gida",
+    ar: "الرئيسية",
+    es: "Inicio",
+    fr: "Accueil",
+    zh: "首页",
+  };
+
+  for (const [language, expectedHomeLabel] of Object.entries(languageLabels)) {
+    await page.locator("#topbar-ui-language").selectOption(language);
+    await expect(page.locator("html")).toHaveAttribute("lang", language);
+    await expect(page.locator("html")).toHaveAttribute("dir", language === "ar" ? "rtl" : "ltr");
+    await expect(page.locator('[data-page="home"]:visible').first()).toContainText(expectedHomeLabel);
+    await expect(page.locator("#topbar-ui-language")).toHaveValue(language);
+  }
+
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh");
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(page.locator('[data-page="home"]:visible').first()).toContainText("首页");
+
+  await page.locator("#topbar-ui-language").selectOption("ar");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator('[data-page="home"]:visible').first()).toContainText("الرئيسية");
+});
