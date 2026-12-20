@@ -127,6 +127,8 @@ let reconnectInProgress = false;
 let lastReconnectAttemptAt = 0;
 const exportBranding = true;
 let offlineDrafts: OfflineDraft[] = getOfflineDrafts();
+let offlineDraftsClearing = false;
+let offlineDraftCleanup: Promise<void> = Promise.resolve();
 let offlineStorageUsageLabel = "Not checked yet";
 let offlineStoragePersistenceLabel = "Not checked yet";
 let notificationPreferences: NotificationPreferences = { ...DEFAULT_NOTIFICATION_PREFERENCES };
@@ -1090,7 +1092,7 @@ async function saveTaskRecoveryDraft(form: HTMLFormElement): Promise<OfflineDraf
 }
 
 function offlineView() {
-  offlineDrafts = getOfflineDrafts();
+  offlineDrafts = offlineDraftsClearing ? [] : getOfflineDrafts();
   const offlinePages = Math.max(1, Math.ceil(offlineDrafts.length / OFFLINE_DRAFT_PAGE_SIZE));
   offlineDraftPage = Math.min(offlineDraftPage, offlinePages - 1);
   const visibleOfflineDrafts = offlineDrafts.slice(offlineDraftPage * OFFLINE_DRAFT_PAGE_SIZE, (offlineDraftPage + 1) * OFFLINE_DRAFT_PAGE_SIZE);
@@ -1103,9 +1105,10 @@ function offlineView() {
     <section class="offline-editor-card">
       <div class="section-heading"><div><span class="eyebrow">QUICK NOTES</span><h2>Capture an idea</h2></div></div>
       <form id="offline-note-form" class="form-stack">
-        <label class="floating-field"><input name="title" type="text" maxlength="160" placeholder=" " required /><span>Note title</span></label>
-        <label class="floating-field floating-textarea"><textarea name="content" rows="5" maxlength="12000" placeholder=" " required></textarea><span>Write your idea, teaching reminder or plan…</span></label>
-        <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Stays on this device</span><button class="button button-primary" type="submit">${icon("save", 16)} Save offline note</button></div>
+        ${offlineDraftsClearing ? `<p class="field-help offline-storage-wait">${translateUiText("Preparing your private offline space…", uiLanguage)}</p>` : ""}
+        <label class="floating-field"><input name="title" type="text" maxlength="160" placeholder=" " required ${offlineDraftsClearing ? "disabled" : ""} /><span>Note title</span></label>
+        <label class="floating-field floating-textarea"><textarea name="content" rows="5" maxlength="12000" placeholder=" " required ${offlineDraftsClearing ? "disabled" : ""}></textarea><span>Write your idea, teaching reminder or plan…</span></label>
+        <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Stays on this device</span><button class="button button-primary" type="submit" ${offlineDraftsClearing ? "disabled" : ""}>${icon("save", 16)} Save offline note</button></div>
       </form>
     </section>
     <section class="section-block">
@@ -3947,6 +3950,7 @@ app.addEventListener("submit", async (event) => {
   if (form.id === "offline-note-form") {
     const data = new FormData(form);
     try {
+      await offlineDraftCleanup;
       await saveOfflineDraft({
         title: String(data.get("title") || ""),
         content: String(data.get("content") || ""),
@@ -4603,11 +4607,20 @@ supabase.auth.onAuthStateChange((event, session) => {
 
   currentUser = nextUser;
   if (previousIdentityId && previousIdentityId !== nextUser?.id) {
-    // Offline drafts are private to the account that created them. Clear the
-    // previous account's local drafts on every identity change, including a
-    // session switch that began in another tab.
+    // Offline drafts are private to the account that created them. Block the
+    // new account's editor until IndexedDB cleanup completes, so a new note
+    // cannot race with deletion of the previous account's drafts.
     offlineDrafts = [];
-    void clearOfflineDrafts().catch(() => undefined);
+    offlineDraftsClearing = true;
+    offlineDraftCleanup = clearOfflineDrafts()
+      .catch(() => undefined)
+      .finally(() => {
+        offlineDraftsClearing = false;
+        if (page === "offline") {
+          offlineDrafts = getOfflineDrafts();
+          render();
+        }
+      });
   }
   if (identityChanged) {
     // Notifications are account-private. Never carry a previous identity's
