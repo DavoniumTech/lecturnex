@@ -1809,7 +1809,12 @@ async function loadNotificationPage(): Promise<void> {
 }
 function notificationsView(): string {
   const selectedNotification = notificationRows.find((item) => item.id === selectedNotificationId);
-  if (selectedNotification) return `<section class="notifications-page notification-detail-page"><div class="notifications-heading"><div><span class="eyebrow">LECTURENEX RELEASE NOTES</span><h2>${escapeHtml(selectedNotification.title)}</h2><p>${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeStyle:"short"}).format(new Date(selectedNotification.created_at)))}</p></div></div><article class="notification-release-card"><div class="notification-release-success"><span class="notification-release-icon">${icon("check-circle",30)}</span><span class="eyebrow">RELEASE SUCCESSFULLY PUBLISHED</span><h1>Congratulations!</h1><p>The latest LECTURENEX update is now available in your academic workspace.</p></div><div class="notification-release-body"><h3>What’s included in this update</h3><ul><li>A private Davonium Technologies owner workspace.</li><li>A platform overview with account, course, document, AI and workflow metrics.</li><li>A lecturer feedback inbox for reviewing submitted feedback.</li><li>A direct link to the official LECTURENEX website in Settings.</li><li>Improved owner access verification and interface translations for the new sections.</li></ul><p>${escapeHtml(selectedNotification.body)}</p></div><div class="notification-release-actions"><button type="button" class="button button-primary" data-page="admin">${icon("layout-dashboard",17)} Open owner workspace</button><button type="button" class="button button-secondary" data-action="back-notification-list">Back to notifications</button></div></article></section>`;
+  if (selectedNotification) {
+    const isOwnerRelease = selectedNotification.category === "product" &&
+      currentUser?.email?.trim().toLowerCase() === "davoniumtech@gmail.com";
+    if (isOwnerRelease) return `<section class="notifications-page notification-detail-page"><div class="notifications-heading"><div><span class="eyebrow">LECTURENEX RELEASE NOTES</span><h2>${escapeHtml(selectedNotification.title)}</h2><p>${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeStyle:"short"}).format(new Date(selectedNotification.created_at)))}</p></div></div><article class="notification-release-card"><div class="notification-release-success"><span class="notification-release-icon">${icon("check-circle",30)}</span><span class="eyebrow">RELEASE SUCCESSFULLY PUBLISHED</span><h1>Congratulations!</h1><p>The latest LECTURENEX update is now available in your academic workspace.</p></div><div class="notification-release-body"><h3>What’s included in this update</h3><ul><li>A private Davonium Technologies owner workspace.</li><li>A platform overview with account, course, document, AI and workflow metrics.</li><li>A lecturer feedback inbox for reviewing submitted feedback.</li><li>A direct link to the official LECTURENEX website in Settings.</li><li>Improved owner access verification and interface translations for the new sections.</li></ul><p>${escapeHtml(selectedNotification.body)}</p></div><div class="notification-release-actions"><button type="button" class="button button-primary" data-page="admin">${icon("layout-dashboard",17)} Open owner workspace</button><button type="button" class="button button-secondary" data-action="back-notification-list">Back to notifications</button></div></article></section>`;
+    return `<section class="notifications-page notification-detail-page"><div class="notifications-heading"><div><span class="eyebrow">NOTIFICATION DETAILS</span><h2>${escapeHtml(selectedNotification.title)}</h2><p>${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeStyle:"short"}).format(new Date(selectedNotification.created_at)))}</p></div></div><article class="notification-release-card"><div class="notification-release-body"><p>${escapeHtml(selectedNotification.body)}</p></div><div class="notification-release-actions"><a class="button button-primary" href="${escapeHtml(selectedNotification.action_url || APP_URL)}">Open LECTURENEX</a><button type="button" class="button button-secondary" data-action="back-notification-list">Back to notifications</button></div></article></section>`;
+  }
   return `
     <section class="notifications-page">
       <div class="notifications-heading">
@@ -4516,6 +4521,17 @@ supabase.auth.onAuthStateChange((event, session) => {
   if (event === "SIGNED_OUT") recoveryMode = false;
 
   currentUser = nextUser;
+  if (identityChanged) {
+    // Notifications are account-private. Never carry a previous identity's
+    // rows, selected detail, unread count, or preferences into a new session.
+    notificationRows = [];
+    selectedNotificationId = null;
+    unreadNotifications = 0;
+    notificationsLoading = false;
+    notificationsError = "";
+    notificationPreferencesLoadedFor = null;
+    notificationPreferences = { ...DEFAULT_NOTIFICATION_PREFERENCES };
+  }
   if (currentUser) {
     void initialiseNotificationForegroundListener();
     void refreshNotificationBadge();
@@ -4523,6 +4539,7 @@ supabase.auth.onAuthStateChange((event, session) => {
   } else {
     unreadNotifications = 0;
     notificationRows = [];
+    selectedNotificationId = null;
     notificationPreferencesLoadedFor = null;
   }
   if (identityChanged) {
@@ -4538,6 +4555,7 @@ supabase.auth.onAuthStateChange((event, session) => {
     activeWorkflows = [];
     offlineAccess = Boolean(currentUser && !navigator.onLine);
     render();
+    if (currentUser && page === "notifications") void loadNotificationPage();
   }
 
   if (event === "INITIAL_SESSION") {
