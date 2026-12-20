@@ -1368,3 +1368,55 @@ const backgroundGenerationHintTranslations: Record<Exclude<UiLanguage, "en">, Re
 for (const language of Object.keys(backgroundGenerationHintTranslations) as Array<Exclude<UiLanguage, "en">>) {
   Object.assign(dictionaries[language], backgroundGenerationHintTranslations[language]);
 }
+
+
+const workspaceOfflineNotificationTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  ha: {
+    "Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.": "Amfani ba tare da intanet ba yana ba ka damar karanta bayanan martaba, darussa da ma'ajiya da aka daidaita a ƙarshe, tare da daftarin da aka ajiye a na'ura. Ƙirƙirar AI, gyaran bayanan gajimare da sauye-sauyen asusu suna buƙatar haɗin intanet.",
+    "Your cached profile, courses and library are kept in this browser on this device and are not encrypted by LECTURENEX. Sign out on shared devices; signing out clears those cached workspace items. Signing out also clears the offline drafts stored in this browser, so another person using the device cannot see them.": "Ana adana bayanan martabarka, darussanka da ma'ajiyarka a wannan burauza da na'ura, kuma LECTURENEX ba ta ɓoye su ba. Ka fita daga asusu a na'urorin da ake rabawa; fita zai share waɗannan bayanan aiki da aka adana. Fita zai kuma share daftarin da aka ajiye a wannan burauza domin wani mai amfani da na'urar kada ya gan su.",
+    "A LECTURENEX update": "Sabuntawar LECTURENEX",
+    "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "An fitar da sabon sigar LECTURENEX. Buɗe keɓaɓɓen wurin aikin mai shi don duba sabbin gyare-gyare.",
+    "LECTURENEX has been updated": "An sabunta LECTURENEX",
+    "A new LECTURENEX release is available. Open your academic workspace to explore the latest improvements.": "An fitar da sabon sigar LECTURENEX. Buɗe wurin aikinka na ilimi don ganin sabbin gyare-gyare.",
+    "What’s included in this update": "Abubuwan da wannan sabuntawa ta ƙunsa"
+  },
+  ar: {
+    "Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.": "يتيح لك وضع عدم الاتصال قراءة ملفك الشخصي ومقرراتك ومكتبتك التي تمت مزامنتها آخر مرة، إلى جانب المسودات المحفوظة دون اتصال. لا يزال إنشاء المحتوى بالذكاء الاصطناعي وتعديل البيانات السحابية وتغييرات الحساب تتطلب اتصالاً بالإنترنت.",
+    "Your cached profile, courses and library are kept in this browser on this device and are not encrypted by LECTURENEX. Sign out on shared devices; signing out clears those cached workspace items. Signing out also clears the offline drafts stored in this browser, so another person using the device cannot see them.": "يُحتفظ بنسخة ملفك الشخصي ومقرراتك ومكتبتك المخزنة مؤقتاً في هذا المتصفح على هذا الجهاز، ولا يقوم LECTURENEX بتشفيرها. سجّل الخروج على الأجهزة المشتركة؛ فسيؤدي تسجيل الخروج إلى حذف عناصر مساحة العمل المخزنة مؤقتاً. كما يحذف المسودات المحفوظة دون اتصال في هذا المتصفح حتى لا يتمكن مستخدم آخر للجهاز من رؤيتها.",
+    "A LECTURENEX update": "تحديث من LECTURENEX",
+    "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "يتوفر إصدار جديد من مساحة عمل LECTURENEX. افتح مساحة عمل المالك الخاصة لمراجعة أحدث التحسينات.",
+    "LECTURENEX has been updated": "تم تحديث LECTURENEX",
+    "A new LECTURENEX release is available. Open your academic workspace to explore the latest improvements.": "يتوفر إصدار جديد من LECTURENEX. افتح مساحة عملك الأكاديمية للاطلاع على أحدث التحسينات.",
+    "What’s included in this update": "ما الذي يتضمنه هذا التحديث؟"
+  },
+  es: {
+    "Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.": "El acceso sin conexión permite consultar tu perfil, tus cursos y tu biblioteca sincronizados por última vez, además de los borradores sin conexión. La generación con IA, las ediciones en la nube y los cambios de cuenta siguen requiriendo conexión a Internet.",
+    "Your cached profile, courses and library are kept in this browser on this device and are not encrypted by LECTURENEX. Sign out on shared devices; signing out clears those cached workspace items. Signing out also clears the offline drafts stored in this browser, so another person using the device cannot see them.": "La copia en caché de tu perfil, tus cursos y tu biblioteca se conserva en este navegador y dispositivo, y LECTURENEX no la cifra. Cierra sesión en dispositivos compartidos; al hacerlo se eliminan esos elementos almacenados del espacio de trabajo. También se borran los borradores sin conexión guardados en este navegador para que otra persona que use el dispositivo no pueda verlos.",
+    "A LECTURENEX update": "Una actualización de LECTURENEX",
+    "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "Hay una nueva versión del espacio de trabajo de LECTURENEX. Abre el espacio privado del propietario para revisar las últimas mejoras.",
+    "LECTURENEX has been updated": "LECTURENEX se ha actualizado",
+    "A new LECTURENEX release is available. Open your academic workspace to explore the latest improvements.": "Hay una nueva versión de LECTURENEX. Abre tu espacio de trabajo académico para conocer las últimas mejoras.",
+    "What’s included in this update": "Qué incluye esta actualización"
+  },
+  fr: {
+    "Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.": "L’accès hors ligne permet de consulter votre profil, vos cours et votre bibliothèque lors de leur dernière synchronisation, ainsi que vos brouillons hors ligne. La génération par IA, les modifications dans le cloud et les changements de compte nécessitent toujours une connexion Internet.",
+    "Your cached profile, courses and library are kept in this browser on this device and are not encrypted by LECTURENEX. Sign out on shared devices; signing out clears those cached workspace items. Signing out also clears the offline drafts stored in this browser, so another person using the device cannot see them.": "La copie en cache de votre profil, de vos cours et de votre bibliothèque est conservée dans ce navigateur sur cet appareil et n’est pas chiffrée par LECTURENEX. Déconnectez-vous des appareils partagés : cette action efface les éléments de l’espace de travail mis en cache. Elle supprime également les brouillons hors ligne enregistrés dans ce navigateur afin qu’un autre utilisateur de l’appareil ne puisse pas les consulter.",
+    "A LECTURENEX update": "Une mise à jour de LECTURENEX",
+    "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "Une nouvelle version de l’espace de travail LECTURENEX est disponible. Ouvrez l’espace privé du propriétaire pour consulter les dernières améliorations.",
+    "LECTURENEX has been updated": "LECTURENEX a été mis à jour",
+    "A new LECTURENEX release is available. Open your academic workspace to explore the latest improvements.": "Une nouvelle version de LECTURENEX est disponible. Ouvrez votre espace de travail académique pour découvrir les dernières améliorations.",
+    "What’s included in this update": "Contenu de cette mise à jour"
+  },
+  zh: {
+    "Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.": "离线访问支持查看上次同步的个人资料、课程和资料库，以及离线草稿。AI 生成、云端编辑和账户更改仍需要互联网连接。",
+    "Your cached profile, courses and library are kept in this browser on this device and are not encrypted by LECTURENEX. Sign out on shared devices; signing out clears those cached workspace items. Signing out also clears the offline drafts stored in this browser, so another person using the device cannot see them.": "缓存的个人资料、课程和资料库保存在此设备的此浏览器中，LECTURENEX 不会对其加密。请在共享设备上退出登录；退出登录会清除这些缓存的工作区内容，也会清除保存在此浏览器中的离线草稿，防止其他设备使用者查看。",
+    "A LECTURENEX update": "LECTURENEX 更新",
+    "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "LECTURENEX 工作区发布了新版本。打开专属所有者工作区，查看最新改进。",
+    "LECTURENEX has been updated": "LECTURENEX 已更新",
+    "A new LECTURENEX release is available. Open your academic workspace to explore the latest improvements.": "LECTURENEX 发布了新版本。打开你的学术工作区，了解最新改进。",
+    "What’s included in this update": "本次更新内容"
+  }
+};
+for (const language of Object.keys(workspaceOfflineNotificationTranslations) as Array<Exclude<UiLanguage, "en">>) {
+  Object.assign(dictionaries[language], workspaceOfflineNotificationTranslations[language]);
+}
