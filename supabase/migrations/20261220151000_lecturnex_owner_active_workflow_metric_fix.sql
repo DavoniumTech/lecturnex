@@ -13,11 +13,11 @@ begin
     raise exception 'administrator_access_required' using errcode = '42501';
   end if;
   select jsonb_build_object(
-    'users_total', (select count(*) from auth.users),
+    'users_total', (select count(*) from auth.users where email_confirmed_at is not null),
     'courses_total', (select count(*) from public.courses),
     'documents_total', (select count(*) from public.generated_documents),
-    'ai_generations_total', (select count(*) from public.ai_generation_events),
-    'ai_generations_7d', (select count(*) from public.ai_generation_events where created_at >= pg_catalog.now() - interval '7 days'),
+    'ai_generations_total', (select count(*) from public.ai_generation_events where status = 'succeeded'),
+    'ai_generations_7d', (select count(*) from public.ai_generation_events where status = 'succeeded' and created_at >= pg_catalog.now() - interval '7 days'),
     'feedback_total', (select count(*) from public.lecturer_feedback),
     'feedback_new', (select count(*) from public.lecturer_feedback where status = 'new'),
     'workflows_total', (select count(*) from public.academic_workflows),
