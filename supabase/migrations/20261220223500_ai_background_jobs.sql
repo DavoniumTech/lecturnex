@@ -28,6 +28,7 @@ create index if not exists ai_background_jobs_pending_idx
 alter table public.ai_background_jobs enable row level security;
 revoke all on public.ai_background_jobs from public, anon, authenticated;
 grant select, insert on public.ai_background_jobs to authenticated;
+grant all on table public.ai_background_jobs to service_role;
 
 drop policy if exists ai_background_jobs_select_own on public.ai_background_jobs;
 create policy ai_background_jobs_select_own
