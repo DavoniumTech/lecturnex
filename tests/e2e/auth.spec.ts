@@ -793,6 +793,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   }, { token: fakeToken, uid: userId });
 
   await page.reload();
+  await page.getByRole("button", { name: /Continue/ }).click();
   await expect(page.locator('[data-onboarding-step="1"]')).toBeVisible();
 
   await page.locator("#on-name").fill("Dawud Aminu");
@@ -813,11 +814,14 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.locator("#on-secondary-disciplines").fill("Public Policy, International Relations");
   await page.getByLabel("Undergraduate — Year 2").check();
   await page.getByLabel("Postgraduate Diploma").check();
-  await page.getByLabel("Prepare lecture notes and teaching materials").check();
-  await page.getByLabel("Create tests, examinations and question banks").check();
   await page.getByRole("button", { name: /Continue/ }).click();
 
   await expect(page.locator('[data-onboarding-step="4"]')).toBeVisible();
+  await page.locator('[data-onboarding-step="4"] label.selection-row').filter({ hasText: "Prepare lecture notes and teaching materials" }).click();
+  await page.locator('[data-onboarding-step="4"] label.selection-row').filter({ hasText: "Create tests, examinations and question banks" }).click();
+  await page.getByRole("button", { name: /Continue/ }).click();
+
+  await expect(page.locator('[data-onboarding-step="5"]')).toBeVisible();
   await page.locator("#on-language").selectOption("en");
   await expect(page.locator("#on-country option")).toHaveCount(250);
   await expect(page.locator("#on-country option[value='Nigeria']")).toContainText("🇳🇬 Nigeria");
@@ -1385,7 +1389,7 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await expect(page.locator(".context-help-card")).toBeVisible();
   await page.locator('[data-action="dismiss-context-help"]').click();
   await expect(page.locator(".context-help-card")).toHaveCount(0);
-  await page.locator('[data-page="settings"]').first().click();
+  await page.locator('[data-page="settings"]:visible').first().click();
   await expect(page.locator(".settings-guidance-card")).toBeVisible();
   await page.locator(".settings-guidance-card").click();
   await expect(page.locator(".guide-replay-actions")).toBeVisible();
@@ -1399,20 +1403,17 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await expect(page.getByRole("heading", { name: "Plans, usage and account limits" })).toBeVisible();
   await page.getByRole("button", { name: /My AI allowance/ }).click();
   await expect(page.getByRole("heading", { name: "My AI allowance" })).toBeVisible();
-  await expect(page.locator(".usage-card")).toContainText("3");
+  await expect(page.locator(".usage-card").first()).toContainText("3");
   await expect(page.locator(".usage-next-credit")).toContainText("Next credit unlocks in");
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("button", { name: /View all plans/ }).click();
   await expect(page.getByRole("heading", { name: "Compare plans" })).toBeVisible();
-  await expect(page.locator(".usage-plan-card")).toHaveCount(1);
-  await expect(page.locator(".usage-plan-card")).toContainText("Free access is available now.");
-  await page.locator('[data-action="usage-plan-next"]').click();
-  await expect(page.locator(".usage-plan-card")).toContainText("Pro");
+  await expect(page.locator(".usage-plan-card")).toHaveCount(2);
+  await expect(page.locator(".usage-plan-card").first()).toContainText("Free");
+  await expect(page.locator(".usage-plan-card").first()).toContainText("Free access is available now.");
+  await expect(page.locator(".usage-plan-card").last()).toContainText("Pro");
   await expect(page.locator(".usage-pricing-note")).toContainText("Paid checkout is not active yet.");
-  await expect(page.locator('[data-action="usage-plan-next"]')).toBeDisabled();
-  await expect(page.locator(".usage-plan-card")).not.toContainText("Extended Pro");
-  await page.locator('[data-action="usage-plan-prev"]').click();
-  await expect(page.locator(".usage-plan-card")).toContainText("Free");
+  await expect(page.locator(".usage-plan-card").last()).not.toContainText("Extended Pro");
 });
 
 
@@ -1492,12 +1493,12 @@ test("guidance lives in Settings and uses distinct self-dismissing assistant car
   expect(application).toContain("}, 10000);");
   expect(application).toContain("contextHelpStartTimer");
   expect(application).toContain("contextHelpReady");
-  expect(application).toContain("}, 2600);");
+  expect(application).toContain("}, 2000);");
   expect(application).toContain("}, 10000);");
   expect(application).toContain("}, 2000);");
   expect(styles).toContain("welcomeStarFloat");
   expect(styles).toContain("animation-duration:10s");
-  expect(styles).toContain("animation-duration:3s");
+  expect(styles).toContain("animation-duration:10s");
   expect(styles).toContain(".first-visit-welcome::after,.context-help-card::after");
   expect(styles).toContain("@keyframes guidanceAutoDismiss");
   expect(styles).toContain(".context-help-card,.first-visit-welcome{pointer-events:none}");
@@ -1514,4 +1515,150 @@ test("service-worker update shows a full-screen animated success hand-off", () =
   expect(pwa).toContain('classList.add("is-leaving")');
   expect(styles).toContain(".lecturenex-update-success{position:fixed;inset:0");
   expect(styles).toContain("@keyframes updateCheckDraw");
+});
+
+test("official website and owner workspace entry are present in Settings and translated", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const translations = readFileSync("src/lib/i18n.ts", "utf8");
+  const migration = readFileSync("supabase/migrations/20261220150000_lecturnex_owner_admin_and_overview.sql", "utf8");
+  expect(application).toContain('href="https://www.lecturenex.davoniumtech.com/"');
+  expect(application).toContain('currentUser?.email?.toLowerCase() === "davoniumtech@gmail.com"');
+  expect(application).toContain('data-page="admin"');
+  expect(application).toContain('get_lecturnex_admin_overview');
+  expect(translations).toContain("websiteSettingsTranslations");
+  expect(migration).toContain("new.email_confirmed_at is not null");
+  expect(migration).toContain("is_lecturnex_owner");
+  expect(migration).toContain("revoke all on function public.get_lecturnex_admin_overview() from public, anon");
+});
+
+test("owner workspace and website settings have complete translated labels", () => {
+  const requiredStrings = [
+    "LECTURENEX website",
+    "Explore the official product website and updates",
+    "Visit the official LECTURENEX website",
+    "Davonium Technologies owner workspace",
+    "Private platform overview and lecturer feedback",
+    "Owner workspace",
+    "Platform activity and lecturer feedback, in one private place.",
+    "Refresh data",
+    "Registered accounts",
+    "Courses created",
+    "Saved academic documents",
+    "AI generations",
+    "AI generations · 7 days",
+    "Active academic workflows",
+    "LECTURER VOICE",
+    "Feedback inbox",
+    "submissions recorded",
+    "awaiting review"
+  ];
+  for (const language of UI_LANGUAGES) {
+    const missing = getMissingUiTranslations(requiredStrings, language.value);
+    expect(missing, "Missing owner-workspace translations for " + language.value + ": " + missing.join(" | ")).toEqual([]);
+  }
+});
+
+test("settings, support and privacy screens have translations for all interface languages", () => {
+  const requiredStrings = [
+    "Your identity, institution and teaching context.",
+    "Choose a comfortable visual style and readable text size.",
+    "Review your account, privacy information and sign-in controls.",
+    "Understand what remains available when your connection is interrupted.",
+    "Share feedback with the LECTURENEX team or get help using your academic workspace.",
+    "Choose which LECTURENEX updates you receive and where they appear.",
+    "Your name, institution, discipline and teaching context",
+    "Credit balance, current plan and feature limits",
+    "Theme, ten accent colours and readable text sizes",
+    "Privacy notice, terms and account access",
+    "Last-synced profile, courses, library and offline notes",
+    "Send feedback or get help with LECTURENEX",
+    "In-app alerts, browser push and notification preferences",
+    "Support and feedback",
+    "Notification preferences",
+    "Choose the updates that matter to your academic work.",
+    "In-app notifications",
+    "Outside-app push notifications",
+    "Billing and subscription",
+    "Account and security",
+    "Academic work",
+    "Academic engagement reminders",
+    "Product announcements",
+    "Weekly digest",
+    "Read privacy notice",
+    "Read terms of service",
+    "Cookies and browser storage",
+    "Send feedback",
+    "Feedback type",
+    "Product feedback",
+    "Report a problem",
+    "Share your experience",
+    "Plans or billing question",
+    "How useful is LECTURENEX?",
+    "Choose a rating",
+    "Not useful yet",
+    "Needs improvement",
+    "Fair",
+    "Very useful",
+    "Excellent",
+    "Subject",
+    "A short description",
+    "Your feedback",
+    "What happened? What were you trying to do? What should we improve?",
+    "Please do not include student names, confidential records, passwords or private examination material.",
+    "Send feedback",
+    "How to use LECTURENEX",
+    "A simple guide to your academic workspace.",
+    "Complete your academic profile.",
+    "Create or open a course.",
+    "Choose a task in Create.",
+    "Select your generation language.",
+    "Review every AI draft.",
+    "Continue an academic workflow.",
+    "Manage your library.",
+    "Work offline when needed."
+  ];
+  for (const language of UI_LANGUAGES) {
+    const missing = getMissingUiTranslations(requiredStrings, language.value);
+    expect(missing, "Missing Settings translations for " + language.value + ": " + missing.join(" | ")).toEqual([]);
+  }
+});
+
+test("Plans and AI usage screens have translations for every interface language", () => {
+  const requiredStrings = [
+    "Explore the academic workspace and build a consistent teaching workflow.",
+    "For lecturers who prepare academic material regularly throughout the week.",
+    "Every plan can use all six application-interface languages: English, Hausa, Arabic, Spanish, French and Chinese. Free AI generation is in English. Pro unlocks the other supported AI generation languages, including Yoruba and Igbo, across lesson plans, lecture notes, assessments and all other academic tasks.",
+    "Can I upgrade to Pro now?",
+    "AI credit usage",
+    "successful generations used",
+    "English AI generation",
+    "All supported AI generation languages",
+    "Free access is available now.",
+    "Paid activation is not available yet.",
+    "Compare Free and Pro together on one page.",
+    "Review your credits, plan and workspace limits.",
+    "Saved courses in your workspace.",
+    "Maximum documents stored at one time; this does not reset.",
+    "Approximate saved text and structured content, not PDF/PPT exports.",
+    "Workflows currently in progress.",
+    "Maximum questions in one generated paper.",
+    "Presentation slides",
+    "Maximum slides in one generated deck.",
+    "The plan currently assigned to your account.",
+    "Compare Free and Pro together. Scroll this page to review every feature and limit.",
+    "Choose a question to read a focused answer.",
+    "Account guidance and plan information.",
+    "Usage has not synced",
+    "Your full allowance is available",
+    "Checking next unlock…",
+    "credits remaining",
+    "Next credit unlocks in",
+    "Refresh allowance",
+    "Each successful AI generation uses one credit. The allowance rolls over request by request.",
+    "Account capacity limits are separate from your rolling AI credit allowance."
+  ];
+  for (const language of UI_LANGUAGES) {
+    const missing = getMissingUiTranslations(requiredStrings, language.value);
+    expect(missing, "Missing usage translations for " + language.value + ": " + missing.join(" | ")).toEqual([]);
+  }
 });
