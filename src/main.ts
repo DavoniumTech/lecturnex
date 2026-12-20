@@ -1809,6 +1809,16 @@ async function loadNotificationPage(): Promise<void> {
 }
 function notificationsView(): string {
   const selectedNotification = notificationRows.find((item) => item.id === selectedNotificationId);
+  const notificationIcon = (category: string): string => {
+    if (category === "product") return "sparkles";
+    if (category === "billing") return "credit-card";
+    if (category === "academic") return "graduation-cap";
+    if (category === "security") return "shield-check";
+    if (category === "engagement") return "lightbulb";
+    return "bell";
+  };
+  const notificationTone = (category: string): string =>
+    category.toLowerCase().replace(/[^a-z0-9_-]/g, "") || "system";
   if (selectedNotification) {
     const isOwnerRelease = selectedNotification.category === "product" &&
       currentUser?.email?.trim().toLowerCase() === "davoniumtech@gmail.com";
@@ -1816,17 +1826,18 @@ function notificationsView(): string {
     return `<section class="notifications-page notification-detail-page"><div class="notifications-heading"><div><span class="eyebrow">NOTIFICATION DETAILS</span><h2>${escapeHtml(selectedNotification.title)}</h2><p>${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeStyle:"short"}).format(new Date(selectedNotification.created_at)))}</p></div></div><article class="notification-release-card"><div class="notification-release-body"><p>${escapeHtml(selectedNotification.body)}</p></div><div class="notification-release-actions"><a class="button button-primary" href="${escapeHtml(selectedNotification.action_url || APP_URL)}">Open LECTURENEX</a><button type="button" class="button button-secondary" data-action="back-notification-list">Back to notifications</button></div></article></section>`;
   }
   return `
-    <section class="notifications-page">
-      <div class="notifications-heading">
-        <div><span class="eyebrow">YOUR WORKSPACE UPDATES</span><h2>Notifications</h2><p>Important academic, account and service updates in one place.</p></div>
+    <section class="notifications-page notifications-page-enhanced">
+      <div class="notifications-heading notifications-heading-enhanced">
+        <div class="notifications-heading-copy"><span class="eyebrow">YOUR WORKSPACE UPDATES</span><h2>Notifications</h2><p>Important academic, account and service updates in one place.</p></div>
+        <div class="notifications-heading-decoration" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span><i></i></div>
         ${unreadNotifications > 0 ? '<button type="button" class="button button-secondary" data-action="mark-all-notifications-read">Mark all as read</button>' : ""}
       </div>
       ${notificationsError ? `<div class="notice notice-error" role="alert">${escapeHtml(notificationsError)}</div>` : ""}
       ${notificationsLoading && !notificationRows.length ? '<div class="loading-line">Loading notifications…</div>' : ""}
       ${!notificationsLoading && !notificationsError && !notificationRows.length ? `<div class="notifications-empty"><span class="settings-symbol">${icon("bell",24)}</span><h3>You are all caught up</h3><p>When something important happens in your Lecturenex workspace, it will appear here.</p><button type="button" class="button button-secondary" data-page="settings">Notification settings</button></div>` : ""}
       <div class="notification-list" aria-live="polite" aria-relevant="additions removals">
-        ${notificationRows.map((item) => `<article class="notification-item ${item.read_at ? "is-read" : "is-unread"}">
-          <span class="notification-item-dot" aria-hidden="true"></span>
+        ${notificationRows.map((item) => `<article class="notification-item notification-item-enhanced notification-tone-${notificationTone(item.category)} ${item.read_at ? "is-read" : "is-unread"}">
+          <span class="notification-item-symbol" aria-hidden="true">${icon(notificationIcon(item.category),20)}<i>✦</i></span>
           <button type="button" class="notification-item-open" data-action="open-notification" data-id="${escapeHtml(item.id)}">
             <span class="notification-item-copy"><span class="notification-item-meta">${escapeHtml(item.category)} · ${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.created_at)))}</span><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.body)}</span></span>
             ${icon("chevron",17)}
