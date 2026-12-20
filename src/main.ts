@@ -55,6 +55,8 @@ let courses: Course[] = [];
 let documents: AcademicDocument[] = [];
 let page: Page = window.location.pathname.replace(/\/+$/, "") === "/admin" ? "admin" : "home";
 type AdminFeedbackRow = { id:string; feedback_type:string; rating:number|null; subject:string; message:string; page_key:string; status:string; created_at:string };
+type AdminOverview = { users_total:number; courses_total:number; documents_total:number; ai_generations_total:number; ai_generations_7d:number; feedback_total:number; feedback_new:number; workflows_total:number; workflows_active:number };
+let adminOverview: AdminOverview | null = null;
 let adminAccessStatus: "idle" | "loading" | "allowed" | "denied" | "error" = "idle";
 let adminFeedbackRows: AdminFeedbackRow[] = [];
 let adminFeedbackError = "";
@@ -706,11 +708,16 @@ async function loadAdminFeedback(): Promise<void> {
       adminFeedbackRows = [];
       return;
     }
-    const { data, error } = await supabase.from("lecturer_feedback")
-      .select("id,feedback_type,rating,subject,message,page_key,status,created_at")
-      .order("created_at", { ascending: false }).limit(250);
-    if (error) throw error;
-    adminFeedbackRows = (data || []) as AdminFeedbackRow[];
+    const [feedbackResult, overviewResult] = await Promise.all([
+      supabase.from("lecturer_feedback")
+        .select("id,feedback_type,rating,subject,message,page_key,status,created_at")
+        .order("created_at", { ascending: false }).limit(250),
+      supabase.rpc("get_lecturnex_admin_overview"),
+    ]);
+    if (feedbackResult.error) throw feedbackResult.error;
+    if (overviewResult.error) throw overviewResult.error;
+    adminFeedbackRows = (feedbackResult.data || []) as AdminFeedbackRow[];
+    adminOverview = overviewResult.data as AdminOverview;
     adminAccessStatus = "allowed";
   } catch (error) {
     adminAccessStatus = "error";
@@ -723,7 +730,7 @@ function adminView(): string {
   if (adminAccessStatus === "loading" || adminAccessStatus === "idle") return `<main class="admin-screen"><div class="admin-loading"><span class="spinner"></span><p>Verifying administrator access…</p></div></main>`;
   if (adminAccessStatus === "denied") return `<main class="admin-screen"><section class="admin-access-card"><span class="eyebrow">LECTURENEX · RESTRICTED</span><h1>Administrator access required</h1><p>This account is not authorised to view lecturer feedback.</p><button class="button button-secondary" data-action="signout">Sign out</button></section></main>`;
   if (adminAccessStatus === "error") return `<main class="admin-screen"><section class="admin-access-card"><span class="eyebrow">FEEDBACK INBOX</span><h1>We couldn't load feedback</h1><p>${escapeHtml(adminFeedbackError || "Please try again.")}</p><button class="button button-primary" data-action="admin-refresh">Try again</button></section></main>`;
-  return `<main class="admin-screen"><header class="admin-header"><div><span class="eyebrow">LECTURENEX · DAVONIUM TECHNOLOGIES</span><h1>Feedback inbox</h1><p>Lecturer feedback submitted through the application.</p></div><div class="admin-header-actions"><span class="admin-count">${adminFeedbackRows.length} recent ${adminFeedbackRows.length === 1 ? "submission" : "submissions"}</span><button class="button button-secondary" data-action="admin-refresh">Refresh</button><button class="button button-secondary" data-action="signout">Sign out</button></div></header><section class="admin-feedback-list" aria-label="Submitted feedback">${adminFeedbackRows.length ? adminFeedbackRows.map((item) => `<article class="admin-feedback-card"><div class="admin-feedback-top"><span class="admin-feedback-type">${escapeHtml(item.feedback_type.replaceAll("_"," "))}</span><time datetime="${escapeHtml(item.created_at)}">${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.created_at)))}</time></div><h2>${escapeHtml(item.subject)}</h2><p class="admin-feedback-message">${escapeHtml(item.message)}</p><div class="admin-feedback-meta"><span>${item.rating === null ? "No rating" : `Rating: ${item.rating}/5`}</span><span>Screen: ${escapeHtml(item.page_key)}</span><span>Status: ${escapeHtml(item.status)}</span></div></article>`).join("") : `<div class="admin-empty"><span>${icon("inbox",30)}</span><h2>No feedback yet</h2><p>New submissions will appear here after lecturers send feedback.</p></div>`}</section><footer class="admin-footer">Private administrator area · Feedback content is visible only to authorised administrators.</footer></main>`;
+  return `<main class="admin-screen"><header class="admin-header"><div><span class="eyebrow">LECTURENEX · DAVONIUM TECHNOLOGIES</span><h1>Owner workspace</h1><p>Platform activity and lecturer feedback, in one private place.</p></div><div class="admin-header-actions"><span class="admin-count">${adminOverview?.feedback_new || 0} new feedback</span><button class="button button-secondary" data-action="admin-refresh">Refresh data</button><button class="button button-secondary" data-action="signout">Sign out</button></div></header><section class="admin-metric-grid" aria-label="Platform overview">${[["Registered accounts",adminOverview?.users_total || 0],["Courses created",adminOverview?.courses_total || 0],["Saved academic documents",adminOverview?.documents_total || 0],["AI generations",adminOverview?.ai_generations_total || 0],["AI generations · 7 days",adminOverview?.ai_generations_7d || 0],["Active academic workflows",adminOverview?.workflows_active || 0]].map(([label,value]) => `<article class="admin-metric-card"><span>${label}</span><strong>${Number(value).toLocaleString()}</strong></article>`).join("")}</section><section class="admin-section-heading"><div><span class="eyebrow">LECTURER VOICE</span><h2>Feedback inbox</h2><p>${adminOverview?.feedback_total || 0} submissions recorded · ${adminOverview?.feedback_new || 0} awaiting review</p></div></section><section class="admin-feedback-list" aria-label="Submitted feedback">${adminFeedbackRows.length ? adminFeedbackRows.map((item) => `<article class="admin-feedback-card"><div class="admin-feedback-top"><span class="admin-feedback-type">${escapeHtml(item.feedback_type.replaceAll("_"," "))}</span><time datetime="${escapeHtml(item.created_at)}">${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.created_at)))}</time></div><h2>${escapeHtml(item.subject)}</h2><p class="admin-feedback-message">${escapeHtml(item.message)}</p><div class="admin-feedback-meta"><span>${item.rating === null ? "No rating" : `Rating: ${item.rating}/5`}</span><span>Screen: ${escapeHtml(item.page_key)}</span><span>Status: ${escapeHtml(item.status)}</span></div></article>`).join("") : `<div class="admin-empty"><span>${icon("inbox",30)}</span><h2>No feedback yet</h2><p>New submissions will appear here after lecturers send feedback.</p></div>`}</section><footer class="admin-footer">Private owner workspace · Aggregate platform metrics and feedback are visible only to the verified owner account.</footer></main>`;
 }
 
 function homeView() {
