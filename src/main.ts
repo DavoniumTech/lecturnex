@@ -1762,10 +1762,17 @@ function guideView(): string {
 }
 
 async function refreshNotificationBadge(): Promise<void> {
-  if (!currentUser || !navigator.onLine) { unreadNotifications = 0; updateNotificationBell(); return; }
-  try { unreadNotifications = await unreadNotificationCount(); }
-  catch (error) { console.warn("Notification badge could not refresh:", error); }
-  updateNotificationBell();
+  const requestedUserId = currentUser?.id;
+  if (!requestedUserId || !navigator.onLine) { unreadNotifications = 0; updateNotificationBell(); return; }
+  try {
+    const latestCount = await unreadNotificationCount();
+    // A request started for a previous session must never paint its badge on the next account.
+    if (currentUser?.id !== requestedUserId) return;
+    unreadNotifications = latestCount;
+  } catch (error) {
+    if (currentUser?.id === requestedUserId) console.warn("Notification badge could not refresh:", error);
+  }
+  if (currentUser?.id === requestedUserId) updateNotificationBell();
 }
 function updateNotificationBell(): void {
   const bell = document.querySelector<HTMLButtonElement>(".notification-bell");
@@ -1782,29 +1789,42 @@ function updateNotificationBell(): void {
 }
 async function loadNotificationPreferencesForUser(userId: string): Promise<void> {
   try {
-    notificationPreferences = await loadNotificationPreferences(userId);
+    const preferences = await loadNotificationPreferences(userId);
+    // Preference reads can finish after an account switch; discard stale results.
+    if (currentUser?.id !== userId) return;
+    notificationPreferences = preferences;
     notificationPreferencesLoadedFor = userId;
-    if (notificationPreferences.push_enabled && typeof Notification !== "undefined" &&
+    if (preferences.push_enabled && typeof Notification !== "undefined" &&
         Notification.permission === "granted" && navigator.onLine) {
-      // Re-register the current token silently on a returning device; no token copying or manual support is needed.
       void enablePushNotifications(userId).catch((error) => console.warn("Push device token refresh failed:", error));
     }
-    render(); // Refresh the shell so the opt-in toast can appear on every signed-in page.
-  } catch (error) { console.warn("Notification preferences could not load:", error); }
+    render();
+  } catch (error) {
+    if (currentUser?.id === userId) console.warn("Notification preferences could not load:", error);
+  }
 }
 async function loadNotificationPage(): Promise<void> {
-  if (!currentUser) return;
-  localStorage.setItem(`lecturenex:notification-invite-eligible:${currentUser.id}`, "1");
+  const requestedUserId = currentUser?.id;
+  if (!requestedUserId) return;
+  localStorage.setItem(`lecturenex:notification-invite-eligible:${requestedUserId}`, "1");
   notificationsLoading = true; notificationsError = "";
   render();
   try {
-    notificationRows = await listNotifications(50);
+    const rows = await listNotifications(50);
+    // RLS protects the database, while this identity check protects the UI from
+    // a late response belonging to the account that was signed in previously.
+    if (currentUser?.id !== requestedUserId) return;
+    notificationRows = rows;
     await refreshNotificationBadge();
   } catch (error) {
-    notificationsError = error instanceof Error ? error.message : "Could not load notifications.";
+    if (currentUser?.id === requestedUserId) {
+      notificationsError = error instanceof Error ? error.message : "Could not load notifications.";
+    }
   } finally {
-    notificationsLoading = false;
-    if (page === "notifications") render();
+    if (currentUser?.id === requestedUserId) {
+      notificationsLoading = false;
+      if (page === "notifications") render();
+    }
   }
 }
 function notificationsView(): string {
