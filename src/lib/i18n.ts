@@ -1332,7 +1332,13 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "Acknowledge update": "Tabbatar da karɓar sabuntawa",
     "Dismiss notification": "Yi watsi da sanarwar",
     "Update acknowledged.": "An tabbatar da karɓar sabuntawa.",
-    "Could not acknowledge this update.": "Ba a iya tabbatar da karɓar wannan sabuntawa ba."
+    "Could not acknowledge this update.": "Ba a iya tabbatar da karɓar wannan sabuntawa ba.",
+    "product": "samfur",
+    "billing": "biyan kuɗi",
+    "academic": "ilimi",
+    "security": "tsaro",
+    "engagement": "hulɗa",
+    "system": "tsarin"
   },
   "ar": {
     "Course workspace not found": "لم يتم العثور على مساحة عمل المقرر",
@@ -1468,7 +1474,13 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "Acknowledge update": "تأكيد الاطلاع على التحديث",
     "Dismiss notification": "تجاهل الإشعار",
     "Update acknowledged.": "تم تأكيد الاطلاع على التحديث.",
-    "Could not acknowledge this update.": "تعذر تأكيد الاطلاع على هذا التحديث."
+    "Could not acknowledge this update.": "تعذر تأكيد الاطلاع على هذا التحديث.",
+    "product": "المنتج",
+    "billing": "الفوترة",
+    "academic": "أكاديمي",
+    "security": "الأمان",
+    "engagement": "التفاعل",
+    "system": "النظام"
   },
   "es": {
     "Course workspace not found": "No se encontró el espacio de trabajo del curso",
@@ -1604,7 +1616,13 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "Acknowledge update": "Confirmar actualización",
     "Dismiss notification": "Descartar notificación",
     "Update acknowledged.": "Actualización confirmada.",
-    "Could not acknowledge this update.": "No se pudo confirmar esta actualización."
+    "Could not acknowledge this update.": "No se pudo confirmar esta actualización.",
+    "product": "producto",
+    "billing": "facturación",
+    "academic": "académico",
+    "security": "seguridad",
+    "engagement": "participación",
+    "system": "sistema"
   },
   "fr": {
     "Course workspace not found": "Espace de cours introuvable",
@@ -1740,7 +1758,13 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "Acknowledge update": "Confirmer la mise à jour",
     "Dismiss notification": "Ignorer la notification",
     "Update acknowledged.": "Mise à jour confirmée.",
-    "Could not acknowledge this update.": "Impossible de confirmer cette mise à jour."
+    "Could not acknowledge this update.": "Impossible de confirmer cette mise à jour.",
+    "product": "produit",
+    "billing": "facturation",
+    "academic": "universitaire",
+    "security": "sécurité",
+    "engagement": "engagement",
+    "system": "système"
   },
   "zh": {
     "Course workspace not found": "未找到课程工作区",
@@ -1876,7 +1900,13 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "Acknowledge update": "确认已查看更新",
     "Dismiss notification": "关闭通知",
     "Update acknowledged.": "已确认查看更新。",
-    "Could not acknowledge this update.": "无法确认已查看此更新。"
+    "Could not acknowledge this update.": "无法确认已查看此更新。",
+    "product": "产品",
+    "billing": "账单",
+    "academic": "学术",
+    "security": "安全",
+    "engagement": "互动",
+    "system": "系统"
   }
 };
 for (const language of Object.keys(workspaceSectionTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], workspaceSectionTranslations[language]);
