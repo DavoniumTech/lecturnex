@@ -2965,7 +2965,7 @@ document.addEventListener("keydown", (event) => {
     menu.removeAttribute("open");
     // Explicitly restore keyboard focus after the native details toggle settles.
     window.setTimeout(() => {
-      if (summary?.isConnected) summary.focus({ preventScroll: true });
+      if (summary?.isConnected) summary.focus({ preventScroll: true }, true);
     }, 0);
     return;
   }
