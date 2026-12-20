@@ -1112,4 +1112,25 @@ zh: {
 };
 for (const language of Object.keys(academicCredentialTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], academicCredentialTranslations[language]);
 
+
+
+const authJourneyEdgeCases: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+ha: {
+"YOUR ACADEMIC WORK":"AIKIN ILIMINKA","MAKE YOUR WORKSPACE YOURS":"KEƁANCE WURIN AIKINKA","Faculty / school":"Sashen ilimi / makaranta","e.g. Public Policy, International Relations":"misali: Manufofin Jama'a, Hulɗar Ƙasashe"
+},
+ar: {
+"YOUR ACADEMIC WORK":"عملك الأكاديمي","MAKE YOUR WORKSPACE YOURS":"خصص مساحة عملك","Faculty / school":"الكلية / المدرسة","e.g. Public Policy, International Relations":"مثال: السياسات العامة والعلاقات الدولية"
+},
+es: {
+"YOUR ACADEMIC WORK":"TU TRABAJO ACADÉMICO","MAKE YOUR WORKSPACE YOURS":"PERSONALIZA TU ESPACIO DE TRABAJO","Faculty / school":"Facultad / escuela","e.g. Public Policy, International Relations":"p. ej., políticas públicas, relaciones internacionales"
+},
+fr: {
+"YOUR ACADEMIC WORK":"VOTRE TRAVAIL ACADÉMIQUE","MAKE YOUR WORKSPACE YOURS":"PERSONNALISEZ VOTRE ESPACE DE TRAVAIL","Faculty / school":"Faculté / école","e.g. Public Policy, International Relations":"ex. : politiques publiques, relations internationales"
+},
+zh: {
+"YOUR ACADEMIC WORK":"您的学术工作","MAKE YOUR WORKSPACE YOURS":"个性化您的工作空间","Faculty / school":"院系／学校","e.g. Public Policy, International Relations":"例如：公共政策、国际关系"
+}
+};
+for (const language of Object.keys(authJourneyEdgeCases) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], authJourneyEdgeCases[language]);
+
 for (const language of Object.keys(authJourneyRemainder) as Array<Exclude<UiLanguage,"en">>) Object.assign(dictionaries[language], authJourneyRemainder[language]);
