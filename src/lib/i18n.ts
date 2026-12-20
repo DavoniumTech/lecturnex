@@ -1091,4 +1091,25 @@ zh: {
 };
 for (const language of Object.keys(authJourneySmallFixes) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], authJourneySmallFixes[language]);
 
+
+
+const academicCredentialTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+ha: {
+"Doctor of Education (EdD)":"Digirin ilimi (EdD)","Doctor of Business Administration (DBA)":"Digirin gudanar da kasuwanci (DBA)","Doctor of Law (LLD)":"Digirin shari'a (LLD)","Doctor of Letters (DLitt)":"Digirin adabi (DLitt)","Master's degree (MA / MSc / MBA / MEd / LLM)":"Digiri na biyu (MA / MSc / MBA / MEd / LLM)","Bachelor's degree (BA / BSc / BEd / LLB)":"Digiri na farko (BA / BSc / BEd / LLB)","National Diploma":"Difloma ta ƙasa","Professional qualification":"Takardar shaidar ƙwarewar sana'a","Mr.":"Malam","Mrs.":"Madam","Ms.":"Ms.","Mx.":"Mx."
+},
+ar: {
+"Doctor of Education (EdD)":"دكتوراه في التربية (EdD)","Doctor of Business Administration (DBA)":"دكتوراه في إدارة الأعمال (DBA)","Doctor of Law (LLD)":"دكتوراه في القانون (LLD)","Doctor of Letters (DLitt)":"دكتوراه في الآداب (DLitt)","Master's degree (MA / MSc / MBA / MEd / LLM)":"درجة الماجستير (MA / MSc / MBA / MEd / LLM)","Bachelor's degree (BA / BSc / BEd / LLB)":"درجة البكالوريوس (BA / BSc / BEd / LLB)","National Diploma":"دبلوم وطني","Professional qualification":"مؤهل مهني","Mr.":"السيد","Mrs.":"السيدة","Ms.":"الآنسة","Mx.":"Mx."
+},
+es: {
+"Doctor of Education (EdD)":"Doctorado en Educación (EdD)","Doctor of Business Administration (DBA)":"Doctorado en Administración de Empresas (DBA)","Doctor of Law (LLD)":"Doctorado en Derecho (LLD)","Doctor of Letters (DLitt)":"Doctorado en Letras (DLitt)","Master's degree (MA / MSc / MBA / MEd / LLM)":"Título de máster (MA / MSc / MBA / MEd / LLM)","Bachelor's degree (BA / BSc / BEd / LLB)":"Título de grado (BA / BSc / BEd / LLB)","National Diploma":"Diploma nacional","Professional qualification":"Titulación profesional","Mr.":"Sr.","Mrs.":"Sra.","Ms.":"Sra.","Mx.":"Mx."
+},
+fr: {
+"Doctor of Education (EdD)":"Doctorat en sciences de l’éducation (EdD)","Doctor of Business Administration (DBA)":"Doctorat en administration des affaires (DBA)","Doctor of Law (LLD)":"Doctorat en droit (LLD)","Doctor of Letters (DLitt)":"Doctorat ès lettres (DLitt)","Master's degree (MA / MSc / MBA / MEd / LLM)":"Diplôme de master (MA / MSc / MBA / MEd / LLM)","Bachelor's degree (BA / BSc / BEd / LLB)":"Licence (BA / BSc / BEd / LLB)","National Diploma":"Diplôme national","Professional qualification":"Qualification professionnelle","Mr.":"M.","Mrs.":"Mme","Ms.":"Mme","Mx.":"Mx."
+},
+zh: {
+"Doctor of Education (EdD)":"教育学博士（EdD）","Doctor of Business Administration (DBA)":"工商管理博士（DBA）","Doctor of Law (LLD)":"法学博士（LLD）","Doctor of Letters (DLitt)":"文学博士（DLitt）","Master's degree (MA / MSc / MBA / MEd / LLM)":"硕士学位（MA / MSc / MBA / MEd / LLM）","Bachelor's degree (BA / BSc / BEd / LLB)":"学士学位（BA / BSc / BEd / LLB）","National Diploma":"国家文凭","Professional qualification":"职业资格","Mr.":"先生","Mrs.":"女士","Ms.":"女士","Mx.":"Mx."
+}
+};
+for (const language of Object.keys(academicCredentialTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], academicCredentialTranslations[language]);
+
 for (const language of Object.keys(authJourneyRemainder) as Array<Exclude<UiLanguage,"en">>) Object.assign(dictionaries[language], authJourneyRemainder[language]);
