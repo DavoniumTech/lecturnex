@@ -796,8 +796,11 @@ function homeView() {
     </section>`;
 }
 
+function documentTypeLabel(documentType: string): string {
+  return translateUiText(documentType.replaceAll("_", " "), uiLanguage);
+}
 function documentRow(document: AcademicDocument) {
-  const type = document.document_type.replaceAll("_", " ");
+  const type = documentTypeLabel(document.document_type);
   return `
     <button type="button" class="document-row" data-action="open-document" data-id="${document.id}">
       <span class="document-type-icon">${icon(document.document_type.includes("exam") || document.document_type.includes("assessment") ? "clipboard" : "file", 19)}</span>
@@ -1030,7 +1033,7 @@ function sourceDocumentsView(doc: AcademicDocument) {
     typeof (source as Record<string, unknown>).title === "string" &&
     typeof (source as Record<string, unknown>).document_type === "string") : [];
   if (!sources.length) return "";
-  return `<section class="document-sources"><h3>Course materials used</h3><p>This draft was prepared using documents selected from the same course:</p><ul>${sources.map((source) => `<li><strong>${escapeHtml(source.title)}</strong><span>${escapeHtml(source.document_type.replaceAll("_", " "))}</span></li>`).join("")}</ul></section>`;
+  return `<section class="document-sources"><h3>Course materials used</h3><p>This draft was prepared using documents selected from the same course:</p><ul>${sources.map((source) => `<li><strong>${escapeHtml(source.title)}</strong><span>${escapeHtml(documentTypeLabel(source.document_type))}</span></li>`).join("")}</ul></section>`;
 }
 
 function libraryView() {
@@ -1038,7 +1041,7 @@ function libraryView() {
     return `
       <section class="document-detail">
         <div class="detail-toolbar"><button class="icon-button back-icon-button" type="button" data-action="back-library" aria-label="Back to library" title="Back to library">${icon("arrow-left", 18)}</button><div class="detail-toolbar-actions"><details class="document-actions-menu"><summary aria-label="More document actions" title="More actions">${icon("more-horizontal", 21)}</summary><div class="document-actions-popover" role="menu" aria-label="Document actions"><button type="button" role="menuitem" data-action="edit-document" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("notebook-pen", 16)} Edit</button><button type="button" role="menuitem" data-action="delete-document" class="danger-menu-item" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("trash-2", 16)} Delete</button><button type="button" role="menuitem" data-action="download-document">${icon("download", 16)} Export and download</button></div></details></div></div>
-        <div class="document-detail-header"><span class="eyebrow">${escapeHtml(selectedDocument.document_type.replaceAll("_", " "))} · ${dateLabel(selectedDocument.created_at)}</span><h2>${escapeHtml(selectedDocument.title)}</h2><span class="saved-pill">${icon("check", 14)} Saved to My Library</span></div>
+        <div class="document-detail-header"><span class="eyebrow">${escapeHtml(documentTypeLabel(selectedDocument.document_type))} · ${dateLabel(selectedDocument.created_at)}</span><h2>${escapeHtml(selectedDocument.title)}</h2><span class="saved-pill">${icon("check", 14)} Saved to My Library</span></div>
         ${!editingDocument ? (() => { const nextSteps: Record<string,{task:string;heading:string;copy:string;label:string}> = { research_summary:{task:"lesson_plan",heading:"Continue your research",copy:"Turn this saved research into a structured lesson plan.",label:"Create lesson plan"}, course_outline:{task:"lesson_plan",heading:"Build from this course outline",copy:"Use this outline to prepare a structured lesson plan.",label:"Create lesson plan"}, lesson_plan:{task:"lecture_notes",heading:"Continue your teaching workflow",copy:"Expand this lesson plan into detailed lecture notes.",label:"Create lecture notes"}, lecture_notes:{task:"exam_questions",heading:"Prepare an assessment",copy:"Build assessment questions from these lecture notes.",label:"Create assessment"}, exam_questions:{task:"marking_guide",heading:"Complete the assessment",copy:"Prepare a structured marking guide for this assessment.",label:"Create marking guide"} }; const next = nextSteps[selectedDocument.document_type]; return next ? `<section class="research-follow-on"><div><strong>${next.heading}</strong><p>${next.copy}</p></div><button type="button" class="button button-primary" data-action="workflow-next" data-task="${next.task}">${icon("sparkles",16)} ${next.label}</button></section>` : ""; })() : ""}
         ${editingDocument ? `<form id="document-edit-form" class="document-edit-form"><label class="field-label" for="edit-document-title">Document title</label><input class="form-control" id="edit-document-title" name="title" required maxlength="180" value="${escapeHtml(selectedDocument.title)}"/><label class="field-label" for="edit-document-content">Your document</label><textarea class="form-control textarea document-editor" id="edit-document-content" name="content_markdown" required rows="20">${escapeHtml(selectedDocument.content_markdown)}</textarea><p class="field-help">You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.</p><div class="modal-actions"><button type="button" class="button button-secondary" data-action="cancel-document-edit">Cancel</button><button type="submit" class="button button-primary" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save changes"}</button></div></form>` : `<article class="markdown-content document-reading" dir="auto">${markdownToHtml(selectedDocument.content_markdown)}</article>${sourceDocumentsView(selectedDocument)}`}
       </section>`;
