@@ -3336,6 +3336,7 @@ app.addEventListener("click", async (event) => {
     setNotice(accountUsage.available ? "Your AI allowance has been refreshed." : "We could not refresh your AI allowance. Check your connection and try again.", accountUsage.available ? "success" : "error");
   } else if (action === "signout") {
     const signedOutId = currentUser?.id;
+    if (signedOutId) await releaseCurrentPushRegistration(signedOutId);
     // Clear the offline identity marker before Supabase emits SIGNED_OUT,
     // so an intentional logout can never be mistaken for a lost connection.
     localStorage.removeItem(LAST_SIGNED_IN_USER_KEY);
@@ -4584,7 +4585,7 @@ supabase.auth.onAuthStateChange((event, session) => {
       if (previousUserId && previousUserId !== nextUserId) {
         // A browser push token must not remain attached to the account that just signed out.
         // Release it first, then let the next account register this device if its own preference allows.
-        void releaseCurrentPushRegistration().finally(() => {
+        void releaseCurrentPushRegistration(previousUserId).finally(() => {
           if (currentUser?.id === nextUserId) void loadNotificationPreferencesForUser(nextUserId);
         });
       } else {
