@@ -1731,7 +1731,7 @@ test("notification details never expose the owner workspace to another account a
 
 test("My Courses, Library, Offline Drafts, Settings and Notifications have six-language core coverage", () => {
   const requiredStrings = [
-    "Your courses", "Each course has its own workspace for research, lesson plans, lecture notes and assessments.", "courses used on your current plan.", "STEP 1 OF 4", "STEP 2 OF 4", "STEP 3 OF 4", "STEP 4 OF 4", "STEP 1 OF 5", "STEP 2 OF 5", "STEP 3 OF 5", "STEP 4 OF 5", "STEP 5 OF 5",
+    "Your courses", "Each course has its own workspace for research, lesson plans, lecture notes and assessments.", "courses used on your current plan.", "STEP 1 OF 4", "STEP 2 OF 4", "STEP 3 OF 4", "STEP 4 OF 4", "STEP 1 OF 5", "STEP 2 OF 5", "STEP 3 OF 5", "STEP 4 OF 5", "STEP 5 OF 5", "research summary", "lesson plan", "lecture notes", "exam questions", "marking guide", "course outline", "presentation deck",
     "Course workspace not found", "Back to My Courses", "Add your first course", "Open course workspace",
     "SUGGESTED STARTING POINTS", "Everything you've saved", "Return to a teaching document or continue developing an idea.",
     "Search your saved work...", "Your library is empty", "Create your first document", "Saved to My Library",
