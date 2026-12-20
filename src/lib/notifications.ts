@@ -101,27 +101,15 @@ export async function enablePushNotifications(userId: string): Promise<void> {
   startForegroundNotifications(messaging);
 }
 
-export async function releasePushDeviceForAccount(userId: string): Promise<void> {
-  // Push registrations belong to a user, not to whoever next signs in on this browser.
-  // Disable only this browser's token; do not change the account-wide push preference.
+export async function releaseCurrentPushRegistration(): Promise<void> {
+  // Firebase tokens are browser-device scoped. Remove the previous account's
+  // local registration before a new account is allowed to register this device.
+  // Account-wide push preferences remain unchanged.
   if (typeof Notification === "undefined" || Notification.permission !== "granted" ||
-      !("serviceWorker" in navigator) || !navigator.onLine) return;
+      !("serviceWorker" in navigator)) return;
   try {
-    const messaging = await getSupportedMessaging();
-    const registration = await navigator.serviceWorker.ready;
-    const token = await getToken(messaging, {
-      vapidKey: VAPID_PUBLIC_KEY,
-      serviceWorkerRegistration: registration,
-    });
-    if (!token) return;
-    const { error } = await supabase.from("push_devices")
-      .update({ enabled: false, last_seen_at: new Date().toISOString() })
-      .eq("owner_user_id", userId)
-      .eq("fcm_token", token)
-      .eq("enabled", true);
-    if (error) throw new Error(error.message);
+    if (await isSupported()) await unregister(getMessaging(firebaseApp));
   } catch (error) {
-    // The in-app notification identity guard remains effective even if push cleanup is unavailable.
     console.warn("Previous account's browser push registration could not be released:", error);
   }
 }
