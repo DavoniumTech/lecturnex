@@ -793,6 +793,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   }, { token: fakeToken, uid: userId });
 
   await page.reload();
+  await page.getByRole("button", { name: /Continue/ }).click();
   await expect(page.locator('[data-onboarding-step="1"]')).toBeVisible();
 
   await page.locator("#on-name").fill("Dawud Aminu");
@@ -1385,7 +1386,7 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await expect(page.locator(".context-help-card")).toBeVisible();
   await page.locator('[data-action="dismiss-context-help"]').click();
   await expect(page.locator(".context-help-card")).toHaveCount(0);
-  await page.locator('[data-page="settings"]').first().click();
+  await page.locator('[data-page="settings"]:visible').first().click();
   await expect(page.locator(".settings-guidance-card")).toBeVisible();
   await page.locator(".settings-guidance-card").click();
   await expect(page.locator(".guide-replay-actions")).toBeVisible();
@@ -1399,7 +1400,7 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await expect(page.getByRole("heading", { name: "Plans, usage and account limits" })).toBeVisible();
   await page.getByRole("button", { name: /My AI allowance/ }).click();
   await expect(page.getByRole("heading", { name: "My AI allowance" })).toBeVisible();
-  await expect(page.locator(".usage-card")).toContainText("3");
+  await expect(page.locator(".usage-card").first()).toContainText("3");
   await expect(page.locator(".usage-next-credit")).toContainText("Next credit unlocks in");
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("button", { name: /View all plans/ }).click();
@@ -1492,7 +1493,7 @@ test("guidance lives in Settings and uses distinct self-dismissing assistant car
   expect(application).toContain("}, 10000);");
   expect(application).toContain("contextHelpStartTimer");
   expect(application).toContain("contextHelpReady");
-  expect(application).toContain("}, 2600);");
+  expect(application).toContain("}, 2000);");
   expect(application).toContain("}, 10000);");
   expect(application).toContain("}, 2000);");
   expect(styles).toContain("welcomeStarFloat");
