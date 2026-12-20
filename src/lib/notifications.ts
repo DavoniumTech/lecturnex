@@ -101,6 +101,26 @@ export async function enablePushNotifications(userId: string): Promise<void> {
   startForegroundNotifications(messaging);
 }
 
+export async function detachCurrentPushDevice(userId: string): Promise<void> {
+  if (!userId || typeof Notification === "undefined" || Notification.permission !== "granted" || !("serviceWorker" in navigator)) return;
+  try {
+    const messaging = await getSupportedMessaging();
+    const registration = await navigator.serviceWorker.ready;
+    const token = await getToken(messaging, { vapidKey: VAPID_PUBLIC_KEY, serviceWorkerRegistration: registration });
+    if (!token) return;
+    // Disable only this browser's token before the account signs out. Do not change
+    // the lecturer's preference or disable their other registered devices.
+    const { error } = await supabase.from("push_devices")
+      .update({ enabled: false, last_seen_at: new Date().toISOString() })
+      .eq("owner_user_id", userId)
+      .eq("fcm_token", token)
+      .eq("enabled", true);
+    if (error) throw new Error(error.message);
+  } catch (error) {
+    console.warn("The current device push registration could not be detached before sign-out:", error);
+  }
+}
+
 export async function disablePushNotifications(userId: string): Promise<void> {
   // Disable every device for this account without trying to create a new registration.
   // This also works for new users who untick the default-on preference before granting browser permission.
