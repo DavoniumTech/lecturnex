@@ -764,7 +764,7 @@ function homeView() {
       <div class="welcome-copy">
         <div class="welcome-greeting-row">
           <div class="welcome-greeting"><strong>${escapeHtml(lecturerGreeting(profile, uiLanguage))}</strong><span class="wave" aria-hidden="true">✦</span></div>
-          <button type="button" class="plan-badge plan-${visiblePlanKey}" data-action="open-current-plan" aria-label="View your ${currentPlanName} plan"><span class="plan-medal" aria-hidden="true">${icon("award",13)}</span><span class="plan-badge-name">${currentPlanName} PLAN</span><span class="plan-badge-chevron">${icon("chevron",11)}</span></button>
+          <button type="button" class="plan-badge plan-${visiblePlanKey}" data-action="open-current-plan" aria-label="${translateUiText(`View your ${currentPlanName} plan`,uiLanguage)}"><span class="plan-medal" aria-hidden="true">${icon("award",13)}</span><span class="plan-badge-name">${translateUiText(`${currentPlanName} PLAN`,uiLanguage)}</span><span class="plan-badge-chevron">${icon("chevron",11)}</span></button>
         </div>
         <h2>Your academic work, <span>in one place.</span></h2>
         <p>Pick up where you left off or start something new.</p>
@@ -1898,7 +1898,7 @@ function contextualHelpMarkup(): string {
   const progress = steps.map((item, index) => `<span class="${index === contextHelpStep ? "is-active" : ""}"></span>`).join("");
   return `<aside class="context-help-card ${step.position}" data-help-key="home" role="status" aria-live="polite" aria-label="Homepage guidance">
     <span class="context-help-icon">${icon("sparkles",19)}</span>
-    <div class="context-help-copy"><span class="context-tour-count">A QUICK TOUR · ${step.number} OF 03</span><strong>${step.title}</strong><p>${step.body}</p><div class="context-tour-progress" aria-hidden="true">${progress}</div></div>
+    <div class="context-help-copy"><span class="context-tour-count">${translateUiText("A QUICK TOUR",uiLanguage)} · ${step.number} ${translateUiText("OF 03",uiLanguage)}</span><strong>${step.title}</strong><p>${step.body}</p><div class="context-tour-progress" aria-hidden="true">${progress}</div></div>
     <button type="button" class="context-help-dismiss" data-action="dismiss-context-help" data-help-key="home" aria-label="Skip the remaining tips" title="Skip the remaining tips">Skip tour <span aria-hidden="true">→</span></button>
   </aside>`;
 }
