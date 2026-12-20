@@ -1515,3 +1515,17 @@ test("service-worker update shows a full-screen animated success hand-off", () =
   expect(styles).toContain(".lecturenex-update-success{position:fixed;inset:0");
   expect(styles).toContain("@keyframes updateCheckDraw");
 });
+
+test("official website and owner workspace entry are present in Settings and translated", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const translations = readFileSync("src/lib/i18n.ts", "utf8");
+  const migration = readFileSync("supabase/migrations/20261220150000_lecturnex_owner_admin_and_overview.sql", "utf8");
+  expect(application).toContain('href="https://www.lecturenex.davoniumtech.com/"');
+  expect(application).toContain('currentUser?.email?.toLowerCase() === "davoniumtech@gmail.com"');
+  expect(application).toContain('data-page="admin"');
+  expect(application).toContain('get_lecturnex_admin_overview');
+  expect(translations).toContain("websiteSettingsTranslations");
+  expect(migration).toContain("new.email_confirmed_at is not null");
+  expect(migration).toContain("is_lecturnex_owner");
+  expect(migration).toContain("revoke all on function public.get_lecturnex_admin_overview() from public, anon");
+});
