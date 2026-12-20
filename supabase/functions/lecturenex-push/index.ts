@@ -171,7 +171,7 @@ Deno.serve(async (req: Request) => {
     }
     const body = await req.json().catch(() => ({}));
     const action = String(body?.action || "");
-    if (!["test", "event", "system_event"].includes(action)) return reply({ error: "unsupported_action" }, 400);
+    if (!["test", "event", "system_event", "release_device"].includes(action)) return reply({ error: "unsupported_action" }, 400);
     if (action === "system_event" && !isSystemCall) return reply({ error: "forbidden" }, 403);
     if (action !== "system_event" && isSystemCall) return reply({ error: "forbidden" }, 403);
 
@@ -187,6 +187,41 @@ Deno.serve(async (req: Request) => {
     } else {
       userId = String(body.userId || "");
       if (!/^[0-9a-f-]{36}$/i.test(userId)) return reply({ error: "invalid_user_id" }, 400);
+    }
+
+    if (action === "release_device") {
+      const previousUserId = String(body.previousUserId || "");
+      const fcmToken = String(body.fcmToken || "");
+      const clientDeviceId = String(body.clientDeviceId || "");
+      const validUserId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(previousUserId);
+      const validDeviceId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientDeviceId);
+      const validToken = fcmToken.length >= 20 && fcmToken.length <= 4096;
+      if (!validUserId || (!validDeviceId && !validToken)) {
+        return reply({ error: "invalid_device_release_request" }, 400);
+      }
+      // Detach every token created by this browser profile, including rotated
+      // Firebase tokens, plus the exact current token for older rows.
+      if (validDeviceId) {
+        const { error: deviceError } = await admin.from("push_devices")
+          .delete()
+          .eq("owner_user_id", previousUserId)
+          .eq("client_device_id", clientDeviceId);
+        if (deviceError) {
+          console.error("Previous account browser devices could not be detached:", deviceError.message);
+          return reply({ error: "device_release_failed" }, 500);
+        }
+      }
+      if (validToken) {
+        const { error: tokenError } = await admin.from("push_devices")
+          .delete()
+          .eq("owner_user_id", previousUserId)
+          .eq("fcm_token", fcmToken);
+        if (tokenError) {
+          console.error("Previous account push token could not be detached:", tokenError.message);
+          return reply({ error: "device_release_failed" }, 500);
+        }
+      }
+      return reply({ success: true, released: true });
     }
 
     const { data: prefs, error: prefsError } = await admin.from("notification_preferences")

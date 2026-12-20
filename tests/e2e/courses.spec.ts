@@ -44,6 +44,7 @@ test.beforeEach(async ({ page }) => {
   }, makeSession());
 
   let savedCourse: Record<string, unknown> | null = null;
+  let savedDocument: Record<string, unknown> | null = null;
   const profile = {
     id: USER_ID,
     full_name: "Test Lecturer",
@@ -106,7 +107,18 @@ test.beforeEach(async ({ page }) => {
     }
 
     if (resource === "generated_documents" && request.method() === "GET") {
-      await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+      const accept = request.headers()["accept"] || "";
+      const payload = accept.includes("application/vnd.pgrst.object+json")
+        ? (savedDocument || {})
+        : (savedDocument ? [savedDocument] : []);
+      await route.fulfill({ status: 200, contentType: accept.includes("application/vnd.pgrst.object+json") ? "application/vnd.pgrst.object+json" : "application/json", body: JSON.stringify(payload) });
+      return;
+    }
+
+    if (resource === "ai_background_jobs" && request.method() === "GET") {
+      const accept = request.headers()["accept"] || "";
+      const job = { status: "completed", document_id: "d0c00000-1111-4abc-8def-123456789abc", safe_error_code: null };
+      await route.fulfill({ status: 200, contentType: accept.includes("application/vnd.pgrst.object+json") ? "application/vnd.pgrst.object+json" : "application/json", body: JSON.stringify(accept.includes("application/vnd.pgrst.object+json") ? job : [job]) });
       return;
     }
 
@@ -151,6 +163,36 @@ test.beforeEach(async ({ page }) => {
     }
 
     await route.continue();
+  });
+
+  await page.route(`${SUPABASE_HOST}/functions/v1/lecturenex-ai-background`, async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({
+        status: 200,
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "POST, OPTIONS",
+          "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+        },
+        body: "ok",
+      });
+      return;
+    }
+    if (route.request().method() !== "POST") return route.continue();
+    savedDocument = {
+      id: "d0c00000-1111-4abc-8def-123456789abc",
+      title: "Foundations of Political Theory",
+      document_type: "lecture_notes",
+      content_markdown: "# Foundations of Political Theory\\n\\nA saved background-generation test document.",
+      structured_content: {},
+      status: "complete",
+      created_at: new Date().toISOString(),
+    };
+    await route.fulfill({
+      status: 202,
+      contentType: "application/json",
+      body: JSON.stringify({ success: true, jobId: "b0c00000-1111-4abc-8def-123456789abc", status: "queued" }),
+    });
   });
 
   await page.goto("/");
@@ -343,4 +385,31 @@ test("workspace navigation uses separate app screens without document-level scro
   await expect(page.getByRole("heading", { name: "Everything you've saved" })).toBeVisible();
   await page.locator('[data-page="settings"]:visible').first().click();
   await expect(page.locator(".settings-home")).toBeVisible();
+});
+
+test("AI generation is submitted as a background job and the saved result is recovered from its job record", async ({ page }) => {
+  test.setTimeout(45_000);
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.locator('[data-page="create"]:visible').first().click();
+  await expect(page.locator("#generate-form")).toBeVisible();
+  await page.locator("#taskType").selectOption("lecture_notes");
+  await page.locator("#topic").fill("Foundations of Political Theory");
+  await page.locator("#academicLevel").selectOption({ label: "Undergraduate — Year 2" });
+  await page.locator("#targetAudience").fill("Second-year political science students");
+
+  const accepted = page.waitForResponse((response) =>
+    response.url().includes("/functions/v1/lecturenex-ai-background") && response.status() === 202
+  );
+  await page.locator("#generate-form").getByRole("button", { name: /Generate academic work/ }).click();
+  await accepted;
+
+  // Leave the Create page while the server job is still being polled.
+  await page.locator('[data-page="courses"]:visible').first().click();
+  await expect(page.getByRole("heading", { name: "Your courses" })).toBeVisible();
+  await page.waitForTimeout(2500);
+  await page.locator('[data-page="library"]:visible').first().click();
+  await expect(page.getByText("Foundations of Political Theory", { exact: true })).toBeVisible({ timeout: 15_000 });
+  expect(pageErrors).toEqual([]);
 });

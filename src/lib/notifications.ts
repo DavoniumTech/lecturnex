@@ -17,6 +17,17 @@ const firebaseApp = initializeApp({
 
 const VAPID_PUBLIC_KEY = "BAqzLI8f-hx2cgdaQshaeB_NhuahFYPEfexl0cvFb5knIUVQwOz13zwBq9wdy2UirrHw3Fu-K4J0l6RCxY-vDSo";
 
+const BROWSER_DEVICE_ID_KEY = "lecturenex:push-device-id-v1";
+function getBrowserDeviceId(): string {
+  let deviceId = localStorage.getItem(BROWSER_DEVICE_ID_KEY) || "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(deviceId)) {
+    deviceId = crypto.randomUUID();
+    localStorage.setItem(BROWSER_DEVICE_ID_KEY, deviceId);
+  }
+  return deviceId;
+}
+
+
 export type NotificationPreferences = {
   in_app_enabled: boolean;
   push_enabled: boolean;
@@ -71,6 +82,7 @@ async function registerFidAndSave(userId: string, messaging: Messaging, registra
     owner_user_id: userId,
     fcm_token: token,
     fcm_fid: null,
+    client_device_id: getBrowserDeviceId(),
     platform: "web",
     device_label: navigator.userAgent.slice(0, 180),
     enabled: true,
@@ -101,16 +113,42 @@ export async function enablePushNotifications(userId: string): Promise<void> {
   startForegroundNotifications(messaging);
 }
 
-export async function releaseCurrentPushRegistration(): Promise<void> {
-  // Firebase tokens are browser-device scoped. Remove the previous account's
-  // local registration before a new account is allowed to register this device.
-  // Account-wide push preferences remain unchanged.
-  if (typeof Notification === "undefined" || Notification.permission !== "granted" ||
-      !("serviceWorker" in navigator)) return;
+export async function releaseCurrentPushRegistration(previousUserId: string): Promise<void> {
+  if (!previousUserId || typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+  let messaging: Messaging | null = null;
   try {
-    if (await isSupported()) await unregister(getMessaging(firebaseApp));
+    const clientDeviceId = localStorage.getItem(BROWSER_DEVICE_ID_KEY);
+    const hasPushPermission = typeof Notification !== "undefined" && Notification.permission === "granted";
+    // Avoid waiting for a service worker during ordinary sign-out when this
+    // browser has never registered for push notifications.
+    if (!clientDeviceId && !hasPushPermission) return;
+    if (!await isSupported()) return;
+    messaging = getMessaging(firebaseApp);
+    const registration = await navigator.serviceWorker.ready;
+    let token = "";
+    if (hasPushPermission) {
+      token = await getToken(messaging, {
+        vapidKey: VAPID_PUBLIC_KEY,
+        serviceWorkerRegistration: registration,
+      });
+    }
+    if (token || clientDeviceId) {
+      const { data, error } = await supabase.functions.invoke("lecturenex-push", {
+        body: { action: "release_device", previousUserId, clientDeviceId, fcmToken: token || null },
+      });
+      if (error || data?.error) {
+        throw new Error(error?.message || String(data?.error || "device_release_failed"));
+      }
+    }
   } catch (error) {
-    console.warn("Previous account's browser push registration could not be released:", error);
+    console.warn("Previous account's push token could not be detached server-side:", error);
+  } finally {
+    // Revoke the browser's local FCM registration even if the network is down.
+    // The server-side device rows are removed when connectivity is available.
+    if (messaging) {
+      try { await unregister(messaging); }
+      catch (error) { console.warn("The local push registration could not be unregistered:", error); }
+    }
   }
 }
 

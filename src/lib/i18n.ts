@@ -1300,3 +1300,71 @@ fr: {"research summary":"synthèse de recherche","lesson plan":"plan de cours","
 zh: {"research summary":"研究摘要","lesson plan":"教案","lecture notes":"讲义","exam questions":"考试题目","marking guide":"评分指南","course outline":"课程大纲","presentation deck":"演示文稿"}
 };
 for (const language of Object.keys(documentTypeTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], documentTypeTranslations[language]);
+
+
+const backgroundGenerationTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  ha: {
+    "Starting secure background generation…": "Ana fara ƙirƙirar aiki cikin tsaro a bango…",
+    "Task settings are backed up on this device before generation; completed work is saved to your private library.": "Ana adana saitunan aikin a wannan na'ura kafin ƙirƙira; ana ajiye aikin da aka kammala a ɗakin karatu na sirri.",
+    "Automatic task recovery": "Mayar da aikin ta atomatik",
+    "Task settings are backed up on this device before AI generation. If your connection drops, resume them here when you are online. Pasted source text is not included.": "Ana adana saitunan aikin a wannan na'ura kafin AI ta fara. Idan haɗin intanet ya yanke, za ka iya ci gaba da su nan idan ka dawo kan layi. Ba a adana rubutun tushen da ka manna ba.",
+    "Your task settings are safely saved in Offline Drafts and can be resumed later.": "An adana saitunan aikinka cikin aminci a Rubutun da ba sa kan layi, kuma za ka iya ci gaba da su daga baya.",
+    "Your task is still processing on the LECTURENEX server. You can leave the app; a completion notification will arrive when it is ready.": "Aikin naka yana ci gaba a uwar garken LECTURENEX. Za ka iya fita daga manhajar; za a aiko maka da sanarwa idan ya kammala."
+  },
+  ar: {
+    "Starting secure background generation…": "جارٍ بدء الإنشاء الآمن في الخلفية…",
+    "Task settings are backed up on this device before generation; completed work is saved to your private library.": "يتم حفظ نسخة احتياطية من إعدادات المهمة على هذا الجهاز قبل الإنشاء، وتُحفظ الأعمال المكتملة في مكتبتك الخاصة.",
+    "Automatic task recovery": "استعادة المهمة تلقائيًا",
+    "Task settings are backed up on this device before AI generation. If your connection drops, resume them here when you are online. Pasted source text is not included.": "يتم حفظ إعدادات المهمة على هذا الجهاز قبل بدء إنشاء الذكاء الاصطناعي. إذا انقطع الاتصال، يمكنك استئنافها هنا عند عودة الاتصال. لا يتم تضمين النص المصدر الملصق.",
+    "Your task settings are safely saved in Offline Drafts and can be resumed later.": "تم حفظ إعدادات مهمتك بأمان في المسودات دون اتصال، ويمكنك استئنافها لاحقًا.",
+    "Your task is still processing on the LECTURENEX server. You can leave the app; a completion notification will arrive when it is ready.": "لا تزال مهمتك قيد المعالجة على خادم LECTURENEX. يمكنك مغادرة التطبيق؛ وسيصلك إشعار عند اكتمالها."
+  },
+  es: {
+    "Starting secure background generation…": "Iniciando la generación segura en segundo plano…",
+    "Task settings are backed up on this device before generation; completed work is saved to your private library.": "La configuración de la tarea se guarda en este dispositivo antes de generar; el trabajo terminado se guarda en tu biblioteca privada.",
+    "Automatic task recovery": "Recuperación automática de tareas",
+    "Task settings are backed up on this device before AI generation. If your connection drops, resume them here when you are online. Pasted source text is not included.": "La configuración de la tarea se guarda en este dispositivo antes de iniciar la generación con IA. Si pierdes la conexión, puedes retomarla aquí cuando vuelvas a estar en línea. No se incluye el texto fuente pegado.",
+    "Your task settings are safely saved in Offline Drafts and can be resumed later.": "La configuración de tu tarea se ha guardado de forma segura en Borradores sin conexión y podrás retomarla más tarde.",
+    "Your task is still processing on the LECTURENEX server. You can leave the app; a completion notification will arrive when it is ready.": "Tu tarea sigue procesándose en el servidor de LECTURENEX. Puedes salir de la aplicación; recibirás una notificación cuando termine."
+  },
+  fr: {
+    "Starting secure background generation…": "Démarrage de la génération sécurisée en arrière-plan…",
+    "Task settings are backed up on this device before generation; completed work is saved to your private library.": "Les paramètres de la tâche sont sauvegardés sur cet appareil avant la génération ; le travail terminé est enregistré dans votre bibliothèque privée.",
+    "Automatic task recovery": "Récupération automatique des tâches",
+    "Task settings are backed up on this device before AI generation. If your connection drops, resume them here when you are online. Pasted source text is not included.": "Les paramètres de la tâche sont sauvegardés sur cet appareil avant le démarrage de l’IA. Si la connexion est interrompue, reprenez-les ici lorsque vous serez de nouveau en ligne. Le texte source collé n’est pas inclus.",
+    "Your task settings are safely saved in Offline Drafts and can be resumed later.": "Les paramètres de votre tâche sont enregistrés en toute sécurité dans les brouillons hors ligne et pourront être repris plus tard.",
+    "Your task is still processing on the LECTURENEX server. You can leave the app; a completion notification will arrive when it is ready.": "Votre tâche est toujours en cours sur le serveur LECTURENEX. Vous pouvez quitter l’application ; une notification vous sera envoyée lorsqu’elle sera terminée."
+  },
+  zh: {
+    "Starting secure background generation…": "正在安全启动后台生成…",
+    "Task settings are backed up on this device before generation; completed work is saved to your private library.": "生成前会将任务设置备份到此设备；已完成的内容会保存到你的私人资料库。",
+    "Automatic task recovery": "自动恢复任务",
+    "Task settings are backed up on this device before AI generation. If your connection drops, resume them here when you are online. Pasted source text is not included.": "AI 生成开始前，任务设置会备份到此设备。如果网络中断，恢复联网后可在此继续任务。粘贴的源文本不会包含在备份中。",
+    "Your task settings are safely saved in Offline Drafts and can be resumed later.": "你的任务设置已安全保存到离线草稿中，可稍后继续。",
+    "Your task is still processing on the LECTURENEX server. You can leave the app; a completion notification will arrive when it is ready.": "你的任务仍在 LECTURENEX 服务器上处理中。你可以离开应用；任务完成后会收到通知。"
+  }
+};
+for (const language of Object.keys(backgroundGenerationTranslations) as Array<Exclude<UiLanguage, "en">>) {
+  Object.assign(dictionaries[language], backgroundGenerationTranslations[language]);
+}
+
+const backgroundGenerationHintTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  ha: {
+    "Once the server accepts your task, it continues in the background even if you leave the page or close the app. LECTURENEX will notify you when the document is ready. Tasks are subject to the server execution limit; your local recovery copy remains available if one cannot finish.": "Da zarar uwar garken ta karɓi aikinka, zai ci gaba a bango ko da ka bar shafin ko ka rufe manhajar. LECTURENEX za ta sanar da kai idan takardar ta kammala. Ayyuka suna ƙarƙashin iyakar lokacin uwar garken; kwafin ajiyar na'urarka zai kasance idan ba a iya kammala ɗaya ba."
+  },
+  ar: {
+    "Once the server accepts your task, it continues in the background even if you leave the page or close the app. LECTURENEX will notify you when the document is ready. Tasks are subject to the server execution limit; your local recovery copy remains available if one cannot finish.": "بمجرد أن يقبل الخادم مهمتك، سيواصل تنفيذها في الخلفية حتى إذا غادرت الصفحة أو أغلقت التطبيق. سيُعلمك LECTURENEX عند جاهزية المستند. تخضع المهام لحدود وقت تنفيذ الخادم؛ وتظل نسخة الاستعادة المحلية متاحة إذا تعذر إكمال المهمة."
+  },
+  es: {
+    "Once the server accepts your task, it continues in the background even if you leave the page or close the app. LECTURENEX will notify you when the document is ready. Tasks are subject to the server execution limit; your local recovery copy remains available if one cannot finish.": "Una vez que el servidor acepta tu tarea, continúa en segundo plano aunque salgas de la página o cierres la aplicación. LECTURENEX te avisará cuando el documento esté listo. Las tareas están sujetas al límite de ejecución del servidor; tu copia local de recuperación seguirá disponible si alguna no puede terminarse."
+  },
+  fr: {
+    "Once the server accepts your task, it continues in the background even if you leave the page or close the app. LECTURENEX will notify you when the document is ready. Tasks are subject to the server execution limit; your local recovery copy remains available if one cannot finish.": "Une fois votre tâche acceptée par le serveur, elle continue en arrière-plan même si vous quittez la page ou fermez l’application. LECTURENEX vous avertira lorsque le document sera prêt. Les tâches restent soumises à la limite d’exécution du serveur ; votre copie locale de récupération reste disponible si une tâche ne peut pas aboutir."
+  },
+  zh: {
+    "Once the server accepts your task, it continues in the background even if you leave the page or close the app. LECTURENEX will notify you when the document is ready. Tasks are subject to the server execution limit; your local recovery copy remains available if one cannot finish.": "服务器接受任务后，即使你离开页面或关闭应用，任务也会在后台继续运行。文档准备就绪时，LECTURENEX 会向你发送通知。任务受服务器执行时限约束；如果任务未能完成，你仍可使用本地恢复副本。"
+  }
+};
+for (const language of Object.keys(backgroundGenerationHintTranslations) as Array<Exclude<UiLanguage, "en">>) {
+  Object.assign(dictionaries[language], backgroundGenerationHintTranslations[language]);
+}

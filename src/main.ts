@@ -2,7 +2,7 @@ import { supabase } from "./lib/supabase";
 import { APP_URL, COMPANY_URL, PRODUCT_WEBSITE_URL, PRIVACY_EMAIL, SUPABASE_URL } from "./lib/config";
 import { getLegacyHostRedirect } from "./lib/canonicalHost";
 import { createCourse, deleteDocument, getDashboardData, getProfile, listCourses, listDocuments, listLibraryDocuments, saveProfile, setCourseActive, updateCourse, updateDocument } from "./lib/data";
-import { generateAcademicWork } from "./lib/ai";
+import { generateAcademicWorkInBackground } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
 import { getOfflineDrafts, hydrateOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, clearOfflineDrafts, type OfflineDraft, type OfflineTaskPayload } from "./lib/offline";
@@ -1010,8 +1010,8 @@ function createView() {
           <div class="conditional-fields" id="presentation-fields" ${chosen === "presentation_deck" ? "" : "hidden"}><div class="field-row"><div class="field-grow"><label class="field-label" for="slideCount">Number of slides</label><select class="form-control" id="slideCount" name="slideCount">${slideCountOptions.map((count) => `<option value="${count}" ${count > maxSlideCount ? "disabled" : ""} ${count === defaultSlideCount ? "selected" : ""}>${count > maxSlideCount ? "🔒 " : ""}${translateUiText(`${count} slides`, uiLanguage)}${count > maxSlideCount ? ` · Pro` : ""}</option>`).join("")}</select><span class="field-help">${translateUiText(`Your current plan allows up to ${maxSlideCount} slides. 🔒 marks options on a higher plan.`, uiLanguage)}</span></div><div class="field-grow"><label class="field-label" for="presentationStyle">Presentation style</label><select class="form-control" id="presentationStyle" name="presentationStyle"><option value="classic">University professional</option><option value="minimal">Minimal and clean</option><option value="vibrant">Visual and engaging</option></select></div></div><p class="field-help">Each slide includes lecturer-facing presenter notes in the editable PowerPoint. Your institution and lecturer details are added from your academic profile.</p></div>
           <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
           <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>
-          <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Your work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save task offline</button><button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
-          <div class="usage-note">Your ${accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to ${accountUsage.dailyLimit} AI generations in a rolling 24-hour window. A short cooldown also applies between requests.</div>
+          <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Task settings are backed up on this device before generation; completed work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save task offline</button><button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
+          <div class="usage-note">Your ${accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to ${accountUsage.dailyLimit} AI generations in a rolling 24-hour window. A short cooldown also applies between requests.</div>\n          <p class="field-help background-generation-hint">Once the server accepts your task, it continues in the background even if you leave the page or close the app. LECTURENEX will notify you when the document is ready. Tasks are subject to the server execution limit; your local recovery copy remains available if one cannot finish.</p>
         </form>
       </div>
     </section>
@@ -1054,6 +1054,40 @@ function libraryView() {
     ${libraryTotal > LIBRARY_PAGE_SIZE ? `<nav class="library-pagination" aria-label="Library pages"><span>${translateUiText("Page", uiLanguage)} ${libraryPage + 1} ${translateUiText("of", uiLanguage)} ${libraryPages}</span><div><button class="button button-secondary" type="button" data-action="library-page-prev" ${libraryPage <= 0 ? "disabled" : ""}>Previous</button><button class="button button-secondary" type="button" data-action="library-page-next" ${libraryPage + 1 >= libraryPages ? "disabled" : ""}>Next</button></div></nav>` : ""}`;
 }
 
+async function saveTaskRecoveryDraft(form: HTMLFormElement): Promise<OfflineDraft> {
+  const data = new FormData(form);
+  const taskTitle = String(data.get("topic") || "Academic task").trim();
+  const taskPayload: OfflineTaskPayload = {
+    taskType: String(data.get("taskType") || "lecture_notes"),
+    preferredLanguage: String(data.get("preferredLanguage") || profile?.preferred_language || "en"),
+    courseId: String(data.get("courseId") || "") || null,
+    academicLevel: String(data.get("academicLevel") || ""),
+    depth: String(data.get("depth") || "standard"),
+    targetAudience: String(data.get("targetAudience") || ""),
+    questionCount: Number(data.get("questionCount") || 5),
+    totalMarks: Number(data.get("totalMarks") || 100),
+    questionTypes: data.getAll("questionTypes").map(String),
+    difficulty: String(data.get("difficulty") || "intermediate"),
+    durationMinutes: Number(data.get("durationMinutes") || 60),
+    extraContext: String(data.get("extraContext") || ""),
+    sourceDocumentIds: data.getAll("sourceDocumentIds").map(String).slice(0, 5),
+    learningOutcomes: String(data.get("learningOutcomes") || "").split("\n").map((item) => item.trim()).filter(Boolean).slice(0, 8),
+    bloomFocus: String(data.get("bloomFocus") || "balanced") as NonNullable<OfflineTaskPayload["bloomFocus"]>,
+    slideCount: Number(data.get("slideCount") || 8),
+    presentationStyle: String(data.get("presentationStyle") || "classic"),
+  };
+  const taskText = [
+    "Task: " + taskPayload.taskType,
+    "Topic: " + taskTitle,
+    "Student level: " + taskPayload.academicLevel,
+    "Audience: " + taskPayload.targetAudience,
+    "Extra instructions: " + taskPayload.extraContext,
+    "",
+    "Saved locally as a recovery copy. Pasted source text is deliberately not stored in offline task backups.",
+  ].join("\n");
+  return saveOfflineDraft({ title: taskTitle, content: taskText, kind: "task", taskPayload });
+}
+
 function offlineView() {
   offlineDrafts = getOfflineDrafts();
   const offlinePages = Math.max(1, Math.ceil(offlineDrafts.length / OFFLINE_DRAFT_PAGE_SIZE));
@@ -1064,7 +1098,7 @@ function offlineView() {
       <div><span class="eyebrow">PRIVATE · THIS DEVICE ONLY</span><h2>Your offline space</h2><p>A private place for unfinished AI task forms and quick teaching notes you want to continue later.</p></div>
       <div class="offline-page-actions"><span class="offline-status-pill">${navigator.onLine ? translateUiText("Online",uiLanguage) : translateUiText("Offline",uiLanguage)} · ${translateUiText("Saved on this device",uiLanguage)}</span></div>
     </section>
-    <div class="offline-purpose-grid"><article class="offline-purpose-card"><strong>Save a task offline</strong><p>Stores task settings only. Resume later and generate when online. Saving does not use AI credits.</p></article><article class="offline-purpose-card"><strong>Keep quick notes</strong><p>Capture ideas and reminders privately. They do not automatically sync to My Library.</p></article><article class="offline-purpose-card"><strong>My Library is different</strong><p>Completed documents are saved to your account. Previously synced Library items can be read offline; cloud edits need internet.</p></article></div><div class="offline-info"><span>${icon("shield-check", 17)}</span><div><strong>Private local storage</strong><p>Drafts stay in this browser and are not sent to AI. This storage is not encrypted by LECTURENEX. Avoid confidential student records or unpublished examinations. Signing out clears local drafts.</p></div></div>
+    <div class="offline-purpose-grid"><article class="offline-purpose-card"><strong>Automatic task recovery</strong><p>Task settings are backed up on this device before AI generation. If your connection drops, resume them here when you are online. Pasted source text is not included.</p></article><article class="offline-purpose-card"><strong>Keep quick notes</strong><p>Capture ideas and reminders privately. They do not automatically sync to My Library.</p></article><article class="offline-purpose-card"><strong>My Library is different</strong><p>Completed documents are saved to your account. Previously synced Library items can be read offline; cloud edits need internet.</p></article></div><div class="offline-info"><span>${icon("shield-check", 17)}</span><div><strong>Private local storage</strong><p>Drafts stay in this browser and are not sent to AI. This storage is not encrypted by LECTURENEX. Avoid confidential student records or unpublished examinations. Signing out clears local drafts.</p></div></div>
     <section class="offline-editor-card">
       <div class="section-heading"><div><span class="eyebrow">QUICK NOTES</span><h2>Capture an idea</h2></div></div>
       <form id="offline-note-form" class="form-stack">
@@ -3302,6 +3336,7 @@ app.addEventListener("click", async (event) => {
     setNotice(accountUsage.available ? "Your AI allowance has been refreshed." : "We could not refresh your AI allowance. Check your connection and try again.", accountUsage.available ? "success" : "error");
   } else if (action === "signout") {
     const signedOutId = currentUser?.id;
+    if (signedOutId) await releaseCurrentPushRegistration(signedOutId);
     // Clear the offline identity marker before Supabase emits SIGNED_OUT,
     // so an intentional logout can never be mistaken for a lost connection.
     localStorage.removeItem(LAST_SIGNED_IN_USER_KEY);
@@ -3596,38 +3631,8 @@ app.addEventListener("click", async (event) => {
   } else if (action === "save-offline-task") {
     const form = document.querySelector<HTMLFormElement>("#generate-form");
     if (!form) return;
-    const data = new FormData(form);
-    const taskTitle = String(data.get("topic") || "Academic task").trim();
-    const taskPayload: OfflineTaskPayload = {
-      taskType: String(data.get("taskType") || "lecture_notes"),
-      preferredLanguage: String(data.get("preferredLanguage") || profile?.preferred_language || "en"),
-      courseId: String(data.get("courseId") || "") || null,
-      academicLevel: String(data.get("academicLevel") || ""),
-      depth: String(data.get("depth") || "standard"),
-      targetAudience: String(data.get("targetAudience") || ""),
-      questionCount: Number(data.get("questionCount") || 5),
-      totalMarks: Number(data.get("totalMarks") || 100),
-      questionTypes: data.getAll("questionTypes").map(String),
-      difficulty: String(data.get("difficulty") || "intermediate"),
-      durationMinutes: Number(data.get("durationMinutes") || 60),
-      extraContext: String(data.get("extraContext") || ""),
-      sourceDocumentIds: data.getAll("sourceDocumentIds").map(String).slice(0, 5),
-      learningOutcomes: String(data.get("learningOutcomes") || "").split("\n").map((item) => item.trim()).filter(Boolean).slice(0, 8),
-      bloomFocus: String(data.get("bloomFocus") || "balanced") as NonNullable<OfflineTaskPayload["bloomFocus"]>,
-      slideCount: Number(data.get("slideCount") || 8),
-      presentationStyle: String(data.get("presentationStyle") || "classic"),
-    };
-    const taskText = [
-      "Task: " + taskPayload.taskType,
-      "Topic: " + taskTitle,
-      "Student level: " + taskPayload.academicLevel,
-      "Audience: " + taskPayload.targetAudience,
-      "Extra instructions: " + taskPayload.extraContext,
-      "",
-      "Saved locally to resume when online. Pasted source text is deliberately not stored in this offline task backup."
-    ].join("\n");
     try {
-      await saveOfflineDraft({ title: taskTitle, content: taskText, kind: "task", taskPayload });
+      await saveTaskRecoveryDraft(form);
       offlineDraftPage = 0;
       offlineDrafts = getOfflineDrafts();
       setNotice("Your task has been saved on this device and can be resumed later. AI generation and credit use happen only when you generate online.", "success");
@@ -4188,9 +4193,16 @@ app.addEventListener("submit", async (event) => {
     busy = true;
     generatedDocument = null;
     notice = "";
-    setFormPending(form, true, "Preparing your academic work…");
+    setFormPending(form, true, "Starting secure background generation…");
+    let recoveryDraft: OfflineDraft | null = null;
     try {
-      const result = await generateAcademicWork({
+      recoveryDraft = await saveTaskRecoveryDraft(form);
+      offlineDrafts = getOfflineDrafts();
+    } catch (backupError) {
+      console.warn("The local recovery copy could not be saved; generation will still continue:", backupError);
+    }
+    try {
+      const result = await generateAcademicWorkInBackground({
         taskType: String(data.get("taskType")) as GenerateInputTask,
         preferredLanguage: String(data.get("preferredLanguage") || profile?.preferred_language || "en"),
         courseId: String(data.get("courseId") || "") || undefined,
@@ -4212,6 +4224,10 @@ app.addEventListener("submit", async (event) => {
         slideCount: Number(data.get("slideCount") || 8),
         presentationStyle: String(data.get("presentationStyle") || "classic") as "classic" | "minimal" | "vibrant",
       });
+      if (recoveryDraft) {
+        await deleteOfflineDraft(recoveryDraft.id).catch(() => undefined);
+        offlineDrafts = getOfflineDrafts();
+      }
       await refreshAccountUsage(true);
       generatedDocument = {
         id: result.document!.id,
@@ -4230,7 +4246,7 @@ app.addEventListener("submit", async (event) => {
       const completedTask = String(data.get("taskType") || "");
       let workflowPersistenceWarning = "";
       generatedTask = completedTask;
-      generatedResultVisible = true;
+      generatedResultVisible = page === "create";
       if (currentUser) {
         localStorage.setItem(`lecturenex:notification-invite-eligible:${currentUser.id}`, "1");
         localStorage.setItem(`lecturenex:install-invite-eligible:${currentUser.id}`, "1");
@@ -4307,6 +4323,7 @@ app.addEventListener("submit", async (event) => {
       noticeType = workflowPersistenceWarning ? "info" : "success";
     } catch (error) {
       notice = friendlyError(error);
+      if (recoveryDraft) notice += " Your task settings are safely saved in Offline Drafts and can be resumed later.";
       noticeType = "error";
     } finally {
       busy = false;
@@ -4568,7 +4585,7 @@ supabase.auth.onAuthStateChange((event, session) => {
       if (previousUserId && previousUserId !== nextUserId) {
         // A browser push token must not remain attached to the account that just signed out.
         // Release it first, then let the next account register this device if its own preference allows.
-        void releaseCurrentPushRegistration().finally(() => {
+        void releaseCurrentPushRegistration(previousUserId).finally(() => {
           if (currentUser?.id === nextUserId) void loadNotificationPreferencesForUser(nextUserId);
         });
       } else {
@@ -4580,7 +4597,7 @@ supabase.auth.onAuthStateChange((event, session) => {
     notificationRows = [];
     selectedNotificationId = null;
     notificationPreferencesLoadedFor = null;
-    if (previousUserId) void releaseCurrentPushRegistration();
+    if (previousUserId) void releaseCurrentPushRegistration(previousUserId);
   }
   if (identityChanged) {
     exportTarget = null;
