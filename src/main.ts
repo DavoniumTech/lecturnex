@@ -2,7 +2,7 @@ import { supabase } from "./lib/supabase";
 import { APP_URL, COMPANY_URL, PRODUCT_WEBSITE_URL, PRIVACY_EMAIL, SUPABASE_URL } from "./lib/config";
 import { getLegacyHostRedirect } from "./lib/canonicalHost";
 import { createCourse, deleteDocument, getDashboardData, getProfile, listCourses, listDocuments, listLibraryDocuments, saveProfile, setCourseActive, updateCourse, updateDocument } from "./lib/data";
-import { generateAcademicWork } from "./lib/ai";
+import { generateAcademicWorkInBackground } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
 import { getOfflineDrafts, hydrateOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, clearOfflineDrafts, type OfflineDraft, type OfflineTaskPayload } from "./lib/offline";
@@ -4188,9 +4188,9 @@ app.addEventListener("submit", async (event) => {
     busy = true;
     generatedDocument = null;
     notice = "";
-    setFormPending(form, true, "Preparing your academic work…");
+    setFormPending(form, true, "Starting secure background generation…");
     try {
-      const result = await generateAcademicWork({
+      const result = await generateAcademicWorkInBackground({
         taskType: String(data.get("taskType")) as GenerateInputTask,
         preferredLanguage: String(data.get("preferredLanguage") || profile?.preferred_language || "en"),
         courseId: String(data.get("courseId") || "") || undefined,
