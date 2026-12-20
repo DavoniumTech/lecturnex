@@ -422,6 +422,24 @@ test("Create and Offline workflows have translations for every supported interfa
   }
 });
 
+test("private workspace release notifications stay owner-only across account switches", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const notificationClient = readFileSync("src/lib/notifications.ts", "utf8");
+  const releaseNotifier = readFileSync("supabase/functions/lecturenex-release-notify/index.ts", "utf8");
+  const pushFunction = readFileSync("supabase/functions/lecturenex-push/index.ts", "utf8");
+
+  expect(application).toContain("const requestingUserId = currentUser.id;");
+  expect(application).toContain("if (currentUser?.id !== requestingUserId) return;");
+  expect(application).toContain('item.category !== "product" || currentUser?.email?.trim().toLowerCase() === "davoniumtech@gmail.com"');
+  expect(application).toContain("await detachCurrentPushDevice(signedOutId)");
+  expect(application).toContain('data-action="acknowledge-notification"');
+  expect(application).toContain('data-action="delete-notification"');
+  expect(notificationClient).toContain("export async function detachCurrentPushDevice(userId: string)");
+  expect(releaseNotifier).toContain('const ownerEmail = "davoniumtech@gmail.com"');
+  expect(releaseNotifier).toContain("ownerOnly: true");
+  expect(pushFunction).toContain("owner_only_notification");
+});
+
 test("light and dark secondary text meet WCAG AA contrast", async ({ page }) => {
   const readContrast = () => page.evaluate(() => {
     const root = getComputedStyle(document.documentElement);
