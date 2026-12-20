@@ -1351,7 +1351,8 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "Keep growing with LECTURENEX Pro": "Ci gaba da bunƙasa tare da LECTURENEX Pro",
     "A gentle academic reminder": "Tunatarwa mai sauƙi ta ilimi",
     "Your weekly LECTURENEX digest": "Takaitaccen bayani na mako-mako na LECTURENEX",
-    "LECTURENEX notification test": "Gwajin sanarwar LECTURENEX"
+    "LECTURENEX notification test": "Gwajin sanarwar LECTURENEX",
+    "General product announcements only. Private owner workspace releases are delivered only to the verified owner account.": "Sanarwar samfur ta gama-gari kawai. Ana aika sabbin sigogin shafin aikin mai kamfani ga asusun mai kamfani da aka tabbatar kawai."
   },
   "ar": {
     "Course workspace not found": "لم يتم العثور على مساحة عمل المقرر",
@@ -1506,7 +1507,8 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "Keep growing with LECTURENEX Pro": "واصل التطور مع LECTURENEX Pro",
     "A gentle academic reminder": "تذكير أكاديمي لطيف",
     "Your weekly LECTURENEX digest": "ملخص LECTURENEX الأسبوعي",
-    "LECTURENEX notification test": "اختبار إشعارات LECTURENEX"
+    "LECTURENEX notification test": "اختبار إشعارات LECTURENEX",
+    "General product announcements only. Private owner workspace releases are delivered only to the verified owner account.": "إعلانات المنتج العامة فقط. تُرسل إصدارات مساحة عمل المالك الخاصة إلى حساب المالك الموثّق فقط."
   },
   "es": {
     "Course workspace not found": "No se encontró el espacio de trabajo del curso",
@@ -1661,7 +1663,8 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "Keep growing with LECTURENEX Pro": "Sigue creciendo con LECTURENEX Pro",
     "A gentle academic reminder": "Un recordatorio académico amable",
     "Your weekly LECTURENEX digest": "Tu resumen semanal de LECTURENEX",
-    "LECTURENEX notification test": "Prueba de notificación de LECTURENEX"
+    "LECTURENEX notification test": "Prueba de notificación de LECTURENEX",
+    "General product announcements only. Private owner workspace releases are delivered only to the verified owner account.": "Solo anuncios generales del producto. Las versiones privadas del espacio de trabajo del propietario se envían únicamente a la cuenta verificada del propietario."
   },
   "fr": {
     "Course workspace not found": "Espace de cours introuvable",
@@ -1816,7 +1819,8 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "Keep growing with LECTURENEX Pro": "Continuez à progresser avec LECTURENEX Pro",
     "A gentle academic reminder": "Un rappel universitaire bienveillant",
     "Your weekly LECTURENEX digest": "Votre récapitulatif hebdomadaire LECTURENEX",
-    "LECTURENEX notification test": "Test de notification LECTURENEX"
+    "LECTURENEX notification test": "Test de notification LECTURENEX",
+    "General product announcements only. Private owner workspace releases are delivered only to the verified owner account.": "Annonces générales du produit uniquement. Les versions privées de l’espace propriétaire sont envoyées uniquement au compte propriétaire vérifié."
   },
   "zh": {
     "Course workspace not found": "未找到课程工作区",
@@ -1971,7 +1975,8 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "Keep growing with LECTURENEX Pro": "使用 LECTURENEX Pro 持续成长",
     "A gentle academic reminder": "温馨学术提醒",
     "Your weekly LECTURENEX digest": "您的 LECTURENEX 每周摘要",
-    "LECTURENEX notification test": "LECTURENEX 通知测试"
+    "LECTURENEX notification test": "LECTURENEX 通知测试",
+    "General product announcements only. Private owner workspace releases are delivered only to the verified owner account.": "仅限一般产品公告。所有者专属工作区版本更新只会发送到经过验证的所有者账户。"
   }
 };
 for (const language of Object.keys(workspaceSectionTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], workspaceSectionTranslations[language]);
