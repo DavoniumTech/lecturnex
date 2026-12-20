@@ -166,6 +166,18 @@ test.beforeEach(async ({ page }) => {
   });
 
   await page.route(`${SUPABASE_HOST}/functions/v1/lecturenex-ai-background`, async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({
+        status: 200,
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "POST, OPTIONS",
+          "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+        },
+        body: "ok",
+      });
+      return;
+    }
     if (route.request().method() !== "POST") return route.continue();
     savedDocument = {
       id: "d0c00000-1111-4abc-8def-123456789abc",
