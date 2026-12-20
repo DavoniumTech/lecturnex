@@ -117,17 +117,21 @@ export async function releaseCurrentPushRegistration(previousUserId: string): Pr
   if (!previousUserId || typeof window === "undefined" || !("serviceWorker" in navigator)) return;
   let messaging: Messaging | null = null;
   try {
+    const clientDeviceId = localStorage.getItem(BROWSER_DEVICE_ID_KEY);
+    const hasPushPermission = typeof Notification !== "undefined" && Notification.permission === "granted";
+    // Avoid waiting for a service worker during ordinary sign-out when this
+    // browser has never registered for push notifications.
+    if (!clientDeviceId && !hasPushPermission) return;
     if (!await isSupported()) return;
     messaging = getMessaging(firebaseApp);
     const registration = await navigator.serviceWorker.ready;
     let token = "";
-    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+    if (hasPushPermission) {
       token = await getToken(messaging, {
         vapidKey: VAPID_PUBLIC_KEY,
         serviceWorkerRegistration: registration,
       });
     }
-    const clientDeviceId = localStorage.getItem(BROWSER_DEVICE_ID_KEY);
     if (token || clientDeviceId) {
       const { data, error } = await supabase.functions.invoke("lecturenex-push", {
         body: { action: "release_device", previousUserId, clientDeviceId, fcmToken: token || null },
