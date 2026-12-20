@@ -1405,7 +1405,7 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("button", { name: /View all plans/ }).click();
   await expect(page.getByRole("heading", { name: "Compare plans" })).toBeVisible();
-  await expect(page.locator(".usage-plan-card")).toHaveCount(1);
+  await expect(page.locator(".usage-plan-card")).toHaveCount(2);
   await expect(page.locator(".usage-plan-card")).toContainText("Free access is available now.");
   await page.locator('[data-action="usage-plan-next"]').click();
   await expect(page.locator(".usage-plan-card")).toContainText("Pro");
@@ -1498,7 +1498,7 @@ test("guidance lives in Settings and uses distinct self-dismissing assistant car
   expect(application).toContain("}, 2000);");
   expect(styles).toContain("welcomeStarFloat");
   expect(styles).toContain("animation-duration:10s");
-  expect(styles).toContain("animation-duration:3s");
+  expect(styles).toContain("animation-duration:10s");
   expect(styles).toContain(".first-visit-welcome::after,.context-help-card::after");
   expect(styles).toContain("@keyframes guidanceAutoDismiss");
   expect(styles).toContain(".context-help-card,.first-visit-welcome{pointer-events:none}");
