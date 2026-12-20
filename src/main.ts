@@ -1935,7 +1935,7 @@ function renderApp(): string {
         ${page === "settings" ? `<footer class="app-footer">
           <span>© ${new Date().getFullYear()} LECTURENEX</span>
           <span>by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></span>
-          <span><button type="button" data-page="privacy">Privacy</button><button type="button" data-page="terms">Terms</button></span>
+          <span><a href="https://www.lecturenex.davoniumtech.com/" target="_blank" rel="noopener noreferrer">LECTURENEX website</a><button type="button" data-page="privacy">Privacy</button><button type="button" data-page="terms">Terms</button></span>
         </footer>` : ""}
       </div>
       ${mobileNav()}
