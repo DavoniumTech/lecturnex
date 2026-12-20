@@ -4559,6 +4559,8 @@ supabase.auth.onAuthStateChange((event, session) => {
   if (event === "SIGNED_OUT" && !navigator.onLine && restoreOfflineAccount()) return;
 
   const previousUserId = currentUser?.id ?? null;
+  const rememberedUserId = readRememberedUser()?.id ?? null;
+  const previousIdentityId = previousUserId ?? rememberedUserId;
   const nextUser = session?.user ? { id: session.user.id, email: session.user.email } : null;
   const identityChanged = previousUserId !== (nextUser?.id ?? null);
 
@@ -4566,10 +4568,10 @@ supabase.auth.onAuthStateChange((event, session) => {
   if (event === "SIGNED_OUT") recoveryMode = false;
 
   currentUser = nextUser;
-  if (previousUserId && previousUserId !== nextUser?.id) {
+  if (previousIdentityId && previousIdentityId !== nextUser?.id) {
     // Offline drafts are private to the account that created them. Clear the
     // previous account's local drafts on every identity change, including a
-    // session switch that did not pass through the visible sign-out button.
+    // session switch that began in another tab.
     offlineDrafts = [];
     void clearOfflineDrafts().catch(() => undefined);
   }
@@ -4589,10 +4591,10 @@ supabase.auth.onAuthStateChange((event, session) => {
     void refreshNotificationBadge();
     if (identityChanged || event === "INITIAL_SESSION") {
       const nextUserId = currentUser.id;
-      if (previousUserId && previousUserId !== nextUserId) {
+      if (previousIdentityId && previousIdentityId !== nextUserId) {
         // A browser push token must not remain attached to the account that just signed out.
         // Release it first, then let the next account register this device if its own preference allows.
-        void releaseCurrentPushRegistration(previousUserId).finally(() => {
+        void releaseCurrentPushRegistration(previousIdentityId).finally(() => {
           if (currentUser?.id === nextUserId) void loadNotificationPreferencesForUser(nextUserId);
         });
       } else {
@@ -4604,7 +4606,7 @@ supabase.auth.onAuthStateChange((event, session) => {
     notificationRows = [];
     selectedNotificationId = null;
     notificationPreferencesLoadedFor = null;
-    if (previousUserId) void releaseCurrentPushRegistration(previousUserId);
+    if (previousIdentityId) void releaseCurrentPushRegistration(previousIdentityId);
   }
   if (identityChanged) {
     exportTarget = null;
