@@ -1076,14 +1076,15 @@ async function saveTaskRecoveryDraft(form: HTMLFormElement): Promise<OfflineDraf
     slideCount: Number(data.get("slideCount") || 8),
     presentationStyle: String(data.get("presentationStyle") || "classic"),
   };
+  const taskLabel = taskOptions.find((item) => item.value === taskPayload.taskType)?.label || taskPayload.taskType;
   const taskText = [
-    "Task: " + taskPayload.taskType,
-    "Topic: " + taskTitle,
-    "Student level: " + taskPayload.academicLevel,
-    "Audience: " + taskPayload.targetAudience,
-    "Extra instructions: " + taskPayload.extraContext,
+    translateUiText("Task:", uiLanguage) + " " + translateUiText(taskLabel, uiLanguage),
+    translateUiText("Topic:", uiLanguage) + " " + taskTitle,
+    translateUiText("Student level:", uiLanguage) + " " + translateUiText(taskPayload.academicLevel, uiLanguage),
+    translateUiText("Audience:", uiLanguage) + " " + taskPayload.targetAudience,
+    translateUiText("Extra instructions:", uiLanguage) + " " + taskPayload.extraContext,
     "",
-    "Saved locally as a recovery copy. Pasted source text is deliberately not stored in offline task backups.",
+    translateUiText("Saved locally as a recovery copy. Pasted source text is deliberately not stored in offline task backups.", uiLanguage),
   ].join("\n");
   return saveOfflineDraft({ title: taskTitle, content: taskText, kind: "task", taskPayload });
 }
