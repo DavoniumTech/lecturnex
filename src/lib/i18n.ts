@@ -1901,3 +1901,23 @@ const workspaceMicrocopyTranslations: Record<Exclude<UiLanguage, "en">, Record<s
   }
 };
 for (const language of Object.keys(workspaceMicrocopyTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], workspaceMicrocopyTranslations[language]);
+
+
+const offlineStatusSuffixTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  "ha": {
+    "· Saved on this device": "· An ajiye a wannan na'ura"
+  },
+  "ar": {
+    "· Saved on this device": "· محفوظ على هذا الجهاز"
+  },
+  "es": {
+    "· Saved on this device": "· Guardado en este dispositivo"
+  },
+  "fr": {
+    "· Saved on this device": "· Enregistré sur cet appareil"
+  },
+  "zh": {
+    "· Saved on this device": "· 已保存在此设备"
+  }
+};
+for (const language of Object.keys(offlineStatusSuffixTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], offlineStatusSuffixTranslations[language]);
