@@ -166,6 +166,7 @@ test.beforeEach(async ({ page }) => {
   });
 
   await page.route(`${SUPABASE_HOST}/functions/v1/lecturenex-ai-background`, async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
     savedDocument = {
       id: "d0c00000-1111-4abc-8def-123456789abc",
       title: "Foundations of Political Theory",
