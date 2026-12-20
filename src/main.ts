@@ -1,5 +1,5 @@
 import { supabase } from "./lib/supabase";
-import { APP_URL, COMPANY_URL, PRIVACY_EMAIL, SUPABASE_URL } from "./lib/config";
+import { APP_URL, COMPANY_URL, PRODUCT_WEBSITE_URL, PRIVACY_EMAIL, SUPABASE_URL } from "./lib/config";
 import { getLegacyHostRedirect } from "./lib/canonicalHost";
 import { createCourse, deleteDocument, getDashboardData, getProfile, listCourses, listDocuments, listLibraryDocuments, saveProfile, setCourseActive, updateCourse, updateDocument } from "./lib/data";
 import { generateAcademicWork } from "./lib/ai";
@@ -1283,7 +1283,8 @@ function privacyView() {
       <button class="icon-button back-icon-button" data-action="back-from-legal" aria-label="Back" title="Back">${icon("arrow-left",18)}</button>
       <span class="eyebrow">LECTURENEX · PRIVACY NOTICE</span>
       <h2>How we look after your information</h2>
-      <p class="legal-updated">Last updated: 14 December 2026 · Applies to the LECTURENEX web and installable app</p>
+      <p class="legal-updated">Last updated: 20 December 2026 · Applies to the LECTURENEX web and installable app</p>
+      <p class="legal-links"><a href="${APP_URL}" target="_blank" rel="noopener noreferrer">Open LECTURENEX</a> · <a href="${PRODUCT_WEBSITE_URL}" target="_blank" rel="noopener noreferrer">LECTURENEX website</a> · <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a></p>
 
       <p><strong>Who operates the service.</strong> LECTURENEX is operated by Davonium Technologies. For privacy questions or requests about your information, contact <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a>.</p>
 
@@ -1333,7 +1334,7 @@ function privacyView() {
       <p>LECTURENEX is designed for adult academic staff and educators, not as an account service for children. Lecturers should not upload identifiable student information or student submissions unless they have an appropriate lawful basis, institutional approval where required and suitable safeguards.</p>
 
       <h3>11. Changes and contact</h3>
-      <p>We may update this notice when the service or its processing arrangements change. The latest version will be shown in the application. For questions or privacy requests, contact <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a> or visit the <a href="${COMPANY_URL}">Davonium Technologies website</a>.</p>
+      <p>We may update this notice when the service or its processing arrangements change. The latest version will be shown in the application. For questions or privacy requests, contact <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a> or visit the <a href="${PRODUCT_WEBSITE_URL}" target="_blank" rel="noopener noreferrer">LECTURENEX website</a>.</p>
 
       <p class="legal-note"><strong>Privacy governance:</strong> This notice describes the current product and its disclosed processing. It does not replace rights or remedies available under applicable data-protection law. Before a wider commercial or institutional rollout, Davonium Technologies will review the final controller details, lawful bases, retention periods, processor arrangements, international transfers and any assessment or registration duties with appropriately qualified privacy professionals.</p>
     </section>`;
@@ -1345,7 +1346,8 @@ function termsView() {
       <button class="icon-button back-icon-button" data-action="back-from-legal" aria-label="Back" title="Back">${icon("arrow-left",18)}</button>
       <span class="eyebrow">LECTURENEX · TERMS OF SERVICE</span>
       <h2>Terms for using LECTURENEX</h2>
-      <p class="legal-updated">Last updated: 14 December 2026</p>
+      <p class="legal-updated">Last updated: 20 December 2026</p>
+      <p class="legal-links"><a href="${APP_URL}" target="_blank" rel="noopener noreferrer">Open LECTURENEX</a> · <a href="${PRODUCT_WEBSITE_URL}" target="_blank" rel="noopener noreferrer">LECTURENEX website</a> · <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a></p>
 
       <p>These terms explain the conditions for accessing and using LECTURENEX, an academic workspace operated by Davonium Technologies. By creating an account or using the service, you agree to these terms. If you do not agree, do not use the service.</p>
 
@@ -1385,7 +1387,7 @@ function termsView() {
       <p>We may update these terms as the service evolves or legal requirements change. Material updates will be made available in the application. Continued use after an updated version takes effect constitutes acceptance where permitted by applicable law; otherwise we will request any additional acceptance required.</p>
 
       <h3>12. Governing law and contact</h3>
-      <p>These terms are intended to operate subject to the laws applicable to the service and the user's location. For questions, complaints or support, email <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a> or visit the <a href="${COMPANY_URL}">Davonium Technologies website</a>.</p>
+      <p>These terms are intended to operate subject to the laws applicable to the service and the user's location. For questions, complaints or support, email <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a> or visit the <a href="${PRODUCT_WEBSITE_URL}" target="_blank" rel="noopener noreferrer">LECTURENEX website</a>.</p>
 
       <p class="legal-note"><strong>Service and statutory rights:</strong> These terms describe the current LECTURENEX service. They do not remove consumer, education or data-protection rights that cannot lawfully be limited. Before paid subscriptions, enterprise contracts or institutional deployments are offered, the commercial schedule, refund process, governing-law provisions, liability terms and supporting data-processing agreements will be reviewed and finalised for the relevant market.</p>
     </section>`;
@@ -1581,7 +1583,7 @@ function authView() {
           </p>
           <p class="auth-legal">By continuing, you agree to use AI-generated work responsibly. <a href="#privacy" data-page="privacy">Privacy</a> · <a href="#terms" data-page="terms">Terms</a></p>
         </div>
-        <div class="auth-company">by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></div>
+        <div class="auth-company">by <a href="${PRODUCT_WEBSITE_URL}" target="_blank" rel="noopener noreferrer">LECTURENEX website</a> · <a href="mailto:${PRIVACY_EMAIL}">Support</a></div>
       </section>
     </div>`;
 }
@@ -1597,7 +1599,7 @@ function passwordResetView() {
       <div class="auth-panel"><div class="auth-form-wrap"><div class="auth-mobile-brand">${brandMark()}<strong>LECTURENEX</strong></div><span class="eyebrow">PASSWORD RECOVERY</span><h2>Set a new password</h2><p class="auth-subtitle">Choose at least 8 characters. Use a password you do not use on another website.</p>
         ${flashNotice()}
         <form id="password-reset-form" class="form-stack"><label class="field-label" for="new-password">New password</label><input class="form-control" id="new-password" name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="At least 8 characters"/><label class="field-label" for="confirm-password">Confirm new password</label><input class="form-control" id="confirm-password" name="confirm_password" type="password" minlength="8" required autocomplete="new-password" placeholder="Enter it again"/><button class="button button-primary full-width auth-submit" type="submit" ${busy ? "disabled" : ""}>${busy ? "Updating…" : "Update password"}</button></form>
-      </div><div class="auth-company">by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></div></div>
+      </div><div class="auth-company">by <a href="${PRODUCT_WEBSITE_URL}" target="_blank" rel="noopener noreferrer">LECTURENEX website</a> · <a href="mailto:${PRIVACY_EMAIL}">Support</a></div></div>
     </div>`;
 }
 
@@ -2121,7 +2123,7 @@ function render() {
     view = currentUser ? adminView() : authView();
   } else if (!currentUser) {
     view = page === "privacy" || page === "terms"
-      ? `<div class="auth-legal-shell">${page === "privacy" ? privacyView() : termsView()}<div class="auth-company">by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></div></div>`
+      ? `<div class="auth-legal-shell">${page === "privacy" ? privacyView() : termsView()}<div class="auth-company">by <a href="${PRODUCT_WEBSITE_URL}" target="_blank" rel="noopener noreferrer">LECTURENEX website</a></div></div>`
       : authView();
   } else if (!profile || !profile.onboarding_completed) {
     view = onboardingView();

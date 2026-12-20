@@ -9,6 +9,7 @@ export const APP_NAME = "LECTURENEX";
 export const APP_TAGLINE = "Academic Workspace";
 export const COMPANY_NAME = "Davonium Technologies";
 export const COMPANY_URL = "https://www.davoniumtech.com";
+export const PRODUCT_WEBSITE_URL = "https://www.lecturenex.davoniumtech.com";
 export const SUPPORT_URL = COMPANY_URL;
 
 export const SUPABASE_URL =
