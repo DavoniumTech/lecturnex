@@ -734,7 +734,8 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     }
 
     if (resource === "ai_background_jobs" && request.method() === "GET") {
-      const jobId = (url.searchParams.get("id") || "").replace(/^eq\\./, "");
+      const idFilter = url.searchParams.get("id") || "";
+      const jobId = idFilter.startsWith("eq.") ? idFilter.slice(3) : idFilter;
       const job = backgroundJobs.get(jobId);
       await route.fulfill({
         status: 200,
