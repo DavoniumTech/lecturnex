@@ -1767,7 +1767,10 @@ test("notification loaders discard stale account responses after an account swit
   expect(application).toContain("if (currentUser?.id !== userId) return;");
   expect(application).toContain("const latestCount = await unreadNotificationCount();");
   expect(application).toContain("if (currentUser?.id === requestedUserId) updateNotificationBell();");
-  expect(application).toContain("releaseCurrentPushRegistration(previousUserId).finally(() =>");
+  expect(application).toContain("const rememberedUserId = readRememberedUser()?.id ?? null;");
+  expect(application).toContain("const previousIdentityId = previousUserId ?? rememberedUserId;");
+  expect(application).toContain("releaseCurrentPushRegistration(previousIdentityId).finally(() =>");
+  expect(application).toContain("if (previousIdentityId) void releaseCurrentPushRegistration(previousIdentityId);");
   expect(application).toContain("await releaseCurrentPushRegistration(signedOutId)");
   const notificationModule = readFileSync("src/lib/notifications.ts", "utf8");
   expect(notificationModule).toContain("export async function releaseCurrentPushRegistration(previousUserId: string)");
