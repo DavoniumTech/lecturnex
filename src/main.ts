@@ -1842,7 +1842,7 @@ function notificationsView(): string {
   if (selectedNotification) {
     const isOwnerRelease = selectedNotification.category === "product" &&
       currentUser?.email?.trim().toLowerCase() === "davoniumtech@gmail.com";
-    if (isOwnerRelease) return `<section class="notifications-page notification-detail-page"><div class="notifications-heading"><div><span class="eyebrow">LECTURENEX RELEASE NOTES</span><h2>${escapeHtml(selectedNotification.title)}</h2><p>${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeStyle:"short"}).format(new Date(selectedNotification.created_at)))}</p></div></div><article class="notification-release-card notification-release-card-enhanced"><div class="notification-release-success"><span class="notification-release-icon">${icon("check-circle",30)}</span><span class="eyebrow">RELEASE SUCCESSFULLY PUBLISHED</span><h1>Congratulations!</h1><p>The latest LECTURENEX update is now available in your academic workspace.</p></div><div class="notification-release-body"><h3>What’s included in this update</h3><ul><li>A private Davonium Technologies owner workspace.</li><li>A platform overview with account, course, document, AI and workflow metrics.</li><li>A lecturer feedback inbox for reviewing submitted feedback.</li><li>A direct link to the official LECTURENEX website in Settings.</li><li>Improved owner access verification and interface translations for the new sections.</li></ul><p>${escapeHtml(selectedNotification.body)}</p></div><div class="notification-release-actions"><button type="button" class="button button-primary" data-page="admin">${icon("layout-dashboard",17)} Open owner workspace</button><button type="button" class="button button-secondary" data-action="back-notification-list">Back to notifications</button></div></article></section>`;
+    if (isOwnerRelease) return `<section class="notifications-page notification-detail-page"><div class="notifications-heading"><div><span class="eyebrow">LECTURENEX RELEASE NOTES</span><h2>${escapeHtml(selectedNotification.title)}</h2><p>${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeStyle:"short"}).format(new Date(selectedNotification.created_at)))}</p></div></div><article class="notification-release-card notification-release-card-enhanced"><div class="notification-release-success"><span class="notification-release-icon">${icon("check-circle",30)}</span><span class="eyebrow">RELEASE SUCCESSFULLY PUBLISHED</span><h1>Congratulations!</h1><p>The latest LECTURENEX update is now available in your academic workspace.</p></div><div class="notification-release-body"><h3>What’s included in this update</h3><ul><li>A private Davonium Technologies owner workspace.</li><li>A platform overview with account, course, document, AI and workflow metrics.</li><li>A lecturer feedback inbox for reviewing submitted feedback.</li><li>A direct link to the official LECTURENEX website in Settings.</li><li>Improved owner access verification and interface translations for the new sections.</li></ul><p>${escapeHtml(selectedNotification.body)}</p></div><div class="notification-release-actions"><button type="button" class="button button-primary" data-page="admin">${icon("layout-dashboard",17)} Open owner workspace</button><button type="button" class="button button-secondary" data-action="acknowledge-notification" data-id="${escapeHtml(selectedNotification.id)}">${icon("check-circle",16)} Acknowledge update</button><button type="button" class="button button-secondary" data-action="delete-notification" data-id="${escapeHtml(selectedNotification.id)}">${icon("x-circle",16)} Dismiss notification</button><button type="button" class="button button-secondary" data-action="back-notification-list">Back to notifications</button></div></article></section>`;
     return `<section class="notifications-page notification-detail-page"><div class="notifications-heading"><div><span class="eyebrow">NOTIFICATION DETAILS</span><h2>${escapeHtml(selectedNotification.title)}</h2><p>${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeStyle:"short"}).format(new Date(selectedNotification.created_at)))}</p></div></div><article class="notification-release-card"><div class="notification-release-body"><p>${escapeHtml(selectedNotification.body)}</p></div><div class="notification-release-actions"><a class="button button-primary" href="${escapeHtml(selectedNotification.action_url || APP_URL)}">Open LECTURENEX</a><button type="button" class="button button-secondary" data-action="back-notification-list">Back to notifications</button></div></article></section>`;
   }
   return `
@@ -3152,6 +3152,19 @@ app.addEventListener("click", async (event) => {
       render();
       setNotice("Your notification preferences have been saved.", "success");
     } catch (error) { setNotice(error instanceof Error ? error.message : "Could not save notification preferences.", "error"); }
+    return;
+  } else if (action === "acknowledge-notification") {
+    const id = button.dataset.id;
+    if (!id || !notificationRows.some((row) => row.id === id)) return;
+    try {
+      await markNotificationRead(id);
+      selectedNotificationId = null;
+      await refreshNotificationBadge();
+      await loadNotificationPage();
+      setNotice("Update acknowledged.", "success");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not acknowledge this update.", "error");
+    }
     return;
   } else if (action === "back-notification-list") { selectedNotificationId = null; render(); return;
   } else if (action === "mark-all-notifications-read") {
