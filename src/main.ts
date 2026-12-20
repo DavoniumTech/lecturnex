@@ -1763,9 +1763,16 @@ function guideView(): string {
 
 async function refreshNotificationBadge(): Promise<void> {
   if (!currentUser || !navigator.onLine) { unreadNotifications = 0; updateNotificationBell(); return; }
-  try { unreadNotifications = await unreadNotificationCount(); }
-  catch (error) { console.warn("Notification badge could not refresh:", error); }
-  updateNotificationBell();
+  const requestingUserId = currentUser.id;
+  try {
+    const count = await unreadNotificationCount();
+    // A response started for a previous account must never update the next account's badge.
+    if (currentUser?.id !== requestingUserId) return;
+    unreadNotifications = count;
+  } catch (error) {
+    if (currentUser?.id === requestingUserId) console.warn("Notification badge could not refresh:", error);
+  }
+  if (currentUser?.id === requestingUserId) updateNotificationBell();
 }
 function updateNotificationBell(): void {
   const bell = document.querySelector<HTMLButtonElement>(".notification-bell");
@@ -1782,7 +1789,9 @@ function updateNotificationBell(): void {
 }
 async function loadNotificationPreferencesForUser(userId: string): Promise<void> {
   try {
-    notificationPreferences = await loadNotificationPreferences(userId);
+    const preferences = await loadNotificationPreferences(userId);
+    if (currentUser?.id !== userId) return;
+    notificationPreferences = preferences;
     notificationPreferencesLoadedFor = userId;
     if (notificationPreferences.push_enabled && typeof Notification !== "undefined" &&
         Notification.permission === "granted" && navigator.onLine) {
@@ -1794,17 +1803,28 @@ async function loadNotificationPreferencesForUser(userId: string): Promise<void>
 }
 async function loadNotificationPage(): Promise<void> {
   if (!currentUser) return;
-  localStorage.setItem(`lecturenex:notification-invite-eligible:${currentUser.id}`, "1");
+  const requestingUserId = currentUser.id;
+  localStorage.setItem(`lecturenex:notification-invite-eligible:${requestingUserId}`, "1");
   notificationsLoading = true; notificationsError = "";
   render();
   try {
-    notificationRows = await listNotifications(50);
+    const rows = await listNotifications(50);
+    // Supabase requests can finish after an account switch. Never let a late response
+    // repopulate the notification list with the previous account's private rows.
+    if (currentUser?.id !== requestingUserId) return;
+    notificationRows = rows.filter((item) =>
+      item.category !== "product" || currentUser?.email?.trim().toLowerCase() === "davoniumtech@gmail.com"
+    );
     await refreshNotificationBadge();
   } catch (error) {
-    notificationsError = error instanceof Error ? error.message : "Could not load notifications.";
+    if (currentUser?.id === requestingUserId) {
+      notificationsError = error instanceof Error ? error.message : "Could not load notifications.";
+    }
   } finally {
-    notificationsLoading = false;
-    if (page === "notifications") render();
+    if (currentUser?.id === requestingUserId) {
+      notificationsLoading = false;
+      if (page === "notifications") render();
+    }
   }
 }
 function notificationsView(): string {
@@ -1822,7 +1842,7 @@ function notificationsView(): string {
   if (selectedNotification) {
     const isOwnerRelease = selectedNotification.category === "product" &&
       currentUser?.email?.trim().toLowerCase() === "davoniumtech@gmail.com";
-    if (isOwnerRelease) return `<section class="notifications-page notification-detail-page"><div class="notifications-heading"><div><span class="eyebrow">LECTURENEX RELEASE NOTES</span><h2>${escapeHtml(selectedNotification.title)}</h2><p>${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeStyle:"short"}).format(new Date(selectedNotification.created_at)))}</p></div></div><article class="notification-release-card"><div class="notification-release-success"><span class="notification-release-icon">${icon("check-circle",30)}</span><span class="eyebrow">RELEASE SUCCESSFULLY PUBLISHED</span><h1>Congratulations!</h1><p>The latest LECTURENEX update is now available in your academic workspace.</p></div><div class="notification-release-body"><h3>What’s included in this update</h3><ul><li>A private Davonium Technologies owner workspace.</li><li>A platform overview with account, course, document, AI and workflow metrics.</li><li>A lecturer feedback inbox for reviewing submitted feedback.</li><li>A direct link to the official LECTURENEX website in Settings.</li><li>Improved owner access verification and interface translations for the new sections.</li></ul><p>${escapeHtml(selectedNotification.body)}</p></div><div class="notification-release-actions"><button type="button" class="button button-primary" data-page="admin">${icon("layout-dashboard",17)} Open owner workspace</button><button type="button" class="button button-secondary" data-action="back-notification-list">Back to notifications</button></div></article></section>`;
+    if (isOwnerRelease) return `<section class="notifications-page notification-detail-page"><div class="notifications-heading"><div><span class="eyebrow">LECTURENEX RELEASE NOTES</span><h2>${escapeHtml(selectedNotification.title)}</h2><p>${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeStyle:"short"}).format(new Date(selectedNotification.created_at)))}</p></div></div><article class="notification-release-card notification-release-card-enhanced"><div class="notification-release-success"><span class="notification-release-icon">${icon("check-circle",30)}</span><span class="eyebrow">RELEASE SUCCESSFULLY PUBLISHED</span><h1>Congratulations!</h1><p>The latest LECTURENEX update is now available in your academic workspace.</p></div><div class="notification-release-body"><h3>What’s included in this update</h3><ul><li>A private Davonium Technologies owner workspace.</li><li>A platform overview with account, course, document, AI and workflow metrics.</li><li>A lecturer feedback inbox for reviewing submitted feedback.</li><li>A direct link to the official LECTURENEX website in Settings.</li><li>Improved owner access verification and interface translations for the new sections.</li></ul><p>${escapeHtml(selectedNotification.body)}</p></div><div class="notification-release-actions"><button type="button" class="button button-primary" data-page="admin">${icon("layout-dashboard",17)} Open owner workspace</button><button type="button" class="button button-secondary" data-action="back-notification-list">Back to notifications</button></div></article></section>`;
     return `<section class="notifications-page notification-detail-page"><div class="notifications-heading"><div><span class="eyebrow">NOTIFICATION DETAILS</span><h2>${escapeHtml(selectedNotification.title)}</h2><p>${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeStyle:"short"}).format(new Date(selectedNotification.created_at)))}</p></div></div><article class="notification-release-card"><div class="notification-release-body"><p>${escapeHtml(selectedNotification.body)}</p></div><div class="notification-release-actions"><a class="button button-primary" href="${escapeHtml(selectedNotification.action_url || APP_URL)}">Open LECTURENEX</a><button type="button" class="button button-secondary" data-action="back-notification-list">Back to notifications</button></div></article></section>`;
   }
   return `
@@ -1839,7 +1859,7 @@ function notificationsView(): string {
         ${notificationRows.map((item) => `<article class="notification-item notification-item-enhanced notification-tone-${notificationTone(item.category)} ${item.read_at ? "is-read" : "is-unread"}">
           <span class="notification-item-symbol" aria-hidden="true">${icon(notificationIcon(item.category),20)}<i>✦</i></span>
           <button type="button" class="notification-item-open" data-action="open-notification" data-id="${escapeHtml(item.id)}">
-            <span class="notification-item-copy"><span class="notification-item-meta">${escapeHtml(item.category)} · ${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.created_at)))}</span><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.body)}</span></span>
+            <span class="notification-item-copy"><span class="notification-item-meta">${escapeHtml(translateUiText(item.category, uiLanguage))} · ${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.created_at)))}</span><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.body)}</span></span>
             ${icon("chevron",17)}
           </button>
           <button type="button" class="icon-button notification-delete" data-action="delete-notification" data-id="${escapeHtml(item.id)}" aria-label="Delete notification" title="Delete notification">${icon("trash",17)}</button>
