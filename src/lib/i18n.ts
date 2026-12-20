@@ -1280,3 +1280,13 @@ fr: {"courses used on your current plan.":"cours utilisés dans votre offre actu
 zh: {"courses used on your current plan.":"门课程已在当前套餐中使用。"}
 };
 for (const language of Object.keys(courseCountSuffixTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], courseCountSuffixTranslations[language]);
+
+
+const settingsProgressTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+ha: {"STEP 1 OF 4":"MATAKI 1 NA 4","STEP 2 OF 4":"MATAKI 2 NA 4","STEP 3 OF 4":"MATAKI 3 NA 4","STEP 4 OF 4":"MATAKI 4 NA 4","STEP 1 OF 5":"MATAKI 1 NA 5","STEP 2 OF 5":"MATAKI 2 NA 5","STEP 3 OF 5":"MATAKI 3 NA 5","STEP 4 OF 5":"MATAKI 4 NA 5","STEP 5 OF 5":"MATAKI 5 NA 5"},
+ar: {"STEP 1 OF 4":"الخطوة 1 من 4","STEP 2 OF 4":"الخطوة 2 من 4","STEP 3 OF 4":"الخطوة 3 من 4","STEP 4 OF 4":"الخطوة 4 من 4","STEP 1 OF 5":"الخطوة 1 من 5","STEP 2 OF 5":"الخطوة 2 من 5","STEP 3 OF 5":"الخطوة 3 من 5","STEP 4 OF 5":"الخطوة 4 من 5","STEP 5 OF 5":"الخطوة 5 من 5"},
+es: {"STEP 1 OF 4":"PASO 1 DE 4","STEP 2 OF 4":"PASO 2 DE 4","STEP 3 OF 4":"PASO 3 DE 4","STEP 4 OF 4":"PASO 4 DE 4","STEP 1 OF 5":"PASO 1 DE 5","STEP 2 OF 5":"PASO 2 DE 5","STEP 3 OF 5":"PASO 3 DE 5","STEP 4 OF 5":"PASO 4 DE 5","STEP 5 OF 5":"PASO 5 DE 5"},
+fr: {"STEP 1 OF 4":"ÉTAPE 1 SUR 4","STEP 2 OF 4":"ÉTAPE 2 SUR 4","STEP 3 OF 4":"ÉTAPE 3 SUR 4","STEP 4 OF 4":"ÉTAPE 4 SUR 4","STEP 1 OF 5":"ÉTAPE 1 SUR 5","STEP 2 OF 5":"ÉTAPE 2 SUR 5","STEP 3 OF 5":"ÉTAPE 3 SUR 5","STEP 4 OF 5":"ÉTAPE 4 SUR 5","STEP 5 OF 5":"ÉTAPE 5 SUR 5"},
+zh: {"STEP 1 OF 4":"第 1 步，共 4 步","STEP 2 OF 4":"第 2 步，共 4 步","STEP 3 OF 4":"第 3 步，共 4 步","STEP 4 OF 4":"第 4 步，共 4 步","STEP 1 OF 5":"第 1 步，共 5 步","STEP 2 OF 5":"第 2 步，共 5 步","STEP 3 OF 5":"第 3 步，共 5 步","STEP 4 OF 5":"第 4 步，共 5 步","STEP 5 OF 5":"第 5 步，共 5 步"}
+};
+for (const language of Object.keys(settingsProgressTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], settingsProgressTranslations[language]);
