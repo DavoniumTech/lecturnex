@@ -1283,7 +1283,8 @@ function privacyView() {
       <button class="icon-button back-icon-button" data-action="back-from-legal" aria-label="Back" title="Back">${icon("arrow-left",18)}</button>
       <span class="eyebrow">LECTURENEX · PRIVACY NOTICE</span>
       <h2>How we look after your information</h2>
-      <p class="legal-updated">Last updated: 14 December 2026 · Applies to the LECTURENEX web and installable app</p>
+      <p class="legal-updated">Last updated: 20 December 2026 · Applies to the LECTURENEX web and installable app</p>
+      <p class="legal-links"><a href="${APP_URL}" target="_blank" rel="noopener noreferrer">Open LECTURENEX</a> · <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">www.davoniumtech.com</a> · <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a></p>
 
       <p><strong>Who operates the service.</strong> LECTURENEX is operated by Davonium Technologies. For privacy questions or requests about your information, contact <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a>.</p>
 
@@ -1345,7 +1346,8 @@ function termsView() {
       <button class="icon-button back-icon-button" data-action="back-from-legal" aria-label="Back" title="Back">${icon("arrow-left",18)}</button>
       <span class="eyebrow">LECTURENEX · TERMS OF SERVICE</span>
       <h2>Terms for using LECTURENEX</h2>
-      <p class="legal-updated">Last updated: 14 December 2026</p>
+      <p class="legal-updated">Last updated: 20 December 2026</p>
+      <p class="legal-links"><a href="${APP_URL}" target="_blank" rel="noopener noreferrer">Open LECTURENEX</a> · <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">www.davoniumtech.com</a> · <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a></p>
 
       <p>These terms explain the conditions for accessing and using LECTURENEX, an academic workspace operated by Davonium Technologies. By creating an account or using the service, you agree to these terms. If you do not agree, do not use the service.</p>
 
@@ -1581,7 +1583,7 @@ function authView() {
           </p>
           <p class="auth-legal">By continuing, you agree to use AI-generated work responsibly. <a href="#privacy" data-page="privacy">Privacy</a> · <a href="#terms" data-page="terms">Terms</a></p>
         </div>
-        <div class="auth-company">by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></div>
+        <div class="auth-company">by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a> · <a href="mailto:${PRIVACY_EMAIL}">Support</a></div>
       </section>
     </div>`;
 }
@@ -1597,7 +1599,7 @@ function passwordResetView() {
       <div class="auth-panel"><div class="auth-form-wrap"><div class="auth-mobile-brand">${brandMark()}<strong>LECTURENEX</strong></div><span class="eyebrow">PASSWORD RECOVERY</span><h2>Set a new password</h2><p class="auth-subtitle">Choose at least 8 characters. Use a password you do not use on another website.</p>
         ${flashNotice()}
         <form id="password-reset-form" class="form-stack"><label class="field-label" for="new-password">New password</label><input class="form-control" id="new-password" name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="At least 8 characters"/><label class="field-label" for="confirm-password">Confirm new password</label><input class="form-control" id="confirm-password" name="confirm_password" type="password" minlength="8" required autocomplete="new-password" placeholder="Enter it again"/><button class="button button-primary full-width auth-submit" type="submit" ${busy ? "disabled" : ""}>${busy ? "Updating…" : "Update password"}</button></form>
-      </div><div class="auth-company">by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></div></div>
+      </div><div class="auth-company">by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a> · <a href="mailto:${PRIVACY_EMAIL}">Support</a></div></div>
     </div>`;
 }
 
