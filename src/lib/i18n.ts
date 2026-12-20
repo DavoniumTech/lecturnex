@@ -1328,7 +1328,11 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "Online · Saved on this device": "Yana da intanet · An ajiye a wannan na'ura",
     "Offline · Saved on this device": "Babu intanet · An ajiye a wannan na'ura",
     "saved": "an ajiye",
-    "· Saved on this device": "· An ajiye a wannan na'ura"
+    "· Saved on this device": "· An ajiye a wannan na'ura",
+    "Acknowledge update": "Tabbatar da karɓar sabuntawa",
+    "Dismiss notification": "Yi watsi da sanarwar",
+    "Update acknowledged.": "An tabbatar da karɓar sabuntawa.",
+    "Could not acknowledge this update.": "Ba a iya tabbatar da karɓar wannan sabuntawa ba."
   },
   "ar": {
     "Course workspace not found": "لم يتم العثور على مساحة عمل المقرر",
@@ -1460,7 +1464,11 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "Online · Saved on this device": "متصل · محفوظ على هذا الجهاز",
     "Offline · Saved on this device": "غير متصل · محفوظ على هذا الجهاز",
     "saved": "محفوظ",
-    "· Saved on this device": "· محفوظ على هذا الجهاز"
+    "· Saved on this device": "· محفوظ على هذا الجهاز",
+    "Acknowledge update": "تأكيد الاطلاع على التحديث",
+    "Dismiss notification": "تجاهل الإشعار",
+    "Update acknowledged.": "تم تأكيد الاطلاع على التحديث.",
+    "Could not acknowledge this update.": "تعذر تأكيد الاطلاع على هذا التحديث."
   },
   "es": {
     "Course workspace not found": "No se encontró el espacio de trabajo del curso",
@@ -1592,7 +1600,11 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "Online · Saved on this device": "En línea · Guardado en este dispositivo",
     "Offline · Saved on this device": "Sin conexión · Guardado en este dispositivo",
     "saved": "guardado",
-    "· Saved on this device": "· Guardado en este dispositivo"
+    "· Saved on this device": "· Guardado en este dispositivo",
+    "Acknowledge update": "Confirmar actualización",
+    "Dismiss notification": "Descartar notificación",
+    "Update acknowledged.": "Actualización confirmada.",
+    "Could not acknowledge this update.": "No se pudo confirmar esta actualización."
   },
   "fr": {
     "Course workspace not found": "Espace de cours introuvable",
@@ -1724,7 +1736,11 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "Online · Saved on this device": "En ligne · Enregistré sur cet appareil",
     "Offline · Saved on this device": "Hors ligne · Enregistré sur cet appareil",
     "saved": "enregistré",
-    "· Saved on this device": "· Enregistré sur cet appareil"
+    "· Saved on this device": "· Enregistré sur cet appareil",
+    "Acknowledge update": "Confirmer la mise à jour",
+    "Dismiss notification": "Ignorer la notification",
+    "Update acknowledged.": "Mise à jour confirmée.",
+    "Could not acknowledge this update.": "Impossible de confirmer cette mise à jour."
   },
   "zh": {
     "Course workspace not found": "未找到课程工作区",
@@ -1856,7 +1872,11 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "Online · Saved on this device": "在线 · 已保存在此设备",
     "Offline · Saved on this device": "离线 · 已保存在此设备",
     "saved": "已保存",
-    "· Saved on this device": "· 已保存在此设备"
+    "· Saved on this device": "· 已保存在此设备",
+    "Acknowledge update": "确认已查看更新",
+    "Dismiss notification": "关闭通知",
+    "Update acknowledged.": "已确认查看更新。",
+    "Could not acknowledge this update.": "无法确认已查看此更新。"
   }
 };
 for (const language of Object.keys(workspaceSectionTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], workspaceSectionTranslations[language]);
