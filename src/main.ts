@@ -2794,7 +2794,7 @@ function setProfileSettingsStep(nextStep: number, validateCurrent = false): void
   const next = document.querySelector<HTMLButtonElement>("#profile-step-next");
   const save = document.querySelector<HTMLButtonElement>("#profile-step-save");
   if (fill) fill.style.width = (profileSettingsStep * 25) + "%";
-  if (label) label.textContent = `STEP ${profileSettingsStep} OF 4`;
+  if (label) label.textContent = translateUiText(`STEP ${profileSettingsStep} OF 4`, uiLanguage);
   if (title) title.textContent = titles[profileSettingsStep - 1];
   if (back) back.hidden = profileSettingsStep === 1;
   if (next) next.hidden = profileSettingsStep === 4;
@@ -2823,7 +2823,7 @@ function setOnboardingStep(nextStep: number, validateCurrent = false): void {
   const next = document.querySelector<HTMLButtonElement>("#onboarding-next");
   const finish = document.querySelector<HTMLButtonElement>("#onboarding-finish");
   const titles = ["About you", "Academic background", "Teaching context", "Academic work", "Your preferences"];
-  if (label) label.textContent = `STEP ${onboardingStep} OF 5`;
+  if (label) label.textContent = translateUiText(`STEP ${onboardingStep} OF 5`, uiLanguage);
   if (title) title.textContent = titles[onboardingStep - 1];
   if (back) back.hidden = onboardingStep === 1;
   if (next) next.hidden = onboardingStep === 5;
