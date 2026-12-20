@@ -1,5 +1,5 @@
 import { supabase } from "./lib/supabase";
-import { APP_URL, COMPANY_URL, PRIVACY_EMAIL, SUPABASE_URL } from "./lib/config";
+import { APP_URL, COMPANY_URL, PRODUCT_WEBSITE_URL, PRIVACY_EMAIL, SUPABASE_URL } from "./lib/config";
 import { getLegacyHostRedirect } from "./lib/canonicalHost";
 import { createCourse, deleteDocument, getDashboardData, getProfile, listCourses, listDocuments, listLibraryDocuments, saveProfile, setCourseActive, updateCourse, updateDocument } from "./lib/data";
 import { generateAcademicWork } from "./lib/ai";
@@ -1284,7 +1284,7 @@ function privacyView() {
       <span class="eyebrow">LECTURENEX · PRIVACY NOTICE</span>
       <h2>How we look after your information</h2>
       <p class="legal-updated">Last updated: 20 December 2026 · Applies to the LECTURENEX web and installable app</p>
-      <p class="legal-links"><a href="${APP_URL}" target="_blank" rel="noopener noreferrer">Open LECTURENEX</a> · <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">www.davoniumtech.com</a> · <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a></p>
+      <p class="legal-links"><a href="${APP_URL}" target="_blank" rel="noopener noreferrer">Open LECTURENEX</a> · <a href="${PRODUCT_WEBSITE_URL}" target="_blank" rel="noopener noreferrer">LECTURENEX website</a> · <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a></p>
 
       <p><strong>Who operates the service.</strong> LECTURENEX is operated by Davonium Technologies. For privacy questions or requests about your information, contact <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a>.</p>
 
@@ -1334,7 +1334,7 @@ function privacyView() {
       <p>LECTURENEX is designed for adult academic staff and educators, not as an account service for children. Lecturers should not upload identifiable student information or student submissions unless they have an appropriate lawful basis, institutional approval where required and suitable safeguards.</p>
 
       <h3>11. Changes and contact</h3>
-      <p>We may update this notice when the service or its processing arrangements change. The latest version will be shown in the application. For questions or privacy requests, contact <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a> or visit the <a href="${COMPANY_URL}">Davonium Technologies website</a>.</p>
+      <p>We may update this notice when the service or its processing arrangements change. The latest version will be shown in the application. For questions or privacy requests, contact <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a> or visit the <a href="${PRODUCT_WEBSITE_URL}" target="_blank" rel="noopener noreferrer">LECTURENEX website</a>.</p>
 
       <p class="legal-note"><strong>Privacy governance:</strong> This notice describes the current product and its disclosed processing. It does not replace rights or remedies available under applicable data-protection law. Before a wider commercial or institutional rollout, Davonium Technologies will review the final controller details, lawful bases, retention periods, processor arrangements, international transfers and any assessment or registration duties with appropriately qualified privacy professionals.</p>
     </section>`;
@@ -1347,7 +1347,7 @@ function termsView() {
       <span class="eyebrow">LECTURENEX · TERMS OF SERVICE</span>
       <h2>Terms for using LECTURENEX</h2>
       <p class="legal-updated">Last updated: 20 December 2026</p>
-      <p class="legal-links"><a href="${APP_URL}" target="_blank" rel="noopener noreferrer">Open LECTURENEX</a> · <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">www.davoniumtech.com</a> · <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a></p>
+      <p class="legal-links"><a href="${APP_URL}" target="_blank" rel="noopener noreferrer">Open LECTURENEX</a> · <a href="${PRODUCT_WEBSITE_URL}" target="_blank" rel="noopener noreferrer">LECTURENEX website</a> · <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a></p>
 
       <p>These terms explain the conditions for accessing and using LECTURENEX, an academic workspace operated by Davonium Technologies. By creating an account or using the service, you agree to these terms. If you do not agree, do not use the service.</p>
 
