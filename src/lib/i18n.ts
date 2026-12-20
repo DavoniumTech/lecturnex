@@ -1290,3 +1290,13 @@ fr: {"STEP 1 OF 4":"ÉTAPE 1 SUR 4","STEP 2 OF 4":"ÉTAPE 2 SUR 4","STEP 3 OF 4"
 zh: {"STEP 1 OF 4":"第 1 步，共 4 步","STEP 2 OF 4":"第 2 步，共 4 步","STEP 3 OF 4":"第 3 步，共 4 步","STEP 4 OF 4":"第 4 步，共 4 步","STEP 1 OF 5":"第 1 步，共 5 步","STEP 2 OF 5":"第 2 步，共 5 步","STEP 3 OF 5":"第 3 步，共 5 步","STEP 4 OF 5":"第 4 步，共 5 步","STEP 5 OF 5":"第 5 步，共 5 步"}
 };
 for (const language of Object.keys(settingsProgressTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], settingsProgressTranslations[language]);
+
+
+const documentTypeTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+ha: {"research summary":"taƙaitaccen bincike","lesson plan":"tsarin darasi","lecture notes":"bayanan lacca","exam questions":"tambayoyin jarabawa","marking guide":"jagorar tantancewa","course outline":"tsarin kwas","presentation deck":"gabatarwa"},
+ar: {"research summary":"ملخص بحثي","lesson plan":"خطة درس","lecture notes":"ملاحظات محاضرة","exam questions":"أسئلة اختبار","marking guide":"دليل التصحيح","course outline":"خطة المقرر","presentation deck":"عرض تقديمي"},
+es: {"research summary":"resumen de investigación","lesson plan":"plan de clase","lecture notes":"apuntes de clase","exam questions":"preguntas de examen","marking guide":"guía de corrección","course outline":"programa del curso","presentation deck":"presentación"},
+fr: {"research summary":"synthèse de recherche","lesson plan":"plan de cours","lecture notes":"notes de cours","exam questions":"questions d’examen","marking guide":"barème de correction","course outline":"plan du cours","presentation deck":"présentation"},
+zh: {"research summary":"研究摘要","lesson plan":"教案","lecture notes":"讲义","exam questions":"考试题目","marking guide":"评分指南","course outline":"课程大纲","presentation deck":"演示文稿"}
+};
+for (const language of Object.keys(documentTypeTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], documentTypeTranslations[language]);
