@@ -1871,27 +1871,27 @@ function localizeNotificationTitle(title: string): string {
 }
 
 function localizeNotificationBody(body: string): string {
-  const generated = body.match(/^(.+) has been generated and saved to My Library\\.$/);
+  const generated = body.match(/^(.+) has been generated and saved to My Library\.$/);
   if (generated) {
     return translateUiText("{document} has been generated and saved to My Library.", uiLanguage)
       .replace("{document}", generated[1]);
   }
-  const paymentConfirmed = body.match(/^Your (.+) payment has been confirmed\\.$/);
+  const paymentConfirmed = body.match(/^Your (.+) payment has been confirmed\.$/);
   if (paymentConfirmed) {
     return translateUiText("Your {plan} payment has been confirmed.", uiLanguage)
       .replace("{plan}", paymentConfirmed[1]);
   }
-  const paymentFailed = body.match(/^We could not confirm your (.+) payment\\. Please review your billing details\\.$/);
+  const paymentFailed = body.match(/^We could not confirm your (.+) payment\. Please review your billing details\.$/);
   if (paymentFailed) {
     return translateUiText("We could not confirm your {plan} payment. Please review your billing details.", uiLanguage)
       .replace("{plan}", paymentFailed[1]);
   }
-  const renewed = body.match(/^Your (.+) subscription has been renewed successfully\\.$/);
+  const renewed = body.match(/^Your (.+) subscription has been renewed successfully\.$/);
   if (renewed) {
     return translateUiText("Your {plan} subscription has been renewed successfully.", uiLanguage)
       .replace("{plan}", renewed[1]);
   }
-  const expired = body.match(/^Your (.+) subscription has expired\\. Review Plans & Usage to choose what works for you\\.$/);
+  const expired = body.match(/^Your (.+) subscription has expired\. Review Plans & Usage to choose what works for you\.$/);
   if (expired) {
     return translateUiText("Your {plan} subscription has expired. Review Plans & Usage to choose what works for you.", uiLanguage)
       .replace("{plan}", expired[1]);
@@ -1905,7 +1905,7 @@ function notificationsView(): string {
     const isOwnerRelease = selectedNotification.category === "product" &&
       currentUser?.email?.trim().toLowerCase() === "davoniumtech@gmail.com";
     if (isOwnerRelease) return `<section class="notifications-page notification-detail-page"><div class="notifications-heading"><div><span class="eyebrow">LECTURENEX RELEASE NOTES</span><h2>${escapeHtml(localizeNotificationTitle(selectedNotification.title))}</h2><p>${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeStyle:"short"}).format(new Date(selectedNotification.created_at)))}</p></div></div><article class="notification-release-card"><div class="notification-release-success"><span class="notification-release-icon">${icon("check-circle",30)}</span><span class="eyebrow">RELEASE SUCCESSFULLY PUBLISHED</span><h1>Congratulations!</h1><p>The latest LECTURENEX update is now available in your academic workspace.</p></div><div class="notification-release-body"><h3>What’s included in this update</h3><ul><li>A private Davonium Technologies owner workspace.</li><li>A platform overview with account, course, document, AI and workflow metrics.</li><li>A lecturer feedback inbox for reviewing submitted feedback.</li><li>A direct link to the official LECTURENEX website in Settings.</li><li>Improved owner access verification and interface translations for the new sections.</li></ul><p>${escapeHtml(localizeNotificationBody(selectedNotification.body))}</p></div><div class="notification-release-actions"><button type="button" class="button button-primary" data-page="admin">${icon("layout-dashboard",17)} Open owner workspace</button><button type="button" class="button button-secondary" data-action="back-notification-list">Back to notifications</button></div></article></section>`;
-    return `<section class="notifications-page notification-detail-page"><div class="notifications-heading"><div><span class="eyebrow">NOTIFICATION DETAILS</span><h2>${escapeHtml(selectedNotification.title)}</h2><p>${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeStyle:"short"}).format(new Date(selectedNotification.created_at)))}</p></div></div><article class="notification-release-card"><div class="notification-release-body"><p>${escapeHtml(selectedNotification.body)}</p></div><div class="notification-release-actions"><a class="button button-primary" href="${escapeHtml(selectedNotification.action_url || APP_URL)}">Open LECTURENEX</a><button type="button" class="button button-secondary" data-action="back-notification-list">Back to notifications</button></div></article></section>`;
+    return `<section class="notifications-page notification-detail-page"><div class="notifications-heading"><div><span class="eyebrow">NOTIFICATION DETAILS</span><h2>${escapeHtml(localizeNotificationTitle(selectedNotification.title))}</h2><p>${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeStyle:"short"}).format(new Date(selectedNotification.created_at)))}</p></div></div><article class="notification-release-card"><div class="notification-release-body"><p>${escapeHtml(localizeNotificationBody(selectedNotification.body))}</p></div><div class="notification-release-actions"><a class="button button-primary" href="${escapeHtml(selectedNotification.action_url || APP_URL)}">Open LECTURENEX</a><button type="button" class="button button-secondary" data-action="back-notification-list">Back to notifications</button></div></article></section>`;
   }
   return `
     <section class="notifications-page">
