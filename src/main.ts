@@ -1057,6 +1057,7 @@ function libraryView() {
 }
 
 async function saveTaskRecoveryDraft(form: HTMLFormElement): Promise<OfflineDraft> {
+  await offlineDraftCleanup;
   const data = new FormData(form);
   const taskTitle = String(data.get("topic") || "Academic task").trim();
   const taskPayload: OfflineTaskPayload = {
