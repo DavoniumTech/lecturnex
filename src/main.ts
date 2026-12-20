@@ -2965,7 +2965,7 @@ document.addEventListener("keydown", (event) => {
     menu.removeAttribute("open");
     // Explicitly restore keyboard focus after the native details toggle settles.
     window.setTimeout(() => {
-      if (summary?.isConnected) summary.focus({ preventScroll: true }, true);
+      if (summary?.isConnected) summary.focus({ preventScroll: true });
     }, 0);
     return;
   }
@@ -2980,7 +2980,7 @@ document.addEventListener("keydown", (event) => {
     : event.key === "ArrowDown" ? (current + 1 + items.length) % items.length
     : current <= 0 ? items.length - 1 : current - 1;
   items[next].focus();
-});
+}, true);
 
 document.addEventListener("keydown", (event) => {
   if (!workflowPromptOpen) return;
