@@ -129,6 +129,7 @@ let offlineStorageUsageLabel = "Not checked yet";
 let offlineStoragePersistenceLabel = "Not checked yet";
 let notificationPreferences: NotificationPreferences = { ...DEFAULT_NOTIFICATION_PREFERENCES };
 let notificationRows: LecturerNotification[] = [];
+let selectedNotificationId: string | null = null;
 let unreadNotifications = 0;
 let notificationsLoading = false;
 let notificationsError = "";
@@ -1090,7 +1091,7 @@ function settingsView() {
         <button type="button" class="settings-nav-card" data-settings-page="support"><span class="settings-nav-icon">${icon("mail", 21)}</span><span><strong>Support and feedback</strong><small>Send feedback or get help with LECTURENEX</small></span>${icon("chevron", 17)}</button>
         <button type="button" class="settings-nav-card" data-settings-page="notifications"><span class="settings-nav-icon">${icon("bell", 21)}</span><span><strong>Notifications</strong><small>In-app alerts, browser push and notification preferences</small></span>${icon("chevron", 17)}</button>
         <a class="settings-nav-card settings-external-card" href="https://www.lecturenex.davoniumtech.com/" target="_blank" rel="noopener noreferrer"><span class="settings-nav-icon">${icon("globe", 21)}</span><span><strong>LECTURENEX website</strong><small>Explore the official product website and updates</small></span>${icon("external-link", 17)}</a>
-        ${currentUser?.email?.toLowerCase() === "davoniumtech@gmail.com" ? '<button type="button" class="settings-nav-card settings-owner-card" data-page="admin"><span class="settings-nav-icon">${icon("shield-check", 21)}</span><span><strong>Davonium Technologies owner workspace</strong><small>Private platform overview and lecturer feedback</small></span>${icon("chevron", 17)}</button>' : ""}
+        ${currentUser?.email?.toLowerCase() === "davoniumtech@gmail.com" ? `<button type="button" class="settings-nav-card settings-owner-card" data-page="admin"><span class="settings-nav-icon">${icon("shield-check", 21)}</span><span><strong>Davonium Technologies owner workspace</strong><small>Private platform overview and lecturer feedback</small></span>${icon("chevron", 17)}</button>` : ""}
       </div>
       <div class="settings-account-summary"><div class="avatar">${initials(name || "Lecturer")}</div><div><strong>${escapeHtml(name || "Lecturer")}</strong><small>${escapeHtml(currentUser?.email || "")}</small></div><span class="account-tag">${offlineAccess ? "Offline access" : "Account active"}</span></div>
       <button type="button" class="settings-guidance-card" data-page="guide"><span class="settings-guidance-icon">${icon("graduation",23)}</span><span class="settings-guidance-copy"><strong>Guidance &amp; insights</strong><small>Explore practical tips, workspace guidance, AI allowance and storage insights.</small><em>Open guidance centre ${icon("arrow",15)}</em></span><span class="settings-guidance-arrow">${icon("chevron",19)}</span></button>
@@ -1786,6 +1787,8 @@ async function loadNotificationPage(): Promise<void> {
   }
 }
 function notificationsView(): string {
+  const selectedNotification = notificationRows.find((item) => item.id === selectedNotificationId);
+  if (selectedNotification) return `<section class="notifications-page notification-detail-page"><div class="notifications-heading"><div><span class="eyebrow">LECTURENEX RELEASE NOTES</span><h2>${escapeHtml(selectedNotification.title)}</h2><p>${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeStyle:"short"}).format(new Date(selectedNotification.created_at)))}</p></div></div><article class="notification-release-card"><div class="notification-release-success"><span class="notification-release-icon">${icon("check-circle",30)}</span><span class="eyebrow">RELEASE SUCCESSFULLY PUBLISHED</span><h1>Congratulations!</h1><p>The latest LECTURENEX update is now available in your academic workspace.</p></div><div class="notification-release-body"><h3>What’s included in this update</h3><ul><li>A private Davonium Technologies owner workspace.</li><li>A platform overview with account, course, document, AI and workflow metrics.</li><li>A lecturer feedback inbox for reviewing submitted feedback.</li><li>A direct link to the official LECTURENEX website in Settings.</li><li>Improved owner access verification and interface translations for the new sections.</li></ul><p>${escapeHtml(selectedNotification.body)}</p></div><div class="notification-release-actions"><button type="button" class="button button-primary" data-page="admin">${icon("layout-dashboard",17)} Open owner workspace</button><button type="button" class="button button-secondary" data-action="back-notification-list">Back to notifications</button></div></article></section>`;
   return `
     <section class="notifications-page">
       <div class="notifications-heading">
@@ -3093,6 +3096,7 @@ app.addEventListener("click", async (event) => {
       setNotice("Your notification preferences have been saved.", "success");
     } catch (error) { setNotice(error instanceof Error ? error.message : "Could not save notification preferences.", "error"); }
     return;
+  } else if (action === "back-notification-list") { selectedNotificationId = null; render(); return;
   } else if (action === "mark-all-notifications-read") {
     try { await markAllNotificationsRead(); await loadNotificationPage(); }
     catch (error) { setNotice(error instanceof Error ? error.message : "Could not update notifications.", "error"); }
@@ -3115,6 +3119,7 @@ app.addEventListener("click", async (event) => {
     if (!item) return;
     if (!item.read_at) { try { await markNotificationRead(item.id); } catch { /* The list can still be opened. */ } }
     await refreshNotificationBadge();
+    if (item.category === "product") { selectedNotificationId = item.id; page = "notifications"; writeNavigationHistory("push"); render(); return; }
     if (item.action_url) {
       try {
         const url = new URL(item.action_url, window.location.origin);
