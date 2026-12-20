@@ -13,7 +13,7 @@ import { getResumableWorkflow, listAcademicWorkflows, renderAcademicWorkflowProg
 import { renderUsagePage } from "./pages/usage";
 import { UI_LANGUAGES, translateUiText, type UiLanguage } from "./lib/i18n";
 import {
-  DEFAULT_NOTIFICATION_PREFERENCES, enablePushNotifications, disablePushNotifications,
+  DEFAULT_NOTIFICATION_PREFERENCES, enablePushNotifications, disablePushNotifications, releaseCurrentPushRegistration,
   loadNotificationPreferences, saveNotificationPreferences, listNotifications,
   unreadNotificationCount, markNotificationRead, markAllNotificationsRead, deleteNotification,
   sendTestNotification, initialiseNotificationForegroundListener,
@@ -231,6 +231,7 @@ const iconPaths: Record<string, string> = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/>',
   settings: '<path d="M12 2.8 14 4l2.2-.2.9 2.1 2.1.9-.2 2.2 1.2 2-1.2 2 .2 2.2-2.1.9-.9 2.1-2.2-.2-2 1.2-2-1.2-2.2.2-.9-2.1-2.1-.9.2-2.2-1.2-2 1.2-2-.2-2.2 2.1-.9.9-2.1 2.2.2z"/><circle cx="12" cy="12" r="3.2"/>',
   file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
+  "credit-card": '<rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="M2.5 9h19M7 15h3"/>',
   workflow: '<rect x="3" y="4" width="7" height="6" rx="1"/><rect x="14" y="14" width="7" height="6" rx="1"/><path d="M10 7h4a2 2 0 0 1 2 2v5M14 17h-4a2 2 0 0 1-2-2V10"/>',
   award: '<circle cx="12" cy="8" r="5"/><path d="m8.5 12-1.2 9 4.7-2.8 4.7 2.8-1.2-9"/><path d="m10 8 1.3 1.3L14 6.8"/>',
   "file-check": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 14l2.2 2.2L16 10.5"/>',
@@ -795,8 +796,11 @@ function homeView() {
     </section>`;
 }
 
+function documentTypeLabel(documentType: string): string {
+  return translateUiText(documentType.replaceAll("_", " "), uiLanguage);
+}
 function documentRow(document: AcademicDocument) {
-  const type = document.document_type.replaceAll("_", " ");
+  const type = documentTypeLabel(document.document_type);
   return `
     <button type="button" class="document-row" data-action="open-document" data-id="${document.id}">
       <span class="document-type-icon">${icon(document.document_type.includes("exam") || document.document_type.includes("assessment") ? "clipboard" : "file", 19)}</span>
@@ -904,7 +908,7 @@ function coursesView() {
     return `
       <section class="course-desk">
         <button class="icon-button back-icon-button" data-action="back-to-courses" aria-label="Back to My Courses" title="Back to My Courses">${icon("arrow-left",18)}</button>
-        <div class="course-desk-hero"><div><span class="eyebrow">COURSE WORKSPACE · ${escapeHtml(course.course_code || "COURSE")}</span><h2>${escapeHtml(course.title)}</h2><p>${escapeHtml(course.description || "Teaching resources and academic work for this course.")}</p><div class="course-desk-meta"><span>${escapeHtml(course.academic_level || "Academic level not set")}</span>${course.academic_year ? `<span>${escapeHtml(course.academic_year)}</span>` : ""}${course.semester ? `<span>${escapeHtml(course.semester)}</span>` : ""}</div></div><button class="button button-secondary" data-action="edit-course" data-id="${course.id}">Edit course details</button></div>
+        <div class="course-desk-hero"><div><span class="eyebrow">${translateUiText("COURSE WORKSPACE",uiLanguage)} · ${escapeHtml(course.course_code || "COURSE")}</span><h2>${escapeHtml(course.title)}</h2><p>${escapeHtml(course.description || "Teaching resources and academic work for this course.")}</p><div class="course-desk-meta"><span>${escapeHtml(course.academic_level || "Academic level not set")}</span>${course.academic_year ? `<span>${escapeHtml(course.academic_year)}</span>` : ""}${course.semester ? `<span>${escapeHtml(course.semester)}</span>` : ""}</div></div><button class="button button-secondary" data-action="edit-course" data-id="${course.id}">Edit course details</button></div>
         ${course.course_outline ? `<details class="course-outline-panel"><summary>Course outline and learning outcomes</summary><div class="markdown-content">${markdownToHtml(course.course_outline)}</div></details>` : ""}
         <div class="course-desk-summary"><strong>${courseDocs.length}</strong><span>saved course documents</span></div>
         <div class="course-desk-groups">${groups.map(group => {const items=courseDocs.filter(doc=>group.types.includes(doc.document_type));return `<section class="course-desk-group"><div class="course-desk-group-heading"><h3>${group.title}</h3><span>${items.length}</span></div>${items.length ? `<div class="document-list">${items.map(documentRow).join("")}</div>` : `<p class="course-desk-no-docs">No saved items yet.</p>`}<button class="text-action" data-action="course-task" data-task="${group.task}" data-course-id="${course.id}">${group.action} ${icon("arrow",15)}</button></section>`;}).join("")}</div>
@@ -915,7 +919,7 @@ function coursesView() {
   coursePage = Math.min(coursePage, coursePages - 1);
   const visibleCourses = courses.slice(coursePage * COURSE_PAGE_SIZE, (coursePage + 1) * COURSE_PAGE_SIZE);
   return `
-    <section class="page-intro-row"><div><span class="eyebrow">YOUR TEACHING</span><h2>Your courses</h2><p>Each course has its own workspace for research, lesson plans, lecture notes and assessments.</p><p class="field-help">${courses.length} of ${accountUsage.maxCourses} courses used on your current plan.${courseLimitReached ? " Review Plans & Usage to compare workspace limits." : ""}</p></div>${courseLimitAction}</section>
+    <section class="page-intro-row"><div><span class="eyebrow">YOUR TEACHING</span><h2>Your courses</h2><p>Each course has its own workspace for research, lesson plans, lecture notes and assessments.</p><p class="field-help"><span>${courses.length}</span> <span>${translateUiText("of",uiLanguage)}</span> <span>${accountUsage.maxCourses}</span> <span>${translateUiText("courses used on your current plan.",uiLanguage)}</span>${courseLimitReached ? " " + translateUiText("Review Plans & Usage to compare workspace limits.",uiLanguage) : ""}</p></div>${courseLimitAction}</section>
     ${courses.length ? `<div class="course-grid">${visibleCourses.map(course => `<article class="course-card"><div class="course-card-top"><span class="course-symbol">${icon("book",21)}</span><span class="course-active">${course.is_active?"Active":"Archived"}</span></div><div class="course-code">${escapeHtml(course.course_code||"COURSE")}</div><h3>${escapeHtml(course.title)}</h3><p>${escapeHtml(course.description||"Course teaching resources and academic work.")}</p><div class="course-meta"><span>${icon("graduation",15)} ${escapeHtml(course.academic_level||"Academic level not set")}</span><span>${documents.filter(doc=>doc.course_id===course.id).length} saved items</span></div><div class="course-card-actions"><button class="course-open" data-action="open-course" data-id="${course.id}">Open course workspace ${icon("arrow",15)}</button><button class="course-archive" data-action="edit-course" data-id="${course.id}">Edit</button><button class="course-archive" data-action="toggle-course" data-id="${course.id}">${course.is_active?"Archive":"Restore"}</button></div></article>`).join("")}</div>` : emptyState("book","Add your first course","Add a course to create a dedicated workspace for its academic work.","open-course-modal","Add a course")}
     ${courses.length > COURSE_PAGE_SIZE ? `<nav class="library-pagination" aria-label="Course pages"><span>${translateUiText("Page", uiLanguage)} ${coursePage + 1} ${translateUiText("of", uiLanguage)} ${coursePages}</span><div><button class="button button-secondary" type="button" data-action="course-page-prev" ${coursePage <= 0 ? "disabled" : ""}>Previous</button><button class="button button-secondary" type="button" data-action="course-page-next" ${coursePage + 1 >= coursePages ? "disabled" : ""}>Next</button></div></nav>` : ""}
     ${suggestions.length ? `<section class="section-block course-suggestions"><div class="section-heading"><div><span class="eyebrow">SUGGESTED STARTING POINTS</span><h2>${profile?.primary_discipline ? "Common courses in " + escapeHtml(profile.primary_discipline) : "Popular academic course templates"}</h2><p>Choose a starting point, then edit the title and details before saving.</p></div></div><div class="suggested-course-grid">${suggestions.map(title => `<button class="suggested-course" data-action="suggest-course" data-course-title="${escapeHtml(title)}"><span>${icon("book",18)}</span><strong>${escapeHtml(title)}</strong><em>Add course ${icon("arrow",14)}</em></button>`).join("")}</div></section>` : ""}
@@ -1029,7 +1033,7 @@ function sourceDocumentsView(doc: AcademicDocument) {
     typeof (source as Record<string, unknown>).title === "string" &&
     typeof (source as Record<string, unknown>).document_type === "string") : [];
   if (!sources.length) return "";
-  return `<section class="document-sources"><h3>Course materials used</h3><p>This draft was prepared using documents selected from the same course:</p><ul>${sources.map((source) => `<li><strong>${escapeHtml(source.title)}</strong><span>${escapeHtml(source.document_type.replaceAll("_", " "))}</span></li>`).join("")}</ul></section>`;
+  return `<section class="document-sources"><h3>Course materials used</h3><p>This draft was prepared using documents selected from the same course:</p><ul>${sources.map((source) => `<li><strong>${escapeHtml(source.title)}</strong><span>${escapeHtml(documentTypeLabel(source.document_type))}</span></li>`).join("")}</ul></section>`;
 }
 
 function libraryView() {
@@ -1037,7 +1041,7 @@ function libraryView() {
     return `
       <section class="document-detail">
         <div class="detail-toolbar"><button class="icon-button back-icon-button" type="button" data-action="back-library" aria-label="Back to library" title="Back to library">${icon("arrow-left", 18)}</button><div class="detail-toolbar-actions"><details class="document-actions-menu"><summary aria-label="More document actions" title="More actions">${icon("more-horizontal", 21)}</summary><div class="document-actions-popover" role="menu" aria-label="Document actions"><button type="button" role="menuitem" data-action="edit-document" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("notebook-pen", 16)} Edit</button><button type="button" role="menuitem" data-action="delete-document" class="danger-menu-item" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("trash-2", 16)} Delete</button><button type="button" role="menuitem" data-action="download-document">${icon("download", 16)} Export and download</button></div></details></div></div>
-        <div class="document-detail-header"><span class="eyebrow">${escapeHtml(selectedDocument.document_type.replaceAll("_", " "))} · ${dateLabel(selectedDocument.created_at)}</span><h2>${escapeHtml(selectedDocument.title)}</h2><span class="saved-pill">${icon("check", 14)} Saved to My Library</span></div>
+        <div class="document-detail-header"><span class="eyebrow">${escapeHtml(documentTypeLabel(selectedDocument.document_type))} · ${dateLabel(selectedDocument.created_at)}</span><h2>${escapeHtml(selectedDocument.title)}</h2><span class="saved-pill">${icon("check", 14)} Saved to My Library</span></div>
         ${!editingDocument ? (() => { const nextSteps: Record<string,{task:string;heading:string;copy:string;label:string}> = { research_summary:{task:"lesson_plan",heading:"Continue your research",copy:"Turn this saved research into a structured lesson plan.",label:"Create lesson plan"}, course_outline:{task:"lesson_plan",heading:"Build from this course outline",copy:"Use this outline to prepare a structured lesson plan.",label:"Create lesson plan"}, lesson_plan:{task:"lecture_notes",heading:"Continue your teaching workflow",copy:"Expand this lesson plan into detailed lecture notes.",label:"Create lecture notes"}, lecture_notes:{task:"exam_questions",heading:"Prepare an assessment",copy:"Build assessment questions from these lecture notes.",label:"Create assessment"}, exam_questions:{task:"marking_guide",heading:"Complete the assessment",copy:"Prepare a structured marking guide for this assessment.",label:"Create marking guide"} }; const next = nextSteps[selectedDocument.document_type]; return next ? `<section class="research-follow-on"><div><strong>${next.heading}</strong><p>${next.copy}</p></div><button type="button" class="button button-primary" data-action="workflow-next" data-task="${next.task}">${icon("sparkles",16)} ${next.label}</button></section>` : ""; })() : ""}
         ${editingDocument ? `<form id="document-edit-form" class="document-edit-form"><label class="field-label" for="edit-document-title">Document title</label><input class="form-control" id="edit-document-title" name="title" required maxlength="180" value="${escapeHtml(selectedDocument.title)}"/><label class="field-label" for="edit-document-content">Your document</label><textarea class="form-control textarea document-editor" id="edit-document-content" name="content_markdown" required rows="20">${escapeHtml(selectedDocument.content_markdown)}</textarea><p class="field-help">You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.</p><div class="modal-actions"><button type="button" class="button button-secondary" data-action="cancel-document-edit">Cancel</button><button type="submit" class="button button-primary" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save changes"}</button></div></form>` : `<article class="markdown-content document-reading" dir="auto">${markdownToHtml(selectedDocument.content_markdown)}</article>${sourceDocumentsView(selectedDocument)}`}
       </section>`;
@@ -1058,7 +1062,7 @@ function offlineView() {
   return `
     <section class="page-intro-row">
       <div><span class="eyebrow">PRIVATE · THIS DEVICE ONLY</span><h2>Your offline space</h2><p>A private place for unfinished AI task forms and quick teaching notes you want to continue later.</p></div>
-      <div class="offline-page-actions"><span class="offline-status-pill">${navigator.onLine ? "Online" : "Offline"} · Saved on this device</span></div>
+      <div class="offline-page-actions"><span class="offline-status-pill">${navigator.onLine ? translateUiText("Online",uiLanguage) : translateUiText("Offline",uiLanguage)} · ${translateUiText("Saved on this device",uiLanguage)}</span></div>
     </section>
     <div class="offline-purpose-grid"><article class="offline-purpose-card"><strong>Save a task offline</strong><p>Stores task settings only. Resume later and generate when online. Saving does not use AI credits.</p></article><article class="offline-purpose-card"><strong>Keep quick notes</strong><p>Capture ideas and reminders privately. They do not automatically sync to My Library.</p></article><article class="offline-purpose-card"><strong>My Library is different</strong><p>Completed documents are saved to your account. Previously synced Library items can be read offline; cloud edits need internet.</p></article></div><div class="offline-info"><span>${icon("shield-check", 17)}</span><div><strong>Private local storage</strong><p>Drafts stay in this browser and are not sent to AI. This storage is not encrypted by LECTURENEX. Avoid confidential student records or unpublished examinations. Signing out clears local drafts.</p></div></div>
     <section class="offline-editor-card">
@@ -1762,10 +1766,17 @@ function guideView(): string {
 }
 
 async function refreshNotificationBadge(): Promise<void> {
-  if (!currentUser || !navigator.onLine) { unreadNotifications = 0; updateNotificationBell(); return; }
-  try { unreadNotifications = await unreadNotificationCount(); }
-  catch (error) { console.warn("Notification badge could not refresh:", error); }
-  updateNotificationBell();
+  const requestedUserId = currentUser?.id;
+  if (!requestedUserId || !navigator.onLine) { unreadNotifications = 0; updateNotificationBell(); return; }
+  try {
+    const latestCount = await unreadNotificationCount();
+    // A request started for a previous session must never paint its badge on the next account.
+    if (currentUser?.id !== requestedUserId) return;
+    unreadNotifications = latestCount;
+  } catch (error) {
+    if (currentUser?.id === requestedUserId) console.warn("Notification badge could not refresh:", error);
+  }
+  if (currentUser?.id === requestedUserId) updateNotificationBell();
 }
 function updateNotificationBell(): void {
   const bell = document.querySelector<HTMLButtonElement>(".notification-bell");
@@ -1782,29 +1793,42 @@ function updateNotificationBell(): void {
 }
 async function loadNotificationPreferencesForUser(userId: string): Promise<void> {
   try {
-    notificationPreferences = await loadNotificationPreferences(userId);
+    const preferences = await loadNotificationPreferences(userId);
+    // Preference reads can finish after an account switch; discard stale results.
+    if (currentUser?.id !== userId) return;
+    notificationPreferences = preferences;
     notificationPreferencesLoadedFor = userId;
-    if (notificationPreferences.push_enabled && typeof Notification !== "undefined" &&
+    if (preferences.push_enabled && typeof Notification !== "undefined" &&
         Notification.permission === "granted" && navigator.onLine) {
-      // Re-register the current token silently on a returning device; no token copying or manual support is needed.
       void enablePushNotifications(userId).catch((error) => console.warn("Push device token refresh failed:", error));
     }
-    render(); // Refresh the shell so the opt-in toast can appear on every signed-in page.
-  } catch (error) { console.warn("Notification preferences could not load:", error); }
+    render();
+  } catch (error) {
+    if (currentUser?.id === userId) console.warn("Notification preferences could not load:", error);
+  }
 }
 async function loadNotificationPage(): Promise<void> {
-  if (!currentUser) return;
-  localStorage.setItem(`lecturenex:notification-invite-eligible:${currentUser.id}`, "1");
+  const requestedUserId = currentUser?.id;
+  if (!requestedUserId) return;
+  localStorage.setItem(`lecturenex:notification-invite-eligible:${requestedUserId}`, "1");
   notificationsLoading = true; notificationsError = "";
   render();
   try {
-    notificationRows = await listNotifications(50);
+    const rows = await listNotifications(50);
+    // RLS protects the database, while this identity check protects the UI from
+    // a late response belonging to the account that was signed in previously.
+    if (currentUser?.id !== requestedUserId) return;
+    notificationRows = rows;
     await refreshNotificationBadge();
   } catch (error) {
-    notificationsError = error instanceof Error ? error.message : "Could not load notifications.";
+    if (currentUser?.id === requestedUserId) {
+      notificationsError = error instanceof Error ? error.message : "Could not load notifications.";
+    }
   } finally {
-    notificationsLoading = false;
-    if (page === "notifications") render();
+    if (currentUser?.id === requestedUserId) {
+      notificationsLoading = false;
+      if (page === "notifications") render();
+    }
   }
 }
 function notificationsView(): string {
@@ -1817,22 +1841,26 @@ function notificationsView(): string {
   }
   return `
     <section class="notifications-page">
-      <div class="notifications-heading">
-        <div><span class="eyebrow">YOUR WORKSPACE UPDATES</span><h2>Notifications</h2><p>Important academic, account and service updates in one place.</p></div>
-        ${unreadNotifications > 0 ? '<button type="button" class="button button-secondary" data-action="mark-all-notifications-read">Mark all as read</button>' : ""}
+      <div class="notification-page-banner">
+        <div class="notification-banner-stars" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span><span>✧</span></div>
+        <div class="notifications-heading">
+          <div><span class="eyebrow">YOUR WORKSPACE UPDATES</span><h2>Notifications</h2><p>Important academic, account and service updates in one place.</p></div>
+          ${unreadNotifications > 0 ? '<button type="button" class="button button-secondary" data-action="mark-all-notifications-read">Mark all as read</button>' : ""}
+        </div>
+        <div class="notification-banner-foot"><span class="notification-live-dot"></span><span>Private to your signed-in account</span><span class="notification-banner-sparkle" aria-hidden="true">✧</span></div>
       </div>
       ${notificationsError ? `<div class="notice notice-error" role="alert">${escapeHtml(notificationsError)}</div>` : ""}
       ${notificationsLoading && !notificationRows.length ? '<div class="loading-line">Loading notifications…</div>' : ""}
       ${!notificationsLoading && !notificationsError && !notificationRows.length ? `<div class="notifications-empty"><span class="settings-symbol">${icon("bell",24)}</span><h3>You are all caught up</h3><p>When something important happens in your Lecturenex workspace, it will appear here.</p><button type="button" class="button button-secondary" data-page="settings">Notification settings</button></div>` : ""}
       <div class="notification-list" aria-live="polite" aria-relevant="additions removals">
-        ${notificationRows.map((item) => `<article class="notification-item ${item.read_at ? "is-read" : "is-unread"}">
-          <span class="notification-item-dot" aria-hidden="true"></span>
+        ${notificationRows.map((item) => { const category = ["billing","academic","security","product","system"].includes(item.category) ? item.category : "system"; const categoryIcon = category === "billing" ? "credit-card" : category === "academic" ? "graduation" : category === "security" ? "shield-check" : category === "product" ? "sparkles" : "bell"; return `<article class="notification-item notification-item-${category} ${item.read_at ? "is-read" : "is-unread"}">
+          <span class="notification-category-icon notification-category-${category}" aria-hidden="true">${icon(categoryIcon,18)}</span>
           <button type="button" class="notification-item-open" data-action="open-notification" data-id="${escapeHtml(item.id)}">
-            <span class="notification-item-copy"><span class="notification-item-meta">${escapeHtml(item.category)} · ${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.created_at)))}</span><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.body)}</span></span>
+            <span class="notification-item-copy"><span class="notification-item-meta"><span class="notification-category-label">${escapeHtml(translateUiText(item.category,uiLanguage))}</span><span class="notification-item-date">${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.created_at)))}</span></span><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.body)}</span></span>
             ${icon("chevron",17)}
           </button>
           <button type="button" class="icon-button notification-delete" data-action="delete-notification" data-id="${escapeHtml(item.id)}" aria-label="Delete notification" title="Delete notification">${icon("trash",17)}</button>
-        </article>`).join("")}
+        </article>`; }).join("")}
       </div>
       <div class="notifications-footer"><button type="button" class="button button-secondary" data-page="settings">Manage notification preferences</button></div>
     </section>`;
@@ -2769,7 +2797,7 @@ function setProfileSettingsStep(nextStep: number, validateCurrent = false): void
   const next = document.querySelector<HTMLButtonElement>("#profile-step-next");
   const save = document.querySelector<HTMLButtonElement>("#profile-step-save");
   if (fill) fill.style.width = (profileSettingsStep * 25) + "%";
-  if (label) label.textContent = `STEP ${profileSettingsStep} OF 4`;
+  if (label) label.textContent = translateUiText(`STEP ${profileSettingsStep} OF 4`, uiLanguage);
   if (title) title.textContent = titles[profileSettingsStep - 1];
   if (back) back.hidden = profileSettingsStep === 1;
   if (next) next.hidden = profileSettingsStep === 4;
@@ -2798,7 +2826,7 @@ function setOnboardingStep(nextStep: number, validateCurrent = false): void {
   const next = document.querySelector<HTMLButtonElement>("#onboarding-next");
   const finish = document.querySelector<HTMLButtonElement>("#onboarding-finish");
   const titles = ["About you", "Academic background", "Teaching context", "Academic work", "Your preferences"];
-  if (label) label.textContent = `STEP ${onboardingStep} OF 5`;
+  if (label) label.textContent = translateUiText(`STEP ${onboardingStep} OF 5`, uiLanguage);
   if (title) title.textContent = titles[onboardingStep - 1];
   if (back) back.hidden = onboardingStep === 1;
   if (next) next.hidden = onboardingStep === 5;
@@ -4535,12 +4563,24 @@ supabase.auth.onAuthStateChange((event, session) => {
   if (currentUser) {
     void initialiseNotificationForegroundListener();
     void refreshNotificationBadge();
-    if (identityChanged || event === "INITIAL_SESSION") void loadNotificationPreferencesForUser(currentUser.id);
+    if (identityChanged || event === "INITIAL_SESSION") {
+      const nextUserId = currentUser.id;
+      if (previousUserId && previousUserId !== nextUserId) {
+        // A browser push token must not remain attached to the account that just signed out.
+        // Release it first, then let the next account register this device if its own preference allows.
+        void releaseCurrentPushRegistration().finally(() => {
+          if (currentUser?.id === nextUserId) void loadNotificationPreferencesForUser(nextUserId);
+        });
+      } else {
+        void loadNotificationPreferencesForUser(nextUserId);
+      }
+    }
   } else {
     unreadNotifications = 0;
     notificationRows = [];
     selectedNotificationId = null;
     notificationPreferencesLoadedFor = null;
+    if (previousUserId) void releaseCurrentPushRegistration();
   }
   if (identityChanged) {
     exportTarget = null;

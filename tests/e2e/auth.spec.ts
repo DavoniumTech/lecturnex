@@ -1727,3 +1727,49 @@ test("notification details never expose the owner workspace to another account a
   expect(application).toContain("notificationPreferences = { ...DEFAULT_NOTIFICATION_PREFERENCES };");
   expect(application).toContain('if (currentUser && page === "notifications") void loadNotificationPage();');
 });
+
+
+test("My Courses, Library, Offline Drafts, Settings and Notifications have six-language core coverage", () => {
+  const requiredStrings = [
+    "Your courses", "Each course has its own workspace for research, lesson plans, lecture notes and assessments.", "courses used on your current plan.", "STEP 1 OF 4", "STEP 2 OF 4", "STEP 3 OF 4", "STEP 4 OF 4", "STEP 1 OF 5", "STEP 2 OF 5", "STEP 3 OF 5", "STEP 4 OF 5", "STEP 5 OF 5", "research summary", "lesson plan", "lecture notes", "exam questions", "marking guide", "course outline", "presentation deck",
+    "Course workspace not found", "Back to My Courses", "Add your first course", "Open course workspace",
+    "SUGGESTED STARTING POINTS", "Everything you've saved", "Return to a teaching document or continue developing an idea.",
+    "Search your saved work...", "Your library is empty", "Create your first document", "Saved to My Library",
+    "Your offline space", "A private place for unfinished AI task forms and quick teaching notes you want to continue later.",
+    "Save a task offline", "Keep quick notes", "Private local storage", "Capture an idea", "Save offline note",
+    "Saved for later", "Nothing saved offline yet", "Settings", "Academic profile", "Appearance and accessibility",
+    "Account and privacy", "Offline and device storage", "Support and feedback", "Notifications",
+    "Billing and subscription", "Account and security", "Academic work", "Product announcements", "Weekly digest",
+    "YOUR WORKSPACE UPDATES", "Important academic, account and service updates in one place.",
+    "Mark all as read", "You are all caught up", "Manage notification preferences", "NOTIFICATION DETAILS",
+    "LECTURENEX RELEASE NOTES", "RELEASE SUCCESSFULLY PUBLISHED", "What’s included in this update", "Open owner workspace",
+    "Regional preferences", "About your academic work", "Optional, comma separated",
+    "Keep a notification history inside your Lecturenex workspace.", "Receipts, payment updates and renewal reminders.",
+    "Open the full LECTURENEX guidance centre",
+    "Check accuracy, references, learning outcomes and assessment marks before using or sharing academic material.",
+    "Private to your signed-in account", "A private Davonium Technologies owner workspace.",
+    "A platform overview with account, course, document, AI and workflow metrics.",
+    "A lecturer feedback inbox for reviewing submitted feedback.",
+    "A direct link to the official LECTURENEX website in Settings.",
+    "Improved owner access verification and interface translations for the new sections."
+  ];
+  for (const language of UI_LANGUAGES) {
+    const missing = getMissingUiTranslations(requiredStrings, language.value);
+    expect(missing, "Missing workspace-page translations for " + language.value + ": " + missing.join(" | ")).toEqual([]);
+  }
+});
+
+test("notification loaders discard stale account responses after an account switch", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  expect(application).toContain("const requestedUserId = currentUser?.id;");
+  expect(application).toContain("const rows = await listNotifications(50);");
+  expect(application).toContain("if (currentUser?.id !== requestedUserId) return;");
+  expect(application).toContain("const preferences = await loadNotificationPreferences(userId);");
+  expect(application).toContain("if (currentUser?.id !== userId) return;");
+  expect(application).toContain("const latestCount = await unreadNotificationCount();");
+  expect(application).toContain("if (currentUser?.id === requestedUserId) updateNotificationBell();");
+  expect(application).toContain("releaseCurrentPushRegistration().finally(() =>");
+  const notificationModule = readFileSync("src/lib/notifications.ts", "utf8");
+  expect(notificationModule).toContain("export async function releaseCurrentPushRegistration()");
+  expect(notificationModule).toContain("Account-wide push preferences remain unchanged.");
+});

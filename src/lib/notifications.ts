@@ -101,6 +101,19 @@ export async function enablePushNotifications(userId: string): Promise<void> {
   startForegroundNotifications(messaging);
 }
 
+export async function releaseCurrentPushRegistration(): Promise<void> {
+  // Firebase tokens are browser-device scoped. Remove the previous account's
+  // local registration before a new account is allowed to register this device.
+  // Account-wide push preferences remain unchanged.
+  if (typeof Notification === "undefined" || Notification.permission !== "granted" ||
+      !("serviceWorker" in navigator)) return;
+  try {
+    if (await isSupported()) await unregister(getMessaging(firebaseApp));
+  } catch (error) {
+    console.warn("Previous account's browser push registration could not be released:", error);
+  }
+}
+
 export async function disablePushNotifications(userId: string): Promise<void> {
   // Disable every device for this account without trying to create a new registration.
   // This also works for new users who untick the default-on preference before granting browser permission.
