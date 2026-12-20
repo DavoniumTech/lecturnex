@@ -101,14 +101,29 @@ export async function enablePushNotifications(userId: string): Promise<void> {
   startForegroundNotifications(messaging);
 }
 
-export async function releaseCurrentPushRegistration(): Promise<void> {
-  // Firebase tokens are browser-device scoped. Remove the previous account's
-  // local registration before a new account is allowed to register this device.
-  // Account-wide push preferences remain unchanged.
-  if (typeof Notification === "undefined" || Notification.permission !== "granted" ||
-      !("serviceWorker" in navigator)) return;
+export async function releaseCurrentPushRegistration(previousUserId: string): Promise<void> {
+  if (!previousUserId || typeof window === "undefined" || !("serviceWorker" in navigator)) return;
   try {
-    if (await isSupported()) await unregister(getMessaging(firebaseApp));
+    if (!await isSupported()) return;
+    const messaging = getMessaging(firebaseApp);
+    const registration = await navigator.serviceWorker.ready;
+    let token = "";
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+      token = await getToken(messaging, {
+        vapidKey: VAPID_PUBLIC_KEY,
+        serviceWorkerRegistration: registration,
+      });
+    }
+    if (token) {
+      const { data, error } = await supabase.functions.invoke("lecturenex-push", {
+        body: { action: "release_device", previousUserId, fcmToken: token },
+      });
+      if (error || data?.error) {
+        throw new Error(error?.message || String(data?.error || "device_release_failed"));
+      }
+    }
+    // Unregister only after the exact token has been detached server-side.
+    await unregister(messaging);
   } catch (error) {
     console.warn("Previous account's browser push registration could not be released:", error);
   }
