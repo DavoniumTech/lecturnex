@@ -192,20 +192,36 @@ Deno.serve(async (req: Request) => {
     if (action === "release_device") {
       const previousUserId = String(body.previousUserId || "");
       const fcmToken = String(body.fcmToken || "");
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(previousUserId) ||
-          fcmToken.length < 20 || fcmToken.length > 4096) {
+      const clientDeviceId = String(body.clientDeviceId || "");
+      const validUserId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(previousUserId);
+      const validDeviceId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientDeviceId);
+      const validToken = fcmToken.length >= 20 && fcmToken.length <= 4096;
+      if (!validUserId || (!validDeviceId && !validToken)) {
         return reply({ error: "invalid_device_release_request" }, 400);
       }
-      // A signed-in browser may detach only the exact FCM token it currently
-      // holds from the account that was just left. No other devices are changed.
-      const { error: releaseError } = await admin.from("push_devices")
-        .update({ enabled: false, last_seen_at: new Date().toISOString() })
-        .eq("owner_user_id", previousUserId)
-        .eq("fcm_token", fcmToken)
-        .eq("enabled", true);
-      if (releaseError) {
-        console.error("Previous account push device could not be detached:", releaseError.message);
-        return reply({ error: "device_release_failed" }, 500);
+      // Detach every token created by this browser profile, including rotated
+      // Firebase tokens, plus the exact current token for older rows.
+      if (validDeviceId) {
+        const { error: deviceError } = await admin.from("push_devices")
+          .update({ enabled: false, last_seen_at: new Date().toISOString() })
+          .eq("owner_user_id", previousUserId)
+          .eq("client_device_id", clientDeviceId)
+          .eq("enabled", true);
+        if (deviceError) {
+          console.error("Previous account browser devices could not be detached:", deviceError.message);
+          return reply({ error: "device_release_failed" }, 500);
+        }
+      }
+      if (validToken) {
+        const { error: tokenError } = await admin.from("push_devices")
+          .update({ enabled: false, last_seen_at: new Date().toISOString() })
+          .eq("owner_user_id", previousUserId)
+          .eq("fcm_token", fcmToken)
+          .eq("enabled", true);
+        if (tokenError) {
+          console.error("Previous account push token could not be detached:", tokenError.message);
+          return reply({ error: "device_release_failed" }, 500);
+        }
       }
       return reply({ success: true, released: true });
     }
