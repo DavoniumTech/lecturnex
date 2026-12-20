@@ -8,6 +8,13 @@
 - A saved academic task can be resumed later. Its task settings are saved locally; pasted research/source text is deliberately excluded.
 - Offline notes and task drafts can be exported to a JSON backup and imported into another browser.
 
+## Background AI generation
+
+- Starting an AI task sends it to the LECTURENEX server as a background job. Leaving the Create page or closing the browser does not cancel a job that has already been accepted by the server.
+- The generated document is saved to the lecturer's private Library and the existing academic-completion notification is sent to that lecturer's account. Outside-app push delivery requires the lecturer to enable browser notifications.
+- The browser saves a local recovery copy of task settings before starting generation. Pasted source text is deliberately excluded from that local recovery copy.
+- Server background work is subject to the Supabase Edge Function execution limit. If a task cannot finish within that limit, its status is marked failed and its local recovery copy remains available for retry.
+
 ## What still needs the internet
 
 - Supabase sign-in verification and cloud synchronisation.
