@@ -17,6 +17,17 @@ const firebaseApp = initializeApp({
 
 const VAPID_PUBLIC_KEY = "BAqzLI8f-hx2cgdaQshaeB_NhuahFYPEfexl0cvFb5knIUVQwOz13zwBq9wdy2UirrHw3Fu-K4J0l6RCxY-vDSo";
 
+const BROWSER_DEVICE_ID_KEY = "lecturenex:push-device-id-v1";
+function getBrowserDeviceId(): string {
+  let deviceId = localStorage.getItem(BROWSER_DEVICE_ID_KEY) || "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(deviceId)) {
+    deviceId = crypto.randomUUID();
+    localStorage.setItem(BROWSER_DEVICE_ID_KEY, deviceId);
+  }
+  return deviceId;
+}
+
+
 export type NotificationPreferences = {
   in_app_enabled: boolean;
   push_enabled: boolean;
@@ -71,6 +82,7 @@ async function registerFidAndSave(userId: string, messaging: Messaging, registra
     owner_user_id: userId,
     fcm_token: token,
     fcm_fid: null,
+    client_device_id: getBrowserDeviceId(),
     platform: "web",
     device_label: navigator.userAgent.slice(0, 180),
     enabled: true,
@@ -117,7 +129,7 @@ export async function releaseCurrentPushRegistration(previousUserId: string): Pr
     }
     if (token) {
       const { data, error } = await supabase.functions.invoke("lecturenex-push", {
-        body: { action: "release_device", previousUserId, fcmToken: token },
+        body: { action: "release_device", previousUserId, clientDeviceId: getBrowserDeviceId(), fcmToken: token },
       });
       if (error || data?.error) {
         throw new Error(error?.message || String(data?.error || "device_release_failed"));
