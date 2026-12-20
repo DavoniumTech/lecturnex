@@ -103,9 +103,10 @@ export async function enablePushNotifications(userId: string): Promise<void> {
 
 export async function releaseCurrentPushRegistration(previousUserId: string): Promise<void> {
   if (!previousUserId || typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+  let messaging: Messaging | null = null;
   try {
     if (!await isSupported()) return;
-    const messaging = getMessaging(firebaseApp);
+    messaging = getMessaging(firebaseApp);
     const registration = await navigator.serviceWorker.ready;
     let token = "";
     if (typeof Notification !== "undefined" && Notification.permission === "granted") {
@@ -122,10 +123,15 @@ export async function releaseCurrentPushRegistration(previousUserId: string): Pr
         throw new Error(error?.message || String(data?.error || "device_release_failed"));
       }
     }
-    // Unregister only after the exact token has been detached server-side.
-    await unregister(messaging);
   } catch (error) {
-    console.warn("Previous account's browser push registration could not be released:", error);
+    console.warn("Previous account's push token could not be detached server-side:", error);
+  } finally {
+    // Revoke the browser's local FCM registration even if the network is down.
+    // The server-side row is disabled when connectivity is available.
+    if (messaging) {
+      try { await unregister(messaging); }
+      catch (error) { console.warn("The local push registration could not be unregistered:", error); }
+    }
   }
 }
 
