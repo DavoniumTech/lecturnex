@@ -814,8 +814,8 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.locator("#on-secondary-disciplines").fill("Public Policy, International Relations");
   await page.getByLabel("Undergraduate — Year 2").check();
   await page.getByLabel("Postgraduate Diploma").check();
-  await page.getByLabel("Prepare lecture notes and teaching materials").check();
-  await page.getByLabel("Create tests, examinations and question banks").check();
+  await page.locator("label.selection-row").filter({ hasText: "Prepare lecture notes and teaching materials" }).click();
+  await page.locator("label.selection-row").filter({ hasText: "Create tests, examinations and question banks" }).click();
   await page.getByRole("button", { name: /Continue/ }).click();
 
   await expect(page.locator('[data-onboarding-step="4"]')).toBeVisible();
@@ -1406,9 +1406,9 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await page.getByRole("button", { name: /View all plans/ }).click();
   await expect(page.getByRole("heading", { name: "Compare plans" })).toBeVisible();
   await expect(page.locator(".usage-plan-card")).toHaveCount(2);
-  await expect(page.locator(".usage-plan-card")).toContainText("Free access is available now.");
+  await expect(page.locator(".usage-plan-card").first()).toContainText("Free access is available now.");
   await page.locator('[data-action="usage-plan-next"]').click();
-  await expect(page.locator(".usage-plan-card")).toContainText("Pro");
+  await expect(page.locator(".usage-plan-card").last()).toContainText("Pro");
   await expect(page.locator(".usage-pricing-note")).toContainText("Paid checkout is not active yet.");
   await expect(page.locator('[data-action="usage-plan-next"]')).toBeDisabled();
   await expect(page.locator(".usage-plan-card")).not.toContainText("Extended Pro");
