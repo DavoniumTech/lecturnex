@@ -1354,7 +1354,8 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "LECTURENEX notification test": "Gwajin sanarwar LECTURENEX",
     "General product announcements only. Private owner workspace releases are delivered only to the verified owner account.": "Sanarwar samfur ta gama-gari kawai. Ana aika sabbin sigogin shafin aikin mai kamfani ga asusun mai kamfani da aka tabbatar kawai.",
     "Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.": "Aikin ba tare da intanet ba yana ba ka damar karanta bayanan martaba, kwasa-kwasai da ma'ajiya da aka daidaita na ƙarshe, tare da bayanan da ba a kammala ba. Samar da AI, gyaran gajimare da canje-canjen asusu suna buƙatar intanet.",
-    "Associate Professor": "Mataimakin farfesa"
+    "Associate Professor": "Mataimakin farfesa",
+    "Your browser asks for permission once on this device. Lecturers do not need to share tokens or contact the Lecturenex team to register devices. They can turn push notifications off here or in their browser settings.": "Burauzarka za ta nemi izini sau ɗaya a wannan na'ura. Malamai ba sa buƙatar raba alamun na'ura ko tuntuɓar ƙungiyar Lecturenex don rajistar na'urori. Za su iya kashe sanarwar turawa a nan ko a saitunan burauzarsu."
   },
   "ar": {
     "Course workspace not found": "لم يتم العثور على مساحة عمل المقرر",
@@ -1512,7 +1513,8 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "LECTURENEX notification test": "اختبار إشعارات LECTURENEX",
     "General product announcements only. Private owner workspace releases are delivered only to the verified owner account.": "إعلانات المنتج العامة فقط. تُرسل إصدارات مساحة عمل المالك الخاصة إلى حساب المالك الموثّق فقط.",
     "Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.": "يتيح الوصول دون اتصال قراءة الملف الشخصي والمقررات والمكتبة التي تمت مزامنتها أخيراً، بالإضافة إلى المسودات غير المكتملة. يتطلب إنشاء محتوى بالذكاء الاصطناعي وتعديلات السحابة وتغييرات الحساب اتصالاً بالإنترنت.",
-    "Associate Professor": "أستاذ مشارك"
+    "Associate Professor": "أستاذ مشارك",
+    "Your browser asks for permission once on this device. Lecturers do not need to share tokens or contact the Lecturenex team to register devices. They can turn push notifications off here or in their browser settings.": "يطلب المتصفح الإذن مرة واحدة على هذا الجهاز. لا يحتاج المحاضرون إلى مشاركة الرموز أو التواصل مع فريق Lecturenex لتسجيل الأجهزة. يمكنهم إيقاف الإشعارات الفورية هنا أو من إعدادات المتصفح."
   },
   "es": {
     "Course workspace not found": "No se encontró el espacio de trabajo del curso",
@@ -1670,7 +1672,8 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "LECTURENEX notification test": "Prueba de notificación de LECTURENEX",
     "General product announcements only. Private owner workspace releases are delivered only to the verified owner account.": "Solo anuncios generales del producto. Las versiones privadas del espacio de trabajo del propietario se envían únicamente a la cuenta verificada del propietario.",
     "Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.": "El acceso sin conexión permite leer el perfil, los cursos y la biblioteca de la última sincronización, además de los borradores. La generación con IA, las ediciones en la nube y los cambios de cuenta requieren conexión a internet.",
-    "Associate Professor": "Profesor asociado"
+    "Associate Professor": "Profesor asociado",
+    "Your browser asks for permission once on this device. Lecturers do not need to share tokens or contact the Lecturenex team to register devices. They can turn push notifications off here or in their browser settings.": "El navegador solicita permiso una sola vez en este dispositivo. Los docentes no necesitan compartir tokens ni contactar con el equipo de Lecturenex para registrar dispositivos. Pueden desactivar las notificaciones push aquí o en la configuración del navegador."
   },
   "fr": {
     "Course workspace not found": "Espace de cours introuvable",
@@ -1828,7 +1831,8 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "LECTURENEX notification test": "Test de notification LECTURENEX",
     "General product announcements only. Private owner workspace releases are delivered only to the verified owner account.": "Annonces générales du produit uniquement. Les versions privées de l’espace propriétaire sont envoyées uniquement au compte propriétaire vérifié.",
     "Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.": "L’accès hors ligne permet de consulter le profil, les cours et la bibliothèque de la dernière synchronisation, ainsi que les brouillons. La génération par IA, les modifications dans le cloud et les changements de compte nécessitent une connexion Internet.",
-    "Associate Professor": "Professeur associé"
+    "Associate Professor": "Professeur associé",
+    "Your browser asks for permission once on this device. Lecturers do not need to share tokens or contact the Lecturenex team to register devices. They can turn push notifications off here or in their browser settings.": "Le navigateur demande l’autorisation une seule fois sur cet appareil. Les enseignants n’ont pas besoin de partager de jetons ni de contacter l’équipe Lecturenex pour enregistrer leurs appareils. Ils peuvent désactiver les notifications push ici ou dans les paramètres du navigateur."
   },
   "zh": {
     "Course workspace not found": "未找到课程工作区",
@@ -1986,7 +1990,8 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "LECTURENEX notification test": "LECTURENEX 通知测试",
     "General product announcements only. Private owner workspace releases are delivered only to the verified owner account.": "仅限一般产品公告。所有者专属工作区版本更新只会发送到经过验证的所有者账户。",
     "Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.": "离线访问可阅读上次同步的档案、课程和资料库，以及离线草稿。AI 生成、云端编辑和账户更改仍需要网络连接。",
-    "Associate Professor": "副教授"
+    "Associate Professor": "副教授",
+    "Your browser asks for permission once on this device. Lecturers do not need to share tokens or contact the Lecturenex team to register devices. They can turn push notifications off here or in their browser settings.": "浏览器只会在此设备上请求一次权限。讲师无需共享令牌或联系 Lecturenex 团队即可注册设备。他们可以在此处或浏览器设置中关闭推送通知。"
   }
 };
 for (const language of Object.keys(workspaceSectionTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], workspaceSectionTranslations[language]);
