@@ -1353,7 +1353,8 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "Your weekly LECTURENEX digest": "Takaitaccen bayani na mako-mako na LECTURENEX",
     "LECTURENEX notification test": "Gwajin sanarwar LECTURENEX",
     "General product announcements only. Private owner workspace releases are delivered only to the verified owner account.": "Sanarwar samfur ta gama-gari kawai. Ana aika sabbin sigogin shafin aikin mai kamfani ga asusun mai kamfani da aka tabbatar kawai.",
-    "Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.": "Aikin ba tare da intanet ba yana ba ka damar karanta bayanan martaba, kwasa-kwasai da ma'ajiya da aka daidaita na ƙarshe, tare da bayanan da ba a kammala ba. Samar da AI, gyaran gajimare da canje-canjen asusu suna buƙatar intanet."
+    "Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.": "Aikin ba tare da intanet ba yana ba ka damar karanta bayanan martaba, kwasa-kwasai da ma'ajiya da aka daidaita na ƙarshe, tare da bayanan da ba a kammala ba. Samar da AI, gyaran gajimare da canje-canjen asusu suna buƙatar intanet.",
+    "Associate Professor": "Mataimakin farfesa"
   },
   "ar": {
     "Course workspace not found": "لم يتم العثور على مساحة عمل المقرر",
@@ -1510,7 +1511,8 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "Your weekly LECTURENEX digest": "ملخص LECTURENEX الأسبوعي",
     "LECTURENEX notification test": "اختبار إشعارات LECTURENEX",
     "General product announcements only. Private owner workspace releases are delivered only to the verified owner account.": "إعلانات المنتج العامة فقط. تُرسل إصدارات مساحة عمل المالك الخاصة إلى حساب المالك الموثّق فقط.",
-    "Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.": "يتيح الوصول دون اتصال قراءة الملف الشخصي والمقررات والمكتبة التي تمت مزامنتها أخيراً، بالإضافة إلى المسودات غير المكتملة. يتطلب إنشاء محتوى بالذكاء الاصطناعي وتعديلات السحابة وتغييرات الحساب اتصالاً بالإنترنت."
+    "Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.": "يتيح الوصول دون اتصال قراءة الملف الشخصي والمقررات والمكتبة التي تمت مزامنتها أخيراً، بالإضافة إلى المسودات غير المكتملة. يتطلب إنشاء محتوى بالذكاء الاصطناعي وتعديلات السحابة وتغييرات الحساب اتصالاً بالإنترنت.",
+    "Associate Professor": "أستاذ مشارك"
   },
   "es": {
     "Course workspace not found": "No se encontró el espacio de trabajo del curso",
@@ -1667,7 +1669,8 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "Your weekly LECTURENEX digest": "Tu resumen semanal de LECTURENEX",
     "LECTURENEX notification test": "Prueba de notificación de LECTURENEX",
     "General product announcements only. Private owner workspace releases are delivered only to the verified owner account.": "Solo anuncios generales del producto. Las versiones privadas del espacio de trabajo del propietario se envían únicamente a la cuenta verificada del propietario.",
-    "Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.": "El acceso sin conexión permite leer el perfil, los cursos y la biblioteca de la última sincronización, además de los borradores. La generación con IA, las ediciones en la nube y los cambios de cuenta requieren conexión a internet."
+    "Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.": "El acceso sin conexión permite leer el perfil, los cursos y la biblioteca de la última sincronización, además de los borradores. La generación con IA, las ediciones en la nube y los cambios de cuenta requieren conexión a internet.",
+    "Associate Professor": "Profesor asociado"
   },
   "fr": {
     "Course workspace not found": "Espace de cours introuvable",
@@ -1824,7 +1827,8 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "Your weekly LECTURENEX digest": "Votre récapitulatif hebdomadaire LECTURENEX",
     "LECTURENEX notification test": "Test de notification LECTURENEX",
     "General product announcements only. Private owner workspace releases are delivered only to the verified owner account.": "Annonces générales du produit uniquement. Les versions privées de l’espace propriétaire sont envoyées uniquement au compte propriétaire vérifié.",
-    "Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.": "L’accès hors ligne permet de consulter le profil, les cours et la bibliothèque de la dernière synchronisation, ainsi que les brouillons. La génération par IA, les modifications dans le cloud et les changements de compte nécessitent une connexion Internet."
+    "Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.": "L’accès hors ligne permet de consulter le profil, les cours et la bibliothèque de la dernière synchronisation, ainsi que les brouillons. La génération par IA, les modifications dans le cloud et les changements de compte nécessitent une connexion Internet.",
+    "Associate Professor": "Professeur associé"
   },
   "zh": {
     "Course workspace not found": "未找到课程工作区",
@@ -1981,7 +1985,8 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "Your weekly LECTURENEX digest": "您的 LECTURENEX 每周摘要",
     "LECTURENEX notification test": "LECTURENEX 通知测试",
     "General product announcements only. Private owner workspace releases are delivered only to the verified owner account.": "仅限一般产品公告。所有者专属工作区版本更新只会发送到经过验证的所有者账户。",
-    "Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.": "离线访问可阅读上次同步的档案、课程和资料库，以及离线草稿。AI 生成、云端编辑和账户更改仍需要网络连接。"
+    "Offline access supports reading your last-synced profile, courses and library, plus offline drafts. AI generation, cloud edits and account changes still require an internet connection.": "离线访问可阅读上次同步的档案、课程和资料库，以及离线草稿。AI 生成、云端编辑和账户更改仍需要网络连接。",
+    "Associate Professor": "副教授"
   }
 };
 for (const language of Object.keys(workspaceSectionTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], workspaceSectionTranslations[language]);
