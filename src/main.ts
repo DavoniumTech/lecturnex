@@ -1387,7 +1387,7 @@ function termsView() {
       <p>We may update these terms as the service evolves or legal requirements change. Material updates will be made available in the application. Continued use after an updated version takes effect constitutes acceptance where permitted by applicable law; otherwise we will request any additional acceptance required.</p>
 
       <h3>12. Governing law and contact</h3>
-      <p>These terms are intended to operate subject to the laws applicable to the service and the user's location. For questions, complaints or support, email <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a> or visit the <a href="${COMPANY_URL}">Davonium Technologies website</a>.</p>
+      <p>These terms are intended to operate subject to the laws applicable to the service and the user's location. For questions, complaints or support, email <a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a> or visit the <a href="${PRODUCT_WEBSITE_URL}" target="_blank" rel="noopener noreferrer">LECTURENEX website</a>.</p>
 
       <p class="legal-note"><strong>Service and statutory rights:</strong> These terms describe the current LECTURENEX service. They do not remove consumer, education or data-protection rights that cannot lawfully be limited. Before paid subscriptions, enterprise contracts or institutional deployments are offered, the commercial schedule, refund process, governing-law provisions, liability terms and supporting data-processing agreements will be reviewed and finalised for the relevant market.</p>
     </section>`;
@@ -1583,7 +1583,7 @@ function authView() {
           </p>
           <p class="auth-legal">By continuing, you agree to use AI-generated work responsibly. <a href="#privacy" data-page="privacy">Privacy</a> · <a href="#terms" data-page="terms">Terms</a></p>
         </div>
-        <div class="auth-company">by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a> · <a href="mailto:${PRIVACY_EMAIL}">Support</a></div>
+        <div class="auth-company">by <a href="${PRODUCT_WEBSITE_URL}" target="_blank" rel="noopener noreferrer">LECTURENEX website</a> · <a href="mailto:${PRIVACY_EMAIL}">Support</a></div>
       </section>
     </div>`;
 }
@@ -1599,7 +1599,7 @@ function passwordResetView() {
       <div class="auth-panel"><div class="auth-form-wrap"><div class="auth-mobile-brand">${brandMark()}<strong>LECTURENEX</strong></div><span class="eyebrow">PASSWORD RECOVERY</span><h2>Set a new password</h2><p class="auth-subtitle">Choose at least 8 characters. Use a password you do not use on another website.</p>
         ${flashNotice()}
         <form id="password-reset-form" class="form-stack"><label class="field-label" for="new-password">New password</label><input class="form-control" id="new-password" name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="At least 8 characters"/><label class="field-label" for="confirm-password">Confirm new password</label><input class="form-control" id="confirm-password" name="confirm_password" type="password" minlength="8" required autocomplete="new-password" placeholder="Enter it again"/><button class="button button-primary full-width auth-submit" type="submit" ${busy ? "disabled" : ""}>${busy ? "Updating…" : "Update password"}</button></form>
-      </div><div class="auth-company">by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a> · <a href="mailto:${PRIVACY_EMAIL}">Support</a></div></div>
+      </div><div class="auth-company">by <a href="${PRODUCT_WEBSITE_URL}" target="_blank" rel="noopener noreferrer">LECTURENEX website</a> · <a href="mailto:${PRIVACY_EMAIL}">Support</a></div></div>
     </div>`;
 }
 
@@ -2123,7 +2123,7 @@ function render() {
     view = currentUser ? adminView() : authView();
   } else if (!currentUser) {
     view = page === "privacy" || page === "terms"
-      ? `<div class="auth-legal-shell">${page === "privacy" ? privacyView() : termsView()}<div class="auth-company">by <a href="${COMPANY_URL}" target="_blank" rel="noopener noreferrer">Davonium Technologies</a></div></div>`
+      ? `<div class="auth-legal-shell">${page === "privacy" ? privacyView() : termsView()}<div class="auth-company">by <a href="${PRODUCT_WEBSITE_URL}" target="_blank" rel="noopener noreferrer">LECTURENEX website</a></div></div>`
       : authView();
   } else if (!profile || !profile.onboarding_completed) {
     view = onboardingView();
