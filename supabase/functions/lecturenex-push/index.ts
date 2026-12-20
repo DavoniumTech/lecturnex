@@ -171,7 +171,7 @@ Deno.serve(async (req: Request) => {
     }
     const body = await req.json().catch(() => ({}));
     const action = String(body?.action || "");
-    if (!["test", "event", "system_event"].includes(action)) return reply({ error: "unsupported_action" }, 400);
+    if (!["test", "event", "system_event", "release_device"].includes(action)) return reply({ error: "unsupported_action" }, 400);
     if (action === "system_event" && !isSystemCall) return reply({ error: "forbidden" }, 403);
     if (action !== "system_event" && isSystemCall) return reply({ error: "forbidden" }, 403);
 
@@ -187,6 +187,27 @@ Deno.serve(async (req: Request) => {
     } else {
       userId = String(body.userId || "");
       if (!/^[0-9a-f-]{36}$/i.test(userId)) return reply({ error: "invalid_user_id" }, 400);
+    }
+
+    if (action === "release_device") {
+      const previousUserId = String(body.previousUserId || "");
+      const fcmToken = String(body.fcmToken || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(previousUserId) ||
+          fcmToken.length < 20 || fcmToken.length > 4096) {
+        return reply({ error: "invalid_device_release_request" }, 400);
+      }
+      // A signed-in browser may detach only the exact FCM token it currently
+      // holds from the account that was just left. No other devices are changed.
+      const { error: releaseError } = await admin.from("push_devices")
+        .update({ enabled: false, last_seen_at: new Date().toISOString() })
+        .eq("owner_user_id", previousUserId)
+        .eq("fcm_token", fcmToken)
+        .eq("enabled", true);
+      if (releaseError) {
+        console.error("Previous account push device could not be detached:", releaseError.message);
+        return reply({ error: "device_release_failed" }, 500);
+      }
+      return reply({ success: true, released: true });
     }
 
     const { data: prefs, error: prefsError } = await admin.from("notification_preferences")
