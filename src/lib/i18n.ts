@@ -1133,4 +1133,15 @@ zh: {
 };
 for (const language of Object.keys(authJourneyEdgeCases) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], authJourneyEdgeCases[language]);
 
+
+
+const onboardingAccessibilityTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+ha: {"Onboarding progress":"Ci gaban fara amfani"},
+ar: {"Onboarding progress":"تقدم الإعداد الأولي"},
+es: {"Onboarding progress":"Progreso de configuración inicial"},
+fr: {"Onboarding progress":"Progress de la configuration initiale"},
+zh: {"Onboarding progress":"初始设置进度"}
+};
+for (const language of Object.keys(onboardingAccessibilityTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], onboardingAccessibilityTranslations[language]);
+
 for (const language of Object.keys(authJourneyRemainder) as Array<Exclude<UiLanguage,"en">>) Object.assign(dictionaries[language], authJourneyRemainder[language]);
