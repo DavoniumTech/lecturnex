@@ -6,6 +6,7 @@ import { generateAcademicWork } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
 import { getOfflineDrafts, hydrateOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, clearOfflineDrafts, type OfflineDraft, type OfflineTaskPayload } from "./lib/offline";
+import { detachCurrentPushDevice } from "./lib/notifications";
 import { readWorkspaceSnapshot, saveWorkspaceSnapshot, clearWorkspaceSnapshots } from "./lib/cache";
 import { DEFAULT_ACCOUNT_USAGE, formatCreditCountdown, loadAccountUsage } from "./lib/usage";
 import { submitLecturerFeedback } from "./lib/feedback";
@@ -3318,6 +3319,10 @@ app.addEventListener("click", async (event) => {
     setNotice(accountUsage.available ? "Your AI allowance has been refreshed." : "We could not refresh your AI allowance. Check your connection and try again.", accountUsage.available ? "success" : "error");
   } else if (action === "signout") {
     const signedOutId = currentUser?.id;
+    // Detach this browser's push token while the current account session can still
+    // update its own device row. This prevents a private owner push reaching the
+    // same browser after another lecturer signs in.
+    if (signedOutId) await detachCurrentPushDevice(signedOutId);
     // Clear the offline identity marker before Supabase emits SIGNED_OUT,
     // so an intentional logout can never be mistaken for a lost connection.
     localStorage.removeItem(LAST_SIGNED_IN_USER_KEY);
