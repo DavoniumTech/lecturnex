@@ -13,7 +13,7 @@ import { getResumableWorkflow, listAcademicWorkflows, renderAcademicWorkflowProg
 import { renderUsagePage } from "./pages/usage";
 import { UI_LANGUAGES, translateUiText, type UiLanguage } from "./lib/i18n";
 import {
-  DEFAULT_NOTIFICATION_PREFERENCES, enablePushNotifications, disablePushNotifications,
+  DEFAULT_NOTIFICATION_PREFERENCES, enablePushNotifications, disablePushNotifications, releaseCurrentPushRegistration,
   loadNotificationPreferences, saveNotificationPreferences, listNotifications,
   unreadNotificationCount, markNotificationRead, markAllNotificationsRead, deleteNotification,
   sendTestNotification, initialiseNotificationForegroundListener,
@@ -4563,12 +4563,24 @@ supabase.auth.onAuthStateChange((event, session) => {
   if (currentUser) {
     void initialiseNotificationForegroundListener();
     void refreshNotificationBadge();
-    if (identityChanged || event === "INITIAL_SESSION") void loadNotificationPreferencesForUser(currentUser.id);
+    if (identityChanged || event === "INITIAL_SESSION") {
+      const nextUserId = currentUser.id;
+      if (previousUserId && previousUserId !== nextUserId) {
+        // A browser push token must not remain attached to the account that just signed out.
+        // Release it first, then let the next account register this device if its own preference allows.
+        void releaseCurrentPushRegistration().finally(() => {
+          if (currentUser?.id === nextUserId) void loadNotificationPreferencesForUser(nextUserId);
+        });
+      } else {
+        void loadNotificationPreferencesForUser(nextUserId);
+      }
+    }
   } else {
     unreadNotifications = 0;
     notificationRows = [];
     selectedNotificationId = null;
     notificationPreferencesLoadedFor = null;
+    if (previousUserId) void releaseCurrentPushRegistration();
   }
   if (identityChanged) {
     exportTarget = null;
