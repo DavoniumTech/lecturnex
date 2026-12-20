@@ -1010,7 +1010,7 @@ function createView() {
           <div class="conditional-fields" id="presentation-fields" ${chosen === "presentation_deck" ? "" : "hidden"}><div class="field-row"><div class="field-grow"><label class="field-label" for="slideCount">Number of slides</label><select class="form-control" id="slideCount" name="slideCount">${slideCountOptions.map((count) => `<option value="${count}" ${count > maxSlideCount ? "disabled" : ""} ${count === defaultSlideCount ? "selected" : ""}>${count > maxSlideCount ? "🔒 " : ""}${translateUiText(`${count} slides`, uiLanguage)}${count > maxSlideCount ? ` · Pro` : ""}</option>`).join("")}</select><span class="field-help">${translateUiText(`Your current plan allows up to ${maxSlideCount} slides. 🔒 marks options on a higher plan.`, uiLanguage)}</span></div><div class="field-grow"><label class="field-label" for="presentationStyle">Presentation style</label><select class="form-control" id="presentationStyle" name="presentationStyle"><option value="classic">University professional</option><option value="minimal">Minimal and clean</option><option value="vibrant">Visual and engaging</option></select></div></div><p class="field-help">Each slide includes lecturer-facing presenter notes in the editable PowerPoint. Your institution and lecturer details are added from your academic profile.</p></div>
           <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
           <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>
-          <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Your work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save task offline</button><button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
+          <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Task settings are backed up on this device before generation; completed work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save task offline</button><button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
           <div class="usage-note">Your ${accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to ${accountUsage.dailyLimit} AI generations in a rolling 24-hour window. A short cooldown also applies between requests.</div>
         </form>
       </div>
@@ -1071,7 +1071,7 @@ async function saveTaskRecoveryDraft(form: HTMLFormElement): Promise<OfflineDraf
     durationMinutes: Number(data.get("durationMinutes") || 60),
     extraContext: String(data.get("extraContext") || ""),
     sourceDocumentIds: data.getAll("sourceDocumentIds").map(String).slice(0, 5),
-    learningOutcomes: String(data.get("learningOutcomes") || "").split("\\n").map((item) => item.trim()).filter(Boolean).slice(0, 8),
+    learningOutcomes: String(data.get("learningOutcomes") || "").split("\n").map((item) => item.trim()).filter(Boolean).slice(0, 8),
     bloomFocus: String(data.get("bloomFocus") || "balanced") as NonNullable<OfflineTaskPayload["bloomFocus"]>,
     slideCount: Number(data.get("slideCount") || 8),
     presentationStyle: String(data.get("presentationStyle") || "classic"),
@@ -1084,7 +1084,7 @@ async function saveTaskRecoveryDraft(form: HTMLFormElement): Promise<OfflineDraf
     "Extra instructions: " + taskPayload.extraContext,
     "",
     "Saved locally as a recovery copy. Pasted source text is deliberately not stored in offline task backups.",
-  ].join("\\n");
+  ].join("\n");
   return saveOfflineDraft({ title: taskTitle, content: taskText, kind: "task", taskPayload });
 }
 
@@ -1098,7 +1098,7 @@ function offlineView() {
       <div><span class="eyebrow">PRIVATE · THIS DEVICE ONLY</span><h2>Your offline space</h2><p>A private place for unfinished AI task forms and quick teaching notes you want to continue later.</p></div>
       <div class="offline-page-actions"><span class="offline-status-pill">${navigator.onLine ? translateUiText("Online",uiLanguage) : translateUiText("Offline",uiLanguage)} · ${translateUiText("Saved on this device",uiLanguage)}</span></div>
     </section>
-    <div class="offline-purpose-grid"><article class="offline-purpose-card"><strong>Save a task offline</strong><p>Stores task settings only. Resume later and generate when online. Saving does not use AI credits.</p></article><article class="offline-purpose-card"><strong>Keep quick notes</strong><p>Capture ideas and reminders privately. They do not automatically sync to My Library.</p></article><article class="offline-purpose-card"><strong>My Library is different</strong><p>Completed documents are saved to your account. Previously synced Library items can be read offline; cloud edits need internet.</p></article></div><div class="offline-info"><span>${icon("shield-check", 17)}</span><div><strong>Private local storage</strong><p>Drafts stay in this browser and are not sent to AI. This storage is not encrypted by LECTURENEX. Avoid confidential student records or unpublished examinations. Signing out clears local drafts.</p></div></div>
+    <div class="offline-purpose-grid"><article class="offline-purpose-card"><strong>Automatic task recovery</strong><p>Task settings are backed up on this device before AI generation. If your connection drops, resume them here when you are online. Pasted source text is not included.</p></article><article class="offline-purpose-card"><strong>Keep quick notes</strong><p>Capture ideas and reminders privately. They do not automatically sync to My Library.</p></article><article class="offline-purpose-card"><strong>My Library is different</strong><p>Completed documents are saved to your account. Previously synced Library items can be read offline; cloud edits need internet.</p></article></div><div class="offline-info"><span>${icon("shield-check", 17)}</span><div><strong>Private local storage</strong><p>Drafts stay in this browser and are not sent to AI. This storage is not encrypted by LECTURENEX. Avoid confidential student records or unpublished examinations. Signing out clears local drafts.</p></div></div>
     <section class="offline-editor-card">
       <div class="section-heading"><div><span class="eyebrow">QUICK NOTES</span><h2>Capture an idea</h2></div></div>
       <form id="offline-note-form" class="form-stack">
