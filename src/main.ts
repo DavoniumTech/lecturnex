@@ -4597,7 +4597,7 @@ supabase.auth.onAuthStateChange((event, session) => {
     notificationRows = [];
     selectedNotificationId = null;
     notificationPreferencesLoadedFor = null;
-    if (previousUserId) void releaseCurrentPushRegistration();
+    if (previousUserId) void releaseCurrentPushRegistration(previousUserId);
   }
   if (identityChanged) {
     exportTarget = null;
