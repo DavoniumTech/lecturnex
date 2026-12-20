@@ -641,6 +641,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   let savedPayload: Record<string, unknown> | null = null;
   let savedDocument: Record<string, unknown> | null = null;
   let savedCourse: Record<string, unknown> | null = null;
+  const backgroundJobs = new Map<string, { status: string; document_id: string; safe_error_code: null }>();
 
   await page.route(`${SUPABASE_HOST}/rest/v1/**`, async (route) => {
     const request = route.request();
@@ -732,11 +733,25 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       }
     }
 
-    if (resource === "generated_documents" && request.method() === "GET") {
+    if (resource === "ai_background_jobs" && request.method() === "GET") {
+      const jobId = (url.searchParams.get("id") || "").replace(/^eq\\./, "");
+      const job = backgroundJobs.get(jobId);
       await route.fulfill({
         status: 200,
-        contentType: "application/json",
-        body: JSON.stringify(savedDocument ? [savedDocument] : []),
+        contentType: "application/vnd.pgrst.object+json",
+        body: JSON.stringify(job || {}),
+      });
+      return;
+    }
+
+    if (resource === "generated_documents" && request.method() === "GET") {
+      const accept = request.headers()["accept"] || "";
+      const objectResponse = accept.includes("application/vnd.pgrst.object+json");
+      const payload = savedDocument ? (objectResponse ? savedDocument : [savedDocument]) : [];
+      await route.fulfill({
+        status: 200,
+        contentType: objectResponse && savedDocument ? "application/vnd.pgrst.object+json" : "application/json",
+        body: JSON.stringify(payload),
       });
       return;
     }
@@ -969,7 +984,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   // Stub the Edge Function: first check the error path, then return a table-rich draft.
   let generationAttempts = 0;
   let capturedGenerationBody: Record<string, unknown> | null = null;
-  await page.route(`${SUPABASE_HOST}/functions/v1/lecturnex-ai`, async (route) => {
+  await page.route(`${SUPABASE_HOST}/functions/v1/lecturenex-ai-background`, async (route) => {
     if (route.request().method() === "OPTIONS") {
       await route.fulfill({
         status: 200,
@@ -1029,33 +1044,16 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       course_id: null,
     };
 
+    const jobId = `b1a70000-1111-4abc-8def-${String(generationAttempts).padStart(12, "0")}`;
+    backgroundJobs.set(jobId, { status: "completed", document_id: documentId, safe_error_code: null });
     await route.fulfill({
-      status: 200,
+      status: 202,
       headers: {
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
       },
       contentType: "application/json",
-      body: JSON.stringify({
-        success: true,
-        document: {
-          id: documentId,
-          title: documentTitle,
-          documentType: taskType,
-          contentMarkdown,
-          structuredContent: {},
-          status: "draft",
-          createdAt,
-        },
-        usage: {
-          dailyLimit: 8,
-          dailyUsed: 1,
-          dailyRemaining: 7,
-          minuteLimit: 2,
-          inputTokens: 80,
-          outputTokens: 180,
-        },
-      }),
+      body: JSON.stringify({ success: true, jobId, status: "queued" }),
     });
   });
   await page.locator("#topic").fill("The role of institutions in democratic governance");
@@ -1768,8 +1766,10 @@ test("notification loaders discard stale account responses after an account swit
   expect(application).toContain("if (currentUser?.id !== userId) return;");
   expect(application).toContain("const latestCount = await unreadNotificationCount();");
   expect(application).toContain("if (currentUser?.id === requestedUserId) updateNotificationBell();");
-  expect(application).toContain("releaseCurrentPushRegistration().finally(() =>");
+  expect(application).toContain("releaseCurrentPushRegistration(previousUserId).finally(() =>");
+  expect(application).toContain("await releaseCurrentPushRegistration(signedOutId)");
   const notificationModule = readFileSync("src/lib/notifications.ts", "utf8");
-  expect(notificationModule).toContain("export async function releaseCurrentPushRegistration()");
-  expect(notificationModule).toContain("Account-wide push preferences remain unchanged.");
+  expect(notificationModule).toContain("export async function releaseCurrentPushRegistration(previousUserId: string)");
+  expect(notificationModule).toContain('body: { action: "release_device", previousUserId, clientDeviceId, fcmToken: token || null }');
+  expect(notificationModule).toContain("BROWSER_DEVICE_ID_KEY");
 });
