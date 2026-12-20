@@ -203,10 +203,9 @@ Deno.serve(async (req: Request) => {
       // Firebase tokens, plus the exact current token for older rows.
       if (validDeviceId) {
         const { error: deviceError } = await admin.from("push_devices")
-          .update({ enabled: false, last_seen_at: new Date().toISOString() })
+          .delete()
           .eq("owner_user_id", previousUserId)
-          .eq("client_device_id", clientDeviceId)
-          .eq("enabled", true);
+          .eq("client_device_id", clientDeviceId);
         if (deviceError) {
           console.error("Previous account browser devices could not be detached:", deviceError.message);
           return reply({ error: "device_release_failed" }, 500);
@@ -214,10 +213,9 @@ Deno.serve(async (req: Request) => {
       }
       if (validToken) {
         const { error: tokenError } = await admin.from("push_devices")
-          .update({ enabled: false, last_seen_at: new Date().toISOString() })
+          .delete()
           .eq("owner_user_id", previousUserId)
-          .eq("fcm_token", fcmToken)
-          .eq("enabled", true);
+          .eq("fcm_token", fcmToken);
         if (tokenError) {
           console.error("Previous account push token could not be detached:", tokenError.message);
           return reply({ error: "device_release_failed" }, 500);
