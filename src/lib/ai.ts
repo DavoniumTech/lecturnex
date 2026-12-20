@@ -91,9 +91,9 @@ export async function generateAcademicWorkInBackground(
 
   // The server keeps the generation running independently of this page.
   // Polling only updates the current interface; closing the app does not cancel the job.
-  const deadline = Date.now() + 230_000;
+  const deadline = Date.now() + 310_000;
   while (Date.now() < deadline) {
-    await new Promise((resolve) => window.setTimeout(resolve, 2000));
+    await new Promise((resolve) => window.setTimeout(resolve, 3000));
     const { data: status, error: statusError } = await supabase
       .from("ai_background_jobs")
       .select("status,document_id,safe_error_code")
