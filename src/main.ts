@@ -2963,7 +2963,11 @@ document.addEventListener("keydown", (event) => {
     if (!menu.open) return;
     event.preventDefault();
     menu.removeAttribute("open");
-    summary?.focus();
+    // Some touch-emulated browsers restore focus before the native details
+    // close has finished. Restore it on the next frame for consistent keyboard access.
+    requestAnimationFrame(() => {
+      if (summary?.isConnected) summary.focus({ preventScroll: true });
+    });
     return;
   }
   if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Home" && event.key !== "End") return;
