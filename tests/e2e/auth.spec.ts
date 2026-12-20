@@ -1621,3 +1621,43 @@ test("settings, support and privacy screens have translations for all interface 
     expect(missing, "Missing Settings translations for " + language.value + ": " + missing.join(" | ")).toEqual([]);
   }
 });
+
+test("Plans and AI usage screens have translations for every interface language", () => {
+  const requiredStrings = [
+    "Explore the academic workspace and build a consistent teaching workflow.",
+    "For lecturers who prepare academic material regularly throughout the week.",
+    "Every plan can use all six application-interface languages: English, Hausa, Arabic, Spanish, French and Chinese. Free AI generation is in English. Pro unlocks the other supported AI generation languages, including Yoruba and Igbo, across lesson plans, lecture notes, assessments and all other academic tasks.",
+    "Can I upgrade to Pro now?",
+    "AI credit usage",
+    "successful generations used",
+    "English AI generation",
+    "All supported AI generation languages",
+    "Free access is available now.",
+    "Paid activation is not available yet.",
+    "Compare Free and Pro together on one page.",
+    "Review your credits, plan and workspace limits.",
+    "Saved courses in your workspace.",
+    "Maximum documents stored at one time; this does not reset.",
+    "Approximate saved text and structured content, not PDF/PPT exports.",
+    "Workflows currently in progress.",
+    "Maximum questions in one generated paper.",
+    "Presentation slides",
+    "Maximum slides in one generated deck.",
+    "The plan currently assigned to your account.",
+    "Compare Free and Pro together. Scroll this page to review every feature and limit.",
+    "Choose a question to read a focused answer.",
+    "Account guidance and plan information.",
+    "Usage has not synced",
+    "Your full allowance is available",
+    "Checking next unlock…",
+    "credits remaining",
+    "Next credit unlocks in",
+    "Refresh allowance",
+    "Each successful AI generation uses one credit. The allowance rolls over request by request.",
+    "Account capacity limits are separate from your rolling AI credit allowance."
+  ];
+  for (const language of UI_LANGUAGES) {
+    const missing = getMissingUiTranslations(requiredStrings, language.value);
+    expect(missing, "Missing usage translations for " + language.value + ": " + missing.join(" | ")).toEqual([]);
+  }
+});
