@@ -1340,7 +1340,18 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "engagement": "hulɗa",
     "system": "tsarin",
     "A LECTURENEX update": "Sabuntawar LECTURENEX",
-    "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "An samar da sabon sigar shafin aikin LECTURENEX. Buɗe shafin aikin mai kamfani na sirri don duba sabbin gyare-gyare."
+    "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "An samar da sabon sigar shafin aikin LECTURENEX. Buɗe shafin aikin mai kamfani na sirri don duba sabbin gyare-gyare.",
+    "Welcome to LECTURENEX": "Barka da zuwa LECTURENEX",
+    "Your academic work is ready": "Aikin iliminka ya shirya",
+    "Payment confirmed": "An tabbatar da biyan kuɗi",
+    "Payment needs attention": "Ana buƙatar duba biyan kuɗi",
+    "Your subscription was renewed": "An sabunta rajistarka",
+    "Your subscription has expired": "Rajistarka ta ƙare",
+    "Important account security update": "Muhimmin sabuntawar tsaron asusu",
+    "Keep growing with LECTURENEX Pro": "Ci gaba da bunƙasa tare da LECTURENEX Pro",
+    "A gentle academic reminder": "Tunatarwa mai sauƙi ta ilimi",
+    "Your weekly LECTURENEX digest": "Takaitaccen bayani na mako-mako na LECTURENEX",
+    "LECTURENEX notification test": "Gwajin sanarwar LECTURENEX"
   },
   "ar": {
     "Course workspace not found": "لم يتم العثور على مساحة عمل المقرر",
@@ -1484,7 +1495,18 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "engagement": "التفاعل",
     "system": "النظام",
     "A LECTURENEX update": "تحديث من LECTURENEX",
-    "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "يتوفر إصدار جديد من مساحة عمل LECTURENEX. افتح مساحة عمل المالك الخاصة لمراجعة أحدث التحسينات."
+    "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "يتوفر إصدار جديد من مساحة عمل LECTURENEX. افتح مساحة عمل المالك الخاصة لمراجعة أحدث التحسينات.",
+    "Welcome to LECTURENEX": "مرحباً بك في LECTURENEX",
+    "Your academic work is ready": "عملك الأكاديمي جاهز",
+    "Payment confirmed": "تم تأكيد الدفع",
+    "Payment needs attention": "الدفع يحتاج إلى مراجعة",
+    "Your subscription was renewed": "تم تجديد اشتراكك",
+    "Your subscription has expired": "انتهى اشتراكك",
+    "Important account security update": "تحديث مهم لأمان الحساب",
+    "Keep growing with LECTURENEX Pro": "واصل التطور مع LECTURENEX Pro",
+    "A gentle academic reminder": "تذكير أكاديمي لطيف",
+    "Your weekly LECTURENEX digest": "ملخص LECTURENEX الأسبوعي",
+    "LECTURENEX notification test": "اختبار إشعارات LECTURENEX"
   },
   "es": {
     "Course workspace not found": "No se encontró el espacio de trabajo del curso",
@@ -1628,7 +1650,18 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "engagement": "participación",
     "system": "sistema",
     "A LECTURENEX update": "Una actualización de LECTURENEX",
-    "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "Hay una nueva versión del espacio de trabajo de LECTURENEX. Abre tu espacio privado de propietario para revisar las últimas mejoras."
+    "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "Hay una nueva versión del espacio de trabajo de LECTURENEX. Abre tu espacio privado de propietario para revisar las últimas mejoras.",
+    "Welcome to LECTURENEX": "Te damos la bienvenida a LECTURENEX",
+    "Your academic work is ready": "Tu trabajo académico está listo",
+    "Payment confirmed": "Pago confirmado",
+    "Payment needs attention": "El pago requiere atención",
+    "Your subscription was renewed": "Tu suscripción se ha renovado",
+    "Your subscription has expired": "Tu suscripción ha caducado",
+    "Important account security update": "Actualización importante de seguridad de la cuenta",
+    "Keep growing with LECTURENEX Pro": "Sigue creciendo con LECTURENEX Pro",
+    "A gentle academic reminder": "Un recordatorio académico amable",
+    "Your weekly LECTURENEX digest": "Tu resumen semanal de LECTURENEX",
+    "LECTURENEX notification test": "Prueba de notificación de LECTURENEX"
   },
   "fr": {
     "Course workspace not found": "Espace de cours introuvable",
@@ -1772,7 +1805,18 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "engagement": "engagement",
     "system": "système",
     "A LECTURENEX update": "Une mise à jour de LECTURENEX",
-    "A new LECTURENEX workspace release is available. Open your private owner workspace to découvrir les dernières améliorations.": "Une nouvelle version de l’espace de travail LECTURENEX est disponible. Ouvrez votre espace privé de propriétaire pour consulter les dernières améliorations."
+    "A new LECTURENEX workspace release is available. Open your private owner workspace to découvrir les dernières améliorations.": "Une nouvelle version de l’espace de travail LECTURENEX est disponible. Ouvrez votre espace privé de propriétaire pour consulter les dernières améliorations.",
+    "Welcome to LECTURENEX": "Bienvenue sur LECTURENEX",
+    "Your academic work is ready": "Votre travail universitaire est prêt",
+    "Payment confirmed": "Paiement confirmé",
+    "Payment needs attention": "Le paiement nécessite votre attention",
+    "Your subscription was renewed": "Votre abonnement a été renouvelé",
+    "Your subscription has expired": "Votre abonnement a expiré",
+    "Important account security update": "Mise à jour importante de la sécurité du compte",
+    "Keep growing with LECTURENEX Pro": "Continuez à progresser avec LECTURENEX Pro",
+    "A gentle academic reminder": "Un rappel universitaire bienveillant",
+    "Your weekly LECTURENEX digest": "Votre récapitulatif hebdomadaire LECTURENEX",
+    "LECTURENEX notification test": "Test de notification LECTURENEX"
   },
   "zh": {
     "Course workspace not found": "未找到课程工作区",
@@ -1916,7 +1960,18 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "engagement": "互动",
     "system": "系统",
     "A LECTURENEX update": "LECTURENEX 更新",
-    "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "LECTURENEX 工作区现已发布新版本。打开您的所有者专属工作区，查看最新改进。"
+    "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "LECTURENEX 工作区现已发布新版本。打开您的所有者专属工作区，查看最新改进。",
+    "Welcome to LECTURENEX": "欢迎使用 LECTURENEX",
+    "Your academic work is ready": "您的学术工作已准备就绪",
+    "Payment confirmed": "付款已确认",
+    "Payment needs attention": "付款需要处理",
+    "Your subscription was renewed": "您的订阅已续订",
+    "Your subscription has expired": "您的订阅已过期",
+    "Important account security update": "重要账户安全更新",
+    "Keep growing with LECTURENEX Pro": "使用 LECTURENEX Pro 持续成长",
+    "A gentle academic reminder": "温馨学术提醒",
+    "Your weekly LECTURENEX digest": "您的 LECTURENEX 每周摘要",
+    "LECTURENEX notification test": "LECTURENEX 通知测试"
   }
 };
 for (const language of Object.keys(workspaceSectionTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], workspaceSectionTranslations[language]);
