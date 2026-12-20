@@ -1716,3 +1716,14 @@ test("workspace release notifications can only be delivered to the verified owne
   expect(push).toContain('(target.email || "").trim().toLowerCase() !== "davoniumtech@gmail.com"');
   expect(workflow).toContain("Notify verified owner");
 });
+
+
+test("notification details never expose the owner workspace to another account and account changes clear notification state", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  expect(application).toContain('selectedNotification.category === "product"');
+  expect(application).toContain('currentUser?.email?.trim().toLowerCase() === "davoniumtech@gmail.com"');
+  expect(application).toContain("notificationRows = [];");
+  expect(application).toContain("selectedNotificationId = null;");
+  expect(application).toContain("notificationPreferences = { ...DEFAULT_NOTIFICATION_PREFERENCES };");
+  expect(application).toContain('if (currentUser && page === "notifications") void loadNotificationPage();');
+});
