@@ -1338,7 +1338,9 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "academic": "ilimi",
     "security": "tsaro",
     "engagement": "hulɗa",
-    "system": "tsarin"
+    "system": "tsarin",
+    "A LECTURENEX update": "Sabuntawar LECTURENEX",
+    "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "An samar da sabon sigar shafin aikin LECTURENEX. Buɗe shafin aikin mai kamfani na sirri don duba sabbin gyare-gyare."
   },
   "ar": {
     "Course workspace not found": "لم يتم العثور على مساحة عمل المقرر",
@@ -1480,7 +1482,9 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "academic": "أكاديمي",
     "security": "الأمان",
     "engagement": "التفاعل",
-    "system": "النظام"
+    "system": "النظام",
+    "A LECTURENEX update": "تحديث من LECTURENEX",
+    "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "يتوفر إصدار جديد من مساحة عمل LECTURENEX. افتح مساحة عمل المالك الخاصة لمراجعة أحدث التحسينات."
   },
   "es": {
     "Course workspace not found": "No se encontró el espacio de trabajo del curso",
@@ -1622,7 +1626,9 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "academic": "académico",
     "security": "seguridad",
     "engagement": "participación",
-    "system": "sistema"
+    "system": "sistema",
+    "A LECTURENEX update": "Una actualización de LECTURENEX",
+    "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "Hay una nueva versión del espacio de trabajo de LECTURENEX. Abre tu espacio privado de propietario para revisar las últimas mejoras."
   },
   "fr": {
     "Course workspace not found": "Espace de cours introuvable",
@@ -1764,7 +1770,9 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "academic": "universitaire",
     "security": "sécurité",
     "engagement": "engagement",
-    "system": "système"
+    "system": "système",
+    "A LECTURENEX update": "Une mise à jour de LECTURENEX",
+    "A new LECTURENEX workspace release is available. Open your private owner workspace to découvrir les dernières améliorations.": "Une nouvelle version de l’espace de travail LECTURENEX est disponible. Ouvrez votre espace privé de propriétaire pour consulter les dernières améliorations."
   },
   "zh": {
     "Course workspace not found": "未找到课程工作区",
@@ -1906,7 +1914,9 @@ const workspaceSectionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
     "academic": "学术",
     "security": "安全",
     "engagement": "互动",
-    "system": "系统"
+    "system": "系统",
+    "A LECTURENEX update": "LECTURENEX 更新",
+    "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "LECTURENEX 工作区现已发布新版本。打开您的所有者专属工作区，查看最新改进。"
   }
 };
 for (const language of Object.keys(workspaceSectionTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], workspaceSectionTranslations[language]);
