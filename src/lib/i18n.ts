@@ -1443,6 +1443,7 @@ const workspaceOfflineNotificationTranslations: Record<Exclude<UiLanguage, "en">
     "Here is your weekly academic workspace summary. Open LECTURENEX to review your recent work.": "Ga taƙaitaccen rahoton wurin aikinka na ilimi na wannan mako. Buɗe LECTURENEX don duba ayyukanka na baya-bayan nan.",
     "There is a new LECTURENEX improvement to explore.": "Akwai sabon ingantawa a LECTURENEX da za ka iya dubawa.",
     "Your notification centre is connected. This is a test message.": "An haɗa cibiyar sanarwarka. Wannan saƙon gwaji ne.",
+    "Preparing your private offline space…": "Ana shirya keɓaɓɓen wurin aikinka na wajen intanet…",
     "What’s included in this update": "Abubuwan da wannan sabuntawa ta ƙunsa"
   },
   ar: {
@@ -1517,6 +1518,7 @@ const workspaceOfflineNotificationTranslations: Record<Exclude<UiLanguage, "en">
     "Here is your weekly academic workspace summary. Open LECTURENEX to review your recent work.": "إليك ملخص مساحة عملك الأكاديمية لهذا الأسبوع. افتح LECTURENEX لمراجعة أعمالك الأخيرة.",
     "There is a new LECTURENEX improvement to explore.": "يتوفر تحسين جديد في LECTURENEX يمكنك استكشافه.",
     "Your notification centre is connected. This is a test message.": "مركز الإشعارات متصل. هذه رسالة اختبار.",
+    "Preparing your private offline space…": "جارٍ تجهيز مساحتك الخاصة للعمل دون اتصال…",
     "What’s included in this update": "ما الذي يتضمنه هذا التحديث؟"
   },
   es: {
@@ -1591,6 +1593,7 @@ const workspaceOfflineNotificationTranslations: Record<Exclude<UiLanguage, "en">
     "Here is your weekly academic workspace summary. Open LECTURENEX to review your recent work.": "Aquí tienes el resumen semanal de tu espacio académico. Abre LECTURENEX para revisar tu trabajo reciente.",
     "There is a new LECTURENEX improvement to explore.": "Hay una nueva mejora de LECTURENEX que puedes explorar.",
     "Your notification centre is connected. This is a test message.": "Tu centro de notificaciones está conectado. Este es un mensaje de prueba.",
+    "Preparing your private offline space…": "Preparando tu espacio privado sin conexión…",
     "What’s included in this update": "Qué incluye esta actualización"
   },
   fr: {
@@ -1665,6 +1668,7 @@ const workspaceOfflineNotificationTranslations: Record<Exclude<UiLanguage, "en">
     "Here is your weekly academic workspace summary. Open LECTURENEX to review your recent work.": "Voici le récapitulatif hebdomadaire de votre espace académique. Ouvrez LECTURENEX pour consulter vos travaux récents.",
     "There is a new LECTURENEX improvement to explore.": "Une nouvelle amélioration de LECTURENEX est disponible.",
     "Your notification centre is connected. This is a test message.": "Votre centre de notifications est connecté. Ceci est un message de test.",
+    "Preparing your private offline space…": "Préparation de votre espace hors ligne privé…",
     "What’s included in this update": "Contenu de cette mise à jour"
   },
   zh: {
@@ -1739,6 +1743,7 @@ const workspaceOfflineNotificationTranslations: Record<Exclude<UiLanguage, "en">
     "Here is your weekly academic workspace summary. Open LECTURENEX to review your recent work.": "这是你的每周学术工作区摘要。打开 LECTURENEX 查看近期工作。",
     "There is a new LECTURENEX improvement to explore.": "LECTURENEX 有新的改进可供体验。",
     "Your notification centre is connected. This is a test message.": "通知中心已连接。这是一条测试消息。",
+    "Preparing your private offline space…": "正在准备你的专属离线空间…",
     "What’s included in this update": "本次更新内容"
   }
 };
