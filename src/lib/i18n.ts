@@ -1378,6 +1378,11 @@ const workspaceOfflineNotificationTranslations: Record<Exclude<UiLanguage, "en">
     "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "An fitar da sabon sigar LECTURENEX. Buɗe keɓaɓɓen wurin aikin mai shi don duba sabbin gyare-gyare.",
     "LECTURENEX has been updated": "An sabunta LECTURENEX",
     "A new LECTURENEX release is available. Open your academic workspace to explore the latest improvements.": "An fitar da sabon sigar LECTURENEX. Buɗe wurin aikinka na ilimi don ganin sabbin gyare-gyare.",
+    "Stay updated with LECTURENEX": "Kasance da sabbin bayanai daga LECTURENEX",
+    "Get important updates about your academic work and account, even when this tab is closed.": "Samu muhimman sabuntawa game da aikinka na ilimi da asusunka, ko da an rufe wannan shafin.",
+    "Enable": "Kunna",
+    "Show welcome card": "Nuna katin maraba",
+    "Show page tips again": "Sake nuna shawarwarin shafi",
     "What’s included in this update": "Abubuwan da wannan sabuntawa ta ƙunsa"
   },
   ar: {
@@ -1387,6 +1392,11 @@ const workspaceOfflineNotificationTranslations: Record<Exclude<UiLanguage, "en">
     "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "يتوفر إصدار جديد من مساحة عمل LECTURENEX. افتح مساحة عمل المالك الخاصة لمراجعة أحدث التحسينات.",
     "LECTURENEX has been updated": "تم تحديث LECTURENEX",
     "A new LECTURENEX release is available. Open your academic workspace to explore the latest improvements.": "يتوفر إصدار جديد من LECTURENEX. افتح مساحة عملك الأكاديمية للاطلاع على أحدث التحسينات.",
+    "Stay updated with LECTURENEX": "ابقَ على اطلاع بآخر مستجدات LECTURENEX",
+    "Get important updates about your academic work and account, even when this tab is closed.": "تلقَّ تحديثات مهمة بشأن عملك الأكاديمي وحسابك، حتى عند إغلاق علامة التبويب هذه.",
+    "Enable": "تفعيل",
+    "Show welcome card": "إظهار بطاقة الترحيب",
+    "Show page tips again": "إظهار تلميحات الصفحة مرة أخرى",
     "What’s included in this update": "ما الذي يتضمنه هذا التحديث؟"
   },
   es: {
@@ -1396,6 +1406,11 @@ const workspaceOfflineNotificationTranslations: Record<Exclude<UiLanguage, "en">
     "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "Hay una nueva versión del espacio de trabajo de LECTURENEX. Abre el espacio privado del propietario para revisar las últimas mejoras.",
     "LECTURENEX has been updated": "LECTURENEX se ha actualizado",
     "A new LECTURENEX release is available. Open your academic workspace to explore the latest improvements.": "Hay una nueva versión de LECTURENEX. Abre tu espacio de trabajo académico para conocer las últimas mejoras.",
+    "Stay updated with LECTURENEX": "Mantente al día con LECTURENEX",
+    "Get important updates about your academic work and account, even when this tab is closed.": "Recibe actualizaciones importantes sobre tu trabajo académico y tu cuenta, incluso cuando esta pestaña esté cerrada.",
+    "Enable": "Activar",
+    "Show welcome card": "Mostrar tarjeta de bienvenida",
+    "Show page tips again": "Mostrar de nuevo los consejos de la página",
     "What’s included in this update": "Qué incluye esta actualización"
   },
   fr: {
@@ -1405,6 +1420,11 @@ const workspaceOfflineNotificationTranslations: Record<Exclude<UiLanguage, "en">
     "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "Une nouvelle version de l’espace de travail LECTURENEX est disponible. Ouvrez l’espace privé du propriétaire pour consulter les dernières améliorations.",
     "LECTURENEX has been updated": "LECTURENEX a été mis à jour",
     "A new LECTURENEX release is available. Open your academic workspace to explore the latest improvements.": "Une nouvelle version de LECTURENEX est disponible. Ouvrez votre espace de travail académique pour découvrir les dernières améliorations.",
+    "Stay updated with LECTURENEX": "Restez informé des nouveautés de LECTURENEX",
+    "Get important updates about your academic work and account, even when this tab is closed.": "Recevez des mises à jour importantes concernant votre travail académique et votre compte, même lorsque cet onglet est fermé.",
+    "Enable": "Activer",
+    "Show welcome card": "Afficher la carte de bienvenue",
+    "Show page tips again": "Afficher à nouveau les conseils de la page",
     "What’s included in this update": "Contenu de cette mise à jour"
   },
   zh: {
@@ -1414,6 +1434,11 @@ const workspaceOfflineNotificationTranslations: Record<Exclude<UiLanguage, "en">
     "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.": "LECTURENEX 工作区发布了新版本。打开专属所有者工作区，查看最新改进。",
     "LECTURENEX has been updated": "LECTURENEX 已更新",
     "A new LECTURENEX release is available. Open your academic workspace to explore the latest improvements.": "LECTURENEX 发布了新版本。打开你的学术工作区，了解最新改进。",
+    "Stay updated with LECTURENEX": "及时了解 LECTURENEX 的最新动态",
+    "Get important updates about your academic work and account, even when this tab is closed.": "即使关闭此标签页，也能接收有关学术工作和账户的重要更新。",
+    "Enable": "启用",
+    "Show welcome card": "显示欢迎卡片",
+    "Show page tips again": "再次显示页面提示",
     "What’s included in this update": "本次更新内容"
   }
 };
