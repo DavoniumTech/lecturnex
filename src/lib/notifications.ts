@@ -127,13 +127,11 @@ export async function releaseCurrentPushRegistration(previousUserId: string): Pr
         serviceWorkerRegistration: registration,
       });
     }
-    if (token) {
-      const { data, error } = await supabase.functions.invoke("lecturenex-push", {
-        body: { action: "release_device", previousUserId, clientDeviceId: getBrowserDeviceId(), fcmToken: token },
-      });
-      if (error || data?.error) {
-        throw new Error(error?.message || String(data?.error || "device_release_failed"));
-      }
+    const { data, error } = await supabase.functions.invoke("lecturenex-push", {
+      body: { action: "release_device", previousUserId, clientDeviceId: getBrowserDeviceId(), fcmToken: token || null },
+    });
+    if (error || data?.error) {
+      throw new Error(error?.message || String(data?.error || "device_release_failed"));
     }
   } catch (error) {
     console.warn("Previous account's push token could not be detached server-side:", error);
