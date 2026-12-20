@@ -1662,3 +1662,57 @@ test("Plans and AI usage screens have translations for every interface language"
     expect(missing, "Missing usage translations for " + language.value + ": " + missing.join(" | ")).toEqual([]);
   }
 });
+
+
+test("lecturer homepage and first-visit guidance are translated in all six interface languages", () => {
+  const requiredStrings = [
+    "Free", "Free PLAN", "Pro PLAN", "View your Free plan", "View your Pro plan",
+    "Your academic work,", "in one place.", "Pick up where you left off or start something new.",
+    "Active courses", "Courses you're teaching", "Saved documents", "Your growing academic library",
+    "Academic discipline", "Not set", "Your workspace context", "YOUR TOOLS",
+    "What would you like to work on?", "Build a complete teaching pack",
+    "Research → lesson → notes → assessment → marking guide", "Plan a lesson",
+    "Prepare lecture notes", "Create assessment", "YOUR ACTIVITY", "Recently saved",
+    "View full library", "Your library is ready",
+    "Documents you create will be saved here so you can return to them anytime.",
+    "Create your first document", "YOUR ACADEMIC WORKSPACE",
+    "A more confident way to teach starts here.",
+    "Welcome to LECTURENEX — one focused workspace to prepare teaching, organise courses and keep your academic work moving.",
+    "Create teaching materials", "Build lecture notes, lesson plans and assessments.",
+    "Organise your courses", "Keep each course and its teaching work together.",
+    "Return to your work", "Find and continue your saved academic documents.",
+    "Work with confidence offline", "Keep on-device notes and synced work close.",
+    "Short introduction · Closes automatically in 10 seconds", "Continue to workspace",
+    "A QUICK TOUR", "OF 03", "Start from your dashboard",
+    "Your homepage brings your courses, recent academic work and key actions together in one calm overview.",
+    "Choose the work you need",
+    "Use the action cards to prepare teaching materials, assessments and research support when you are ready.",
+    "Your workspace, your pace",
+    "Your saved library, courses and offline notes stay organised. Open Settings whenever you need help or want to revisit this guide.",
+    "Skip the remaining tips", "Skip tour", "Homepage guidance",
+    "Keep LECTURENEX close at hand",
+    "Install the workspace on this device for a convenient app-like experience. You can keep using the browser either way.",
+    "Install", "Not now"
+  ];
+  for (const language of UI_LANGUAGES) {
+    const missing = getMissingUiTranslations(requiredStrings, language.value);
+    expect(missing, "Missing homepage translations for " + language.value + ": " + missing.join(" | ")).toEqual([]);
+  }
+});
+
+test("workspace release notifications can only be delivered to the verified owner", () => {
+  const release = readFileSync("supabase/functions/lecturenex-release-notify/index.ts", "utf8");
+  const push = readFileSync("supabase/functions/lecturenex-push/index.ts", "utf8");
+  const workflow = readFileSync(".github/workflows/release-notifications.yml", "utf8");
+  expect(release).toContain('const ownerEmail = "davoniumtech@gmail.com"');
+  expect(release).toContain("user.email_confirmed_at");
+  expect(release).toContain('user.app_metadata?.role === "admin"');
+  expect(release).toContain("user.app_metadata?.is_lecturnex_owner === true");
+  expect(release).toContain("ownerMatches.length !== 1");
+  expect(release).not.toContain("users.push(");
+  expect(release).not.toContain("lecturers: users.length");
+  expect(push).toContain('if (eventName === "product_update")');
+  expect(push).toContain('if (!isSystemCall) return reply({ error: "owner_only_notification" }, 403)');
+  expect(push).toContain('(target.email || "").trim().toLowerCase() !== "davoniumtech@gmail.com"');
+  expect(workflow).toContain("Notify verified owner");
+});
