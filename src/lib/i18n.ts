@@ -1861,3 +1861,43 @@ const finalWorkspaceCopyTranslations: Record<Exclude<UiLanguage, "en">, Record<s
   }
 };
 for (const language of Object.keys(finalWorkspaceCopyTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], finalWorkspaceCopyTranslations[language]);
+
+
+const workspaceMicrocopyTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  "ha": {
+    "Add course": "Ƙara kwas",
+    "You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.": "Za ka iya gyara rubutu da kanun sashe. Yi amfani da kanun Markdown da # da ## idan kana son kiyaye tsari mai kyau.",
+    "Online · Saved on this device": "Yana da intanet · An ajiye a wannan na'ura",
+    "Offline · Saved on this device": "Babu intanet · An ajiye a wannan na'ura",
+    "saved": "an ajiye"
+  },
+  "ar": {
+    "Add course": "إضافة مقرر",
+    "You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.": "يمكنك تعديل النص والعناوين. استخدم عناوين Markdown بالرمزين # و## للحفاظ على بنية واضحة.",
+    "Online · Saved on this device": "متصل · محفوظ على هذا الجهاز",
+    "Offline · Saved on this device": "غير متصل · محفوظ على هذا الجهاز",
+    "saved": "محفوظ"
+  },
+  "es": {
+    "Add course": "Añadir curso",
+    "You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.": "Puedes editar el texto y los encabezados. Usa encabezados Markdown con # y ## para mantener una estructura clara.",
+    "Online · Saved on this device": "En línea · Guardado en este dispositivo",
+    "Offline · Saved on this device": "Sin conexión · Guardado en este dispositivo",
+    "saved": "guardado"
+  },
+  "fr": {
+    "Add course": "Ajouter un cours",
+    "You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.": "Vous pouvez modifier le texte et les titres. Utilisez les titres Markdown avec # et ## pour conserver une structure claire.",
+    "Online · Saved on this device": "En ligne · Enregistré sur cet appareil",
+    "Offline · Saved on this device": "Hors ligne · Enregistré sur cet appareil",
+    "saved": "enregistré"
+  },
+  "zh": {
+    "Add course": "添加课程",
+    "You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.": "您可以编辑文本和标题。使用 # 和 ## Markdown 标题可保持清晰的结构。",
+    "Online · Saved on this device": "在线 · 已保存在此设备",
+    "Offline · Saved on this device": "离线 · 已保存在此设备",
+    "saved": "已保存"
+  }
+};
+for (const language of Object.keys(workspaceMicrocopyTranslations) as Array<Exclude<UiLanguage, "en">>) Object.assign(dictionaries[language], workspaceMicrocopyTranslations[language]);
