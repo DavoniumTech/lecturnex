@@ -1529,3 +1529,30 @@ test("official website and owner workspace entry are present in Settings and tra
   expect(migration).toContain("is_lecturnex_owner");
   expect(migration).toContain("revoke all on function public.get_lecturnex_admin_overview() from public, anon");
 });
+
+test("owner workspace and website settings have complete translated labels", () => {
+  const requiredStrings = [
+    "LECTURENEX website",
+    "Explore the official product website and updates",
+    "Visit the official LECTURENEX website",
+    "Davonium Technologies owner workspace",
+    "Private platform overview and lecturer feedback",
+    "Owner workspace",
+    "Platform activity and lecturer feedback, in one private place.",
+    "Refresh data",
+    "Registered accounts",
+    "Courses created",
+    "Saved academic documents",
+    "AI generations",
+    "AI generations · 7 days",
+    "Active academic workflows",
+    "LECTURER VOICE",
+    "Feedback inbox",
+    "submissions recorded",
+    "awaiting review"
+  ];
+  for (const language of UI_LANGUAGES) {
+    const missing = getMissingUiTranslations(requiredStrings, language.value);
+    expect(missing, "Missing owner-workspace translations for " + language.value + ": " + missing.join(" | ")).toEqual([]);
+  }
+});
