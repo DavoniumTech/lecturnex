@@ -139,7 +139,7 @@ export async function releaseCurrentPushRegistration(previousUserId: string): Pr
     console.warn("Previous account's push token could not be detached server-side:", error);
   } finally {
     // Revoke the browser's local FCM registration even if the network is down.
-    // The server-side row is disabled when connectivity is available.
+    // The server-side device rows are removed when connectivity is available.
     if (messaging) {
       try { await unregister(messaging); }
       catch (error) { console.warn("The local push registration could not be unregistered:", error); }
