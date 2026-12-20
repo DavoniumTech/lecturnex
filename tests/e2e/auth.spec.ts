@@ -1742,7 +1742,16 @@ test("My Courses, Library, Offline Drafts, Settings and Notifications have six-l
     "Billing and subscription", "Account and security", "Academic work", "Product announcements", "Weekly digest",
     "YOUR WORKSPACE UPDATES", "Important academic, account and service updates in one place.",
     "Mark all as read", "You are all caught up", "Manage notification preferences", "NOTIFICATION DETAILS",
-    "LECTURENEX RELEASE NOTES", "RELEASE SUCCESSFULLY PUBLISHED", "What’s included in this update", "Open owner workspace"
+    "LECTURENEX RELEASE NOTES", "RELEASE SUCCESSFULLY PUBLISHED", "What’s included in this update", "Open owner workspace",
+    "Regional preferences", "About your academic work", "Optional, comma separated",
+    "Keep a notification history inside your Lecturenex workspace.", "Receipts, payment updates and renewal reminders.",
+    "Open the full LECTURENEX guidance centre",
+    "Check accuracy, references, learning outcomes and assessment marks before using or sharing academic material.",
+    "Private to your signed-in account", "A private Davonium Technologies owner workspace.",
+    "A platform overview with account, course, document, AI and workflow metrics.",
+    "A lecturer feedback inbox for reviewing submitted feedback.",
+    "A direct link to the official LECTURENEX website in Settings.",
+    "Improved owner access verification and interface translations for the new sections."
   ];
   for (const language of UI_LANGUAGES) {
     const missing = getMissingUiTranslations(requiredStrings, language.value);
