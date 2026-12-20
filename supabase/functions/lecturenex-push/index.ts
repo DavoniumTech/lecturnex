@@ -206,6 +206,19 @@ Deno.serve(async (req: Request) => {
       const eventName = String(body.event || "");
       const template = templates[eventName];
       if (!template) return reply({ error: "unsupported_notification_event" }, 400);
+      // Defense in depth: product updates can only ever target the verified owner.
+      if (eventName === "product_update") {
+        if (!isSystemCall) return reply({ error: "owner_only_notification" }, 403);
+        const { data: targetResult, error: targetError } = await admin.auth.admin.getUserById(userId);
+        const target = targetResult?.user;
+        if (targetError || !target ||
+            (target.email || "").trim().toLowerCase() !== "davoniumtech@gmail.com" ||
+            !target.email_confirmed_at ||
+            target.app_metadata?.role !== "admin" ||
+            target.app_metadata?.is_lecturnex_owner !== true) {
+          return reply({ error: "owner_only_notification" }, 403);
+        }
+      }
       if (action === "event" && !["academic_completed", "account_security"].includes(eventName)) return reply({ error: "event_requires_trusted_backend" }, 403);
       if (prefs?.[template.preference] === false) return reply({ success: true, skipped: true, reason: "category_disabled" });
       title = template.title;
