@@ -1814,7 +1814,8 @@ test("My Courses, Library, Offline Drafts, Settings and Notifications have six-l
     "Your academic workspace is ready whenever you want to continue your teaching preparation.",
     "Here is your weekly academic workspace summary. Open LECTURENEX to review your recent work.",
     "There is a new LECTURENEX improvement to explore.",
-    "Your notification centre is connected. This is a test message."
+    "Your notification centre is connected. This is a test message.",
+    "Preparing your private offline space…"
   ];
   for (const language of UI_LANGUAGES) {
     const missing = getMissingUiTranslations(requiredStrings, language.value);
