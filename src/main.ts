@@ -1817,22 +1817,26 @@ function notificationsView(): string {
   }
   return `
     <section class="notifications-page">
-      <div class="notifications-heading">
-        <div><span class="eyebrow">YOUR WORKSPACE UPDATES</span><h2>Notifications</h2><p>Important academic, account and service updates in one place.</p></div>
-        ${unreadNotifications > 0 ? '<button type="button" class="button button-secondary" data-action="mark-all-notifications-read">Mark all as read</button>' : ""}
+      <div class="notification-page-banner">
+        <div class="notification-banner-stars" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span><span>✧</span></div>
+        <div class="notifications-heading">
+          <div><span class="eyebrow">YOUR WORKSPACE UPDATES</span><h2>Notifications</h2><p>Important academic, account and service updates in one place.</p></div>
+          ${unreadNotifications > 0 ? '<button type="button" class="button button-secondary" data-action="mark-all-notifications-read">Mark all as read</button>' : ""}
+        </div>
+        <div class="notification-banner-foot"><span class="notification-live-dot"></span><span>Private to your signed-in account</span><span class="notification-banner-sparkle" aria-hidden="true">✧</span></div>
       </div>
       ${notificationsError ? `<div class="notice notice-error" role="alert">${escapeHtml(notificationsError)}</div>` : ""}
       ${notificationsLoading && !notificationRows.length ? '<div class="loading-line">Loading notifications…</div>' : ""}
       ${!notificationsLoading && !notificationsError && !notificationRows.length ? `<div class="notifications-empty"><span class="settings-symbol">${icon("bell",24)}</span><h3>You are all caught up</h3><p>When something important happens in your Lecturenex workspace, it will appear here.</p><button type="button" class="button button-secondary" data-page="settings">Notification settings</button></div>` : ""}
       <div class="notification-list" aria-live="polite" aria-relevant="additions removals">
-        ${notificationRows.map((item) => `<article class="notification-item ${item.read_at ? "is-read" : "is-unread"}">
-          <span class="notification-item-dot" aria-hidden="true"></span>
+        ${notificationRows.map((item) => { const category = ["billing","academic","security","product","system"].includes(item.category) ? item.category : "system"; const categoryIcon = category === "billing" ? "credit-card" : category === "academic" ? "graduation" : category === "security" ? "shield-check" : category === "product" ? "sparkles" : "bell"; return `<article class="notification-item notification-item-${category} ${item.read_at ? "is-read" : "is-unread"}">
+          <span class="notification-category-icon notification-category-${category}" aria-hidden="true">${icon(categoryIcon,18)}</span>
           <button type="button" class="notification-item-open" data-action="open-notification" data-id="${escapeHtml(item.id)}">
-            <span class="notification-item-copy"><span class="notification-item-meta">${escapeHtml(item.category)} · ${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.created_at)))}</span><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.body)}</span></span>
+            <span class="notification-item-copy"><span class="notification-item-meta"><span class="notification-category-label">${escapeHtml(translateUiText(item.category,uiLanguage))}</span><span class="notification-item-date">${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.created_at)))}</span></span><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.body)}</span></span>
             ${icon("chevron",17)}
           </button>
           <button type="button" class="icon-button notification-delete" data-action="delete-notification" data-id="${escapeHtml(item.id)}" aria-label="Delete notification" title="Delete notification">${icon("trash",17)}</button>
-        </article>`).join("")}
+        </article>`; }).join("")}
       </div>
       <div class="notifications-footer"><button type="button" class="button button-secondary" data-page="settings">Manage notification preferences</button></div>
     </section>`;
