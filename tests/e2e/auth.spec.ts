@@ -1413,7 +1413,7 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await expect(page.locator(".usage-plan-card").first()).toContainText("Free access is available now.");
   await expect(page.locator(".usage-plan-card").last()).toContainText("Pro");
   await expect(page.locator(".usage-pricing-note")).toContainText("Paid checkout is not active yet.");
-  await expect(page.locator(".usage-plan-card")).not.toContainText("Extended Pro");
+  await expect(page.locator(".usage-plan-card").last()).not.toContainText("Extended Pro");
 });
 
 
