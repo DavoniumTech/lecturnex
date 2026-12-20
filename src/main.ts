@@ -6,7 +6,6 @@ import { generateAcademicWork } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
 import { getOfflineDrafts, hydrateOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, clearOfflineDrafts, type OfflineDraft, type OfflineTaskPayload } from "./lib/offline";
-import { detachCurrentPushDevice } from "./lib/notifications";
 import { readWorkspaceSnapshot, saveWorkspaceSnapshot, clearWorkspaceSnapshots } from "./lib/cache";
 import { DEFAULT_ACCOUNT_USAGE, formatCreditCountdown, loadAccountUsage } from "./lib/usage";
 import { submitLecturerFeedback } from "./lib/feedback";
@@ -17,7 +16,7 @@ import {
   DEFAULT_NOTIFICATION_PREFERENCES, enablePushNotifications, disablePushNotifications,
   loadNotificationPreferences, saveNotificationPreferences, listNotifications,
   unreadNotificationCount, markNotificationRead, markAllNotificationsRead, deleteNotification,
-  sendTestNotification, initialiseNotificationForegroundListener,
+  sendTestNotification, initialiseNotificationForegroundListener, detachCurrentPushDevice,
   type NotificationPreferences, type LecturerNotification,
 } from "./lib/notifications";
 import "./styles.css";
