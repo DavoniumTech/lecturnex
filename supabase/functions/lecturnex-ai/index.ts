@@ -916,7 +916,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     }
     const deviceDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(deviceId));
     const deviceHash = Array.from(new Uint8Array(deviceDigest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
-    const { data: deviceClaim, error: deviceClaimError } = await serviceDb.rpc("claim_lecturnex_device", { p_owner_user_id: user.id, p_device_hash: deviceHash });
+    const { data: deviceClaim, error: deviceClaimError } = await serviceDb.rpc("claim_lecturnex_device_for_user", { p_owner_user_id: user.id, p_device_hash: deviceHash });
     if (deviceClaimError || !deviceClaim) {
       console.error("AI device account check failed:", deviceClaimError?.message ?? "empty device claim");
       return reply({ success: false, error: "We could not verify the AI access for this device. Please try again shortly.", code: "device_check_unavailable" }, 503);
@@ -1051,7 +1051,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     // Older production clients may not yet send an idempotency key. Keep them
     // compatible while newer clients send a stable UUID for retry protection.
     const requestId = validUuid(suppliedRequestId) ? suppliedRequestId : crypto.randomUUID();
-    const { data: reservation, error: reservationError } = await serviceDb.rpc("reserve_lecturnex_ai_request", {
+    const { data: reservation, error: reservationError } = await serviceDb.rpc("reserve_lecturnex_ai_request_for_user", {
       p_owner_user_id: user.id,
       p_request_id: requestId,
       p_task_type: task,
@@ -1579,7 +1579,7 @@ Return only the corrected JSON document. Recalculate all marks and counts.
     }
 
     // 15. Finalize the atomic credit reservation and record token usage.
-    const { error: finishError } = await serviceDb.rpc("finish_lecturnex_ai_request", { p_owner_user_id: user.id, p_request_id: requestId, p_status: "succeeded" });
+    const { error: finishError } = await serviceDb.rpc("finish_lecturnex_ai_request_for_user", { p_owner_user_id: user.id, p_request_id: requestId, p_status: "succeeded" });
     if (!finishError) reservationFinalized = true;
     if (finishError) {
       await db.from("generated_documents").delete().eq("id", saved.id);
@@ -1690,7 +1690,7 @@ Return only the corrected JSON document. Recalculate all marks and counts.
     // Release a reserved credit on every unsuccessful exit, including provider,
     // profile, source-document and persistence failures.
     if (reservationContext && !reservationFinalized) {
-      const { error: releaseError } = await reservationContext.db.rpc("finish_lecturnex_ai_request", {
+      const { error: releaseError } = await reservationContext.db.rpc("finish_lecturnex_ai_request_for_user", {
         p_owner_user_id: reservationContext.userId,
         p_request_id: reservationContext.requestId,
         p_status: "failed",
