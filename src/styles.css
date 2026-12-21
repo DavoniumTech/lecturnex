@@ -4409,3 +4409,50 @@ body > .notice.notice-floating {
   .usage-page .usage-billing-option em{font-size:.69rem}
   .usage-page .usage-billing-select{font-size:.72rem;padding-inline:7px}
 }
+
+
+/* LECTURENEX system integration: quieter discovery, concise plan comparison and guided specialist tours. */
+.create-pro-tools-entry{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;margin:0 0 22px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}
+.create-pro-tools-entry-icon,.pro-tools-hub-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--blue-soft);color:var(--blue)}
+.create-pro-tools-entry>span:nth-child(2){display:grid;gap:3px;min-width:0}
+.create-pro-tools-entry strong{font-size:.84rem;color:var(--text)}
+.create-pro-tools-entry small{font-size:.74rem;line-height:1.4;color:var(--muted)}
+.create-pro-tools-entry .button{white-space:nowrap}
+.pro-tools-hub-heading{align-items:center}
+.pro-tools-hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.pro-tools-hub-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:12px;padding:17px;text-align:left;border:1px solid var(--line);border-radius:15px;background:var(--surface);color:var(--text);cursor:pointer}
+.pro-tools-hub-card:hover,.pro-tools-hub-card:focus-visible{border-color:var(--accent);outline:2px solid color-mix(in srgb,var(--accent) 22%,transparent);outline-offset:2px}
+.pro-tools-hub-card>span:nth-child(2){display:grid;gap:5px;min-width:0}
+.pro-tools-hub-card strong{font-size:.9rem}
+.pro-tools-hub-card small{font-size:.78rem;line-height:1.5;color:var(--muted)}
+.pro-tools-hub-access{grid-column:2;display:flex;align-items:center;gap:5px;color:var(--accent);font-size:.76rem;font-weight:800}
+.pro-tools-hub-upgrade{display:flex;align-items:center;gap:12px;padding:15px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}
+.pro-tools-hub-upgrade>span{color:var(--accent)}
+.pro-tools-hub-upgrade>div{flex:1;min-width:0}
+.pro-tools-hub-upgrade strong{font-size:.84rem}
+.pro-tools-hub-upgrade p{margin:3px 0 0;color:var(--muted);font-size:.76rem;line-height:1.45}
+.usage-plan-exams{display:grid;gap:4px}
+.usage-plan-exams span{display:block}
+.usage-plan-highlights{gap:8px!important}
+.usage-plan-highlights li{font-size:.76rem}
+.specialist-tour-card{position:fixed;z-index:1200;left:50%;bottom:20px;transform:translateX(-50%);width:min(440px,calc(100vw - 28px));padding:16px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:17px;background:var(--surface);color:var(--text);box-shadow:0 18px 55px rgba(0,0,0,.24)}
+.specialist-tour-top{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--muted);font-size:.68rem;font-weight:850;letter-spacing:.06em}
+.specialist-tour-top button{border:0;background:transparent;color:var(--muted);font:inherit;cursor:pointer}
+.specialist-tour-progress{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:12px 0}
+.specialist-tour-progress span{height:4px;border-radius:5px;background:var(--line)}
+.specialist-tour-progress span.is-active{background:var(--accent)}
+.specialist-tour-body{display:flex;align-items:flex-start;gap:12px}
+.specialist-tour-illustration{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:var(--blue-soft);color:var(--blue)}
+.specialist-tour-body h3{margin:0 0 5px;font-size:1rem}
+.specialist-tour-body p{margin:0;color:var(--muted);font-size:.8rem;line-height:1.5}
+.specialist-tour-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}
+.specialist-tour-target{position:relative;z-index:1101;outline:3px solid var(--accent)!important;outline-offset:4px!important;border-radius:9px;scroll-margin:110px}
+@media(max-width:680px){
+ .create-pro-tools-entry{grid-template-columns:auto minmax(0,1fr);align-items:start}
+ .create-pro-tools-entry .button{grid-column:1/3;width:100%;justify-content:center}
+ .pro-tools-hub-grid{grid-template-columns:1fr}
+ .pro-tools-hub-heading{align-items:flex-start;flex-direction:column}
+ .pro-tools-hub-upgrade{align-items:flex-start;flex-wrap:wrap}
+ .pro-tools-hub-upgrade .button{width:100%;justify-content:center}
+ .specialist-tour-card{bottom:calc(12px + env(safe-area-inset-bottom));padding:14px}
+}

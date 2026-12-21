@@ -68,6 +68,14 @@ let editingCourseId: string | null = null;
 let createTaskPreset: string | null = null;
 let createToolPreset: "assessment_marking_studio" | "course_alignment_checker" | null = null;
 let createCoursePresetId: string | null = null;
+let createProToolsHub = false;
+let proCourseWorkflowMode = false;
+let specialistTourOpen = false;
+let specialistTourStep = 0;
+let specialistTourTool: "assessment_marking_studio" | "course_alignment_checker" | "course_to_class_workflow" | null = null;
+let specialistTourTotalSteps = 0;
+
+
 let settingsSection: SettingsSection = "overview";
 let legalReturnPage: Page = "settings";
 let offlineAccess = false;
@@ -959,18 +967,86 @@ const taskOptions: Array<{ value: string; label: string; description: string }> 
   { value: "presentation_deck", label: "Create a presentation", description: "Build an editable slide deck with lecturer presenter notes and a selected visual style." },
 ];
 
+function proToolsHubView(): string {
+  const isPro = accountUsage.available && accountUsage.planKey === "pro";
+  const tools = [
+    { key: "assessment_marking_studio", title: "Assessment Marking Studio", detail: "Review student work against your rubric and prepare marks for your approval.", glyph: "clipboard" },
+    { key: "course_alignment_checker", title: "Course Alignment Checker", detail: "Check course outcomes against teaching and assessment coverage, then identify gaps.", glyph: "search" },
+  ] as const;
+  return `<section class="page-intro-row pro-tools-hub-heading"><div><span class="eyebrow">LECTURENEX PRO</span><h2>${translateUiText("Specialist academic tools",uiLanguage)}</h2><p>${translateUiText("Choose a focused tool. LECTURENEX guides the work and keeps the final decision with you.",uiLanguage)}</p></div><button type="button" class="button button-secondary" data-action="close-pro-tools">${icon("arrow-left",16)} Back to Create</button></section>
+    <section class="pro-tools-hub-grid">${tools.map((tool) => `<button type="button" class="pro-tools-hub-card" data-action="launch-pro-tool" data-tool="${tool.key}"><span class="pro-tools-hub-icon">${icon(tool.glyph,21)}</span><span><strong>${translateUiText(tool.title,uiLanguage)}</strong><small>${translateUiText(tool.detail,uiLanguage)}</small></span><span class="pro-tools-hub-access">${isPro ? translateUiText("Open tool",uiLanguage) : translateUiText("Pro",uiLanguage)} ${icon("arrow",14)}</span></button>`).join("")}
+      <button type="button" class="pro-tools-hub-card" data-action="start-pro-course-workflow"><span class="pro-tools-hub-icon">${icon("workflow",21)}</span><span><strong>${translateUiText("Course-to-Class Workflow",uiLanguage)}</strong><small>${translateUiText("Build a lecturer-reviewed teaching pack from one course.",uiLanguage)}</small></span><span class="pro-tools-hub-access">${isPro ? translateUiText("Start workflow",uiLanguage) : translateUiText("Pro",uiLanguage)} ${icon("arrow",14)}</span></button></section>
+    ${!isPro ? `<div class="pro-tools-hub-upgrade"><span>${icon("lock",18)}</span><div><strong>${translateUiText("Included with Pro",uiLanguage)}</strong><p>${translateUiText("Upgrade to unlock the specialist tools and expanded academic workspace.",uiLanguage)}</p></div><button type="button" class="button button-primary" data-action="view-plans">${translateUiText("View Pro plans",uiLanguage)} ${icon("arrow",14)}</button></div>` : ""}`;
+}
+
+function specialistTourMarkup(tool: "assessment_marking_studio" | "course_alignment_checker" | "course_to_class_workflow"): string {
+  const steps = tool === "assessment_marking_studio" ? [
+    { target: ".pro-tool-intro", title: "Your marking workspace", body: "Provide the official question, the lecturer-approved rubric and the student's work. The report will keep the three sources distinct.", glyph: "shield-check" },
+    { target: "#courseId", title: "Choose the course", body: "Select a course to keep this work connected to your workspace. You can continue without one.", glyph: "book" },
+    { target: "#studioAssessmentBrief", title: "Assessment brief or question", body: "Paste the exact assessment question, instructions and any stated mark allocation.", glyph: "file-text" },
+    { target: "#studioMarkingRubric", title: "Lecturer-approved marking rubric", body: "List each criterion, its maximum marks and the standard expected for each level.", glyph: "list-checks" },
+    { target: "#studioStudentSubmission", title: "Student submission", body: "Paste the student's answer or submission. Remove names, student numbers and contact details first.", glyph: "file-check" },
+    { target: ".generate-button", title: "Generate and review", body: "Review every criterion, mark and feedback suggestion before using or sharing the result.", glyph: "check" },
+  ] : tool === "course_alignment_checker" ? [
+    { target: ".pro-tool-intro", title: "Your alignment workspace", body: "Review alignment between course outcomes, teaching content and assessment coverage; identify gaps and improvement opportunities.", glyph: "shield-check" },
+    { target: "#courseId", title: "Choose the course", body: "Select an existing course to keep the review connected to your workspace.", glyph: "book" },
+    { target: "#studioCourseSpecification", title: "Course specification or description", body: "Paste the approved course description, aims, level and credit or contact-hour details.", glyph: "file-text" },
+    { target: "#studioCourseOutcomes", title: "Course learning outcomes", body: "List the approved learning outcomes, preferably one outcome per line.", glyph: "target" },
+    { target: "#studioCourseTeaching", title: "Weekly topics and teaching activities", body: "Add weekly topics, learning activities, practicals, seminars or other teaching coverage.", glyph: "book-open" },
+    { target: "#studioCourseAssessment", title: "Assessment methods and weighting", body: "List assignments, tests, projects, examinations and their mark or percentage weighting.", glyph: "clipboard-check" },
+    { target: ".generate-button", title: "Review the findings", body: "Inspect the evidence and gaps in the report, then decide which improvements to adopt.", glyph: "check" },
+  ] : [
+    { target: ".create-heading", title: "Course-to-Class Workflow", body: "Start with the course outline, then continue through lesson plans, lecture notes, exam questions and the marking guide.", glyph: "workflow" },
+    { target: "#taskType", title: "I want to create", body: "Start with the course outline.", glyph: "list-checks" },
+    { target: "#courseId", title: "Choose the course", body: "Select the course that will anchor the teaching sequence.", glyph: "book" },
+    { target: "#source-document-panel-slot", title: "Select source materials", body: "Add the course syllabus and relevant materials from your library.", glyph: "folder-open" },
+    { target: "#topic", title: "Topic or subject", body: "Enter the course title or subject area.", glyph: "book-open" },
+    { target: ".generate-button", title: "Generate and review", body: "Review each output before moving to the next stage of the teaching sequence.", glyph: "check" },
+  ];
+  specialistTourTotalSteps = steps.length;
+  const step = steps[Math.min(specialistTourStep, steps.length - 1)];
+  return '<aside class="specialist-tour-card" role="dialog" aria-modal="false" aria-labelledby="specialist-tour-title" data-tour-target="' + step.target + '">' +
+    '<div class="specialist-tour-top"><span>' + translateUiText("YOUR PRO TOOL GUIDE", uiLanguage) + ' · ' + (specialistTourStep + 1) + ' / ' + steps.length + '</span><button type="button" data-action="specialist-tour-skip">' + translateUiText("Skip", uiLanguage) + '</button></div>' +
+    '<div class="specialist-tour-progress" style="grid-template-columns:repeat(' + steps.length + ',1fr)">' + steps.map((_, index) => '<span class="' + (index === specialistTourStep ? 'is-active' : '') + '"></span>').join('') + '</div>' +
+    '<div class="specialist-tour-body"><span class="specialist-tour-illustration">' + icon(step.glyph, 24) + '</span><div><h3 id="specialist-tour-title">' + translateUiText(step.title, uiLanguage) + '</h3><p>' + translateUiText(step.body, uiLanguage) + '</p></div></div>' +
+    '<div class="specialist-tour-actions"><button type="button" class="button button-secondary" data-action="specialist-tour-prev" ' + (specialistTourStep === 0 ? 'disabled' : '') + '>' + translateUiText("Previous", uiLanguage) + '</button><button type="button" class="button button-primary" data-action="specialist-tour-next">' + translateUiText(specialistTourStep === steps.length - 1 ? "Finish guide" : "Next", uiLanguage) + ' ' + icon("arrow", 14) + '</button></div></aside>';
+}
+
+function positionSpecialistTour(): void {
+  app?.querySelectorAll(".specialist-tour-target").forEach((element) => element.classList.remove("specialist-tour-target"));
+  const card = app?.querySelector<HTMLElement>(".specialist-tour-card");
+  if (!card) return;
+  const selector = card.dataset.tourTarget;
+  const target = selector ? app?.querySelector<HTMLElement>(selector) : null;
+  if (target) { target.classList.add("specialist-tour-target"); target.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+}
+
 function createView() {
+  if (createProToolsHub) return proToolsHubView();
   const query = new URLSearchParams(location.hash.split("?")[1] || "");
   const maxQuestionCount = accountUsage.available ? accountUsage.maxExamQuestions : 5;
   const questionCountOptions = [3, 5, 10, 20, 30, 50, 75, 100];
   const maxSlideCount = accountUsage.available ? accountUsage.maxPresentationSlides : 5;
-  const proStudioPlan = accountUsage.plans.find((plan) => plan.planKey === "pro");
-  const canUseAssessmentStudio = accountUsage.available && accountUsage.planKey === "pro" && proStudioPlan?.assessmentMarkingStudioEnabled === true;
-  const canUseCourseAlignmentStudio = accountUsage.available && accountUsage.planKey === "pro" && proStudioPlan?.courseAlignmentCheckerEnabled === true;
+  const proStudioPlan = accountUsage.plans.find((plan) => plan.planKey === accountUsage.planKey);
+  const hasProAccess = accountUsage.available && accountUsage.planKey === "pro";
+  const canUseAssessmentStudio = hasProAccess && proStudioPlan?.assessmentMarkingStudioEnabled === true;
+  const canUseCourseAlignmentStudio = hasProAccess && proStudioPlan?.courseAlignmentCheckerEnabled === true;
   const slideCountOptions = [5, 8, 10, 15, 30];
   const defaultSlideCount = maxSlideCount >= 8 ? 8 : 5;
   const toolPresetValue = query.get("tool") || createToolPreset;
   const toolPreset = toolPresetValue === "assessment_marking_studio" || toolPresetValue === "course_alignment_checker" ? toolPresetValue : null;
+  const activeTourTool = toolPreset || (proCourseWorkflowMode ? "course_to_class_workflow" : null);
+  if (activeTourTool && currentUser && hasProAccess) {
+    const tourKey = "lecturenex:specialist-tour:v1:" + currentUser.id + ":" + activeTourTool;
+    specialistTourTool = activeTourTool;
+    if (localStorage.getItem(tourKey) !== "1" && !specialistTourOpen) {
+      specialistTourOpen = true;
+      specialistTourStep = 0;
+    }
+  } else if (!activeTourTool) {
+    specialistTourOpen = false;
+    specialistTourTool = null;
+  }
   const preselected = query.get("task") || createTaskPreset || (toolPreset === "assessment_marking_studio" ? "marking_guide" : toolPreset === "course_alignment_checker" ? "course_outline" : null);
   const preselectedCourseId = query.get("course") || createCoursePresetId || "";
   const chosen = taskOptions.find((item) => item.value === preselected)?.value || "lecture_notes";
@@ -989,28 +1065,16 @@ function createView() {
       <div class="create-main-card">
         ${workflowSourceText ? renderAcademicWorkflowProgress(chosen, workflowSourceTitle, { icon, escapeHtml }) : ""}
         <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add a little context and LECTURENEX will prepare a first draft for you to review.</p></div>
-        ${!toolPreset ? `
-        <section class="create-specialist-studios" aria-labelledby="create-specialist-title">
-          <div class="create-specialist-heading"><div><span class="eyebrow">${translateUiText("PRO ACADEMIC AUTOMATION", uiLanguage)}</span><h3 id="create-specialist-title">${translateUiText("Specialist studios", uiLanguage)}</h3></div><span class="create-specialist-plan">${accountUsage.planKey === "pro" ? icon("sparkles",14) + " Pro" : icon("lock",14) + " Pro"}</span></div>
-          <div class="create-specialist-grid">
-            <button type="button" class="create-specialist-card" data-action="launch-pro-tool" data-tool="assessment_marking_studio" aria-label="${translateUiText("Open Assessment Marking Studio", uiLanguage)}">
-              <span class="create-specialist-icon create-specialist-icon-marking">${icon("clipboard-check",21)}</span>
-              <span class="create-specialist-copy"><strong>${translateUiText("Assessment Marking Studio", uiLanguage)}</strong><em>${canUseAssessmentStudio ? translateUiText("Start marking review", uiLanguage) : translateUiText("Pro · Unlock studio", uiLanguage)} ${icon("arrow-right",14)}</em></span>
-            </button>
-            <button type="button" class="create-specialist-card" data-action="launch-pro-tool" data-tool="course_alignment_checker" aria-label="${translateUiText("Open Course Alignment Checker", uiLanguage)}">
-              <span class="create-specialist-icon create-specialist-icon-alignment">${icon("scan-search",21)}</span>
-              <span class="create-specialist-copy"><strong>${translateUiText("Course Alignment Checker", uiLanguage)}</strong><em>${canUseCourseAlignmentStudio ? translateUiText("Start alignment audit", uiLanguage) : translateUiText("Pro · Unlock studio", uiLanguage)} ${icon("arrow-right",14)}</em></span>
-            </button>
-            <button type="button" class="create-specialist-card create-specialist-card-workflow" data-action="start-pro-course-workflow" aria-label="${translateUiText("Start guided course-to-class workflow", uiLanguage)}">
-              <span class="create-specialist-icon create-specialist-icon-workflow">${icon("workflow",21)}</span>
-              <span class="create-specialist-copy"><strong>${translateUiText("Course-to-Class Workflow", uiLanguage)}</strong><em>${accountUsage.planKey === "pro" ? translateUiText("Start teaching pack", uiLanguage) : translateUiText("Pro · Unlock workflow", uiLanguage)} ${icon("arrow-right",14)}</em></span>
-            </button>
-          </div>
-        </section>` : `<div class="create-specialist-switch"><button type="button" class="button button-secondary" data-action="clear-pro-tool">${icon("arrow-left",15)} ${translateUiText("Back to all Create tools", uiLanguage)}</button></div>`}
+        ${!toolPreset && !proCourseWorkflowMode ? `
+        <section class="create-pro-tools-entry" aria-label="${translateUiText("Specialist academic tools",uiLanguage)}">
+          <span class="create-pro-tools-entry-icon">${icon("sparkles",18)}</span>
+          <span><strong>${translateUiText("Need more advanced academic tools?",uiLanguage)}</strong><small>${translateUiText("Explore specialist workflows for marking, course alignment and teaching preparation.",uiLanguage)}</small></span>
+          <button type="button" class="button button-secondary" data-action="open-pro-tools">${hasProAccess ? translateUiText("Open Pro tools",uiLanguage) : translateUiText("View Pro tools",uiLanguage)} ${icon("arrow-right",15)}</button>
+        </section>` : `<div class="create-specialist-switch"><button type="button" class="button button-secondary" data-action="clear-pro-tool">${icon("arrow-left",15)} ${translateUiText("Back to all Create tools", uiLanguage)}</button><button type="button" class="button button-secondary" data-action="specialist-tour-replay">${icon("info",15)} ${translateUiText("Replay guide",uiLanguage)}</button></div>`}
         <form id="generate-form" class="form-stack">
           ${toolPreset ? `<input type="hidden" name="toolKey" value="${toolPreset}"/><section class="pro-tool-intro"><span class="eyebrow">${translateUiText("PRO SPECIALIST WORKSPACE", uiLanguage)}</span><h3>${toolTitle}</h3><p>${toolDescription}</p><span class="pro-tool-access-note">${icon("shield-check",14)} ${translateUiText("Pro account access is verified securely when the task starts.", uiLanguage)}</span></section>` : ""}
           ${workflowSourceText ? `<input type="hidden" name="sourceText" value="${escapeHtml(workflowSourceText)}"/>` : ""}
-          ${toolPreset ? `<input type="hidden" name="taskType" value="${chosen}"/><div class="task-hint pro-tool-task-hint">${toolDescription}</div>` : `<label class="field-label" for="taskType">I want to create</label>
+          ${toolPreset ? `<input type="hidden" name="taskType" value="${chosen}"/>` : `<label class="field-label" for="taskType">I want to create</label>
           <select id="taskType" name="taskType" class="form-control task-select">
             ${taskOptions.map((task) => `<option value="${task.value}" ${task.value === chosen ? "selected" : ""}>${task.label}</option>`).join("")}
           </select>
@@ -1074,6 +1138,7 @@ function createView() {
         </form>
       </div>
     </section>
+    ${hasProAccess && specialistTourOpen && specialistTourTool ? specialistTourMarkup(specialistTourTool) : ""}
     ${generatedDocument && generatedResultVisible ? `
       <div class="generated-result-backdrop" id="generated-result" role="presentation"><section class="generated-panel generated-compact-card generated-result-dialog" role="dialog" aria-modal="true" aria-labelledby="generated-result-title" aria-describedby="generated-result-description">
         <button type="button" class="generated-result-dismiss" data-action="dismiss-generated" aria-label="Cancel" title="Cancel">${icon("close",15)}<span>Cancel</span></button>
@@ -2080,6 +2145,12 @@ function installInvitation(): string {
 function proUpgradeNudgeMarkup(): string {
   if (!currentUser || !accountUsage.available || accountUsage.planKey !== "free" || page !== "home") return "";
   const userId = currentUser.id;
+  try {
+    if (localStorage.getItem("lecturenex:welcome-card-v2:" + userId) !== "1") return "";
+    if (localStorage.getItem("lecturenex:context-help:" + userId + ":home") !== "1") return "";
+  } catch {
+    return "";
+  }
   if (proUpgradeNudgeUserId !== userId) {
     if (proUpgradeNudgeTimer !== null) window.clearTimeout(proUpgradeNudgeTimer);
     proUpgradeNudgeTimer = null;
@@ -2326,6 +2397,7 @@ function render() {
   }
   document.querySelector<HTMLElement>("body > .notice")?.remove();
   app!.innerHTML = view + (appBootstrapping ? "" : cookieConsentView());
+  positionSpecialistTour();
   if (!appBootstrapping) {
     const welcomeCard = app!.querySelector<HTMLElement>(".first-visit-welcome");
     if (welcomeCard && welcomeDismissTimer === null) {
@@ -3384,7 +3456,14 @@ app.addEventListener("click", async (event) => {
     const currency = button.dataset.currency || "";
     if (currency !== "NGN" && currency !== "USD") return;
     selectedBillingCurrency = currency;
-    render();
+    document.querySelectorAll<HTMLButtonElement>(".usage-currency-choice").forEach((choice) => {
+      const active = choice.dataset.currency === currency;
+      choice.classList.toggle("is-active", active);
+      choice.setAttribute("aria-pressed", String(active));
+    });
+    document.querySelectorAll<HTMLElement>("[data-billing-currency-price]").forEach((price) => {
+      price.textContent = currency === "NGN" ? price.dataset.ngn || "" : price.dataset.usd || "";
+    });
     return;
   } else if (action === "select-billing-period") {
     const interval = button.dataset.interval || "";
@@ -3393,16 +3472,48 @@ app.addEventListener("click", async (event) => {
     setNotice(translateUiText("Your Pro billing period is selected. Checkout is not active yet, so no payment has been taken.", uiLanguage), "info");
     render();
     return;
+  } else if (action === "specialist-tour-replay") {
+    const replayTool = createToolPreset || (proCourseWorkflowMode ? "course_to_class_workflow" : null);
+    if (!currentUser || !replayTool) return;
+    specialistTourTool = replayTool;
+    specialistTourStep = 0;
+    specialistTourOpen = true;
+    render(); return;
+  } else if (action === "specialist-tour-prev") {
+    specialistTourStep = Math.max(0, specialistTourStep - 1);
+    render(); return;
+  } else if (action === "specialist-tour-next") {
+    if (!currentUser || !specialistTourTool) return;
+    if (specialistTourStep >= specialistTourTotalSteps - 1) {
+      localStorage.setItem("lecturenex:specialist-tour:v1:" + currentUser.id + ":" + specialistTourTool, "1");
+      specialistTourOpen = false;
+    } else specialistTourStep += 1;
+    render(); return;
+  } else if (action === "specialist-tour-skip") {
+    if (currentUser && specialistTourTool) localStorage.setItem("lecturenex:specialist-tour:v1:" + currentUser.id + ":" + specialistTourTool, "1");
+    specialistTourOpen = false;
+    render(); return;
+  } else if (action === "open-pro-tools") {
+    createProToolsHub = true; proCourseWorkflowMode = false; render(); return;
+  } else if (action === "close-pro-tools") {
+    createProToolsHub = false; render(); return;
   } else if (action === "start-pro-course-workflow") {
+    createProToolsHub = false;
     if (!accountUsage.available || accountUsage.planKey !== "pro") {
       page = "usage"; usageSection = "plans"; billingOptionsExpanded = true;
       writeNavigationHistory("push"); render();
       setNotice(translateUiText("Unlock Pro to start the guided course-to-class workflow.", uiLanguage), "info");
       return;
     }
+    proCourseWorkflowMode = true;
     createToolPreset = null;
     createTaskPreset = "course_outline";
     createCoursePresetId = null;
+    specialistTourTool = "course_to_class_workflow";
+    specialistTourOpen = false;
+    specialistTourStep = 0;
+    const tourKey = "lecturenex:specialist-tour:v1:" + currentUser?.id + ":course_to_class_workflow";
+    if (currentUser && localStorage.getItem(tourKey) !== "1") specialistTourOpen = true;
     page = "create";
     render();
     return;
@@ -3423,9 +3534,14 @@ app.addEventListener("click", async (event) => {
   } else if (action === "launch-pro-tool") {
     const tool = button.dataset.tool;
     if (tool !== "assessment_marking_studio" && tool !== "course_alignment_checker") return;
-    const proPlan = accountUsage.plans.find((plan) => plan.planKey === "pro");
+    const proPlan = accountUsage.plans.find((plan) => plan.planKey === accountUsage.planKey);
+    const hasProAccess = accountUsage.available && accountUsage.planKey === "pro";
     const toolEnabled = tool === "assessment_marking_studio" ? proPlan?.assessmentMarkingStudioEnabled === true : proPlan?.courseAlignmentCheckerEnabled === true;
-    if (!accountUsage.available || accountUsage.planKey !== "pro" || !toolEnabled) { usageSection = "plans"; page = "usage"; writeNavigationHistory("push"); render(); setNotice(translateUiText("Upgrade to Pro to use this specialist studio.", uiLanguage), "info"); return; }
+    if (!hasProAccess || !toolEnabled) { usageSection = "plans"; page = "usage"; writeNavigationHistory("push"); render(); setNotice(translateUiText("Upgrade to Pro to use this specialist studio.", uiLanguage), "info"); return; }
+    createProToolsHub = false;
+    proCourseWorkflowMode = false;
+    specialistTourOpen = false;
+    specialistTourStep = 0;
     createToolPreset = tool;
     createTaskPreset = tool === "assessment_marking_studio" ? "marking_guide" : "course_outline";
     createCoursePresetId = null;
@@ -3434,6 +3550,10 @@ app.addEventListener("click", async (event) => {
     render();
     return;
   } else if (action === "clear-pro-tool") {
+    createProToolsHub = false;
+    proCourseWorkflowMode = false;
+    specialistTourOpen = false;
+    specialistTourTool = null;
     createToolPreset = null;
     createTaskPreset = null;
     createCoursePresetId = null;

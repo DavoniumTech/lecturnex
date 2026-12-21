@@ -227,6 +227,21 @@ function createUserClient(authorization: string) {
   });
 }
 
+function createServiceClient() {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl) throw new Error("supabase_url_not_configured");
+  if (!serviceRoleKey) throw new Error("supabase_service_role_key_not_configured");
+
+  return createClient(supabaseUrl, serviceRoleKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}
+
 function getTaskInstructions(
   task: TaskType,
   options: {
@@ -708,7 +723,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
   }
 
   const startedAt = Date.now();
-  let reservationContext: { db: ReturnType<typeof createUserClient>; requestId: string; task: TaskType } | null = null;
+  let reservationContext: { db: ReturnType<typeof createServiceClient>; requestId: string; task: TaskType; userId: string } | null = null;
   let reservationFinalized = false;
 
   try {
@@ -888,6 +903,9 @@ Deno.serve(async (request: Request): Promise<Response> => {
     }
 
     const user = authData.user;
+    // Privileged quota and device RPCs are called only with this server-side key.
+    // The user ID is taken exclusively from the JWT that was just validated above.
+    const serviceDb = createServiceClient();
 
     // Register this browser installation for the current signed-in account.
     // Shared browsers may be used by multiple verified lecturers; AI quotas and
@@ -898,7 +916,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     }
     const deviceDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(deviceId));
     const deviceHash = Array.from(new Uint8Array(deviceDigest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
-    const { data: deviceClaim, error: deviceClaimError } = await db.rpc("claim_lecturnex_device", { p_device_hash: deviceHash });
+    const { data: deviceClaim, error: deviceClaimError } = await serviceDb.rpc("claim_lecturnex_device_for_user", { p_owner_user_id: user.id, p_device_hash: deviceHash });
     if (deviceClaimError || !deviceClaim) {
       console.error("AI device account check failed:", deviceClaimError?.message ?? "empty device claim");
       return reply({ success: false, error: "We could not verify the AI access for this device. Please try again shortly.", code: "device_check_unavailable" }, 503);
@@ -1033,7 +1051,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
     // Older production clients may not yet send an idempotency key. Keep them
     // compatible while newer clients send a stable UUID for retry protection.
     const requestId = validUuid(suppliedRequestId) ? suppliedRequestId : crypto.randomUUID();
-    const { data: reservation, error: reservationError } = await db.rpc("reserve_lecturnex_ai_request", {
+    const { data: reservation, error: reservationError } = await serviceDb.rpc("reserve_lecturnex_ai_request_for_user", {
+      p_owner_user_id: user.id,
       p_request_id: requestId,
       p_task_type: task,
       p_daily_limit: userDailyLimit,
@@ -1055,7 +1074,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       return reply({ success: false, error: "You have used today's LECTURENEX AI credits. Your allowance refreshes on a rolling 24-hour basis.", code: "daily_limit_reached", dailyLimit: userDailyLimit }, 429);
     }
     const dailyCount = boundedInteger(reservationData?.daily_used, 1, 1, userDailyLimit);
-    reservationContext = { db, requestId, task };
+    reservationContext = { db: serviceDb, requestId, task, userId: user.id };
 
     // 7. Load the lecturer profile.
     // These columns match the profiles table structure supplied for this project.
@@ -1560,7 +1579,7 @@ Return only the corrected JSON document. Recalculate all marks and counts.
     }
 
     // 15. Finalize the atomic credit reservation and record token usage.
-    const { error: finishError } = await db.rpc("finish_lecturnex_ai_request", { p_request_id: requestId, p_status: "succeeded" });
+    const { error: finishError } = await serviceDb.rpc("finish_lecturnex_ai_request_for_user", { p_owner_user_id: user.id, p_request_id: requestId, p_status: "succeeded" });
     if (!finishError) reservationFinalized = true;
     if (finishError) {
       await db.from("generated_documents").delete().eq("id", saved.id);
@@ -1671,7 +1690,8 @@ Return only the corrected JSON document. Recalculate all marks and counts.
     // Release a reserved credit on every unsuccessful exit, including provider,
     // profile, source-document and persistence failures.
     if (reservationContext && !reservationFinalized) {
-      const { error: releaseError } = await reservationContext.db.rpc("finish_lecturnex_ai_request", {
+      const { error: releaseError } = await reservationContext.db.rpc("finish_lecturnex_ai_request_for_user", {
+        p_owner_user_id: reservationContext.userId,
         p_request_id: reservationContext.requestId,
         p_status: "failed",
       });

@@ -1413,7 +1413,7 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await expect(page.locator(".usage-plan-card").last()).toContainText("Pro");
   await expect(page.locator(".usage-plan-card").last()).toContainText("Unlock Pro");
   await expect(page.locator(".usage-billing-schedule")).toHaveCount(0);
-  await expect(page.locator(".usage-billing-locked-hint")).toContainText("select Pro");
+  await expect(page.locator(".usage-billing-locked-hint")).toContainText("Select Pro");
   await expect(page.locator(".usage-plan-card").last()).not.toContainText("Extended Pro");
   await page.getByRole("button", { name: "Unlock Pro" }).click();
   await expect(page.locator(".usage-billing-schedule")).toBeVisible();
@@ -1462,6 +1462,18 @@ test("AI device account binding is server-enforced and private", () => {
   expect(edge).toContain("device_account_mismatch");
   expect(migration).toContain("alter table private.ai_device_bindings enable row level security");
   expect(migration).toContain("revoke all on table private.ai_device_bindings from public, anon, authenticated");
+
+  const serviceRpcMigration = readFileSync("supabase/migrations/20261221094040_add_service_only_ai_guard_rpc_wrappers.sql", "utf8");
+  const revokeRpcMigration = readFileSync("supabase/migrations/20261221094127_restrict_ai_guard_rpcs_to_service_role.sql", "utf8");
+  expect(edge).toContain("function createServiceClient()");
+  expect(edge).toContain('Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")');
+  expect(edge).toContain('serviceDb.rpc("reserve_lecturnex_ai_request_for_user"');
+  expect(edge).toContain("p_owner_user_id: user.id");
+  expect(edge).toContain('serviceDb.rpc("finish_lecturnex_ai_request_for_user"');
+  expect(serviceRpcMigration).toContain("request.jwt.claim.role");
+  expect(serviceRpcMigration).toContain("to service_role");
+  expect(revokeRpcMigration).toContain("revoke all on function public.reserve_lecturnex_ai_request");
+  expect(revokeRpcMigration).toContain("drop function public.reserve_lecturnex_ai_request");
 });
 
 
@@ -1870,10 +1882,26 @@ test("Pro specialist studios are launched from Create and completion uses a toas
   const planPage = readFileSync("src/pages/usage.ts", "utf8");
   const styles = readFileSync("src/styles.css", "utf8");
   const translations = readFileSync("src/lib/i18n.ts", "utf8");
+  const usage = readFileSync("src/lib/usage.ts", "utf8");
 
-  expect(application).toContain('class="create-specialist-studios"');
-  expect(application).toContain('data-action="launch-pro-tool" data-tool="assessment_marking_studio"');
-  expect(application).toContain('data-action="launch-pro-tool" data-tool="course_alignment_checker"');
+  expect(application).toContain('function proToolsHubView()');
+  expect(application).toContain('data-action="open-pro-tools"');
+  expect(application).toContain('assessment_marking_studio');
+  expect(application).toContain('course_alignment_checker');
+  expect(application).toContain('data-action="launch-pro-tool" data-tool="${tool.key}"');
+  expect(application).toContain('function specialistTourMarkup(');
+  expect(application).toContain('data-action="specialist-tour-next"');
+  expect(application).toContain('data-action="specialist-tour-replay"');
+  expect(application).toContain('target: "#studioMarkingRubric"');
+  expect(application).toContain('target: "#studioCourseAssessment"');
+  expect(application).toContain('course_to_class_workflow');
+  expect(application).toContain('target: "#source-document-panel-slot"');
+  expect(application).toContain('proCourseWorkflowMode = true');
+  expect(translations).toContain('Review each output before moving to the next stage of the teaching sequence.');
+  expect(application).toContain('specialistTourTotalSteps - 1');
+  expect(application).toContain('lecturenex:specialist-tour:v1:');
+  expect(usage).toContain('rawPlanKey === "pro" || rawPlanKey === "extended_pro" ? "pro" : "free"');
+  expect(application).toContain('plan.planKey === accountUsage.planKey');
   expect(application).toContain('data-action="clear-pro-tool"');
   expect(application).toContain('name="studioAssessmentBrief"');
   expect(application).toContain('name="studioMarkingRubric"');
@@ -1891,8 +1919,10 @@ test("Pro specialist studios are launched from Create and completion uses a toas
   expect(application).toContain('generatedResultVisible = page === "create" && !completedToolKey;');
   expect(application).toContain('aria-live=');
   expect(planPage).not.toContain('data-action="launch-pro-tool"');
-  expect(styles).toContain(".create-specialist-studios");
-  expect(styles).toContain("@media(max-width:680px){.create-specialist-studios");
+  expect(styles).toContain(".create-pro-tools-entry");
+  expect(styles).toContain(".pro-tools-hub-card");
+  expect(styles).toContain(".specialist-tour-card");
+  expect(styles).toContain("@media(max-width:680px){\n .create-pro-tools-entry");
   expect(translations).toContain("proStudioCreateTranslations");
 });
 
@@ -1913,7 +1943,9 @@ test("Pro pricing expands only after selecting Pro and My Plan shows entitlement
   expect(application).toContain('billingOptionsExpanded = true');
   expect(application).toContain('selectedBillingInterval = interval');
   expect(application).toContain('selectedBillingCurrency = currency');
-  expect(application).toContain('data-action="select-billing-currency"');
+  expect(plans).toContain('data-billing-currency-price');
+  expect(plans).toContain('data-action="select-billing-currency"');
+  expect(application).toContain('price.textContent = currency === "NGN"');
   expect(application).toContain('Your Pro billing period is selected.');
 });
 
@@ -1926,6 +1958,8 @@ test("Free-plan upgrade reminder is local, dismissible, two-day spaced and auto-
   expect(application).toContain('data-action="dismiss-pro-nudge"');
   expect(application).toContain('data-action="upgrade-pro-nudge"');
   expect(application).toContain('page === "home" ? proUpgradeNudgeMarkup()');
+  expect(application).toContain('lecturenex:welcome-card-v2:');
+  expect(application).toContain('lecturenex:context-help:');
   expect(application).toContain('class="pro-upgrade-nudge-overlay"');
   expect(styles).toContain(".pro-upgrade-nudge-overlay{");
   expect(styles).toContain(".pro-upgrade-nudge{");
@@ -1978,16 +2012,19 @@ test("Pro pricing offers one selected currency and keeps all four billing period
   expect(translations).toContain('"Choose currency": "اختر العملة"');
 });
 
-test("Create shows three concise Pro feature rows and removes repetitive allowance notices", () => {
+test("Create shows one Pro tools entry and removes repetitive allowance notices", () => {
   const application = readFileSync("src/main.ts", "utf8");
   const styles = readFileSync("src/styles.css", "utf8");
-  expect(application).toContain('translateUiText("Assessment Marking Studio", uiLanguage)');
-  expect(application).toContain('translateUiText("Course Alignment Checker", uiLanguage)');
-  expect(application).toContain('translateUiText("Course-to-Class Workflow", uiLanguage)');
+  expect(application).toContain('function proToolsHubView()');
+  expect(application).toContain('class="create-pro-tools-entry"');
+  expect(application).toContain('data-action="open-pro-tools"');
+  expect(application).toContain('translateUiText("Course-to-Class Workflow",uiLanguage)');
   expect(application).not.toContain('Your ${accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to');
   expect(application).not.toContain('background-generation-hint');
-  expect(styles).toContain(".create-specialist-copy small,.create-specialist-footnote{display:none!important}");
+  expect(styles).toContain(".create-pro-tools-entry");
+  expect(styles).toContain(".pro-tools-hub-card");
 });
+
 
 test("Selecting Pro opens its own compact billing page and Free/Pro comparison stays separate", () => {
   const plans = readFileSync("src/pages/usage.ts", "utf8");
