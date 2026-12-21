@@ -1165,7 +1165,6 @@ function createView() {
       </div>
     </section>
     ${toolPreset && specialistTourOpen && specialistTourTool === toolPreset ? specialistTourMarkup(toolPreset) : ""}
-    ${toolPreset && specialistTourOpen && specialistTourTool === toolPreset ? specialistTourMarkup(toolPreset) : ""}
     ${generatedDocument && generatedResultVisible ? `
       <div class="generated-result-backdrop" id="generated-result" role="presentation"><section class="generated-panel generated-compact-card generated-result-dialog" role="dialog" aria-modal="true" aria-labelledby="generated-result-title" aria-describedby="generated-result-description">
         <button type="button" class="generated-result-dismiss" data-action="dismiss-generated" aria-label="Cancel" title="Cancel">${icon("close",15)}<span>Cancel</span></button>
