@@ -983,22 +983,28 @@ function proToolsHubView(): string {
 function specialistTourMarkup(tool: "assessment_marking_studio" | "course_alignment_checker"): string {
   const marking = tool === "assessment_marking_studio";
   const steps = marking ? [
-    { target: ".pro-tool-intro", title: "Your marking workspace", body: "Prepare a lecturer-reviewed marking report. AI suggestions are not final grades.", glyph: "shield-check" },
+    { target: ".pro-tool-intro", title: "Your marking workspace", body: "Provide the official question, the lecturer-approved rubric and the student's work. The report will keep the three sources distinct.", glyph: "shield-check" },
     { target: "#courseId", title: "Choose the course", body: "Select a course to keep this work connected to your workspace. You can continue without one.", glyph: "book" },
-    { target: "#topic", title: "Describe the submission", body: "Name the assignment. Add the student response and rubric in source materials or extra instructions.", glyph: "clipboard" },
+    { target: "#studioAssessmentBrief", title: "Assessment brief or question", body: "Paste the exact assessment question, instructions and any stated mark allocation.", glyph: "file-text" },
+    { target: "#studioMarkingRubric", title: "Lecturer-approved marking rubric", body: "List each criterion, its maximum marks and the standard expected for each level.", glyph: "list-checks" },
+    { target: "#studioStudentSubmission", title: "Student submission", body: "Paste the student's answer or submission. Remove names, student numbers and contact details first.", glyph: "file-check" },
     { target: ".generate-button", title: "Generate and review", body: "Review every criterion, mark and feedback suggestion before using or sharing the result.", glyph: "check" },
   ] : [
-    { target: ".pro-tool-intro", title: "Your alignment workspace", body: "Compare course outcomes with the teaching and assessment evidence you provide. This is not an accreditation certification.", glyph: "shield-check" },
+    { target: ".pro-tool-intro", title: "Your alignment workspace", body: "Review alignment between course outcomes, teaching content and assessment coverage; identify gaps and improvement opportunities.", glyph: "shield-check" },
     { target: "#courseId", title: "Choose the course", body: "Select an existing course to keep the review connected to your workspace.", glyph: "book" },
-    { target: "#topic", title: "Identify the course", body: "Enter the course title or curriculum area. Add the syllabus and teaching evidence in source materials.", glyph: "search" },
+    { target: "#studioCourseSpecification", title: "Approved course specification", body: "Paste the approved course description, aims, level and credit or contact-hour details.", glyph: "file-text" },
+    { target: "#studioCourseOutcomes", title: "Course learning outcomes", body: "List the approved learning outcomes, preferably one outcome per line.", glyph: "target" },
+    { target: "#studioCourseTeaching", title: "Weekly topics and teaching activities", body: "Add weekly topics, learning activities, practicals, seminars or other teaching coverage.", glyph: "book-open" },
+    { target: "#studioCourseAssessment", title: "Assessment methods and weighting", body: "List assignments, tests, projects, examinations and their mark or percentage weighting.", glyph: "clipboard-check" },
     { target: ".generate-button", title: "Review the findings", body: "Inspect the evidence and gaps in the report, then decide which improvements to adopt.", glyph: "check" },
   ];
+  specialistTourTotalSteps = steps.length;
   const step = steps[Math.min(specialistTourStep, steps.length - 1)];
   return '<aside class="specialist-tour-card" role="dialog" aria-modal="false" aria-labelledby="specialist-tour-title" data-tour-target="' + step.target + '">' +
-    '<div class="specialist-tour-top"><span>YOUR PRO TOOL GUIDE · ' + (specialistTourStep + 1) + ' / ' + steps.length + '</span><button type="button" data-action="specialist-tour-skip">Skip</button></div>' +
-    '<div class="specialist-tour-progress">' + steps.map((_, index) => '<span class="' + (index === specialistTourStep ? 'is-active' : '') + '"></span>').join('') + '</div>' +
+    '<div class="specialist-tour-top"><span>' + translateUiText("YOUR PRO TOOL GUIDE", uiLanguage) + ' · ' + (specialistTourStep + 1) + ' / ' + steps.length + '</span><button type="button" data-action="specialist-tour-skip">' + translateUiText("Skip", uiLanguage) + '</button></div>' +
+    '<div class="specialist-tour-progress" style="grid-template-columns:repeat(' + steps.length + ',1fr)">' + steps.map((_, index) => '<span class="' + (index === specialistTourStep ? 'is-active' : '') + '"></span>').join('') + '</div>' +
     '<div class="specialist-tour-body"><span class="specialist-tour-illustration">' + icon(step.glyph, 24) + '</span><div><h3 id="specialist-tour-title">' + translateUiText(step.title, uiLanguage) + '</h3><p>' + translateUiText(step.body, uiLanguage) + '</p></div></div>' +
-    '<div class="specialist-tour-actions"><button type="button" class="button button-secondary" data-action="specialist-tour-prev" ' + (specialistTourStep === 0 ? 'disabled' : '') + '>Previous</button><button type="button" class="button button-primary" data-action="specialist-tour-next">' + (specialistTourStep === steps.length - 1 ? 'Finish guide' : 'Next') + ' ' + icon("arrow", 14) + '</button></div></aside>';
+    '<div class="specialist-tour-actions"><button type="button" class="button button-secondary" data-action="specialist-tour-prev" ' + (specialistTourStep === 0 ? 'disabled' : '') + '>' + translateUiText("Previous", uiLanguage) + '</button><button type="button" class="button button-primary" data-action="specialist-tour-next">' + translateUiText(specialistTourStep === steps.length - 1 ? "Finish guide" : "Next", uiLanguage) + ' ' + icon("arrow", 14) + '</button></div></aside>';
 }
 
 function positionSpecialistTour(): void {
@@ -3465,27 +3471,7 @@ app.addEventListener("click", async (event) => {
     render(); return;
   } else if (action === "specialist-tour-next") {
     if (!currentUser || !specialistTourTool) return;
-    if (specialistTourStep >= 3) {
-      localStorage.setItem("lecturenex:specialist-tour:v1:" + currentUser.id + ":" + specialistTourTool, "1");
-      specialistTourOpen = false;
-    } else specialistTourStep += 1;
-    render(); return;
-  } else if (action === "specialist-tour-skip") {
-    if (currentUser && specialistTourTool) localStorage.setItem("lecturenex:specialist-tour:v1:" + currentUser.id + ":" + specialistTourTool, "1");
-    specialistTourOpen = false;
-    render(); return;
-  } else if (action === "specialist-tour-replay") {
-    if (!currentUser || !createToolPreset) return;
-    specialistTourTool = createToolPreset;
-    specialistTourStep = 0;
-    specialistTourOpen = true;
-    render(); return;
-  } else if (action === "specialist-tour-prev") {
-    specialistTourStep = Math.max(0, specialistTourStep - 1);
-    render(); return;
-  } else if (action === "specialist-tour-next") {
-    if (!currentUser || !specialistTourTool) return;
-    if (specialistTourStep >= 3) {
+    if (specialistTourStep >= specialistTourTotalSteps - 1) {
       localStorage.setItem("lecturenex:specialist-tour:v1:" + currentUser.id + ":" + specialistTourTool, "1");
       specialistTourOpen = false;
     } else specialistTourStep += 1;
