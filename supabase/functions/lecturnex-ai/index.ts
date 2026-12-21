@@ -805,7 +805,11 @@ Deno.serve(async (request: Request): Promise<Response> => {
       }, 400);
     }
 
-    const extraContext = cleanText(body.extraContext, 2_500);
+    const rawExtraContext = cleanText(body.extraContext, 2_500);
+    const embeddedToolMatch = rawExtraContext.match(/^\\[LECTURENEX_PRO_TOOL:(assessment_marking_studio|course_alignment_checker)\\]\\s*/);
+    const requestedToolKey = cleanText(body.toolKey, 60);
+    const toolKey = requestedToolKey || (embeddedToolMatch?.[1] ?? "");
+    const extraContext = rawExtraContext.replace(/^\\[LECTURENEX_PRO_TOOL:(?:assessment_marking_studio|course_alignment_checker)\\]\\s*/, "").trim();
     const sourceText = cleanText(body.sourceText, 20_000);
     const requestedSourceIds = Array.isArray(body.sourceDocumentIds) ? body.sourceDocumentIds : [];
     if (requestedSourceIds.length > 5) {
@@ -861,7 +865,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       .slice(0, 3);
 
     const targetAudience = cleanText(body.targetAudience, 140);
-    const documentEdition = body.documentEdition === "lecturer" ? "lecturer" : "student";
+    const documentEdition = toolKey ? "lecturer" : body.documentEdition === "lecturer" ? "lecturer" : "student";
     const learningOutcomes = cleanStringArray(body.learningOutcomes, 8, 240);
     const allowedBloomFocus = new Set(["balanced", "remember_understand", "apply_analyse", "evaluate_create", "higher_order"]);
     const requestedBloomFocus = cleanText(body.bloomFocus, 40).toLowerCase();
@@ -923,7 +927,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const planKey = entitlementActive ? (cleanText(entitlement?.plan_key, 30) || "free") : "free";
     const { data: plan, error: planError } = await db
       .from("lecturnex_plan_catalog")
-      .select("daily_ai_credits,max_exam_questions,max_presentation_slides,max_courses,max_library_documents,max_library_bytes")
+      .select("daily_ai_credits,max_exam_questions,max_presentation_slides,max_courses,max_library_documents,max_library_bytes,assessment_marking_studio_enabled,course_alignment_checker_enabled")
       .eq("plan_key", planKey)
       .eq("enabled", true)
       .maybeSingle();
@@ -936,6 +940,21 @@ Deno.serve(async (request: Request): Promise<Response> => {
     maxPresentationSlides = boundedInteger(plan?.max_presentation_slides, 5, 5, 30);
     maxLibraryDocuments = boundedInteger(plan?.max_library_documents, 150, 1, 10000);
     maxLibraryBytes = boundedInteger(plan?.max_library_bytes, 10 * 1024 * 1024, 1024 * 1024, 2 * 1024 * 1024 * 1024);
+
+    if (toolKey) {
+      const validToolKey = toolKey === "assessment_marking_studio" || toolKey === "course_alignment_checker";
+      const matchingTask = (toolKey === "assessment_marking_studio" && task === "marking_guide") ||
+        (toolKey === "course_alignment_checker" && task === "course_outline");
+      if (!validToolKey || !matchingTask) {
+        return reply({ success: false, error: "Select a supported specialist workspace.", code: "unsupported_specialist_tool" }, 400);
+      }
+      const enabled = toolKey === "assessment_marking_studio"
+        ? plan?.assessment_marking_studio_enabled === true
+        : plan?.course_alignment_checker_enabled === true;
+      if (!enabled) {
+        return reply({ success: false, error: "This specialist workspace is available with the LECTURENEX Pro plan.", code: "pro_tool_plan_required", requiredPlan: "pro", tool: toolKey }, 403);
+      }
+    }
 
     // Enforce language entitlements on the server. Browser controls are not
     // authorization: a Free account cannot bypass this check with a custom API call.
@@ -1183,7 +1202,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     };
 
     // 11. Build the task-specific academic prompt.
-    const taskGuidance = getTaskInstructions(task, {
+    const baseTaskGuidance = getTaskInstructions(task, {
       questionCount,
       totalMarks,
       questionTypes,
@@ -1194,6 +1213,26 @@ Deno.serve(async (request: Request): Promise<Response> => {
       slideCount,
       presentationStyle,
     });
+    const specialistGuidance = toolKey === "assessment_marking_studio" ? `
+SPECIALIST MODE — ASSESSMENT MARKING STUDIO
+Evaluate the supplied student submission against the lecturer's supplied assessment brief and marking rubric.
+- Use only the supplied criteria and evidence. Do not invent a rubric, expected answer, or marks allocation when these are missing.
+- Produce a criterion-by-criterion marking table with criterion, maximum marks, recommended marks, evidence from the submission, and a concise rationale.
+- Calculate and show the total recommended mark and maximum available mark; verify the arithmetic.
+- Give specific, constructive feedback: demonstrated strengths, errors or omissions, and actionable next steps.
+- Flag ambiguous criteria, insufficient evidence, possible academic-integrity concerns, and any judgement that requires lecturer review.
+- Clearly label the result as AI-assisted provisional marking. The lecturer retains responsibility for the final mark.
+` : toolKey === "course_alignment_checker" ? `
+SPECIALIST MODE — COURSE ALIGNMENT CHECKER
+Review the supplied course specification and materials for constructive alignment.
+- Build a matrix connecting each stated course learning outcome to the relevant weekly topics, teaching/learning activities, and assessment methods supplied.
+- Mark each relationship as clearly covered, partially covered, not evidenced, or over-assessed; explain the evidence.
+- Identify outcomes without teaching coverage, taught topics without a stated outcome, and assessments that do not clearly measure the intended outcomes.
+- Recommend practical, proportionate revisions to topics, activities, and assessments.
+- Do not claim compliance with an external accreditation framework unless the lecturer supplied that framework and its criteria.
+- State assumptions and information gaps. Do not invent course requirements.
+` : "";
+    const taskGuidance = baseTaskGuidance + specialistGuidance;
 
     const systemPrompt = `
 You are LECTURNEX Academic Work Engine.
