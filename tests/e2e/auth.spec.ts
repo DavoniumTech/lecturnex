@@ -2136,7 +2136,7 @@ test("Academic Automation entry uses the Premium plan card treatment for Free an
 
 test("sign out from Account and privacy is immediate and guarded against repeated taps", () => {
   const application = readFileSync("src/main.ts", "utf8");
-  const signOut = application.slice(application.indexOf('action === "signout"'), application.indexOf('action === "open-course-modal"'));
+  const signOut = application.slice(application.indexOf('} else if (action === "signout")'), application.indexOf('} else if (action === "open-course-modal")'));
   expect(application).toContain("let signOutInProgress = false;");
   expect(signOut).toContain("if (signOutInProgress) return;");
   expect(signOut).toContain('await supabase.auth.signOut({ scope: "local" })');
