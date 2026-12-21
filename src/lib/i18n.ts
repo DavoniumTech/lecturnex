@@ -1952,19 +1952,24 @@ for (const language of Object.keys(proStudioFormTranslations) as Array<Exclude<U
 
 const proStudioPrivacyTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
   ha: {
-    "For student privacy, assessment submissions are not stored in local offline drafts. Completed marking reports are saved to your private library.": "Domin kare sirrin ɗalibai, ba a adana ayyukan tantancewa a cikin daftarin da ba ya kan layi. Ana adana rahoton tantancewa da aka kammala a cikin ɗakin karatu naka na sirri."
+    "For student privacy, assessment submissions are not stored in local offline drafts. Completed marking reports are saved to your private library.": "Domin kare sirrin ɗalibai, ba a adana ayyukan tantancewa a cikin daftarin da ba ya kan layi. Ana adana rahoton tantancewa da aka kammala a cikin ɗakin karatu naka na sirri.",
+    "Course materials are not stored in local offline drafts. Completed alignment audits are saved to your private library.": "Ba a adana kayan kwas a cikin daftarin da ba ya kan layi. Ana adana binciken daidaito da aka kammala a ɗakin karatu naka na sirri."
   },
   ar: {
-    "For student privacy, assessment submissions are not stored in local offline drafts. Completed marking reports are saved to your private library.": "لحماية خصوصية الطلاب، لا تُحفظ إجابات التقييم في المسودات المحلية دون اتصال. تُحفظ تقارير التصحيح المكتملة في مكتبتك الخاصة."
+    "For student privacy, assessment submissions are not stored in local offline drafts. Completed marking reports are saved to your private library.": "لحماية خصوصية الطلاب، لا تُحفظ إجابات التقييم في المسودات المحلية دون اتصال. تُحفظ تقارير التصحيح المكتملة في مكتبتك الخاصة.",
+    "Course materials are not stored in local offline drafts. Completed alignment audits are saved to your private library.": "لا تُحفظ مواد المقرر في المسودات المحلية دون اتصال. تُحفظ عمليات تدقيق المواءمة المكتملة في مكتبتك الخاصة."
   },
   es: {
-    "For student privacy, assessment submissions are not stored in local offline drafts. Completed marking reports are saved to your private library.": "Para proteger la privacidad del estudiante, las entregas de evaluación no se guardan en borradores locales sin conexión. Los informes de corrección finalizados se guardan en tu biblioteca privada."
+    "For student privacy, assessment submissions are not stored in local offline drafts. Completed marking reports are saved to your private library.": "Para proteger la privacidad del estudiante, las entregas de evaluación no se guardan en borradores locales sin conexión. Los informes de corrección finalizados se guardan en tu biblioteca privada.",
+    "Course materials are not stored in local offline drafts. Completed alignment audits are saved to your private library.": "Los materiales del curso no se guardan en borradores locales sin conexión. Las auditorías de alineación completadas se guardan en tu biblioteca privada."
   },
   fr: {
-    "For student privacy, assessment submissions are not stored in local offline drafts. Completed marking reports are saved to your private library.": "Pour protéger la confidentialité des étudiants, les copies d’évaluation ne sont pas enregistrées dans les brouillons hors ligne locaux. Les rapports de correction terminés sont enregistrés dans votre bibliothèque privée."
+    "For student privacy, assessment submissions are not stored in local offline drafts. Completed marking reports are saved to your private library.": "Pour protéger la confidentialité des étudiants, les copies d’évaluation ne sont pas enregistrées dans les brouillons hors ligne locaux. Les rapports de correction terminés sont enregistrés dans votre bibliothèque privée.",
+    "Course materials are not stored in local offline drafts. Completed alignment audits are saved to your private library.": "Les supports du cours ne sont pas enregistrés dans les brouillons locaux hors ligne. Les audits d’alignement terminés sont enregistrés dans votre bibliothèque privée."
   },
   zh: {
-    "For student privacy, assessment submissions are not stored in local offline drafts. Completed marking reports are saved to your private library.": "为保护学生隐私，评估提交内容不会保存在本地离线草稿中。完成的评分报告会保存到你的私人资料库。"
+    "For student privacy, assessment submissions are not stored in local offline drafts. Completed marking reports are saved to your private library.": "为保护学生隐私，评估提交内容不会保存在本地离线草稿中。完成的评分报告会保存到你的私人资料库。",
+    "Course materials are not stored in local offline drafts. Completed alignment audits are saved to your private library.": "课程资料不会保存在本地离线草稿中。完成的对齐审查会保存到你的私人资料库。"
   }
 };
 for (const language of Object.keys(proStudioPrivacyTranslations) as Array<Exclude<UiLanguage, "en">>) {
@@ -2037,4 +2042,211 @@ const notificationReleaseTranslations: Record<Exclude<UiLanguage, "en">, Record<
 };
 for (const language of Object.keys(notificationReleaseTranslations) as Array<Exclude<UiLanguage, "en">>) {
   Object.assign(dictionaries[language], notificationReleaseTranslations[language]);
+}
+
+const proStudioCreateTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  ha: {
+    "PRO ACADEMIC AUTOMATION": "INGANTACCEN AIKIN ILIMI NA PRO",
+    "Specialist studios": "Dakunan aiki na musamman",
+    "Run deeper academic reviews directly from Create.": "Yi zurfafa bitar ilimi kai tsaye daga Create.",
+    "Mark against your rubric, review criterion-level scores and prepare individual feedback.": "Yi marking bisa rubric ɗinka, duba maki na kowane ma'auni, sannan shirya ra'ayi ga kowane ɗalibi.",
+    "Map outcomes to teaching and assessment, expose coverage gaps and get a practical action plan.": "Haɗa sakamakon koyo da koyarwa da tantancewa, gano gibi, sannan sami tsarin gyara mai amfani.",
+    "Start marking review": "Fara bitar marking",
+    "Pro · Unlock studio": "Pro · Buɗe ɗakin aiki",
+    "Start alignment audit": "Fara binciken daidaito",
+    "Your reports are saved to My Library. Lecturer approval remains the final academic decision.": "Ana adana rahotanninka a My Library. Malami ne ke da alhakin yanke hukuncin ilimi na ƙarshe.",
+    "Back to all Create tools": "Komawa duk kayan aikin Create",
+    "Assessment marking report completed and saved to My Library.": "An kammala rahoton marking kuma an adana shi a My Library.",
+    "Course alignment audit completed and saved to My Library.": "An kammala binciken daidaiton kwas kuma an adana shi a My Library."
+  },
+  ar: {
+    "PRO ACADEMIC AUTOMATION": "الأتمتة الأكاديمية الاحترافية",
+    "Specialist studios": "استوديوهات متخصصة",
+    "Run deeper academic reviews directly from Create.": "نفّذ مراجعات أكاديمية متعمقة مباشرة من قسم الإنشاء.",
+    "Mark against your rubric, review criterion-level scores and prepare individual feedback.": "صحّح وفق سلم التقييم، وراجع درجات كل معيار، وأعد ملاحظات فردية.",
+    "Map outcomes to teaching and assessment, expose coverage gaps and get a practical action plan.": "اربط مخرجات التعلم بالتدريس والتقييم، واكشف فجوات التغطية، واحصل على خطة عمل عملية.",
+    "Start marking review": "ابدأ مراجعة التصحيح",
+    "Pro · Unlock studio": "Pro · افتح الاستوديو",
+    "Start alignment audit": "ابدأ تدقيق المواءمة",
+    "Your reports are saved to My Library. Lecturer approval remains the final academic decision.": "تُحفظ تقاريرك في مكتبتي. وتبقى موافقة المحاضر هي القرار الأكاديمي النهائي.",
+    "Back to all Create tools": "العودة إلى جميع أدوات الإنشاء",
+    "Assessment marking report completed and saved to My Library.": "اكتمل تقرير تصحيح التقييم وحُفظ في مكتبتي.",
+    "Course alignment audit completed and saved to My Library.": "اكتمل تدقيق مواءمة المقرر وحُفظ في مكتبتي."
+  },
+  es: {
+    "PRO ACADEMIC AUTOMATION": "AUTOMATIZACIÓN ACADÉMICA PRO",
+    "Specialist studios": "Estudios especializados",
+    "Run deeper academic reviews directly from Create.": "Realiza revisiones académicas más profundas directamente desde Crear.",
+    "Mark against your rubric, review criterion-level scores and prepare individual feedback.": "Califica según tu rúbrica, revisa las puntuaciones por criterio y prepara comentarios individuales.",
+    "Map outcomes to teaching and assessment, expose coverage gaps and get a practical action plan.": "Relaciona los resultados con la enseñanza y la evaluación, detecta brechas y obtén un plan de acción práctico.",
+    "Start marking review": "Iniciar revisión de calificación",
+    "Pro · Unlock studio": "Pro · Desbloquear estudio",
+    "Start alignment audit": "Iniciar auditoría de alineación",
+    "Your reports are saved to My Library. Lecturer approval remains the final academic decision.": "Tus informes se guardan en Mi biblioteca. La aprobación final sigue correspondiendo al docente.",
+    "Back to all Create tools": "Volver a todas las herramientas de Crear",
+    "Assessment marking report completed and saved to My Library.": "El informe de corrección se completó y se guardó en Mi biblioteca.",
+    "Course alignment audit completed and saved to My Library.": "La auditoría de alineación del curso se completó y se guardó en Mi biblioteca."
+  },
+  fr: {
+    "PRO ACADEMIC AUTOMATION": "AUTOMATISATION ACADÉMIQUE PRO",
+    "Specialist studios": "Studios spécialisés",
+    "Run deeper academic reviews directly from Create.": "Effectuez des analyses académiques approfondies directement depuis Créer.",
+    "Mark against your rubric, review criterion-level scores and prepare individual feedback.": "Évaluez selon votre barème, examinez les notes par critère et préparez des commentaires individuels.",
+    "Map outcomes to teaching and assessment, expose coverage gaps and get a practical action plan.": "Reliez les acquis aux enseignements et aux évaluations, repérez les lacunes et obtenez un plan d’action concret.",
+    "Start marking review": "Lancer la correction",
+    "Pro · Unlock studio": "Pro · Débloquer le studio",
+    "Start alignment audit": "Lancer l’audit d’alignement",
+    "Your reports are saved to My Library. Lecturer approval remains the final academic decision.": "Vos rapports sont enregistrés dans Ma bibliothèque. L’enseignant conserve la décision académique finale.",
+    "Back to all Create tools": "Retour à tous les outils de création",
+    "Assessment marking report completed and saved to My Library.": "Le rapport de correction est terminé et enregistré dans Ma bibliothèque.",
+    "Course alignment audit completed and saved to My Library.": "L’audit d’alignement du cours est terminé et enregistré dans Ma bibliothèque."
+  },
+  zh: {
+    "PRO ACADEMIC AUTOMATION": "PRO 学术自动化",
+    "Specialist studios": "专业工作室",
+    "Run deeper academic reviews directly from Create.": "直接在创建页面开展更深入的学术审查。",
+    "Mark against your rubric, review criterion-level scores and prepare individual feedback.": "依据评分标准评分，检查各项标准得分，并准备个性化反馈。",
+    "Map outcomes to teaching and assessment, expose coverage gaps and get a practical action plan.": "将学习成果与教学及评估对应，发现覆盖缺口，并获得可执行的改进计划。",
+    "Start marking review": "开始评分审阅",
+    "Pro · Unlock studio": "Pro · 解锁工作室",
+    "Start alignment audit": "开始课程对齐审查",
+    "Your reports are saved to My Library. Lecturer approval remains the final academic decision.": "报告将保存到我的资料库。最终学术决定仍由讲师作出。",
+    "Back to all Create tools": "返回所有创建工具",
+    "Assessment marking report completed and saved to My Library.": "评分报告已完成并保存到我的资料库。",
+    "Course alignment audit completed and saved to My Library.": "课程对齐审查已完成并保存到我的资料库。"
+  }
+};
+for (const language of Object.keys(proStudioCreateTranslations) as Array<Exclude<UiLanguage, "en">>) {
+  Object.assign(dictionaries[language], proStudioCreateTranslations[language]);
+}
+
+const proStudioStructuredInputTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  ha: {
+    "ASSESSMENT REVIEW INPUTS": "BAYANAN BITAR TANTANCEWA",
+    "Prepare a marking review": "Shirya bitar marking",
+    "Provide the official question, the lecturer-approved rubric and the student's work. The report will keep the three sources distinct.": "Bayar da tambayar hukuma, rubric da malami ya amince da shi, da aikin ɗalibi. Rahoton zai bambanta waɗannan tushe uku.",
+    "Assessment brief or question": "Umarnin tantancewa ko tambaya",
+    "Lecturer-approved marking rubric": "Rubric na marking da malami ya amince da shi",
+    "Student submission": "Aikin da ɗalibi ya gabatar",
+    "Required": "Ana buƙata",
+    "Required · remove identifying details": "Ana buƙata · cire bayanan ganowa",
+    "Paste the exact assessment question, instructions and any stated mark allocation.": "Manna ainihin tambayar tantancewa, umarni da rabon maki da aka bayyana.",
+    "List each criterion, its maximum marks and the standard expected for each level.": "Jera kowane ma'auni, mafi girman makinsa da matsayin da ake tsammani a kowane mataki.",
+    "Paste the student's answer or submission. Remove names, student numbers and contact details first.": "Manna amsar ɗalibi ko aikin da ya gabatar. Da farko cire suna, lambar ɗalibi da bayanan tuntuɓa.",
+    "COURSE ALIGNMENT INPUTS": "BAYANAN DAIDAITON KWAS",
+    "Build a course alignment audit": "Gina binciken daidaiton kwas",
+    "Use the approved course information so the audit can trace every finding back to evidence.": "Yi amfani da bayanan kwas da aka amince da su domin a iya danganta kowane bincike da hujja.",
+    "Course specification or description": "Bayanin kwas ko takardar ƙayyadaddun kwas",
+    "Course learning outcomes": "Sakamakon koyon kwas",
+    "Weekly topics and teaching activities": "Batutuwan mako-mako da ayyukan koyarwa",
+    "Assessment methods and weighting": "Hanyoyin tantancewa da rabon maki",
+    "Paste the approved course description, aims, level and credit or contact-hour details.": "Manna bayanin kwas da aka amince da shi, manufofi, mataki da bayanan credits ko lokutan koyarwa.",
+    "List the approved learning outcomes, preferably one outcome per line.": "Jera sakamakon koyo da aka amince da su, zai fi kyau sakamako ɗaya a kowane layi.",
+    "Add weekly topics, learning activities, practicals, seminars or other teaching coverage.": "Ƙara batutuwan mako-mako, ayyukan koyo, aikace-aikace, tarukan karatu ko sauran abubuwan koyarwa.",
+    "List assignments, tests, projects, examinations and their mark or percentage weighting.": "Jera ayyukan gida, gwaje-gwaje, ayyukan bincike, jarabawa da rabon maki ko kaso.",
+    "Required for a useful review": "Ana buƙata don ingantaccen bita"
+  },
+  ar: {
+    "ASSESSMENT REVIEW INPUTS": "مدخلات مراجعة التقييم",
+    "Prepare a marking review": "إعداد مراجعة التصحيح",
+    "Provide the official question, the lecturer-approved rubric and the student's work. The report will keep the three sources distinct.": "أدخل السؤال الرسمي وسلم التقييم المعتمد من المحاضر وعمل الطالب. سيُبقي التقرير المصادر الثلاثة منفصلة.",
+    "Assessment brief or question": "تعليمات التقييم أو السؤال",
+    "Lecturer-approved marking rubric": "سلم التصحيح المعتمد من المحاضر",
+    "Student submission": "إجابة الطالب",
+    "Required": "مطلوب",
+    "Required · remove identifying details": "مطلوب · احذف بيانات التعريف",
+    "Paste the exact assessment question, instructions and any stated mark allocation.": "ألصق سؤال التقييم وتعليماته الدقيقة وأي توزيع معلن للدرجات.",
+    "List each criterion, its maximum marks and the standard expected for each level.": "اذكر كل معيار والدرجة القصوى له والمستوى المتوقع لكل درجة.",
+    "Paste the student's answer or submission. Remove names, student numbers and contact details first.": "ألصق إجابة الطالب أو عمله. احذف الأسماء وأرقام الطلاب وبيانات الاتصال أولاً.",
+    "COURSE ALIGNMENT INPUTS": "مدخلات مواءمة المقرر",
+    "Build a course alignment audit": "إنشاء تدقيق مواءمة المقرر",
+    "Use the approved course information so the audit can trace every finding back to evidence.": "استخدم معلومات المقرر المعتمدة حتى يمكن ربط كل نتيجة في التدقيق بأدلتها.",
+    "Course specification or description": "مواصفات المقرر أو وصفه",
+    "Course learning outcomes": "مخرجات تعلم المقرر",
+    "Weekly topics and teaching activities": "موضوعات الأسابيع وأنشطة التدريس",
+    "Assessment methods and weighting": "أساليب التقييم وأوزانها",
+    "Paste the approved course description, aims, level and credit or contact-hour details.": "ألصق وصف المقرر المعتمد وأهدافه ومستواه وتفاصيل الساعات المعتمدة أو ساعات التواصل.",
+    "List the approved learning outcomes, preferably one outcome per line.": "اذكر مخرجات التعلم المعتمدة، ويفضل أن يكون كل مخرج في سطر.",
+    "Add weekly topics, learning activities, practicals, seminars or other teaching coverage.": "أضف موضوعات الأسابيع وأنشطة التعلم والتطبيقات والندوات وغيرها من أنشطة التدريس.",
+    "List assignments, tests, projects, examinations and their mark or percentage weighting.": "اذكر الواجبات والاختبارات والمشروعات والامتحانات وأوزانها بالدرجات أو النسب.",
+    "Required for a useful review": "مطلوب لإجراء مراجعة مفيدة"
+  },
+  es: {
+    "ASSESSMENT REVIEW INPUTS": "DATOS PARA REVISAR LA EVALUACIÓN",
+    "Prepare a marking review": "Preparar una revisión de calificación",
+    "Provide the official question, the lecturer-approved rubric and the student's work. The report will keep the three sources distinct.": "Proporciona la pregunta oficial, la rúbrica aprobada por el docente y el trabajo del estudiante. El informe mantendrá separadas las tres fuentes.",
+    "Assessment brief or question": "Enunciado o pregunta de evaluación",
+    "Lecturer-approved marking rubric": "Rúbrica de calificación aprobada por el docente",
+    "Student submission": "Entrega del estudiante",
+    "Required": "Obligatorio",
+    "Required · remove identifying details": "Obligatorio · elimina datos identificativos",
+    "Paste the exact assessment question, instructions and any stated mark allocation.": "Pega la pregunta exacta, las instrucciones y la distribución de puntos indicada.",
+    "List each criterion, its maximum marks and the standard expected for each level.": "Enumera cada criterio, su puntuación máxima y el estándar esperado para cada nivel.",
+    "Paste the student's answer or submission. Remove names, student numbers and contact details first.": "Pega la respuesta o entrega del estudiante. Elimina antes nombres, números de estudiante y datos de contacto.",
+    "COURSE ALIGNMENT INPUTS": "DATOS PARA LA ALINEACIÓN DEL CURSO",
+    "Build a course alignment audit": "Crear una auditoría de alineación del curso",
+    "Use the approved course information so the audit can trace every finding back to evidence.": "Utiliza la información aprobada del curso para que cada hallazgo pueda vincularse con su evidencia.",
+    "Course specification or description": "Especificación o descripción del curso",
+    "Course learning outcomes": "Resultados de aprendizaje del curso",
+    "Weekly topics and teaching activities": "Temas semanales y actividades docentes",
+    "Assessment methods and weighting": "Métodos de evaluación y ponderación",
+    "Paste the approved course description, aims, level and credit or contact-hour details.": "Pega la descripción aprobada, los objetivos, el nivel y los créditos u horas lectivas.",
+    "List the approved learning outcomes, preferably one outcome per line.": "Enumera los resultados de aprendizaje aprobados, preferiblemente uno por línea.",
+    "Add weekly topics, learning activities, practicals, seminars or other teaching coverage.": "Añade temas semanales, actividades de aprendizaje, prácticas, seminarios u otros contenidos docentes.",
+    "List assignments, tests, projects, examinations and their mark or percentage weighting.": "Enumera tareas, pruebas, proyectos, exámenes y su ponderación en puntos o porcentajes.",
+    "Required for a useful review": "Obligatorio para una revisión útil"
+  },
+  fr: {
+    "ASSESSMENT REVIEW INPUTS": "ÉLÉMENTS POUR LA CORRECTION",
+    "Prepare a marking review": "Préparer une correction",
+    "Provide the official question, the lecturer-approved rubric and the student's work. The report will keep the three sources distinct.": "Fournissez la question officielle, le barème approuvé par l’enseignant et le travail de l’étudiant. Le rapport distinguera ces trois sources.",
+    "Assessment brief or question": "Consigne ou question d’évaluation",
+    "Lecturer-approved marking rubric": "Barème de correction approuvé par l’enseignant",
+    "Student submission": "Travail de l’étudiant",
+    "Required": "Obligatoire",
+    "Required · remove identifying details": "Obligatoire · supprimer les données identifiantes",
+    "Paste the exact assessment question, instructions and any stated mark allocation.": "Collez la question exacte, les consignes et toute répartition de points indiquée.",
+    "List each criterion, its maximum marks and the standard expected for each level.": "Indiquez chaque critère, son nombre maximal de points et le niveau attendu.",
+    "Paste the student's answer or submission. Remove names, student numbers and contact details first.": "Collez la réponse ou le travail de l’étudiant. Supprimez d’abord les noms, numéros d’étudiant et coordonnées.",
+    "COURSE ALIGNMENT INPUTS": "ÉLÉMENTS POUR L’ALIGNEMENT DU COURS",
+    "Build a course alignment audit": "Créer un audit d’alignement du cours",
+    "Use the approved course information so the audit can trace every finding back to evidence.": "Utilisez les informations approuvées du cours afin que chaque constat puisse être relié à une preuve.",
+    "Course specification or description": "Spécification ou description du cours",
+    "Course learning outcomes": "Acquis d’apprentissage du cours",
+    "Weekly topics and teaching activities": "Thèmes hebdomadaires et activités pédagogiques",
+    "Assessment methods and weighting": "Méthodes d’évaluation et pondération",
+    "Paste the approved course description, aims, level and credit or contact-hour details.": "Collez la description approuvée, les objectifs, le niveau et les crédits ou heures de contact.",
+    "List the approved learning outcomes, preferably one outcome per line.": "Listez les acquis d’apprentissage approuvés, de préférence un par ligne.",
+    "Add weekly topics, learning activities, practicals, seminars or other teaching coverage.": "Ajoutez les thèmes hebdomadaires, activités d’apprentissage, travaux pratiques, séminaires et autres contenus enseignés.",
+    "List assignments, tests, projects, examinations and their mark or percentage weighting.": "Listez les devoirs, tests, projets, examens et leur pondération en points ou en pourcentage.",
+    "Required for a useful review": "Obligatoire pour une analyse utile"
+  },
+  zh: {
+    "ASSESSMENT REVIEW INPUTS": "评估审阅资料",
+    "Prepare a marking review": "准备评分审阅",
+    "Provide the official question, the lecturer-approved rubric and the student's work. The report will keep the three sources distinct.": "请提供正式题目、讲师批准的评分标准和学生作业。报告会将这三类资料分别处理。",
+    "Assessment brief or question": "评估说明或题目",
+    "Lecturer-approved marking rubric": "讲师批准的评分标准",
+    "Student submission": "学生提交内容",
+    "Required": "必填",
+    "Required · remove identifying details": "必填 · 请删除身份信息",
+    "Paste the exact assessment question, instructions and any stated mark allocation.": "粘贴准确的评估题目、说明以及已公布的分值分配。",
+    "List each criterion, its maximum marks and the standard expected for each level.": "列出每项评分标准、最高分以及各分数等级的要求。",
+    "Paste the student's answer or submission. Remove names, student numbers and contact details first.": "粘贴学生答案或作业。请先删除姓名、学号和联系方式。",
+    "COURSE ALIGNMENT INPUTS": "课程对齐资料",
+    "Build a course alignment audit": "创建课程对齐审查",
+    "Use the approved course information so the audit can trace every finding back to evidence.": "请使用已批准的课程资料，使审查中的每项发现都能追溯到证据。",
+    "Course specification or description": "课程规范或说明",
+    "Course learning outcomes": "课程学习成果",
+    "Weekly topics and teaching activities": "每周主题与教学活动",
+    "Assessment methods and weighting": "评估方式与权重",
+    "Paste the approved course description, aims, level and credit or contact-hour details.": "粘贴已批准的课程说明、目标、级别以及学分或课时信息。",
+    "List the approved learning outcomes, preferably one outcome per line.": "列出已批准的学习成果，最好每行一项。",
+    "Add weekly topics, learning activities, practicals, seminars or other teaching coverage.": "添加每周主题、学习活动、实践课、研讨课或其他教学内容。",
+    "List assignments, tests, projects, examinations and their mark or percentage weighting.": "列出作业、测验、项目、考试及其分值或百分比权重。",
+    "Required for a useful review": "进行有效审查所必需"
+  }
+};
+for (const language of Object.keys(proStudioStructuredInputTranslations) as Array<Exclude<UiLanguage, "en">>) {
+  Object.assign(dictionaries[language], proStudioStructuredInputTranslations[language]);
 }
