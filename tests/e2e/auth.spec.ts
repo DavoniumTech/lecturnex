@@ -2112,3 +2112,34 @@ test("Premium plan Open Workspace button routes to the integrated Create workspa
   expect(openWorkspaceAction).toContain('page = "create"');
   expect(openWorkspaceAction).toContain('createProToolsHub = true');
 });
+
+
+test("the original first-visit follow-up toast is restored as a single dismissible page tip", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const styles = readFileSync("src/styles.css", "utf8");
+  expect(application).toContain("A simple way to begin");
+  expect(application).toContain("Keep related work together");
+  expect(application).toContain("Make the output fit its audience");
+  expect(application).toContain('data-action="dismiss-context-help"');
+  expect(application).not.toContain('data-action="next-context-help"');
+  expect(styles).toContain("background:linear-gradient(135deg,#e5f6ff 0%,#e9e9ff 100%)");
+});
+
+test("Academic Automation entry uses the Premium plan card treatment for Free and Premium", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const styles = readFileSync("src/styles.css", "utf8");
+  expect(application).toContain('academic-automation-entry-state ${hasProAccess ? "is-unlocked" : "is-locked"}');
+  expect(application).toContain('icon(hasProAccess ? "check" : "lock",17)');
+  expect(styles).toContain("color-mix(in srgb,var(--green-soft) 28%,var(--surface))");
+  expect(styles).toContain(".academic-automation-entry-icon{background:var(--green-soft);color:var(--green)}");
+});
+
+test("sign out from Account and privacy is immediate and guarded against repeated taps", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const signOut = application.slice(application.indexOf('action === "signout"'), application.indexOf('action === "open-course-modal"'));
+  expect(application).toContain("let signOutInProgress = false;");
+  expect(signOut).toContain("if (signOutInProgress) return;");
+  expect(signOut).toContain('await supabase.auth.signOut({ scope: "local" })');
+  expect(signOut).not.toContain("await releaseCurrentPushRegistration");
+  expect(signOut).toContain("void Promise.all([");
+});
