@@ -12,9 +12,17 @@ interface AcademicParagraph {
   kind: "paragraph" | "bullet";
 }
 
+interface AcademicBlock {
+  kind: "heading" | "paragraph" | "bullet" | "table";
+  section: string;
+  text?: string;
+  rows?: string[][];
+}
+
 interface ParsedAcademicContent {
   paragraphs: AcademicParagraph[];
   tables: AcademicTable[];
+  blocks: AcademicBlock[];
 }
 
 const encoder = new TextEncoder();
@@ -52,13 +60,17 @@ function splitTableRow(line: string): string[] {
 function parseAcademicContent(markdown: string): ParsedAcademicContent {
   const paragraphs: AcademicParagraph[] = [];
   const tables: AcademicTable[] = [];
+  const blocks: AcademicBlock[] = [];
   const lines = String(markdown || "").replace(/\r\n?/g, "\n").split("\n");
   let section = "Academic content";
   let pending: string[] = [];
 
   const flush = () => {
     const text = cleanMarkdown(pending.join(" "));
-    if (text) paragraphs.push({ section, text, kind: "paragraph" });
+    if (text) {
+      paragraphs.push({ section, text, kind: "paragraph" });
+      blocks.push({ section, text, kind: "paragraph" });
+    }
     pending = [];
   };
 
@@ -69,6 +81,7 @@ function parseAcademicContent(markdown: string): ParsedAcademicContent {
       flush();
       section = cleanMarkdown(heading[2]) || section;
       paragraphs.push({ section, text: section, kind: "paragraph" });
+      blocks.push({ section, text: section, kind: "heading" });
       continue;
     }
 
@@ -83,6 +96,7 @@ function parseAcademicContent(markdown: string): ParsedAcademicContent {
       }
       index -= 1;
       tables.push({ title: section, rows });
+      blocks.push({ section, rows, kind: "table" });
       continue;
     }
 
@@ -90,7 +104,10 @@ function parseAcademicContent(markdown: string): ParsedAcademicContent {
     if (bullet) {
       flush();
       const text = cleanMarkdown(bullet[1]);
-      if (text) paragraphs.push({ section, text, kind: "bullet" });
+      if (text) {
+        paragraphs.push({ section, text, kind: "bullet" });
+        blocks.push({ section, text, kind: "bullet" });
+      }
       continue;
     }
 
@@ -102,7 +119,7 @@ function parseAcademicContent(markdown: string): ParsedAcademicContent {
   }
   flush();
 
-  return { paragraphs, tables };
+  return { paragraphs, tables, blocks };
 }
 
 function safeFilename(value: string, suffix: string): string {
@@ -248,20 +265,14 @@ function wordDocumentXml(metadata: AcademicExportMetadata, parsed: ParsedAcademi
   ];
   if (details) blocks.push(wordParagraph(details));
   if (metadata.includeBranding !== false) blocks.push(wordParagraph("LECTURENEX · Academic workspace"));
-  let currentTableTitle = "";
-  for (const paragraph of parsed.paragraphs) {
-    if (paragraph.text === paragraph.section && paragraph.kind === "paragraph") {
-      blocks.push(wordParagraph(paragraph.text, "Heading1"));
+  for (const block of parsed.blocks) {
+    if (block.kind === "heading") {
+      blocks.push(wordParagraph(block.text || block.section, "Heading1"));
+    } else if (block.kind === "table") {
+      blocks.push(wordTable(block.rows || []));
     } else {
-      blocks.push(wordParagraph(paragraph.text, undefined, paragraph.kind === "bullet"));
+      blocks.push(wordParagraph(block.text || "", undefined, block.kind === "bullet"));
     }
-  }
-  for (const table of parsed.tables) {
-    if (table.title && table.title !== currentTableTitle) {
-      blocks.push(wordParagraph(table.title, "Heading2"));
-      currentTableTitle = table.title;
-    }
-    blocks.push(wordTable(table.rows));
   }
   if (!parsed.paragraphs.length && !parsed.tables.length) blocks.push(wordParagraph("No academic content was supplied."));
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
