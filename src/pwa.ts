@@ -12,8 +12,8 @@ async function currentReleaseId(): Promise<string> {
   }
 }
 
-async function showUpdateReady(registration: ServiceWorkerRegistration): Promise<void> {
-  if (!registration.waiting || !navigator.serviceWorker.controller || updatePromptPending) return;
+async function showUpdateReady(registration?: ServiceWorkerRegistration | null): Promise<void> {
+  if (!registration || !registration.waiting || !navigator.serviceWorker?.controller || updatePromptPending) return;
   if (document.querySelector(".lecturenex-update-card")) return;
   updatePromptPending = true;
   const releaseId = await currentReleaseId();
@@ -71,11 +71,13 @@ function showUpdateSuccess(): void {
   }, 2400);
 }
 
-if ("serviceWorker" in navigator && import.meta.env.PROD) {
+if (navigator.serviceWorker && import.meta.env.PROD) {
+  const serviceWorker = navigator.serviceWorker;
   window.addEventListener("load", () => {
     showUpdateSuccess();
-    navigator.serviceWorker.register(`${base}sw.js`, { scope: base })
+    serviceWorker.register(`${base}sw.js`, { scope: base })
       .then((registration) => {
+        if (!registration) return;
         void showUpdateReady(registration);
         registration.addEventListener("updatefound", () => {
           const installing = registration.installing;
@@ -95,7 +97,7 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
       .catch((error) => console.warn("LECTURENEX offline support could not be enabled:", error));
 
     let reloading = false;
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
+    serviceWorker.addEventListener("controllerchange", () => {
       if (reloading) return;
       reloading = true;
       window.location.reload();
