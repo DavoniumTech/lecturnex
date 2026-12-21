@@ -4549,3 +4549,17 @@ body > .notice.notice-floating {
 @media(hover:none) {
   .export-format-option:hover { transform:none; }
 }
+
+
+/* Keep the Create-page Pro preview compact: three translated feature names,
+   one per line, with no explanatory paragraphs or extra usage notices. */
+.create-pro-tools-entry{align-items:center}
+.create-pro-tools-entry-copy{display:grid;gap:6px;min-width:0}
+.create-pro-feature-list{display:grid;gap:4px}
+.create-pro-feature-list>span{display:flex;align-items:center;gap:6px;min-width:0;color:var(--muted);font-size:.72rem;line-height:1.3}
+.create-pro-feature-list svg{flex:0 0 auto;color:var(--green)}
+@media(max-width:680px){
+  .create-pro-tools-entry{grid-template-columns:auto minmax(0,1fr);gap:9px;padding:11px}
+  .create-pro-tools-entry>.button{grid-column:2;justify-self:start;min-height:34px;padding:6px 10px}
+  .create-pro-feature-list>span{font-size:.69rem}
+}
