@@ -4563,3 +4563,24 @@ body > .notice.notice-floating {
   .create-pro-tools-entry>.button{grid-column:2;justify-self:start;min-height:34px;padding:6px 10px}
   .create-pro-feature-list>span{font-size:.69rem}
 }
+
+
+/* Dedicated Pro checkout review: clear order summary and an explicit secure
+   provider boundary until live Paystack credentials and webhooks are ready. */
+.usage-checkout-summary,.usage-payment-method{max-width:760px;margin:14px auto;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow-small)}
+.usage-checkout-summary-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.usage-checkout-status{padding:5px 9px;border-radius:999px;background:var(--green-soft);color:var(--green);font-size:.7rem;font-weight:800}
+.usage-checkout-product{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;border-bottom:1px solid var(--line)}
+.usage-checkout-product h3,.usage-payment-method h3{margin:0;font-size:1.08rem}
+.usage-checkout-product p{margin:4px 0 0;color:var(--muted);font-size:.78rem}
+.usage-checkout-product>strong{font-size:1.5rem;white-space:nowrap}
+.usage-checkout-detail,.usage-checkout-total{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;font-size:.82rem}
+.usage-checkout-detail span{color:var(--muted)}
+.usage-checkout-total{margin-top:5px;padding-top:14px;border-top:1px solid var(--line);font-weight:800}
+.usage-checkout-total strong{font-size:1.25rem}
+.usage-payment-method{background:var(--surface-2)}
+.usage-payment-method h3{margin:7px 0}
+.usage-payment-method p{margin:0 0 6px;color:var(--muted);font-size:.82rem}
+.usage-payment-method small{display:block;color:var(--muted);font-size:.73rem;line-height:1.55}
+.usage-checkout-placeholder{max-width:760px;margin:8px auto 0;display:flex}
+@media(max-width:520px){.usage-checkout-summary,.usage-payment-method{padding:14px}.usage-checkout-product>strong{font-size:1.25rem}}
