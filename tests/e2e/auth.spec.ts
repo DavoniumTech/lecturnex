@@ -1409,10 +1409,24 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await expect(page.getByRole("heading", { name: "Compare plans" })).toBeVisible();
   await expect(page.locator(".usage-plan-card")).toHaveCount(2);
   await expect(page.locator(".usage-plan-card").first()).toContainText("Free");
-  await expect(page.locator(".usage-plan-card").first()).toContainText("Free access is available now.");
+  await expect(page.locator(".usage-plan-card").first()).toContainText("Free access");
   await expect(page.locator(".usage-plan-card").last()).toContainText("Pro");
-  await expect(page.locator(".usage-pricing-note")).toContainText("Paid checkout is not active yet.");
+  await expect(page.locator(".usage-plan-card").last()).toContainText("Unlock Pro");
+  await expect(page.locator(".usage-billing-schedule")).toHaveCount(0);
+  await expect(page.locator(".usage-billing-locked-hint")).toContainText("select Pro");
   await expect(page.locator(".usage-plan-card").last()).not.toContainText("Extended Pro");
+  await page.getByRole("button", { name: "Unlock Pro" }).click();
+  await expect(page.locator(".usage-billing-schedule")).toBeVisible();
+  await expect(page.locator(".usage-billing-option")).toHaveCount(4);
+  await expect(page.locator(".usage-billing-schedule")).toContainText("₦6,000");
+  await expect(page.locator(".usage-billing-schedule")).toContainText("₦16,200");
+  await expect(page.locator(".usage-billing-schedule")).toContainText("₦30,600");
+  await expect(page.locator(".usage-billing-schedule")).toContainText("₦57,600");
+  await expect(page.locator(".usage-pricing-note")).toContainText("Checkout is being prepared.");
+  await page.locator('[data-action="select-billing-period"][data-interval="year"]').click();
+  await expect(page.locator(".usage-billing-option.is-selected")).toContainText("Annually");
+  await expect(page.locator(".notice")).toContainText("no payment has been taken");
+  await expect(page.getByRole("button", { name: "Secure checkout coming soon" })).toBeDisabled();
 });
 
 
