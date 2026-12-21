@@ -2099,3 +2099,16 @@ test("Premium plan exposes the full released workspace capacity without locked q
   expect(planPage).toContain('isCurrent ? "open-pro-tools" : "usage-select-plan"');
   expect(planPage).toContain('isCurrent ? t("Open workspace") : t("Unlock Premium")');
 });
+
+test("Premium plan Open Workspace button routes to the integrated Create workspace", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const planPage = readFileSync("src/pages/usage.ts", "utf8");
+  const openWorkspaceAction = application.slice(
+    application.indexOf('action === "open-pro-tools"'),
+    application.indexOf('action === "close-pro-tools"')
+  );
+  expect(planPage).toContain('isCurrent ? "open-pro-tools" : "usage-select-plan"');
+  expect(planPage).toContain('isCurrent ? t("Open workspace") : t("Unlock Premium")');
+  expect(openWorkspaceAction).toContain('page = "create"');
+  expect(openWorkspaceAction).toContain('createProToolsHub = true');
+});
