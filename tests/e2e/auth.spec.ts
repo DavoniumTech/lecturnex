@@ -1899,6 +1899,9 @@ test("Academic Automation is one integrated Premium workspace with protected spe
   expect(application).toContain('assessment_marking_studio');
   expect(application).toContain('course_alignment_checker');
   expect(application).toContain('course_to_class_workflow');
+  expect(application).toContain('translateUiText("Marking and feedback",uiLanguage)');
+  expect(application).toContain('translateUiText("Course alignment review",uiLanguage)');
+  expect(application).toContain('translateUiText("Build a course-to-class teaching sequence",uiLanguage)');
   expect(application).not.toContain('class="create-specialist-tool-button"');
   expect(application).not.toContain('class="pro-tools-hub-card"');
   expect(application).toContain('function specialistTourMarkup(');
