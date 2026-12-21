@@ -960,6 +960,18 @@ const taskOptions: Array<{ value: string; label: string; description: string }> 
   { value: "presentation_deck", label: "Create a presentation", description: "Build an editable slide deck with lecturer presenter notes and a selected visual style." },
 ];
 
+function proToolsHubView(): string {
+  const isPro = accountUsage.available && accountUsage.planKey === "pro";
+  const tools = [
+    { key: "assessment_marking_studio", title: "Assessment Marking Studio", detail: "Review student work against your rubric and prepare marks for your approval.", glyph: "clipboard" },
+    { key: "course_alignment_checker", title: "Course Alignment Checker", detail: "Check course outcomes against teaching and assessment coverage, then identify gaps.", glyph: "search" },
+  ] as const;
+  return `<section class="page-intro-row pro-tools-hub-heading"><div><span class="eyebrow">LECTURENEX PRO</span><h2>Specialist academic tools</h2><p>Choose a focused tool. LECTURENEX guides the work and keeps the final decision with you.</p></div><button type="button" class="button button-secondary" data-action="close-pro-tools">${icon("arrow-left",16)} Back to Create</button></section>
+    <section class="pro-tools-hub-grid">${tools.map((tool) => `<button type="button" class="pro-tools-hub-card" data-action="launch-pro-tool" data-tool="${tool.key}"><span class="pro-tools-hub-icon">${icon(tool.glyph,21)}</span><span><strong>${translateUiText(tool.title,uiLanguage)}</strong><small>${translateUiText(tool.detail,uiLanguage)}</small></span><span class="pro-tools-hub-access">${isPro ? translateUiText("Open tool",uiLanguage) : translateUiText("Pro",uiLanguage)} ${icon("arrow",14)}</span></button>`).join("")}
+      <button type="button" class="pro-tools-hub-card" data-action="start-pro-course-workflow"><span class="pro-tools-hub-icon">${icon("workflow",21)}</span><span><strong>${translateUiText("Course-to-Class Workflow",uiLanguage)}</strong><small>${translateUiText("Build a lecturer-reviewed teaching pack from one course.",uiLanguage)}</small></span><span class="pro-tools-hub-access">${isPro ? translateUiText("Start workflow",uiLanguage) : translateUiText("Pro",uiLanguage)} ${icon("arrow",14)}</span></button></section>
+    ${!isPro ? `<div class="pro-tools-hub-upgrade"><span>${icon("lock",18)}</span><div><strong>${translateUiText("Included with Pro",uiLanguage)}</strong><p>${translateUiText("Upgrade to unlock the specialist tools and expanded academic workspace.",uiLanguage)}</p></div><button type="button" class="button button-primary" data-action="view-plans">${translateUiText("View Pro plans",uiLanguage)} ${icon("arrow",14)}</button></div>` : ""}`;
+}
+
 function createView() {
   if (createProToolsHub) return proToolsHubView();
   const query = new URLSearchParams(location.hash.split("?")[1] || "");
@@ -992,22 +1004,10 @@ function createView() {
         ${workflowSourceText ? renderAcademicWorkflowProgress(chosen, workflowSourceTitle, { icon, escapeHtml }) : ""}
         <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add a little context and LECTURENEX will prepare a first draft for you to review.</p></div>
         ${!toolPreset ? `
-        <section class="create-specialist-studios" aria-labelledby="create-specialist-title">
-          <div class="create-specialist-heading"><div><span class="eyebrow">${translateUiText("PRO ACADEMIC AUTOMATION", uiLanguage)}</span><h3 id="create-specialist-title">${translateUiText("Specialist studios", uiLanguage)}</h3></div><span class="create-specialist-plan">${accountUsage.planKey === "pro" ? icon("sparkles",14) + " Pro" : icon("lock",14) + " Pro"}</span></div>
-          <div class="create-specialist-grid">
-            <button type="button" class="create-specialist-card" data-action="launch-pro-tool" data-tool="assessment_marking_studio" aria-label="${translateUiText("Open Assessment Marking Studio", uiLanguage)}">
-              <span class="create-specialist-icon create-specialist-icon-marking">${icon("clipboard-check",21)}</span>
-              <span class="create-specialist-copy"><strong>${translateUiText("Assessment Marking Studio", uiLanguage)}</strong><em>${canUseAssessmentStudio ? translateUiText("Start marking review", uiLanguage) : translateUiText("Pro · Unlock studio", uiLanguage)} ${icon("arrow-right",14)}</em></span>
-            </button>
-            <button type="button" class="create-specialist-card" data-action="launch-pro-tool" data-tool="course_alignment_checker" aria-label="${translateUiText("Open Course Alignment Checker", uiLanguage)}">
-              <span class="create-specialist-icon create-specialist-icon-alignment">${icon("scan-search",21)}</span>
-              <span class="create-specialist-copy"><strong>${translateUiText("Course Alignment Checker", uiLanguage)}</strong><em>${canUseCourseAlignmentStudio ? translateUiText("Start alignment audit", uiLanguage) : translateUiText("Pro · Unlock studio", uiLanguage)} ${icon("arrow-right",14)}</em></span>
-            </button>
-            <button type="button" class="create-specialist-card create-specialist-card-workflow" data-action="start-pro-course-workflow" aria-label="${translateUiText("Start guided course-to-class workflow", uiLanguage)}">
-              <span class="create-specialist-icon create-specialist-icon-workflow">${icon("workflow",21)}</span>
-              <span class="create-specialist-copy"><strong>${translateUiText("Course-to-Class Workflow", uiLanguage)}</strong><em>${accountUsage.planKey === "pro" ? translateUiText("Start teaching pack", uiLanguage) : translateUiText("Pro · Unlock workflow", uiLanguage)} ${icon("arrow-right",14)}</em></span>
-            </button>
-          </div>
+        <section class="create-pro-tools-entry" aria-label="${translateUiText("Specialist academic tools",uiLanguage)}">
+          <span class="create-pro-tools-entry-icon">${icon("sparkles",18)}</span>
+          <span><strong>${translateUiText("Need more advanced academic tools?",uiLanguage)}</strong><small>${translateUiText("Explore specialist workflows for marking, course alignment and teaching preparation.",uiLanguage)}</small></span>
+          <button type="button" class="button button-secondary" data-action="open-pro-tools">${accountUsage.planKey === "pro" ? translateUiText("Open Pro tools",uiLanguage) : translateUiText("View Pro tools",uiLanguage)} ${icon("arrow-right",15)}</button>
         </section>` : `<div class="create-specialist-switch"><button type="button" class="button button-secondary" data-action="clear-pro-tool">${icon("arrow-left",15)} ${translateUiText("Back to all Create tools", uiLanguage)}</button></div>`}
         <form id="generate-form" class="form-stack">
           ${toolPreset ? `<input type="hidden" name="toolKey" value="${toolPreset}"/><section class="pro-tool-intro"><span class="eyebrow">${translateUiText("PRO SPECIALIST WORKSPACE", uiLanguage)}</span><h3>${toolTitle}</h3><p>${toolDescription}</p><span class="pro-tool-access-note">${icon("shield-check",14)} ${translateUiText("Pro account access is verified securely when the task starts.", uiLanguage)}</span></section>` : ""}
