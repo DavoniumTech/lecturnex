@@ -1892,6 +1892,8 @@ test("Pro specialist studios are launched from Create and completion uses a toas
   expect(application).toContain('data-action="specialist-tour-next"');
   expect(application).toContain('data-action="specialist-tour-replay"');
   expect(application).toContain('lecturenex:specialist-tour:v1:');
+  expect(application).toContain('accountUsage.planKey === "extended_pro"');
+  expect(application).toContain('plan.planKey === accountUsage.planKey');
   expect(application).toContain('data-action="clear-pro-tool"');
   expect(application).toContain('name="studioAssessmentBrief"');
   expect(application).toContain('name="studioMarkingRubric"');
