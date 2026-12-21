@@ -225,7 +225,7 @@ export function downloadText(filename: string, content: string): void {
 
 export function friendlyError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
-  if (/course_limit_reached|plan_limit_reached_courses/i.test(message)) return "You have reached the course limit for your current plan. Review Plans & Usage to see the additional capacity available with Pro.";
+  if (/course_limit_reached|plan_limit_reached_courses/i.test(message)) return "You have reached the course limit for your current plan. Review Plans & Usage to see the additional capacity available with Premium.";
   if (/library_document_limit_reached/i.test(message)) return "Your saved library has reached its document limit. Remove a document you no longer need or review Plans & Usage for more capacity.";
   if (/library_storage_limit_reached/i.test(message)) return "Your saved library has reached its storage allowance. Remove older documents or review Plans & Usage for more capacity.";
   if (/active_workflow_limit_reached/i.test(message)) return "You have reached the active workflow limit for your current plan. Complete or pause an existing workflow before starting another.";

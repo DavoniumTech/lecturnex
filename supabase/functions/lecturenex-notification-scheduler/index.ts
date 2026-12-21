@@ -130,11 +130,11 @@ Deno.serve(async (req: Request) => {
         const activityKey = new Date(lastActivityAt).toISOString().slice(0, 16);
         if (inactiveDays >= 3) {
           await send(profile.id, "free_plan_reminder", `free-plan-reminder:3d:${profile.id}:${activityKey}`, {
-            message: "Your LECTURENEX workspace is ready when you return. Explore the upcoming Pro tools for academic marking, course alignment, research support and teaching analytics.",
+            message: "Your LECTURENEX workspace is ready when you return. Explore the upcoming Premium tools for academic marking, course alignment, research support and teaching analytics.",
           });
         } else if (inactiveDays >= 1) {
           await send(profile.id, "free_plan_reminder", `free-plan-reminder:1d:${profile.id}:${activityKey}`, {
-            message: "Have you explored what LECTURENEX can do for your teaching? Take a look at the upcoming Pro tools for academic marking, course alignment and research workflows.",
+            message: "Have you explored what LECTURENEX can do for your teaching? Take a look at the upcoming Premium tools for academic marking, course alignment and research workflows.",
           });
         }
       }

@@ -117,8 +117,8 @@ const templates: Record<string, EventTemplate> = {
   free_plan_reminder: {
     category: "academic",
     preference: "engagement_enabled",
-    title: "Keep growing with LECTURENEX Pro",
-    body: (p) => String(p.message || "You have more room to do with LECTURENEX. Explore Pro to discover the advanced academic tools being prepared for lecturers."),
+    title: "Keep growing with LECTURENEX Premium",
+    body: (p) => String(p.message || "You have more room to do with LECTURENEX. Explore Premium to discover the advanced academic tools being prepared for lecturers."),
     actionUrl: "https://lecturenex.davoniumtech.com/#usage",
   },
   academic_engagement: {

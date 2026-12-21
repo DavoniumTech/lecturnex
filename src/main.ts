@@ -2169,6 +2169,7 @@ function proUpgradeNudgeMarkup(): string {
   const userId = currentUser.id;
   try {
     if (localStorage.getItem("lecturenex:welcome-card-v2:" + userId) !== "1") return "";
+    if (localStorage.getItem("lecturenex:context-help:" + userId + ":home") !== "1") return "";
     
   } catch {
     return "";

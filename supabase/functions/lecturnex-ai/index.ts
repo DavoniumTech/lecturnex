@@ -972,7 +972,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
         ? plan?.assessment_marking_studio_enabled === true
         : plan?.course_alignment_checker_enabled === true;
       if (!enabled) {
-        return reply({ success: false, error: "This specialist workspace is available with the LECTURENEX Pro plan.", code: "pro_tool_plan_required", requiredPlan: "pro", tool: toolKey }, 403);
+        return reply({ success: false, error: "This specialist workspace is available with the LECTURENEX Premium plan.", code: "pro_tool_plan_required", requiredPlan: "pro", tool: toolKey }, 403);
       }
 
       if (extraContext.length < 100) {
@@ -987,7 +987,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       return reply({ success: false, error: "Select a supported academic language.", code: "unsupported_generation_language" }, 400);
     }
     if (planKey === "free" && preferredLanguageCode !== "en") {
-      return reply({ success: false, error: "Free accounts can generate academic documents in English. Pro and Extended Pro unlock all other supported AI generation languages.", code: "generation_language_plan_required", requiredPlan: "pro", plan: planKey, task }, 403);
+      return reply({ success: false, error: "Free accounts can generate academic documents in English. Premium unlocks all other supported AI generation languages.", code: "generation_language_plan_required", requiredPlan: "pro", plan: planKey, task }, 403);
     }
 
     // Read authoritative workspace usage before spending a provider request.

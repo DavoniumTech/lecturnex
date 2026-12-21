@@ -1950,6 +1950,7 @@ test("Pro pricing expands only after selecting Pro and My Plan shows entitlement
   expect(plans).not.toContain('t("₦6,000 / month · US$7 / month. Checkout is not active yet.")');
   expect(usage).toContain('select("plan_key,status,starts_at,ends_at")');
   expect(usage).toContain('planEndsAt: entitlement?.ends_at || null');
+  expect(usage).toContain('displayName: plan.plan_key === "pro" ? "Premium" : plan.display_name');
   expect(application).toContain('billingOptionsExpanded = true');
   expect(application).toContain('selectedBillingInterval = interval');
   expect(application).toContain('selectedBillingCurrency = currency');
