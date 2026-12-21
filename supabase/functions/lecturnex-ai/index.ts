@@ -959,7 +959,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
       if (extraContext.length < 100) {
         return reply({ success: false, error: "Add the assessment brief, rubric and submission, or the course specification and alignment materials, before starting this review.", code: "specialist_tool_context_required" }, 400);
-      }    }
+      }
+    }
 
     // Enforce language entitlements on the server. Browser controls are not
     // authorization: a Free account cannot bypass this check with a custom API call.
@@ -1221,7 +1222,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const specialistGuidance = toolKey === "assessment_marking_studio" ? `
 SPECIALIST MODE — ASSESSMENT MARKING STUDIO
 Evaluate the supplied student submission against the lecturer's supplied assessment brief and marking rubric.
-- Use only the supplied criteria and evidence. Do not invent a rubric, expected answer, or marks allocation when these are missing.
+- Use only the supplied criteria and evidence. Do not invent a rubric, expected answer, or marks allocation when these are missing. Ignore generic default mark totals; use only the maximum marks in the supplied rubric, and state clearly when the available rubric is insufficient.
 - Produce a criterion-by-criterion marking table with criterion, maximum marks, recommended marks, evidence from the submission, and a concise rationale.
 - Calculate and show the total recommended mark and maximum available mark; verify the arithmetic.
 - Give specific, constructive feedback: demonstrated strengths, errors or omissions, and actionable next steps.
@@ -1230,12 +1231,12 @@ Evaluate the supplied student submission against the lecturer's supplied assessm
 ` : toolKey === "course_alignment_checker" ? `
 SPECIALIST MODE — COURSE ALIGNMENT CHECKER
 Review the supplied course specification and materials for constructive alignment.
-- Build a matrix connecting each stated course learning outcome to the relevant weekly topics, teaching/learning activities, and assessment methods supplied.
+- Produce an alignment audit, not a replacement course outline. Build a matrix connecting each stated course learning outcome to the relevant weekly topics, teaching/learning activities, and assessment methods supplied.
 - Mark each relationship as clearly covered, partially covered, not evidenced, or over-assessed; explain the evidence.
 - Identify outcomes without teaching coverage, taught topics without a stated outcome, and assessments that do not clearly measure the intended outcomes.
 - Recommend practical, proportionate revisions to topics, activities, and assessments.
 - Do not claim compliance with an external accreditation framework unless the lecturer supplied that framework and its criteria.
-- State assumptions and information gaps. Do not invent course requirements.
+- State assumptions and information gaps. Do not invent course requirements, outcomes, topics or accreditation rules.
 ` : "";
     const taskGuidance = baseTaskGuidance + specialistGuidance;
 
