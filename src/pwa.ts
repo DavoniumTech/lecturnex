@@ -83,10 +83,14 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
             if (installing.state === "installed") void showUpdateReady(registration);
           });
         });
-        void registration.update().catch(() => undefined);
-        window.setInterval(() => {
+        const checkForUpdate = () => {
           if (document.visibilityState === "visible") void registration.update().catch(() => undefined);
-        }, 6 * 60 * 60 * 1000);
+        };
+        // Re-check when a lecturer returns to the app (for example, after opening
+        // a release notice) instead of waiting for the long background interval.
+        document.addEventListener("visibilitychange", checkForUpdate);
+        window.addEventListener("focus", checkForUpdate);
+        window.setInterval(checkForUpdate, 60 * 60 * 1000);
       })
       .catch((error) => console.warn("LECTURENEX offline support could not be enabled:", error));
 
