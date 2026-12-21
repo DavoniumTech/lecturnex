@@ -3574,7 +3574,14 @@ app.addEventListener("click", async (event) => {
     if (!accountUsage.available || accountUsage.planKey !== "pro") {
       usageSection = "plans"; page = "usage"; writeNavigationHistory("push"); render(); return;
     }
-    createProToolsHub = true; proCourseWorkflowMode = false; render(); return;
+    // The same action is used from Create and from the current Premium plan card.
+    // Always route to Create before opening the integrated workspace.
+    page = "create";
+    createProToolsHub = true;
+    proCourseWorkflowMode = false;
+    writeNavigationHistory("push");
+    render();
+    return;
   } else if (action === "close-pro-tools") {
     createProToolsHub = false; render(); return;
   } else if (action === "start-pro-course-workflow") {
