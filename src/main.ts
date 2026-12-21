@@ -1100,7 +1100,7 @@ function createView() {
         <form id="generate-form" class="form-stack">
           ${toolPreset ? `<input type="hidden" name="toolKey" value="${toolPreset}"/><section class="pro-tool-intro"><span class="eyebrow">${translateUiText("PRO SPECIALIST WORKSPACE", uiLanguage)}</span><h3>${toolTitle}</h3><p>${toolDescription}</p><span class="pro-tool-access-note">${icon("shield-check",14)} ${translateUiText("Pro account access is verified securely when the task starts.", uiLanguage)}</span></section>` : ""}
           ${workflowSourceText ? `<input type="hidden" name="sourceText" value="${escapeHtml(workflowSourceText)}"/>` : ""}
-          ${toolPreset ? `<input type="hidden" name="taskType" value="${chosen}"/><div class="task-hint pro-tool-task-hint">${toolDescription}</div>` : `<label class="field-label" for="taskType">I want to create</label>
+          ${toolPreset ? `<input type="hidden" name="taskType" value="${chosen}"/>` : `<label class="field-label" for="taskType">I want to create</label>
           <select id="taskType" name="taskType" class="form-control task-select">
             ${taskOptions.map((task) => `<option value="${task.value}" ${task.value === chosen ? "selected" : ""}>${task.label}</option>`).join("")}
           </select>
@@ -2418,7 +2418,6 @@ function render() {
   }
   document.querySelector<HTMLElement>("body > .notice")?.remove();
   app!.innerHTML = view + (appBootstrapping ? "" : cookieConsentView());
-  positionSpecialistTour();
   positionSpecialistTour();
   if (!appBootstrapping) {
     const welcomeCard = app!.querySelector<HTMLElement>(".first-visit-welcome");
