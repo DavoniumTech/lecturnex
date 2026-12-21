@@ -1848,3 +1848,23 @@ test("notification loaders discard stale account responses after an account swit
   expect(notificationModule).toContain('body: { action: "release_device", previousUserId, clientDeviceId, fcmToken: token || null }');
   expect(notificationModule).toContain("BROWSER_DEVICE_ID_KEY");
 });
+
+test("Pro specialist studios are launched from Create and completion uses a toast", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const planPage = readFileSync("src/pages/usage.ts", "utf8");
+  const styles = readFileSync("src/styles.css", "utf8");
+  const translations = readFileSync("src/lib/i18n.ts", "utf8");
+
+  expect(application).toContain('class="create-specialist-studios"');
+  expect(application).toContain('data-action="launch-pro-tool" data-tool="assessment_marking_studio"');
+  expect(application).toContain('data-action="launch-pro-tool" data-tool="course_alignment_checker"');
+  expect(application).toContain('data-action="clear-pro-tool"');
+  expect(application).toContain('completedToolKey === "assessment_marking_studio"');
+  expect(application).toContain('completedToolKey === "course_alignment_checker"');
+  expect(application).toContain('notice = workflowPersistenceWarning || specialistToast');
+  expect(application).toContain('aria-live=');
+  expect(planPage).not.toContain('data-action="launch-pro-tool"');
+  expect(styles).toContain(".create-specialist-studios");
+  expect(styles).toContain("@media(max-width:680px){.create-specialist-studios");
+  expect(translations).toContain("proStudioCreateTranslations");
+});
