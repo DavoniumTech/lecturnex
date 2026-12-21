@@ -3562,7 +3562,7 @@ app.addEventListener("click", async (event) => {
   } else if (action === "usage-faq-page-next") { usageFaqPage = Math.min(1,usageFaqPage+1); render(); return;
   } else if (action === "usage-plan-prev") { planComparisonPage = Math.max(0,planComparisonPage-1); render(); return;
   } else if (action === "usage-plan-next") { planComparisonPage = Math.min(Math.max(0,accountUsage.plans.length-1),planComparisonPage+1); render(); return;
-  } else if (action === "usage-back") { if (history.state?.app === "lecturnex" && history.state.page === "usage" && history.length>1) { history.back(); return; } if (usageSection === "overview") { page = "home"; writeNavigationHistory("replace"); } else { usageSection = usageSection === "faq-answer" ? "faq-list" : "overview"; } render(); return;
+  } else if (action === "usage-back") { if (history.state?.app === "lecturnex" && history.state.page === "usage" && history.length>1) { history.back(); return; } if (usageSection === "overview") { page = "home"; writeNavigationHistory("replace"); } else if (usageSection === "checkout") { usageSection = "plans"; billingOptionsExpanded = true; } else { usageSection = usageSection === "faq-answer" ? "faq-list" : "overview"; } render(); return;
   } else if (action === "view-plans") { usageSection="plans"; planComparisonPage=0; billingOptionsExpanded=false; selectedBillingInterval=null; page="usage"; writeNavigationHistory("push"); render(); return;
   } else if (action === "launch-pro-tool") {
     const tool = button.dataset.tool;
