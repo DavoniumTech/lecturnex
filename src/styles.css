@@ -4388,3 +4388,24 @@ body > .notice.notice-floating {
   .usage-page .usage-billing-select{grid-column:2;min-width:0}
 }
 @media(prefers-reduced-motion:reduce){.pro-upgrade-nudge-overlay{backdrop-filter:none}}
+
+
+/* Pro is a dedicated selection step: compare two plans, then choose a term
+   from a compact two-by-two card grid without a long billing list. */
+.usage-page .usage-plan-grid-selected{display:grid;grid-template-columns:minmax(0,760px);justify-content:center;margin-bottom:16px}
+.usage-page .usage-back-to-plans{margin:0 0 14px}
+.usage-page .usage-billing-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.usage-page .usage-billing-option{display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:0;padding:14px}
+.usage-page .usage-billing-option-top{justify-content:space-between}
+.usage-page .usage-billing-price{font-size:1.35rem}
+.usage-page .usage-billing-option small{font-size:.75rem;line-height:1.35}
+.usage-page .usage-billing-option em{font-size:.76rem}
+.usage-page .usage-billing-select{width:100%;min-width:0;min-height:38px}
+@media(max-width:680px){
+  .usage-page .usage-billing-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .usage-page .usage-billing-option{padding:11px;gap:7px}
+  .usage-page .usage-billing-price{font-size:1.12rem}
+  .usage-page .usage-billing-option small{font-size:.69rem}
+  .usage-page .usage-billing-option em{font-size:.69rem}
+  .usage-page .usage-billing-select{font-size:.72rem;padding-inline:7px}
+}
