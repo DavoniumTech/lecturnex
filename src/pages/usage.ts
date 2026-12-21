@@ -68,7 +68,7 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer, la
           <button type="button" class="button button-secondary" data-action="launch-pro-tool" data-tool="course_alignment_checker">${icon("scan-search",15)} ${t("Open Course Alignment Checker")}</button>
         </div>` : `
         <div class="usage-pro-tool-actions">
-          <button type="button" class="button button-secondary" data-action="usage-open-section" data-section="plans">${icon("lock",15)} ${t("Included with Pro")}</button>
+          <button type="button" class="button button-secondary" data-action="usage-open-section" data-section="plans">${icon("lock",15)} ${t("Upgrade to Pro")}</button>
         </div>`}
       <div class="usage-plan-price-state"><strong>${plan.planKey === "free" ? "Free access" : t("Pro launch price proposal")}</strong><small>${plan.planKey === "free" ? "Free access is available now." : t("₦6,000 / month · US$7 / month. Checkout is not active yet.")}</small></div>
     </article>`;
