@@ -42,9 +42,9 @@ export interface AccountUsage {
 
 export const DEFAULT_ACCOUNT_USAGE: AccountUsage = {
   planKey: "free",
-  dailyLimit: 5,
+  dailyLimit: 3,
   used: 0,
-  remaining: 5,
+  remaining: 3,
   nextCreditAt: null,
   planStartsAt: null,
   planEndsAt: null,
@@ -61,7 +61,7 @@ export const DEFAULT_ACCOUNT_USAGE: AccountUsage = {
   maxActiveWorkflows: 3,
   available: false,
   plans: [
-    { planKey: "free", displayName: "Free", dailyCredits: 5, maxExamQuestions: 5, maxPresentationSlides: 5, maxCourses: 5, maxLibraryDocuments: 150, maxLibraryBytes: 10 * 1024 * 1024, maxActiveWorkflows: 3, assessmentMarkingStudioEnabled: false, courseAlignmentCheckerEnabled: false },
+    { planKey: "free", displayName: "Free", dailyCredits: 3, maxExamQuestions: 5, maxPresentationSlides: 5, maxCourses: 5, maxLibraryDocuments: 150, maxLibraryBytes: 10 * 1024 * 1024, maxActiveWorkflows: 3, assessmentMarkingStudioEnabled: false, courseAlignmentCheckerEnabled: false },
     { planKey: "pro", displayName: "Premium", dailyCredits: 20, maxExamQuestions: 50, maxPresentationSlides: 15, maxCourses: 25, maxLibraryDocuments: 1000, maxLibraryBytes: 50 * 1024 * 1024, maxActiveWorkflows: 25, assessmentMarkingStudioEnabled: true, courseAlignmentCheckerEnabled: true },
   ],
 };
@@ -102,7 +102,7 @@ export async function loadAccountUsage(userId: string): Promise<AccountUsage> {
   const plans: PlanSummary[] = (plansResult.data || []).filter((plan) => plan.plan_key === "free" || plan.plan_key === "pro").map((plan) => ({
     planKey: plan.plan_key as PlanKey,
     displayName: plan.plan_key === "pro" ? "Premium" : plan.display_name,
-    dailyCredits: Math.max(1, Math.min(100, Number(plan.daily_ai_credits) || 5)),
+    dailyCredits: Math.max(1, Math.min(100, Number(plan.daily_ai_credits) || 3)),
     maxExamQuestions: Math.max(1, Math.min(100, Number(plan.max_exam_questions) || 5)),
     maxPresentationSlides: Math.max(5, Math.min(30, Number(plan.max_presentation_slides) || 5)),
     maxCourses: Math.max(1, Math.min(500, Number(plan.max_courses) || 5)),
