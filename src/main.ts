@@ -5,7 +5,7 @@ import { createCourse, deleteDocument, getDashboardData, getProfile, listCourses
 import { generateAcademicWorkInBackground } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
-import { getOfflineDrafts, hydrateOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, clearOfflineDrafts, type OfflineDraft, type OfflineTaskPayload } from "./lib/offline";
+import { getOfflineDrafts, hydrateOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, clearOfflineDrafts, createOfflineDraftBackup, importOfflineDraftBackup, type OfflineDraft, type OfflineTaskPayload } from "./lib/offline";
 import { readWorkspaceSnapshot, saveWorkspaceSnapshot, clearWorkspaceSnapshots } from "./lib/cache";
 import { DEFAULT_ACCOUNT_USAGE, formatCreditCountdown, loadAccountUsage } from "./lib/usage";
 import { submitLecturerFeedback } from "./lib/feedback";
@@ -1043,9 +1043,10 @@ function positionSpecialistTour(): void {
 function createView() {
   if (createProToolsHub) return proToolsHubView();
   const query = new URLSearchParams(location.hash.split("?")[1] || "");
-  const maxQuestionCount = accountUsage.available ? accountUsage.maxExamQuestions : 5;
+  const hasResolvedPlan = accountUsage.available;
+  const maxQuestionCount = hasResolvedPlan ? accountUsage.maxExamQuestions : 100;
   const questionCountOptions = [3, 5, 10, 20, 30, 50, 75, 100];
-  const maxSlideCount = accountUsage.available ? accountUsage.maxPresentationSlides : 5;
+  const maxSlideCount = hasResolvedPlan ? accountUsage.maxPresentationSlides : 30;
   const hasProAccess = accountUsage.available && accountUsage.planKey === "pro";
   const slideCountOptions = [5, 8, 10, 15, 30];
   const defaultSlideCount = maxSlideCount >= 8 ? 8 : 5;
@@ -1081,12 +1082,12 @@ function createView() {
       <div class="create-main-card">
         ${workflowSourceText ? renderAcademicWorkflowProgress(chosen, workflowSourceTitle, { icon, escapeHtml }) : ""}
         ${!toolPreset && !proCourseWorkflowMode ? `
-        <button type="button" class="academic-automation-entry ${hasProAccess ? "is-unlocked" : "is-locked"}" data-action="${hasProAccess ? "open-pro-tools" : "view-plans"}" aria-label="${translateUiText("Academic Automation",uiLanguage)}">
+        <button type="button" class="academic-automation-entry ${!hasResolvedPlan ? "is-checking" : hasProAccess ? "is-unlocked" : "is-locked"}" data-action="${!hasResolvedPlan ? "" : hasProAccess ? "open-pro-tools" : "view-plans"}" ${!hasResolvedPlan ? "disabled aria-disabled=\"true\"" : ""} aria-label="${translateUiText("Academic Automation",uiLanguage)}">
           <span class="academic-automation-entry-icon">${icon(hasProAccess ? "sparkles" : "lock",17)}</span>
           <span class="academic-automation-entry-copy"><strong>${translateUiText("Academic Automation",uiLanguage)}</strong><small>${translateUiText("One integrated workspace for exams, marking, course alignment and teaching workflows.",uiLanguage)}</small></span>
-          <span class="academic-automation-entry-state">${hasProAccess ? translateUiText("Open workspace",uiLanguage) : translateUiText("Premium · Locked",uiLanguage)} ${icon("arrow-right",14)}</span>
+          <span class="academic-automation-entry-state">${!hasResolvedPlan ? translateUiText("Checking plan access…",uiLanguage) : hasProAccess ? translateUiText("Open workspace",uiLanguage) : translateUiText("Premium · Locked",uiLanguage)} ${icon("arrow-right",14)}</span>
         </button>` : toolPreset || proCourseWorkflowMode ? `<div class="create-specialist-switch"><button type="button" class="button button-secondary" data-action="clear-pro-tool">${icon("arrow-left",15)} ${translateUiText("Back to all Create tools", uiLanguage)}</button><button type="button" class="button button-secondary" data-action="specialist-tour-replay">${icon("info",15)} ${translateUiText("Replay guide",uiLanguage)}</button></div>` : ""}
-        <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add your topic and create a draft to review.</p></div>
+        <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK</span><h2>What are you working on?</h2><p>Choose a task and fill in the essentials.</p></div>
         <form id="generate-form" class="form-stack">
           ${toolPreset ? `<input type="hidden" name="toolKey" value="${toolPreset}"/><section class="pro-tool-intro"><span class="eyebrow">${translateUiText("PREMIUM SPECIALIST WORKSPACE", uiLanguage)}</span><h3>${toolTitle}</h3><p>${toolDescription}</p><span class="pro-tool-access-note">${icon("shield-check",14)} ${translateUiText("Premium account access is verified securely when the task starts.", uiLanguage)}</span></section>` : ""}
           ${workflowSourceText ? `<input type="hidden" name="sourceText" value="${escapeHtml(workflowSourceText)}"/>` : ""}
@@ -1103,27 +1104,31 @@ function createView() {
           <label class="field-label" for="topic">Topic or subject</label>
           <input id="topic" name="topic" class="form-control" required maxlength="250" value="${escapeHtml(workflowSourceTitle)}" placeholder="e.g. The Social Contract Theory" />
           <div class="field-row">
-            <div class="field-grow"><label class="field-label" for="preferredLanguage">Language of generated content</label>${aiLanguageSelect("preferredLanguage", "preferredLanguage", profile?.preferred_language || "en")}<span class="field-help" id="generation-language-help">English is included with every plan. Other AI generation languages are available with Premium.</span><div class="generation-language-upgrade" id="generation-language-upgrade" hidden role="status"><div class="generation-language-lock">${icon("lock",18)}</div><div><strong>Unlock multilingual AI generation</strong><p>Choose English on Free, or view Premium to unlock the other generation languages for lesson plans, lecture notes, assessments and every academic task.</p><button type="button" class="button button-secondary" data-action="view-plans">View Premium plans ${icon("arrow",14)}</button></div></div></div>
+            <div class="field-grow"><label class="field-label" for="preferredLanguage">Language</label>${aiLanguageSelect("preferredLanguage", "preferredLanguage", profile?.preferred_language || "en")}<span class="field-help" id="generation-language-help">English is available on every plan. Other languages require Premium.</span><div class="generation-language-upgrade" id="generation-language-upgrade" hidden role="status"><div class="generation-language-lock">${icon("lock",18)}</div><div><strong>Unlock multilingual AI generation</strong><p>Choose English on Free, or view Premium to unlock the other generation languages for lesson plans, lecture notes, assessments and every academic task.</p><button type="button" class="button button-secondary" data-action="view-plans">View Premium plans ${icon("arrow",14)}</button></div></div></div>
             <div class="field-grow"><label class="field-label" for="depth">Level of detail</label><select id="depth" name="depth" class="form-control"><option value="standard">Standard</option><option value="detailed">Detailed</option><option value="concise">Concise</option></select></div>
-            <div class="field-grow">${toolPreset ? '<input type="hidden" name="documentEdition" value="lecturer"/>' : ""}<label class="field-label" for="documentEdition">Document edition</label><select id="documentEdition" name="${toolPreset ? "documentEditionDisplay" : "documentEdition"}" class="form-control" ${toolPreset ? "disabled" : ""}><option value="student" ${toolPreset ? "" : "selected"}>Student Edition</option><option value="lecturer" ${toolPreset ? "selected" : ""}>Lecturer Edition</option></select><span class="field-help">${toolPreset ? translateUiText("Specialist reports are prepared for lecturer review.", uiLanguage) : "Student Edition keeps private lecturer notes and answer guidance out of student handouts. Lecturer Edition includes teaching guidance."}</span></div><div class="field-grow"><label class="field-label" for="targetAudience">Who is it for?</label><input id="targetAudience" name="targetAudience" class="form-control" placeholder="e.g. Year 2 students" /></div>
+            <div class="field-grow">${toolPreset ? '<input type="hidden" name="documentEdition" value="lecturer"/>' : ""}<label class="field-label" for="documentEdition">Document edition</label><select id="documentEdition" name="${toolPreset ? "documentEditionDisplay" : "documentEdition"}" class="form-control" ${toolPreset ? "disabled" : ""}><option value="student" ${toolPreset ? "" : "selected"}>Student Edition</option><option value="lecturer" ${toolPreset ? "selected" : ""}>Lecturer Edition</option></select><span class="field-help">${toolPreset ? translateUiText("Specialist reports are prepared for lecturer review.", uiLanguage) : "Student copy hides lecturer notes. Lecturer copy includes teaching guidance."}</span></div><div class="field-grow"><label class="field-label" for="targetAudience">Who is it for?</label><input id="targetAudience" name="targetAudience" class="form-control" placeholder="e.g. Year 2 students" /></div>
           </div>
           <div class="conditional-fields" id="exam-fields" ${chosen === "exam_questions" ? "" : "hidden"}>
             <div class="field-row">
-              <div class="field-grow"><label class="field-label" for="questionCount">Number of questions</label><select class="form-control" id="questionCount" name="questionCount">${questionCountOptions.map((count) => `<option value="${count}" ${count > maxQuestionCount ? "disabled" : ""} ${count === Math.min(5, maxQuestionCount) ? "selected" : ""}>${count > maxQuestionCount ? "🔒 " : ""}${translateUiText(`${count} questions`, uiLanguage)}${count > maxQuestionCount ? ` · Premium` : ""}</option>`).join("")}</select><span class="field-help">${translateUiText(`Your plan allows up to ${maxQuestionCount} questions per paper.`, uiLanguage)}</span></div>
-              <div class="field-grow"><label class="field-label" for="totalMarks">Total marks</label><input class="form-control" type="number" id="totalMarks" name="totalMarks" min="1" max="500" step="1" value="100" required/><span class="field-help">The assessment and marking guide will add up to this total.</span></div>
+              <div class="field-grow"><label class="field-label" for="questionCount">Number of questions</label><select class="form-control" id="questionCount" name="questionCount" ${!hasResolvedPlan ? "disabled" : ""}>${questionCountOptions.map((count) => `<option value="${count}" ${count > maxQuestionCount ? "disabled" : ""} ${count === Math.min(5, maxQuestionCount) ? "selected" : ""}>${count > maxQuestionCount ? "🔒 " : ""}${translateUiText(`${count} questions`, uiLanguage)}${count > maxQuestionCount ? ` · Premium` : ""}</option>`).join("")}</select><span class="field-help">${translateUiText(`${hasResolvedPlan ? `Your plan allows up to ${maxQuestionCount} questions per paper.` : "Checking your plan…"}`, uiLanguage)}</span></div>
+              <div class="field-grow"><label class="field-label" for="totalMarks">Total marks</label><input class="form-control" type="number" id="totalMarks" name="totalMarks" min="1" max="500" step="1" value="100" required/></div>
             </div>
-            <div class="field-row"><div class="field-grow"><label class="field-label" for="difficulty">Difficulty</label><select class="form-control" id="difficulty" name="difficulty"><option value="intermediate">Intermediate</option><option value="introductory">Introductory</option><option value="advanced">Advanced</option><option value="mixed">Mixed</option></select></div></div>
-            <label class="field-label" for="learningOutcomes">Course learning outcomes <span class="optional">Recommended</span></label>
-            <textarea class="form-control textarea" id="learningOutcomes" name="learningOutcomes" rows="3" maxlength="1600" placeholder="Enter one approved course learning outcome per line.\nExample: Analyse how public institutions shape policy decisions."></textarea>
-            <span class="field-help">LECTURENEX will map each question to the outcomes you provide. These are your course outcomes, not AI-invented institutional standards.</span>
-            <div class="field-row">
-              <div class="field-grow"><label class="field-label" for="bloomFocus">Cognitive focus</label><select class="form-control" id="bloomFocus" name="bloomFocus"><option value="balanced">Balanced across levels</option><option value="remember_understand">Remember and understand</option><option value="apply_analyse">Apply and analyse</option><option value="evaluate_create">Evaluate and create</option><option value="higher_order">Emphasise higher-order thinking</option></select></div>
-            </div>
-            <label class="field-label">Question formats</label><div class="choice-row"><label class="check-choice"><input type="checkbox" name="questionTypes" value="essay" checked> Essay</label><label class="check-choice"><input type="checkbox" name="questionTypes" value="short_answer" checked> Short answer</label><label class="check-choice"><input type="checkbox" name="questionTypes" value="multiple_choice"> Multiple choice</label></div>
+            <details class="create-advanced-options">
+              <summary>${translateUiText("More options",uiLanguage)} <span>${translateUiText("Optional",uiLanguage)}</span></summary>
+              <div class="create-advanced-options-body">
+                <div class="field-row"><div class="field-grow"><label class="field-label" for="difficulty">Difficulty</label><select class="form-control" id="difficulty" name="difficulty"><option value="intermediate">Intermediate</option><option value="introductory">Introductory</option><option value="advanced">Advanced</option><option value="mixed">Mixed</option></select></div></div>
+                <label class="field-label" for="learningOutcomes">Course learning outcomes <span class="optional">Optional</span></label>
+                <textarea class="form-control textarea" id="learningOutcomes" name="learningOutcomes" rows="2" maxlength="1600" placeholder="Add approved course outcomes, one per line."></textarea>
+                <div class="field-row">
+                  <div class="field-grow"><label class="field-label" for="bloomFocus">Cognitive focus</label><select class="form-control" id="bloomFocus" name="bloomFocus"><option value="balanced">Balanced</option><option value="remember_understand">Remember and understand</option><option value="apply_analyse">Apply and analyse</option><option value="evaluate_create">Evaluate and create</option><option value="higher_order">Higher-order thinking</option></select></div>
+                </div>
+                <label class="field-label">Question formats</label><div class="choice-row"><label class="check-choice"><input type="checkbox" name="questionTypes" value="essay" checked> Essay</label><label class="check-choice"><input type="checkbox" name="questionTypes" value="short_answer" checked> Short answer</label><label class="check-choice"><input type="checkbox" name="questionTypes" value="multiple_choice"> Multiple choice</label></div>
+              </div>
+            </details>
           </div>
           <div class="conditional-fields" id="lesson-fields" ${chosen === "lesson_plan" ? "" : "hidden"}><label class="field-label" for="durationMinutes">Lesson duration</label><select class="form-control" id="durationMinutes" name="durationMinutes"><option value="45">45 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option><option value="120">2 hours</option></select></div>
           <div class="conditional-fields" id="research-fields" ${chosen === "research_summary" ? "" : "hidden"}><label class="field-label" for="sourceText">Research text to analyse</label><textarea class="form-control textarea" id="sourceText" name="sourceText" rows="6" placeholder="Paste an abstract, article excerpt or research notes here. Use material you are permitted to share."></textarea><span class="field-help">At least 100 characters. LECTURENEX analyses what you provide; it does not invent citations.</span></div>
-          <div class="conditional-fields" id="presentation-fields" ${chosen === "presentation_deck" ? "" : "hidden"}><div class="field-row"><div class="field-grow"><label class="field-label" for="slideCount">Number of slides</label><select class="form-control" id="slideCount" name="slideCount">${slideCountOptions.map((count) => `<option value="${count}" ${count > maxSlideCount ? "disabled" : ""} ${count === defaultSlideCount ? "selected" : ""}>${count > maxSlideCount ? "🔒 " : ""}${translateUiText(`${count} slides`, uiLanguage)}${count > maxSlideCount ? ` · Premium` : ""}</option>`).join("")}</select><span class="field-help">${translateUiText(`Your current plan allows up to ${maxSlideCount} slides. 🔒 marks options on a higher plan.`, uiLanguage)}</span></div><div class="field-grow"><label class="field-label" for="presentationStyle">Presentation style</label><select class="form-control" id="presentationStyle" name="presentationStyle"><option value="classic">University professional</option><option value="minimal">Minimal and clean</option><option value="vibrant">Visual and engaging</option></select></div></div><p class="field-help">Each slide includes lecturer-facing presenter notes in the editable PowerPoint. Your institution and lecturer details are added from your academic profile.</p></div>
+          <div class="conditional-fields" id="presentation-fields" ${chosen === "presentation_deck" ? "" : "hidden"}><div class="field-row"><div class="field-grow"><label class="field-label" for="slideCount">Number of slides</label><select class="form-control" id="slideCount" name="slideCount" ${!hasResolvedPlan ? "disabled" : ""}>${slideCountOptions.map((count) => `<option value="${count}" ${count > maxSlideCount ? "disabled" : ""} ${count === defaultSlideCount ? "selected" : ""}>${count > maxSlideCount ? "🔒 " : ""}${translateUiText(`${count} slides`, uiLanguage)}${count > maxSlideCount ? ` · Premium` : ""}</option>`).join("")}</select><span class="field-help">${translateUiText(`${hasResolvedPlan ? `Your current plan allows up to ${maxSlideCount} slides. 🔒 marks options on a higher plan.` : "Checking your plan…"}`, uiLanguage)}</span></div><div class="field-grow"><label class="field-label" for="presentationStyle">Presentation style</label><select class="form-control" id="presentationStyle" name="presentationStyle"><option value="classic">University professional</option><option value="minimal">Minimal and clean</option><option value="vibrant">Visual and engaging</option></select></div></div><p class="field-help">Each slide includes lecturer-facing presenter notes in the editable PowerPoint. Your institution and lecturer details are added from your academic profile.</p></div>
           ${toolPreset === "assessment_marking_studio" ? `
           <section class="studio-input-stack" aria-labelledby="studio-assessment-inputs">
             <div class="studio-input-heading"><span class="eyebrow">${translateUiText("ASSESSMENT REVIEW INPUTS", uiLanguage)}</span><h3 id="studio-assessment-inputs">${translateUiText("Prepare a marking review", uiLanguage)}</h3><p>${translateUiText("Provide the official question, the lecturer-approved rubric and the student's work. The report will keep the three sources distinct.", uiLanguage)}</p></div>
@@ -1147,8 +1152,8 @@ function createView() {
             <textarea id="studioCourseAssessment" name="studioCourseAssessment" class="form-control textarea" rows="4" maxlength="3000" required placeholder="${translateUiText("List assignments, tests, projects, examinations and their mark or percentage weighting.", uiLanguage)}"></textarea>
             <input type="hidden" name="extraContext" value=""/>
           </section>` : `
-          <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
-          <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>`}
+          <label class="field-label" for="extraContext">Extra instructions <span class="optional">Optional</span></label>
+          <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="2" maxlength="2500" placeholder="Add any special instructions..."></textarea>`}
           <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} ${toolPreset === "assessment_marking_studio" ? translateUiText("Student submissions are excluded from offline drafts; reports are saved privately.", uiLanguage) : toolPreset === "course_alignment_checker" ? translateUiText("Course source materials are excluded from offline drafts; reports are saved privately.", uiLanguage) : translateUiText("Completed work is saved to your private library.", uiLanguage)}</span><div class="generate-actions">${toolPreset ? "" : `<button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save task offline</button>`}<button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
 
         </form>
@@ -1237,32 +1242,32 @@ function offlineView() {
   const visibleOfflineDrafts = offlineDrafts.slice(offlineDraftPage * OFFLINE_DRAFT_PAGE_SIZE, (offlineDraftPage + 1) * OFFLINE_DRAFT_PAGE_SIZE);
   return `
     <section class="page-intro-row">
-      <div><span class="eyebrow">PRIVATE · THIS DEVICE ONLY</span><h2>Your offline space</h2><p>A private place for unfinished AI task forms and quick teaching notes you want to continue later.</p></div>
-      <div class="offline-page-actions"><span class="offline-status-pill">${navigator.onLine ? translateUiText("Online",uiLanguage) : translateUiText("Offline",uiLanguage)} · ${translateUiText("Saved on this device",uiLanguage)}</span></div>
+      <div><span class="eyebrow">SAVED ON THIS DEVICE</span><h2>Offline drafts</h2><p>Resume unfinished tasks or keep quick notes here.</p></div>
+      <div class="offline-page-actions"><span class="offline-status-pill">${navigator.onLine ? translateUiText("Online",uiLanguage) : translateUiText("Offline",uiLanguage)} · ${translateUiText("Saved on this device",uiLanguage)}</span><div class="offline-backup-actions"><button type="button" class="button button-secondary small" data-action="export-offline-drafts">${icon("download",14)} ${translateUiText("Export drafts",uiLanguage)}</button><button type="button" class="button button-secondary small" data-action="import-offline-drafts">${icon("upload",14)} ${translateUiText("Import drafts",uiLanguage)}</button><input id="offline-draft-import-file" type="file" accept="application/json,.json" hidden aria-label="Import offline draft backup"/></div></div>
     </section>
-    <div class="offline-purpose-grid"><article class="offline-purpose-card"><strong>Automatic task recovery</strong><p>Task settings are backed up on this device before AI generation. If your connection drops, resume them here when you are online. Pasted source text is not included.</p></article><article class="offline-purpose-card"><strong>Keep quick notes</strong><p>Capture ideas and reminders privately. They do not automatically sync to My Library.</p></article><article class="offline-purpose-card"><strong>My Library is different</strong><p>Completed documents are saved to your account. Previously synced Library items can be read offline; cloud edits need internet.</p></article></div><div class="offline-info"><span>${icon("shield-check", 17)}</span><div><strong>Private local storage</strong><p>Drafts stay in this browser and are not sent to AI. This storage is not encrypted by LECTURENEX. Avoid confidential student records or unpublished examinations. Signing out clears local drafts.</p></div></div>
+    <div class="offline-info offline-recovery-info"><span>${icon("shield-check",17)}</span><div><strong>${translateUiText("Private local storage",uiLanguage)}</strong><p>${translateUiText("Stored only in this browser; not encrypted or sent to AI. Do not save student records or confidential exams here. Export a backup before signing out.",uiLanguage)}</p></div></div>
     <section class="offline-editor-card">
       <div class="section-heading"><div><span class="eyebrow">QUICK NOTES</span><h2>Capture an idea</h2></div></div>
       <form id="offline-note-form" class="form-stack">
         ${offlineDraftsClearing ? `<p class="field-help offline-storage-wait">${translateUiText("Preparing your private offline space…", uiLanguage)}</p>` : ""}
         <label class="floating-field"><input name="title" type="text" maxlength="160" placeholder=" " required ${offlineDraftsClearing ? "disabled" : ""} /><span>Note title</span></label>
         <label class="floating-field floating-textarea"><textarea name="content" rows="5" maxlength="12000" placeholder=" " required ${offlineDraftsClearing ? "disabled" : ""}></textarea><span>Write your idea, teaching reminder or plan…</span></label>
-        <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Stays on this device</span><button class="button button-primary" type="submit" ${offlineDraftsClearing ? "disabled" : ""}>${icon("save", 16)} Save offline note</button></div>
+        <div class="generate-footer"><span class="privacy-inline">${icon("lock",15)} Stays on this device</span><button class="button button-primary" type="submit" ${offlineDraftsClearing ? "disabled" : ""}>${icon("save",16)} Save offline note</button></div>
       </form>
     </section>
     <section class="section-block">
-      <div class="section-heading"><div><span class="eyebrow">YOUR LOCAL WORK</span><h2>Saved for later</h2><p class="field-help">These items are not in My Library until you create and save a cloud document.</p></div><span class="result-count">${offlineDrafts.length} saved</span></div>
+      <div class="section-heading"><div><span class="eyebrow">YOUR DRAFTS</span><h2>Saved for later</h2><p class="field-help">${translateUiText("Task settings only. Completed documents are in My Library.",uiLanguage)}</p></div><span class="result-count">${offlineDrafts.length} saved</span></div>
       ${offlineDrafts.length ? `<div class="offline-draft-list">${visibleOfflineDrafts.map((draft) => `
         <article class="offline-draft-card">
-          <div class="offline-draft-icon">${icon(draft.kind === "task" ? "sparkles" : "file", 19)}</div>
-          <div class="offline-draft-main"><strong>${escapeHtml(draft.title)}</strong><small>${draft.kind === "task" ? "Unsent academic task" : "Personal note"} · ${dateLabel(draft.savedAt)}</small><p>${escapeHtml(draft.content.slice(0, 150))}${draft.content.length > 150 ? "…" : ""}</p></div>
+          <div class="offline-draft-icon">${icon(draft.kind === "task" ? "sparkles" : "file",19)}</div>
+          <div class="offline-draft-main"><strong>${escapeHtml(draft.title)}</strong><small>${draft.kind === "task" ? "Unsent academic task" : "Personal note"} · ${dateLabel(draft.savedAt)}</small><p>${escapeHtml(draft.content.slice(0,150))}${draft.content.length > 150 ? "…" : ""}</p></div>
           <div class="offline-draft-actions">
             ${draft.kind === "task" && draft.taskPayload ? `<button type="button" class="button button-secondary small" data-action="resume-offline-task" data-id="${draft.id}">Resume task</button>` : ""}
-            <button type="button" class="icon-button small" data-action="download-offline" data-id="${draft.id}" title="Download note">${icon("download", 16)}</button>
-            <button type="button" class="icon-button small" data-action="delete-offline" data-id="${draft.id}" title="Delete note">${icon("close", 16)}</button>
+            <button type="button" class="icon-button small" data-action="download-offline" data-id="${draft.id}" title="Download saved item" aria-label="Download ${escapeHtml(draft.title)}">${icon("download",16)}</button>
+            <button type="button" class="icon-button small" data-action="delete-offline" data-id="${draft.id}" title="Delete saved item" aria-label="Delete ${escapeHtml(draft.title)}">${icon("close",16)}</button>
           </div>
-        </article>`).join("")}</div>` : emptyState("file", "Nothing saved offline yet", "Use the note box above to keep ideas on this device. You can download them later.", undefined)}
-      ${offlineDrafts.length > OFFLINE_DRAFT_PAGE_SIZE ? `<nav class="library-pagination" aria-label="Offline draft pages"><span>${translateUiText("Page", uiLanguage)} ${offlineDraftPage + 1} ${translateUiText("of", uiLanguage)} ${offlinePages}</span><div><button class="button button-secondary" type="button" data-action="offline-page-prev" ${offlineDraftPage <= 0 ? "disabled" : ""}>Previous</button><button class="button button-secondary" type="button" data-action="offline-page-next" ${offlineDraftPage + 1 >= offlinePages ? "disabled" : ""}>Next</button></div></nav>` : ""}
+        </article>`).join("")}</div>` : emptyState("file","Nothing saved offline yet","Use the note box above to keep ideas on this device. You can download them later.",undefined)}
+      ${offlineDrafts.length > OFFLINE_DRAFT_PAGE_SIZE ? `<nav class="library-pagination" aria-label="Offline draft pages"><span>${translateUiText("Page",uiLanguage)} ${offlineDraftPage+1} ${translateUiText("of",uiLanguage)} ${offlinePages}</span><div><button class="button button-secondary" type="button" data-action="offline-page-prev" ${offlineDraftPage<=0?"disabled":""}>Previous</button><button class="button button-secondary" type="button" data-action="offline-page-next" ${offlineDraftPage+1>=offlinePages?"disabled":""}>Next</button></div></nav>` : ""}
     </section>`;
 }
 
@@ -4058,6 +4063,24 @@ app.addEventListener("click", async (event) => {
     } catch {
       setNotice("This browser could not save the offline task. Check available device storage.", "error");
     }
+  } else if (action === "export-offline-drafts") {
+    try {
+      const backup = await createOfflineDraftBackup();
+      const file = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `lecturenex-offline-drafts-${new Date().toISOString().slice(0,10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice("Your offline drafts backup has been downloaded. Keep the file somewhere private.", "success");
+    } catch (error) {
+      setNotice(friendlyError(error), "error");
+    }
+  } else if (action === "import-offline-drafts") {
+    document.querySelector<HTMLInputElement>("#offline-draft-import-file")?.click();
   } else if (action === "resume-offline-task") {
     const draft = getOfflineDrafts().find((item) => item.id === button.dataset.id);
     if (!draft?.taskPayload) {
@@ -4855,6 +4878,23 @@ app.addEventListener("submit", async (event) => {
 // Handle change events at document level so hidden file inputs outside the app root still import reliably.
 document.addEventListener("change", async (event) => {
   const target = event.target as HTMLInputElement | HTMLSelectElement;
+  if (target.id === "offline-draft-import-file" && target instanceof HTMLInputElement) {
+    const file = target.files?.[0];
+    if (!file) return;
+    try {
+      if (file.size > 2 * 1024 * 1024) throw new Error("This backup is larger than the 2 MB import limit.");
+      const backup: unknown = JSON.parse(await file.text());
+      const imported = await importOfflineDraftBackup(backup);
+      offlineDrafts = getOfflineDrafts();
+      offlineDraftPage = 0;
+      setNotice(`${imported} offline drafts imported and merged with this device's saved work.`, "success");
+    } catch (error) {
+      setNotice(friendlyError(error), "error");
+    } finally {
+      target.value = "";
+    }
+    return;
+  }
   if (["auth-ui-language", "onboarding-ui-language", "settings-ui-language", "topbar-ui-language"].includes(target.id)) {
     const selected = target.value as UiLanguage;
     if (!UI_LANGUAGES.some((item) => item.value === selected) || !isUiLanguageAvailable(selected)) {

@@ -95,7 +95,9 @@ function openDatabase(): Promise<IDBDatabase> {
   if (typeof indexedDB === "undefined") return Promise.reject(new Error("IndexedDB is not available."));
   databasePromise = new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
+    let timedOut = false;
     const timeout = window.setTimeout(() => {
+      timedOut = true;
       databasePromise = null;
       reject(new Error("Offline storage is taking too long. The device-only backup will be used where available."));
     }, INDEXED_DB_OPERATION_TIMEOUT_MS);
@@ -104,7 +106,11 @@ function openDatabase(): Promise<IDBDatabase> {
         request.result.createObjectStore(STORE_NAME, { keyPath: "id" });
       }
     };
-    request.onsuccess = () => { window.clearTimeout(timeout); resolve(request.result); };
+    request.onsuccess = () => {
+      window.clearTimeout(timeout);
+      if (timedOut) { request.result.close(); return; }
+      resolve(request.result);
+    };
     request.onerror = () => { window.clearTimeout(timeout); reject(request.error || new Error("Could not open offline storage.")); };
     request.onblocked = () => { window.clearTimeout(timeout); reject(new Error("Offline storage is busy in another tab.")); };
   }).catch((error) => {
@@ -286,6 +292,25 @@ export async function clearOfflineDrafts(): Promise<void> {
     indexedSaved = true;
   } catch { /* localStorage fallback */ }
   if (!localSaved && !indexedSaved) throw new Error("This browser could not clear offline drafts.");
+}
+
+/**
+ * Create a portable backup of local drafts. The returned object is intended
+ * for an explicit user-initiated download and is never uploaded automatically.
+ */
+export async function createOfflineDraftBackup(): Promise<{
+  product: "LECTURENEX";
+  schemaVersion: 1;
+  exportedAt: string;
+  drafts: OfflineDraft[];
+}> {
+  await hydrateOfflineDrafts();
+  return {
+    product: "LECTURENEX",
+    schemaVersion: 1,
+    exportedAt: new Date().toISOString(),
+    drafts: getOfflineDrafts(),
+  };
 }
 
 /**

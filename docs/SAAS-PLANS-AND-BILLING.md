@@ -6,25 +6,22 @@ All limits are account-level entitlements loaded from `public.lecturnex_plan_cat
 
 | Allowance | Free | Pro |
 |---|---:|---:|---:|
-| Successful AI generations in a rolling 24-hour window | 5 | 20 |
-| Questions in one exam generation | 5 | 50 |
-| Slides in one presentation | 5 | 15 |
-| Courses | 5 | 25 |
-| Saved library documents at one time | 150 | 1,000 |
-| Saved text and structured-content capacity | 10 MB | 50 MB |
-| Active workflows | 3 | 25 |
+| Successful AI generations in a rolling 24-hour window | 3 | 15 |
+| Questions in one exam generation | 5 | 100 |
+| Slides in one presentation | 5 | 30 |
+| Courses | 5 | 100 |
+| Saved library documents at one time | 150 | 3,000 |
+| Saved text and structured-content capacity | 10 MB | 100 MB |
+| Active workflows | 3 | 100 |
 | Application interface languages | All six supported UI languages | All six supported UI languages |
 | AI generation languages | English for every generation task | All currently supported generation languages |
 
 
-## Pro specialist tools
+## Pro Academic Automation
 
-Pro includes two specialist workflows, enforced by the server-side plan catalogue rather than by interface visibility alone:
+Pro unlocks one integrated Academic Automation workspace. Assessment marking, course alignment, course-to-class workflows, examination production, teaching-material preparation, research-to-teaching and academic reporting are capabilities inside that shared workspace, not separate Premium products or independently locked pages. All Pro-supported question-count options through 100 and presentation sizes through 30 slides are available without additional Pro-only locks. The lecturer reviews and approves consequential academic outputs, especially final marks and student-facing materials.
 
-- **Assessment Marking Studio:** evaluates a supplied student submission against the lecturer's supplied assessment brief and rubric, provides criterion-level provisional marks, evidence-based rationale, and constructive feedback. The lecturer reviews and confirms every final mark.
-- **Course Alignment Checker:** maps supplied course learning outcomes to topics, teaching activities and assessment methods, identifies evidenced gaps or weak alignment, and suggests proportionate improvements. It does not claim accreditation compliance unless the relevant framework is supplied.
-
-Both tools use the existing background AI generation and private document library. They do not introduce a separate AI provider or an unlimited generation allowance; each completed task uses the account's normal AI credit.
+Every completed AI task uses the account's normal AI credit; Pro is a bounded 15-successful-generation rolling 24-hour allowance, not unlimited access.
 
 ## Proposed Pro pricing schedule
 
@@ -50,7 +47,7 @@ The annual interval is supported by the billing foundation alongside month, quar
 
 ## Commercial status
 
-Free access is active. Pro are configured as entitlement tiers, but checkout, prices, recurring billing, refunds, cancellation and automatic renewals are not live. The product must not display a purchase action or claim that a payment has been taken until a payment provider and exact prices are selected and verified.
+Free access is active. Pro is configured as an entitlement tier, but checkout, recurring billing, refunds, cancellation and automatic renewals are not live. Proposed billing periods are for transparent review only. The product must keep proposed billing periods visible to both Free and current Pro subscribers, but must not imply that a purchase or renewal is active until a payment provider and exact prices are selected and verified.
 
 ## Billing architecture
 

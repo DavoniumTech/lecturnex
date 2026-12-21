@@ -34,7 +34,7 @@ The guard path has been changed:
 
 - The Edge Function verifies the user's Supabase JWT before using the service-role client.
 - It passes the user ID taken from that verified JWT—not a client-supplied user ID—to the server-only RPC wrappers.
-- The new wrappers reject requests unless the database JWT role is `service_role`.
+- The new wrappers are callable only through explicit `EXECUTE` grants to `service_role`; `anon`, `authenticated` and `PUBLIC` are revoked. The wrappers do not rely on PostgREST exposing a JWT role claim as `service_role`.
 - The old public RPC wrappers were removed.
 - Authenticated and anonymous roles no longer have EXECUTE on the underlying private reservation, device-binding or finalisation functions.
 - The service role retains the required function access.
@@ -53,7 +53,7 @@ The live plan catalogue currently specifies:
 
 Additional AI request limits in the Edge Function include a 64 KB request-body ceiling, a two-request rolling 60-second limit, and a 6,500-token maximum completion. Successful requests record input/output token usage and estimated provider cost. Failed reservations are released.
 
-The specialist tools reuse the existing academic generation and document-saving pipeline; they do not introduce a separate model service or a new scheduled worker.
+Academic Automation reuses the existing academic generation and document-saving pipeline; assessment marking, course alignment and course-to-class workflows are integrated capabilities, not separate paid product tiers. It does not introduce a separate model service or a new scheduled worker.
 
 ## 4. Database and storage baseline
 
@@ -83,6 +83,6 @@ The billing schema is a foundation only. All eight Pro price-catalog entries (fo
 - Continue recording provider, model, token counts and estimated cost for successful generations.
 - Before user growth makes it material, replace the notification scheduler's broad `limit(10000)` reads with bounded pagination or database-side aggregation.
 - Review Supabase usage, Edge Function invocations, AI provider usage and database size before raising plan allowances.
-- Test backup restoration, not only backup creation, before public launch.
+- Exercise the explicit offline JSON backup export and validated local import in browser tests; keep backup files under the lecturer control and never upload them automatically.
 
 **Launch rule:** Do not enable payment checkout until provider configuration, signed webhook verification, idempotent subscription reconciliation, entitlement updates and refund/cancellation handling have been tested end to end.
