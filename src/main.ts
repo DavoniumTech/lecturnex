@@ -1013,7 +1013,7 @@ function positionSpecialistTour(): void {
   if (!card) return;
   const selector = card.dataset.tourTarget;
   const target = selector ? app?.querySelector<HTMLElement>(selector) : null;
-  if (target) target.classList.add("specialist-tour-target");
+  if (target) { target.classList.add("specialist-tour-target"); target.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
 }
 
 function createView() {
