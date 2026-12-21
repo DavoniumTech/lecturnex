@@ -1872,6 +1872,7 @@ test("Pro specialist studios are launched from Create and completion uses a toas
   expect(application).toContain('completedToolKey === "assessment_marking_studio"');
   expect(application).toContain('completedToolKey === "course_alignment_checker"');
   expect(application).toContain('notice = workflowPersistenceWarning || specialistToast');
+  expect(application).toContain('generatedResultVisible = page === "create" && !completedToolKey;');
   expect(application).toContain('aria-live=');
   expect(planPage).not.toContain('data-action="launch-pro-tool"');
   expect(styles).toContain(".create-specialist-studios");
