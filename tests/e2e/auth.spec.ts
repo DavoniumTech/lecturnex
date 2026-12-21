@@ -1879,3 +1879,46 @@ test("Pro specialist studios are launched from Create and completion uses a toas
   expect(styles).toContain("@media(max-width:680px){.create-specialist-studios");
   expect(translations).toContain("proStudioCreateTranslations");
 });
+
+test("Pro pricing expands only after selecting Pro and My Plan shows entitlement dates", () => {
+  const plans = readFileSync("src/pages/usage.ts", "utf8");
+  const usage = readFileSync("src/lib/usage.ts", "utf8");
+  const application = readFileSync("src/main.ts", "utf8");
+  expect(plans).toContain('data-action="usage-select-plan" data-plan="pro"');
+  expect(plans).toContain('billingExpanded ? billingSchedule(icon,language,selectedBillingInterval)');
+  expect(plans).toContain('data-action="select-billing-period"');
+  expect(plans).toContain('data-interval="${option.key}"');
+  expect(plans).toContain('formatEntitlementDate(accountUsage.planEndsAt)');
+  expect(plans).not.toContain('t("₦6,000 / month · US$7 / month. Checkout is not active yet.")');
+  expect(usage).toContain('select("plan_key,status,starts_at,ends_at")');
+  expect(usage).toContain('planEndsAt: entitlement?.ends_at || null');
+  expect(application).toContain('billingOptionsExpanded = true');
+  expect(application).toContain('selectedBillingInterval = interval');
+  expect(application).toContain('Your Pro billing period is selected.');
+});
+
+test("Free-plan upgrade reminder is local, dismissible, two-day spaced and auto-hides", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const styles = readFileSync("src/styles.css", "utf8");
+  expect(application).toContain('lecturenex:pro-upgrade-nudge-v1:${userId}');
+  expect(application).toContain('48 * 60 * 60 * 1000');
+  expect(application).toContain('}, 15000)');
+  expect(application).toContain('data-action="dismiss-pro-nudge"');
+  expect(application).toContain('data-action="upgrade-pro-nudge"');
+  expect(application).toContain('page === "home" ? proUpgradeNudgeMarkup()');
+  expect(styles).toContain(".pro-upgrade-nudge{");
+  expect(styles).toContain("@keyframes pro-nudge-gradient");
+  expect(styles).toContain("@media(prefers-reduced-motion:reduce)");
+});
+
+test("Pro guided course-to-class workflow reuses the existing sequential course pipeline", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const planPage = readFileSync("src/pages/usage.ts", "utf8");
+  expect(application).toContain('data-action="start-pro-course-workflow"');
+  expect(application).toContain('createTaskPreset = "course_outline"');
+  expect(application).toContain('course_outline:{task:"lesson_plan"');
+  expect(application).toContain('lesson_plan:{task:"lecture_notes"');
+  expect(application).toContain('lecture_notes:{task:"exam_questions"');
+  expect(application).toContain('exam_questions:{task:"marking_guide"');
+  expect(planPage).toContain('Guided course-to-class workflow');
+});
