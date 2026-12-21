@@ -110,11 +110,11 @@ test("first-visit guidance and invitations are respectful, replayable and do not
   expect(application).toContain("}, 10000);");
   expect(application).toContain("}, 10000);");
   expect(application).toContain("tour-step-top-right");
-  expect(application).toContain("tour-step-bottom-left");
+  expect(application).toContain("tour-step-bottom-right");
   expect(application).toContain("tour-step-center");
   expect(application).toContain("if (!currentUser || page !== \"home\") return \"\";");
   expect(application).toContain("Continue to workspace");
-  expect(application).toContain("Work with confidence offline");
+  expect(application).toContain("Find your work");
   expect(styles).toContain("grid-template-columns:repeat(2,minmax(0,1fr))");
   expect(styles).toContain("welcomeCountdown");
   expect(styles).toContain(".first-visit-welcome::after{animation:none}");
@@ -1278,22 +1278,22 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
 
 
 
-test("new installs default to light mode regardless of device colour scheme", async ({ browser }) => {
+test("new installs follow the system colour scheme until the user chooses a theme", async ({ browser }) => {
   const context = await browser.newContext({ colorScheme: "dark" });
   const page = await context.newPage();
   await page.addInitScript(() => {
     localStorage.removeItem("lecturnex-theme");
-    localStorage.removeItem("lecturnex-theme-user-choice");
+    localStorage.removeItem("lecturnex-theme-user-choice-v1");
     localStorage.setItem("lecturnex-launch-seen", "1");
     localStorage.setItem("lecturnex-cookie-consent-v1", JSON.stringify({ necessary: true, analytics: false, savedAt: new Date().toISOString() }));
   });
   await page.goto("http://127.0.0.1:4173/");
-  await expect(page.locator("html")).toHaveAttribute("data-theme-mode", "light");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator("html")).toHaveAttribute("data-theme-mode", "system");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.emulateMedia({ colorScheme: "light" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await context.close();
 });
 
@@ -1386,7 +1386,11 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await page.locator('[data-action="dismiss-welcome"]').click();
   await expect(page.locator(".first-visit-welcome")).toHaveCount(0);
   await expect(page.locator(".context-help-card")).toBeVisible();
-  await page.locator('[data-action="dismiss-context-help"]').click();
+  await page.locator('[data-action="next-context-help"]').click();
+  await expect(page.locator(".context-help-card")).toContainText("Create teaching materials");
+  await page.locator('[data-action="next-context-help"]').click();
+  await expect(page.locator(".context-help-card")).toContainText("Find your work");
+  await page.locator('[data-action="next-context-help"]').click();
   await expect(page.locator(".context-help-card")).toHaveCount(0);
   await page.locator('[data-page="settings"]:visible').first().click();
   await expect(page.locator(".settings-guidance-card")).toBeVisible();
@@ -1920,6 +1924,9 @@ test("Pro specialist studios are launched from Create and completion uses a toas
   expect(application).toContain('aria-live=');
   expect(planPage).not.toContain('data-action="launch-pro-tool"');
   expect(styles).toContain(".create-pro-tools-entry");
+  expect(styles).toContain(".export-format-option{position:relative;z-index:2;min-height:64px");
+  expect(styles).toContain("bottom:calc(164px + env(safe-area-inset-bottom))");
+  expect(application.indexOf('class="create-pro-tools-entry create-pro-tools-entry-free"')).toBeLessThan(application.indexOf('<div class="create-heading">'));
   expect(styles).toContain(".pro-tools-hub-card");
   expect(styles).toContain(".specialist-tour-card");
   expect(styles).toContain("@media(max-width:680px){\n .create-pro-tools-entry");
@@ -2016,7 +2023,7 @@ test("Create shows one Pro tools entry and removes repetitive allowance notices"
   const application = readFileSync("src/main.ts", "utf8");
   const styles = readFileSync("src/styles.css", "utf8");
   expect(application).toContain('function proToolsHubView()');
-  expect(application).toContain('class="create-pro-tools-entry"');
+  expect(application).toContain('class="create-pro-tools-entry create-pro-tools-entry-free"');
   expect(application).toContain('data-action="open-pro-tools"');
   expect(application).toContain('translateUiText("Course-to-Class Workflow",uiLanguage)');
   expect(application).not.toContain('Your ${accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to');
@@ -2035,4 +2042,18 @@ test("Selecting Pro opens its own compact billing page and Free/Pro comparison s
   expect(plans).toContain('data-action="usage-back-to-plans"');
   expect(application).toContain('action === "usage-back-to-plans"');
   expect(styles).toContain(".usage-page .usage-billing-grid{grid-template-columns:repeat(2,minmax(0,1fr))");
+});
+
+
+test("feedback cards stay centred and export choices remain touch-operable", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const styles = readFileSync("src/styles.css", "utf8");
+  expect(application).toContain('data-action="export-slides"');
+  expect(application).toContain('data-action="export-pdf"');
+  expect(application).toContain('action === "export-slides" && exportTarget');
+  expect(application).toContain('action === "export-pdf" && exportTarget');
+  expect(styles).toContain("width:min(560px,calc(100vw - 36px)) !important");
+  expect(styles).toContain("min-height:92px !important");
+  expect(styles).toContain("transform:translate(-50%,-50%) !important");
+  expect(styles).toContain("touch-action:manipulation !important");
 });
