@@ -924,7 +924,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
       return reply({ success: false, error: "We could not verify your account allowance. Please try again.", code: "plan_lookup_unavailable" }, 503);
     }
     const entitlementActive = entitlement?.status === "active" && (!entitlement?.ends_at || new Date(entitlement.ends_at).getTime() > Date.now());
-    const planKey = entitlementActive ? (cleanText(entitlement?.plan_key, 30) || "free") : "free";
+    const requestedPlanKey = entitlementActive ? (cleanText(entitlement?.plan_key, 30) || "free") : "free";
+    const planKey = requestedPlanKey === "extended_pro" ? "pro" : requestedPlanKey;
     const { data: plan, error: planError } = await db
       .from("lecturnex_plan_catalog")
       .select("daily_ai_credits,max_exam_questions,max_presentation_slides,max_courses,max_library_documents,max_library_bytes,assessment_marking_studio_enabled,course_alignment_checker_enabled")
