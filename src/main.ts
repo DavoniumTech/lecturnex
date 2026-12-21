@@ -3493,13 +3493,13 @@ app.addEventListener("click", async (event) => {
     createProToolsHub = false; render(); return;
   } else if (action === "start-pro-course-workflow") {
     createProToolsHub = false;
-    proCourseWorkflowMode = true;
     if (!accountUsage.available || accountUsage.planKey !== "pro") {
       page = "usage"; usageSection = "plans"; billingOptionsExpanded = true;
       writeNavigationHistory("push"); render();
       setNotice(translateUiText("Unlock Pro to start the guided course-to-class workflow.", uiLanguage), "info");
       return;
     }
+    proCourseWorkflowMode = true;
     createToolPreset = null;
     createTaskPreset = "course_outline";
     createCoursePresetId = null;
