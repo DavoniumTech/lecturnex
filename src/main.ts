@@ -68,6 +68,7 @@ let editingCourseId: string | null = null;
 let createTaskPreset: string | null = null;
 let createToolPreset: "assessment_marking_studio" | "course_alignment_checker" | null = null;
 let createCoursePresetId: string | null = null;
+let createProToolsHub = false;
 let settingsSection: SettingsSection = "overview";
 let legalReturnPage: Page = "settings";
 let offlineAccess = false;
@@ -960,6 +961,7 @@ const taskOptions: Array<{ value: string; label: string; description: string }> 
 ];
 
 function createView() {
+  if (createProToolsHub) return proToolsHubView();
   const query = new URLSearchParams(location.hash.split("?")[1] || "");
   const maxQuestionCount = accountUsage.available ? accountUsage.maxExamQuestions : 5;
   const questionCountOptions = [3, 5, 10, 20, 30, 50, 75, 100];
@@ -3384,7 +3386,14 @@ app.addEventListener("click", async (event) => {
     const currency = button.dataset.currency || "";
     if (currency !== "NGN" && currency !== "USD") return;
     selectedBillingCurrency = currency;
-    render();
+    document.querySelectorAll<HTMLButtonElement>(".usage-currency-choice").forEach((choice) => {
+      const active = choice.dataset.currency === currency;
+      choice.classList.toggle("is-active", active);
+      choice.setAttribute("aria-pressed", String(active));
+    });
+    document.querySelectorAll<HTMLElement>("[data-billing-currency-price]").forEach((price) => {
+      price.textContent = currency === "NGN" ? price.dataset.ngn || "" : price.dataset.usd || "";
+    });
     return;
   } else if (action === "select-billing-period") {
     const interval = button.dataset.interval || "";
@@ -3393,7 +3402,12 @@ app.addEventListener("click", async (event) => {
     setNotice(translateUiText("Your Pro billing period is selected. Checkout is not active yet, so no payment has been taken.", uiLanguage), "info");
     render();
     return;
+  } else if (action === "open-pro-tools") {
+    createProToolsHub = true; render(); return;
+  } else if (action === "close-pro-tools") {
+    createProToolsHub = false; render(); return;
   } else if (action === "start-pro-course-workflow") {
+    createProToolsHub = false;
     if (!accountUsage.available || accountUsage.planKey !== "pro") {
       page = "usage"; usageSection = "plans"; billingOptionsExpanded = true;
       writeNavigationHistory("push"); render();
@@ -3426,6 +3440,7 @@ app.addEventListener("click", async (event) => {
     const proPlan = accountUsage.plans.find((plan) => plan.planKey === "pro");
     const toolEnabled = tool === "assessment_marking_studio" ? proPlan?.assessmentMarkingStudioEnabled === true : proPlan?.courseAlignmentCheckerEnabled === true;
     if (!accountUsage.available || accountUsage.planKey !== "pro" || !toolEnabled) { usageSection = "plans"; page = "usage"; writeNavigationHistory("push"); render(); setNotice(translateUiText("Upgrade to Pro to use this specialist studio.", uiLanguage), "info"); return; }
+    createProToolsHub = false;
     createToolPreset = tool;
     createTaskPreset = tool === "assessment_marking_studio" ? "marking_guide" : "course_outline";
     createCoursePresetId = null;
@@ -3434,6 +3449,7 @@ app.addEventListener("click", async (event) => {
     render();
     return;
   } else if (action === "clear-pro-tool") {
+    createProToolsHub = false;
     createToolPreset = null;
     createTaskPreset = null;
     createCoursePresetId = null;
