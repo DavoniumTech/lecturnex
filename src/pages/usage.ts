@@ -169,10 +169,10 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
     }
   } else if (section === "checkout") {
     const intervals = [
-      { key: "month", title: "Monthly", ngn: "₦6,000", usd: "US$7" },
-      { key: "quarter", title: "Quarterly", ngn: "₦16,200", usd: "US$18.90" },
-      { key: "half_year", title: "Half-yearly", ngn: "₦30,600", usd: "US$35.70" },
-      { key: "year", title: "Annually", ngn: "₦57,600", usd: "US$67.20" },
+      { key: "month", title: "Monthly", cadence: "Billed every month", ngn: "₦6,000", usd: "US$7" },
+      { key: "quarter", title: "Quarterly", cadence: "Billed every 3 months", ngn: "₦16,200", usd: "US$18.90" },
+      { key: "half_year", title: "Half-yearly", cadence: "Billed every 6 months", ngn: "₦30,600", usd: "US$35.70" },
+      { key: "year", title: "Annually", cadence: "Billed every 12 months", ngn: "₦57,600", usd: "US$67.20" },
     ];
     const chosen = intervals.find((item) => item.key === selectedBillingInterval) || intervals[0];
     const amount = billingCurrency === "NGN" ? chosen.ngn : chosen.usd;
@@ -180,7 +180,7 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
       <button type="button" class="button button-secondary usage-back-to-plans" data-action="usage-checkout-back">${icon("arrow-left",15)} ${t("Back to billing options")}</button>
       <section class="usage-checkout-summary" aria-label="${t("Review your Pro order")}">
         <div class="usage-checkout-summary-top"><span class="eyebrow">LECTURENEX PRO</span><span class="usage-checkout-status">${t("Selected")}</span></div>
-        <div class="usage-checkout-product"><div><h3>${t("Pro plan")}</h3><p>${t(chosen.title)} · ${t("Billed every month") === "Billed every month" && chosen.key !== "month" ? chosen.key === "quarter" ? "3 months" : chosen.key === "half_year" ? "6 months" : "12 months" : chosen.key === "month" ? "1 month" : ""}</p></div><strong>${amount}</strong></div>
+        <div class="usage-checkout-product"><div><h3>${t("Pro plan")}</h3><p>${t(chosen.cadence)}</p></div><strong>${amount}</strong></div>
         <div class="usage-checkout-detail"><span>${t("Billing currency")}</span><strong>${billingCurrency}</strong></div>
         <div class="usage-checkout-detail"><span>${t("Billing period")}</span><strong>${t(chosen.title)}</strong></div>
         <div class="usage-checkout-total"><span>${t("Total due")}</span><strong>${amount}</strong></div>
