@@ -258,7 +258,7 @@ test("both Add a course buttons can repeatedly open and close the form, then sav
 });
 
 
-test("offline task drafts survive reload and can be resumed without backup controls", async ({ page }) => {
+test("offline task drafts survive reload and can be resumed with validated backup controls", async ({ page }) => {
   test.setTimeout(45_000);
   await page.locator('[data-page="create"]:visible').first().click();
   await expect(page.locator("#generate-form")).toBeVisible();
@@ -288,8 +288,9 @@ test("offline task drafts survive reload and can be resumed without backup contr
   const persistedTask = page.locator(".offline-draft-card").filter({ hasText: "Comparative public policy" });
   await expect(persistedTask).toBeVisible();
 
-  await expect(page.getByRole("button", { name: /Export drafts|Import drafts/ })).toHaveCount(0);
-  await expect(page.locator("#offline-backup-file")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Export drafts/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /Import drafts/ })).toHaveCount(1);
+  await expect(page.locator("#offline-draft-import-file")).toHaveCount(1);
 
   await page.locator(".offline-draft-card").getByRole("button", { name: "Resume task" }).click();
   await expect(page.locator("#generate-form")).toBeVisible();
