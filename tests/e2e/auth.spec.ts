@@ -1950,4 +1950,6 @@ test("every release build versions the service worker cache to its exact commit"
   expect(pwa).toContain('document.addEventListener("visibilitychange", checkForUpdate)');
   expect(pwa).toContain('window.addEventListener("focus", checkForUpdate)');
   expect(pwa).toContain('window.setInterval(checkForUpdate, 60 * 60 * 1000)');
+  expect(pwa).toContain('if (navigator.serviceWorker && import.meta.env.PROD)');
+  expect(pwa).toContain('if (!registration || !registration.waiting');
 });
