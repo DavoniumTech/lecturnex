@@ -110,11 +110,11 @@ test("first-visit guidance and invitations are respectful, replayable and do not
   expect(application).toContain("}, 10000);");
   expect(application).toContain("}, 10000);");
   expect(application).toContain("tour-step-top-right");
-  expect(application).toContain("tour-step-bottom-left");
+  expect(application).toContain("tour-step-bottom-right");
   expect(application).toContain("tour-step-center");
   expect(application).toContain("if (!currentUser || page !== \"home\") return \"\";");
   expect(application).toContain("Continue to workspace");
-  expect(application).toContain("Work with confidence offline");
+  expect(application).toContain("Find your work");
   expect(styles).toContain("grid-template-columns:repeat(2,minmax(0,1fr))");
   expect(styles).toContain("welcomeCountdown");
   expect(styles).toContain(".first-visit-welcome::after{animation:none}");
@@ -1924,6 +1924,7 @@ test("Pro specialist studios are launched from Create and completion uses a toas
   expect(application).toContain('aria-live=');
   expect(planPage).not.toContain('data-action="launch-pro-tool"');
   expect(styles).toContain(".create-pro-tools-entry");
+  expect(styles).toContain(".export-format-option{position:relative;z-index:2;min-height:64px");
   expect(styles).toContain(".pro-tools-hub-card");
   expect(styles).toContain(".specialist-tour-card");
   expect(styles).toContain("@media(max-width:680px){\n .create-pro-tools-entry");
@@ -2020,7 +2021,7 @@ test("Create shows one Pro tools entry and removes repetitive allowance notices"
   const application = readFileSync("src/main.ts", "utf8");
   const styles = readFileSync("src/styles.css", "utf8");
   expect(application).toContain('function proToolsHubView()');
-  expect(application).toContain('class="create-pro-tools-entry"');
+  expect(application).toContain('class="create-pro-tools-entry create-pro-tools-entry-free"');
   expect(application).toContain('data-action="open-pro-tools"');
   expect(application).toContain('translateUiText("Course-to-Class Workflow",uiLanguage)');
   expect(application).not.toContain('Your ${accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to');
