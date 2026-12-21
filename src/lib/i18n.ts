@@ -2968,6 +2968,97 @@ for (const language of Object.keys(academicAutomationTranslations) as Array<Excl
   Object.assign(dictionaries[language], academicAutomationTranslations[language]);
 }
 
+const academicExportTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  ha: {
+    "Word document": "Takardar Word",
+    "Editable DOCX document with headings and tables": "Takardar DOCX da za a iya gyarawa, mai taken sashe da tebura",
+    "Excel workbook": "Littafin aiki na Excel",
+    "XLSX workbook with an overview and structured tables": "Littafin XLSX mai taƙaitaccen bayani da tebura",
+    "CSV data": "Bayanan CSV",
+    "Portable CSV data for spreadsheet tools": "Bayanan CSV don amfani da manhajojin tebura",
+    "Preparing your Word document…": "Ana shirya takardar Word…",
+    "Your editable Word document is ready. You can share it or open it in an office app.": "An shirya takardar Word mai gyarawa. Za ka iya rabawa ko buɗewa a manhajar ofis.",
+    "The Word document could not be created. Please try again.": "Ba a iya ƙirƙirar takardar Word ba. Sake gwadawa.",
+    "Preparing your Excel workbook…": "Ana shirya littafin Excel…",
+    "Your Excel workbook is ready to edit and share.": "An shirya littafin Excel don gyarawa da rabawa.",
+    "The Excel workbook could not be created. Please try again.": "Ba a iya ƙirƙirar littafin Excel ba. Sake gwadawa.",
+    "Preparing your CSV file…": "Ana shirya fayil ɗin CSV…",
+    "Your CSV file is ready to use in spreadsheet tools.": "Fayil ɗin CSV ya shirya don amfani da manhajojin tebura.",
+    "The CSV file could not be created. Please try again.": "Ba a iya ƙirƙirar fayil ɗin CSV ba. Sake gwadawa."
+  },
+  ar: {
+    "Word document": "مستند Word",
+    "Editable DOCX document with headings and tables": "مستند DOCX قابل للتحرير يتضمن عناوين وجداول",
+    "Excel workbook": "مصنف Excel",
+    "XLSX workbook with an overview and structured tables": "مصنف XLSX يتضمن نظرة عامة وجداول منظمة",
+    "CSV data": "بيانات CSV",
+    "Portable CSV data for spreadsheet tools": "بيانات CSV قابلة للاستخدام في تطبيقات الجداول",
+    "Preparing your Word document…": "جارٍ إعداد مستند Word…",
+    "Your editable Word document is ready. You can share it or open it in an office app.": "أصبح مستند Word القابل للتحرير جاهزاً. يمكنك مشاركته أو فتحه في تطبيق مكتبي.",
+    "The Word document could not be created. Please try again.": "تعذر إنشاء مستند Word. حاول مرة أخرى.",
+    "Preparing your Excel workbook…": "جارٍ إعداد مصنف Excel…",
+    "Your Excel workbook is ready to edit and share.": "أصبح مصنف Excel جاهزاً للتحرير والمشاركة.",
+    "The Excel workbook could not be created. Please try again.": "تعذر إنشاء مصنف Excel. حاول مرة أخرى.",
+    "Preparing your CSV file…": "جارٍ إعداد ملف CSV…",
+    "Your CSV file is ready to use in spreadsheet tools.": "أصبح ملف CSV جاهزاً للاستخدام في تطبيقات الجداول.",
+    "The CSV file could not be created. Please try again.": "تعذر إنشاء ملف CSV. حاول مرة أخرى."
+  },
+  es: {
+    "Word document": "Documento Word",
+    "Editable DOCX document with headings and tables": "Documento DOCX editable con títulos y tablas",
+    "Excel workbook": "Libro de Excel",
+    "XLSX workbook with an overview and structured tables": "Libro XLSX con resumen y tablas estructuradas",
+    "CSV data": "Datos CSV",
+    "Portable CSV data for spreadsheet tools": "Datos CSV compatibles con herramientas de hojas de cálculo",
+    "Preparing your Word document…": "Preparando el documento Word…",
+    "Your editable Word document is ready. You can share it or open it in an office app.": "El documento Word editable está listo para compartir o abrir en una aplicación de oficina.",
+    "The Word document could not be created. Please try again.": "No se pudo crear el documento Word. Inténtalo de nuevo.",
+    "Preparing your Excel workbook…": "Preparando el libro de Excel…",
+    "Your Excel workbook is ready to edit and share.": "El libro de Excel está listo para editar y compartir.",
+    "The Excel workbook could not be created. Please try again.": "No se pudo crear el libro de Excel. Inténtalo de nuevo.",
+    "Preparing your CSV file…": "Preparando el archivo CSV…",
+    "Your CSV file is ready to use in spreadsheet tools.": "El archivo CSV está listo para usar en hojas de cálculo.",
+    "The CSV file could not be created. Please try again.": "No se pudo crear el archivo CSV. Inténtalo de nuevo."
+  },
+  fr: {
+    "Word document": "Document Word",
+    "Editable DOCX document with headings and tables": "Document DOCX modifiable avec titres et tableaux",
+    "Excel workbook": "Classeur Excel",
+    "XLSX workbook with an overview and structured tables": "Classeur XLSX avec aperçu et tableaux structurés",
+    "CSV data": "Données CSV",
+    "Portable CSV data for spreadsheet tools": "Données CSV compatibles avec les tableurs",
+    "Preparing your Word document…": "Préparation du document Word…",
+    "Your editable Word document is ready. You can share it or open it in an office app.": "Votre document Word modifiable est prêt à être partagé ou ouvert dans une application bureautique.",
+    "The Word document could not be created. Please try again.": "Impossible de créer le document Word. Veuillez réessayer.",
+    "Preparing your Excel workbook…": "Préparation du classeur Excel…",
+    "Your Excel workbook is ready to edit and share.": "Votre classeur Excel est prêt à être modifié et partagé.",
+    "The Excel workbook could not be created. Please try again.": "Impossible de créer le classeur Excel. Veuillez réessayer.",
+    "Preparing your CSV file…": "Préparation du fichier CSV…",
+    "Your CSV file is ready to use in spreadsheet tools.": "Votre fichier CSV est prêt à être utilisé dans un tableur.",
+    "The CSV file could not be created. Please try again.": "Impossible de créer le fichier CSV. Veuillez réessayer."
+  },
+  zh: {
+    "Word document": "Word 文档",
+    "Editable DOCX document with headings and tables": "包含标题和表格的可编辑 DOCX 文档",
+    "Excel workbook": "Excel 工作簿",
+    "XLSX workbook with an overview and structured tables": "包含概览和结构化表格的 XLSX 工作簿",
+    "CSV data": "CSV 数据",
+    "Portable CSV data for spreadsheet tools": "可用于电子表格工具的 CSV 数据",
+    "Preparing your Word document…": "正在准备 Word 文档…",
+    "Your editable Word document is ready. You can share it or open it in an office app.": "可编辑的 Word 文档已准备就绪，可以分享或使用办公应用打开。",
+    "The Word document could not be created. Please try again.": "无法创建 Word 文档，请重试。",
+    "Preparing your Excel workbook…": "正在准备 Excel 工作簿…",
+    "Your Excel workbook is ready to edit and share.": "Excel 工作簿已准备就绪，可以编辑和分享。",
+    "The Excel workbook could not be created. Please try again.": "无法创建 Excel 工作簿，请重试。",
+    "Preparing your CSV file…": "正在准备 CSV 文件…",
+    "Your CSV file is ready to use in spreadsheet tools.": "CSV 文件已准备就绪，可在电子表格工具中使用。",
+    "The CSV file could not be created. Please try again.": "无法创建 CSV 文件，请重试。"
+  }
+};
+for (const language of Object.keys(academicExportTranslations) as Array<Exclude<UiLanguage, "en">>) {
+  Object.assign(dictionaries[language], academicExportTranslations[language]);
+}
+
 // The paid entitlement remains internally keyed as "pro"; the public product
 // is named Premium. Keep the short "Pro" account badge as the sole exception.
 const premiumUiTranslationAliases: Record<string, string> = {
