@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("DOCX, XLSX and CSV exports are valid, editable and respect student/lecturer editions", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("http://127.0.0.1:4174/");
   const result = await page.evaluate(async () => {
     const office = await import("/src/lib/officeExport.ts");
     const metadata = {

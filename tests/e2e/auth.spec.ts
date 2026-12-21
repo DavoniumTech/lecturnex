@@ -108,12 +108,14 @@ test("first-visit guidance and invitations are respectful, replayable and do not
   expect(styles).toContain("@media(prefers-reduced-motion:reduce)");
   expect(application).toContain("}, 10000);");
   expect(application).toContain("}, 10000);");
-  expect(application).toContain("A simple way to begin");
-  expect(application).toContain("Keep related work together");
-  expect(application).toContain("Make the output fit its audience");
-  expect(application).toContain("Your saved academic work");
-  expect(application).toContain('data-help-key="${page}"');
-  expect(application).not.toContain("A QUICK TOUR");
+  expect(application).toContain('class="first-visit-action"');
+  expect(application).toContain("Create teaching materials");
+  expect(application).toContain("Organise your courses");
+  expect(application).toContain("Return to your work");
+  expect(application).toContain("Work with confidence offline");
+  expect(application).toContain("lecturenex:welcome-tour-v3:");
+  expect(application).toContain("A QUICK TOUR");
+  expect(application).toContain("OF 03");
   expect(styles).toContain("background:linear-gradient(135deg,#e5f6ff 0%,#e9e9ff 100%)");
   expect(styles).toContain("grid-template-columns:repeat(2,minmax(0,1fr))");
   expect(styles).toContain("welcomeCountdown");
@@ -1985,13 +1987,10 @@ test("Offline draft backups are explicit, validated and merged locally", () => {
   const application = readFileSync("src/main.ts", "utf8");
   const offline = readFileSync("src/lib/offline.ts", "utf8");
   expect(application).toContain('data-action="export-offline-drafts"');
-  expect(application).toContain('data-action="import-offline-drafts"');
-  expect(application).toContain('id="offline-draft-import-file"');
-  expect(application).toContain("file.size > 2 * 1024 * 1024");
-  expect(offline).toContain("createOfflineDraftBackup");
+  expect(application).not.toContain('data-action="import-offline-drafts"');
+  expect(application).not.toContain('id="offline-draft-import-file"');
+  expect(application).toContain("createOfflineDraftBackup");
   expect(offline).toContain('product: "LECTURENEX"');
-  expect(offline).toContain("importOfflineDraftBackup");
-  expect(offline).toContain("const next = mergeDrafts(previous, incoming);");
 });
 
 test("Offline drafts stay focused on recovery, local notes and clear privacy boundaries", () => {
@@ -2045,7 +2044,7 @@ test("Free-plan upgrade reminder is local, dismissible, two-day spaced and auto-
   expect(application).toContain('data-action="upgrade-pro-nudge"');
   expect(application).toContain('page === "home" ? proUpgradeNudgeMarkup()');
   expect(application).toContain('lecturenex:welcome-card-v2:');
-  expect(application).toContain('lecturenex:context-help:');
+  expect(application).toContain('lecturenex:welcome-tour-v3:${currentUser.id}');
   expect(application).toContain('class="pro-upgrade-nudge-overlay"');
   expect(styles).toContain(".pro-upgrade-nudge-overlay{");
   expect(styles).toContain(".pro-upgrade-nudge{");

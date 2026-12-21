@@ -127,6 +127,19 @@ test.beforeEach(async ({ page }) => {
       return;
     }
 
+    if (resource === "get_lecturenex_workspace_usage" && request.method() === "POST") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          library: { used: 0, limit: 150, bytes_used: 0, bytes_limit: 10485760 },
+          courses: { used: 0, limit: 5 },
+          active_workflows: { used: 0, limit: 3 },
+        }),
+      });
+      return;
+    }
+
     if (resource === "ai_generation_events" && ["GET", "HEAD"].includes(request.method())) {
       const rows = [
         { created_at: new Date(Date.now() - 60 * 60 * 1000).toISOString() },
@@ -311,6 +324,8 @@ test("exam learning outcomes and cognitive focus survive offline save and resume
   await page.waitForTimeout(150);
   await expect(page.locator("#taskType")).toHaveValue("exam_questions");
   await expect(page.locator("#exam-fields")).toBeVisible();
+  await page.locator("#exam-fields .create-advanced-options > summary").click();
+  await expect(page.locator("#learningOutcomes")).toBeVisible();
   await page.locator("#topic").fill("Introduction to public policy");
   await page.locator("#academicLevel").selectOption({ label: "Undergraduate — Year 2" });
   await page.locator("#learningOutcomes").fill("LO1: Explain the main public policy cycle.\\nLO2: Analyse how institutions affect policy outcomes.");
