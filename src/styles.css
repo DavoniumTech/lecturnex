@@ -4628,3 +4628,7 @@ body > .notice.notice-floating {
 .academic-automation-lock{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--surface-2);color:var(--accent)}
 .academic-automation-actions{display:flex;justify-content:flex-end;margin-top:4px}
 @media(max-width:680px){.academic-automation-entry{align-items:flex-start;gap:9px;padding:10px}.academic-automation-entry-state{font-size:.68rem}.academic-automation-entry-copy small{font-size:.69rem}.academic-automation-heading{align-items:flex-start;flex-direction:column}.academic-automation-heading>.button{width:auto}.academic-automation-workspace{margin:16px 0;padding:16px}.academic-automation-actions,.academic-automation-actions .button{width:100%}}
+
+.export-format-icon.docx{background:color-mix(in srgb,#2874bd 12%,var(--surface));color:#2874bd}
+.export-format-icon.xlsx{background:color-mix(in srgb,#18875a 12%,var(--surface));color:#18875a}
+.export-format-icon.csv{background:color-mix(in srgb,#168b88 12%,var(--surface));color:#168b88}
