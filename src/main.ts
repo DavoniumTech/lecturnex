@@ -34,6 +34,7 @@ interface LecturnexHistoryState {
   legalReturnPage: Page;
   selectedCourseId?: string | null;
   createTaskPreset?: string | null;
+  createToolPreset?: string | null;
   createCoursePresetId?: string | null;
   usageSection?: UsageSection;
   usageFaqIndex?: number;
@@ -65,6 +66,7 @@ let adminFeedbackError = "";
 let selectedCourseId: string | null = null;
 let editingCourseId: string | null = null;
 let createTaskPreset: string | null = null;
+let createToolPreset: "assessment_marking_studio" | "course_alignment_checker" | null = null;
 let createCoursePresetId: string | null = null;
 let settingsSection: SettingsSection = "overview";
 let legalReturnPage: Page = "settings";
@@ -958,9 +960,13 @@ function createView() {
   const maxSlideCount = accountUsage.available ? accountUsage.maxPresentationSlides : 5;
   const slideCountOptions = [5, 8, 10, 15, 30];
   const defaultSlideCount = maxSlideCount >= 8 ? 8 : 5;
-  const preselected = query.get("task") || createTaskPreset;
+  const toolPresetValue = query.get("tool") || createToolPreset;
+  const toolPreset = toolPresetValue === "assessment_marking_studio" || toolPresetValue === "course_alignment_checker" ? toolPresetValue : null;
+  const preselected = query.get("task") || createTaskPreset || (toolPreset === "assessment_marking_studio" ? "marking_guide" : toolPreset === "course_alignment_checker" ? "course_outline" : null);
   const preselectedCourseId = query.get("course") || createCoursePresetId || "";
   const chosen = taskOptions.find((item) => item.value === preselected)?.value || "lecture_notes";
+  const toolTitle = toolPreset === "assessment_marking_studio" ? "Assessment Marking Studio" : toolPreset === "course_alignment_checker" ? "Course Alignment Checker" : "";
+  const toolDescription = toolPreset === "assessment_marking_studio" ? "Evaluate a student submission against your marking criteria, calculate criterion-level marks and prepare constructive feedback." : toolPreset === "course_alignment_checker" ? "Compare course learning outcomes, teaching content and assessments to identify coverage gaps and alignment improvements." : "";
   const nextWorkflowSteps: Record<string,{task:string;label:string}> = {
     research_summary:{task:"lesson_plan",label:"Continue to lesson plan"},
     course_outline:{task:"lesson_plan",label:"Create a lesson plan"},
@@ -975,6 +981,7 @@ function createView() {
         ${workflowSourceText ? renderAcademicWorkflowProgress(chosen, workflowSourceTitle, { icon, escapeHtml }) : ""}
         <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add a little context and LECTURENEX will prepare a first draft for you to review.</p></div>
         <form id="generate-form" class="form-stack">
+          ${toolPreset ? `<input type="hidden" name="toolKey" value="${toolPreset}"/><section class="pro-tool-intro"><span class="eyebrow">PRO SPECIALIST WORKSPACE</span><h3>${toolTitle}</h3><p>${toolDescription}</p><span class="pro-tool-access-note">${icon("shield-check",14)} Pro account access is verified securely when the task starts.</span></section>` : ""}
           ${workflowSourceText ? `<input type="hidden" name="sourceText" value="${escapeHtml(workflowSourceText)}"/>` : ""}
           <label class="field-label" for="taskType">I want to create</label>
           <select id="taskType" name="taskType" class="form-control task-select">
@@ -1010,8 +1017,8 @@ function createView() {
           <div class="conditional-fields" id="lesson-fields" ${chosen === "lesson_plan" ? "" : "hidden"}><label class="field-label" for="durationMinutes">Lesson duration</label><select class="form-control" id="durationMinutes" name="durationMinutes"><option value="45">45 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option><option value="120">2 hours</option></select></div>
           <div class="conditional-fields" id="research-fields" ${chosen === "research_summary" ? "" : "hidden"}><label class="field-label" for="sourceText">Research text to analyse</label><textarea class="form-control textarea" id="sourceText" name="sourceText" rows="6" placeholder="Paste an abstract, article excerpt or research notes here. Use material you are permitted to share."></textarea><span class="field-help">At least 100 characters. LECTURENEX analyses what you provide; it does not invent citations.</span></div>
           <div class="conditional-fields" id="presentation-fields" ${chosen === "presentation_deck" ? "" : "hidden"}><div class="field-row"><div class="field-grow"><label class="field-label" for="slideCount">Number of slides</label><select class="form-control" id="slideCount" name="slideCount">${slideCountOptions.map((count) => `<option value="${count}" ${count > maxSlideCount ? "disabled" : ""} ${count === defaultSlideCount ? "selected" : ""}>${count > maxSlideCount ? "🔒 " : ""}${translateUiText(`${count} slides`, uiLanguage)}${count > maxSlideCount ? ` · Pro` : ""}</option>`).join("")}</select><span class="field-help">${translateUiText(`Your current plan allows up to ${maxSlideCount} slides. 🔒 marks options on a higher plan.`, uiLanguage)}</span></div><div class="field-grow"><label class="field-label" for="presentationStyle">Presentation style</label><select class="form-control" id="presentationStyle" name="presentationStyle"><option value="classic">University professional</option><option value="minimal">Minimal and clean</option><option value="vibrant">Visual and engaging</option></select></div></div><p class="field-help">Each slide includes lecturer-facing presenter notes in the editable PowerPoint. Your institution and lecturer details are added from your academic profile.</p></div>
-          <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
-          <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>
+          <label class="field-label" for="extraContext">${toolPreset === "assessment_marking_studio" ? "Assessment brief, marking rubric and student submission" : toolPreset === "course_alignment_checker" ? "Course specification, learning outcomes and assessment details" : "Anything else to consider"} <span class="optional">${toolPreset ? "Required for a useful review" : "Optional"}</span></label>
+          <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="${toolPreset ? 7 : 3}" maxlength="2500" placeholder="${toolPreset === "assessment_marking_studio" ? "Paste the assessment question, marking rubric, and the student's answer or submission. Remove personal student identifiers before submitting." : toolPreset === "course_alignment_checker" ? "Paste the official course specification, learning outcomes, weekly topics, teaching activities and assessment methods you want checked for alignment." : "Add teaching preferences, examples, course expectations or other helpful context..."}" ${toolPreset ? "required" : ""}></textarea>
           <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Task settings are backed up on this device before generation; completed work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save task offline</button><button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
           <div class="usage-note">Your ${accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to ${accountUsage.dailyLimit} AI generations in a rolling 24-hour window. A short cooldown also applies between requests.</div>\n          <p class="field-help background-generation-hint">Once the server accepts your task, it continues in the background even if you leave the page or close the app. LECTURENEX will notify you when the document is ready. Tasks are subject to the server execution limit; your local recovery copy remains available if one cannot finish.</p>
         </form>
@@ -1072,7 +1079,7 @@ async function saveTaskRecoveryDraft(form: HTMLFormElement): Promise<OfflineDraf
     questionTypes: data.getAll("questionTypes").map(String),
     difficulty: String(data.get("difficulty") || "intermediate"),
     durationMinutes: Number(data.get("durationMinutes") || 60),
-    extraContext: String(data.get("extraContext") || ""),
+    extraContext: String(data.get("toolKey") ? `[LECTURENEX_PRO_TOOL:${String(data.get("toolKey"))}]\n` : "") + String(data.get("extraContext") || ""),
     sourceDocumentIds: data.getAll("sourceDocumentIds").map(String).slice(0, 5),
     learningOutcomes: String(data.get("learningOutcomes") || "").split("\n").map((item) => item.trim()).filter(Boolean).slice(0, 8),
     bloomFocus: String(data.get("bloomFocus") || "balanced") as NonNullable<OfflineTaskPayload["bloomFocus"]>,
@@ -2044,6 +2051,7 @@ function renderApp(): string {
     page = "home";
     selectedCourseId = null;
     createTaskPreset = null;
+    createToolPreset = null;
     createCoursePresetId = null;
     selectedDocument = null;
     editingDocument = false;
@@ -2663,6 +2671,7 @@ function writeNavigationHistory(mode: "push" | "replace" = "push"): void {
     legalReturnPage,
     selectedCourseId,
     createTaskPreset,
+    createToolPreset,
     createCoursePresetId,
     usageSection,
     usageFaqIndex,
@@ -2707,6 +2716,7 @@ function navigate(next: Page) {
   page = next;
   selectedCourseId = null;
   createTaskPreset = null;
+  createToolPreset = null;
   createCoursePresetId = null;
   selectedDocument = null;
   editingDocument = false;
@@ -2925,6 +2935,7 @@ window.addEventListener("popstate", (event: PopStateEvent) => {
     : "settings";
   selectedCourseId = typeof state.selectedCourseId === "string" ? state.selectedCourseId : null;
   createTaskPreset = typeof state.createTaskPreset === "string" ? state.createTaskPreset : null;
+  createToolPreset = state.createToolPreset === "assessment_marking_studio" || state.createToolPreset === "course_alignment_checker" ? state.createToolPreset : null;
   createCoursePresetId = typeof state.createCoursePresetId === "string" ? state.createCoursePresetId : null;
   usageSection = state.usageSection && ["overview","allowance","workspace","my-plan","plans","faq-list","faq-answer"].includes(state.usageSection) ? state.usageSection : "overview";
   usageFaqIndex = Number.isInteger(state.usageFaqIndex) ? Math.max(0, Number(state.usageFaqIndex)) : 0;
@@ -3275,6 +3286,17 @@ app.addEventListener("click", async (event) => {
   } else if (action === "usage-plan-next") { planComparisonPage = Math.min(Math.max(0,accountUsage.plans.length-1),planComparisonPage+1); render(); return;
   } else if (action === "usage-back") { if (history.state?.app === "lecturnex" && history.state.page === "usage" && history.length>1) { history.back(); return; } if (usageSection === "overview") { page = "home"; writeNavigationHistory("replace"); } else { usageSection = usageSection === "faq-answer" ? "faq-list" : "overview"; } render(); return;
   } else if (action === "view-plans") { usageSection="plans"; planComparisonPage=0; page="usage"; writeNavigationHistory("push"); render(); return;
+  } else if (action === "launch-pro-tool") {
+    const tool = button.dataset.tool;
+    if (tool !== "assessment_marking_studio" && tool !== "course_alignment_checker") return;
+    if (accountUsage.planKey !== "pro") { usageSection = "plans"; page = "usage"; writeNavigationHistory("push"); render(); setNotice("Upgrade to Pro to use this specialist studio.", "info"); return; }
+    createToolPreset = tool;
+    createTaskPreset = tool === "assessment_marking_studio" ? "marking_guide" : "course_outline";
+    createCoursePresetId = null;
+    page = "create";
+    writeNavigationHistory("push");
+    render();
+    return;
   } else if (action === "dismiss-generated") { generatedResultVisible=false; workflowPromptOpen=false; render(); return;
   }
   if (action === "library-page-prev") {
@@ -4254,6 +4276,7 @@ app.addEventListener("submit", async (event) => {
         targetAudience: String(data.get("targetAudience") || ""),
         documentEdition: String(data.get("documentEdition") || "student") as "student" | "lecturer",
         extraContext: String(data.get("extraContext") || ""),
+        toolKey: String(data.get("toolKey") || "") as "assessment_marking_studio" | "course_alignment_checker" | undefined,
         questionCount: Number(data.get("questionCount") || 5),
         totalMarks: Number(data.get("totalMarks") || 100),
         learningOutcomes: String(data.get("learningOutcomes") || "").split("\n").map((item) => item.trim()).filter(Boolean).slice(0, 8),
