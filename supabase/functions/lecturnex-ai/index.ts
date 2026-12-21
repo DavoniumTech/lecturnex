@@ -805,9 +805,10 @@ Deno.serve(async (request: Request): Promise<Response> => {
       }, 400);
     }
 
-    const rawExtraContext = cleanText(body.extraContext, 2_500);
-    const embeddedToolMatch = rawExtraContext.match(/^\[LECTURENEX_PRO_TOOL:(assessment_marking_studio|course_alignment_checker)\]\s*/);
     const requestedToolKey = cleanText(body.toolKey, 60);
+    const maxExtraContext = requestedToolKey === "assessment_marking_studio" ? 20_000 : requestedToolKey === "course_alignment_checker" ? 12_000 : 2_500;
+    const rawExtraContext = cleanText(body.extraContext, maxExtraContext);
+    const embeddedToolMatch = rawExtraContext.match(/^\[LECTURENEX_PRO_TOOL:(assessment_marking_studio|course_alignment_checker)\]\s*/);
     const toolKey = requestedToolKey || (embeddedToolMatch?.[1] ?? "");
     const extraContext = rawExtraContext.replace(/^\[LECTURENEX_PRO_TOOL:(?:assessment_marking_studio|course_alignment_checker)\]\s*/, "").trim();
     const sourceText = cleanText(body.sourceText, 20_000);
@@ -955,7 +956,10 @@ Deno.serve(async (request: Request): Promise<Response> => {
       if (!enabled) {
         return reply({ success: false, error: "This specialist workspace is available with the LECTURENEX Pro plan.", code: "pro_tool_plan_required", requiredPlan: "pro", tool: toolKey }, 403);
       }
-    }
+
+      if (extraContext.length < 100) {
+        return reply({ success: false, error: "Add the assessment brief, rubric and submission, or the course specification and alignment materials, before starting this review.", code: "specialist_tool_context_required" }, 400);
+      }    }
 
     // Enforce language entitlements on the server. Browser controls are not
     // authorization: a Free account cannot bypass this check with a custom API call.
