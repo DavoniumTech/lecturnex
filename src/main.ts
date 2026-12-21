@@ -3504,6 +3504,7 @@ app.addEventListener("click", async (event) => {
     createTaskPreset = "course_outline";
     createCoursePresetId = null;
     specialistTourTool = "course_to_class_workflow";
+    specialistTourOpen = false;
     specialistTourStep = 0;
     const tourKey = "lecturenex:specialist-tour:v1:" + currentUser?.id + ":course_to_class_workflow";
     if (currentUser && localStorage.getItem(tourKey) !== "1") specialistTourOpen = true;
@@ -3533,6 +3534,8 @@ app.addEventListener("click", async (event) => {
     if (!hasProAccess || !toolEnabled) { usageSection = "plans"; page = "usage"; writeNavigationHistory("push"); render(); setNotice(translateUiText("Upgrade to Pro to use this specialist studio.", uiLanguage), "info"); return; }
     createProToolsHub = false;
     proCourseWorkflowMode = false;
+    specialistTourOpen = false;
+    specialistTourStep = 0;
     createToolPreset = tool;
     createTaskPreset = tool === "assessment_marking_studio" ? "marking_guide" : "course_outline";
     createCoursePresetId = null;
