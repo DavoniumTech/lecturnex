@@ -1946,6 +1946,30 @@ test("Academic Automation is one integrated Premium workspace with protected spe
   expect(translations).toContain("academicAutomationTranslations");
 });
 
+test("Current Pro subscribers can still view every billing period without losing workspace access", () => {
+  const plans = readFileSync("src/pages/usage.ts", "utf8");
+  expect(plans).toContain('data-action="usage-select-plan" data-plan="pro"');
+  expect(plans).toContain('t("View billing options")');
+  expect(plans).toContain('t("Open workspace")');
+  expect(plans).toContain('These are proposed prices for review. Secure checkout is not active yet.');
+  expect(plans).toContain('option.key === "half_year"');
+});
+
+test("Offline drafts stay focused on recovery, local notes and clear privacy boundaries", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const offline = readFileSync("src/lib/offline.ts", "utf8");
+  const styles = readFileSync("src/styles.css", "utf8");
+  expect(application).not.toContain('class="offline-purpose-grid"');
+  expect(application).toContain('class="offline-info offline-recovery-info"');
+  expect(application).toContain('data-action="resume-offline-task"');
+  expect(application).toContain('data-action="download-offline"');
+  expect(application).toContain('data-action="delete-offline"');
+  expect(offline).toContain("MAX_DRAFTS = 100");
+  expect(offline).toContain("MAX_CONTENT_LENGTH = 12000");
+  expect(offline).toContain("if (timedOut) { request.result.close(); return; }");
+  expect(styles).toContain(".offline-draft-actions{flex-direction:row");
+});
+
 test("Pro pricing expands only after selecting Pro and My Plan shows entitlement dates", () => {
   const plans = readFileSync("src/pages/usage.ts", "utf8");
   const usage = readFileSync("src/lib/usage.ts", "utf8");

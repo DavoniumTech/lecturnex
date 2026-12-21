@@ -1240,29 +1240,29 @@ function offlineView() {
       <div><span class="eyebrow">PRIVATE · THIS DEVICE ONLY</span><h2>Your offline space</h2><p>A private place for unfinished AI task forms and quick teaching notes you want to continue later.</p></div>
       <div class="offline-page-actions"><span class="offline-status-pill">${navigator.onLine ? translateUiText("Online",uiLanguage) : translateUiText("Offline",uiLanguage)} · ${translateUiText("Saved on this device",uiLanguage)}</span></div>
     </section>
-    <div class="offline-purpose-grid"><article class="offline-purpose-card"><strong>Automatic task recovery</strong><p>Task settings are backed up on this device before AI generation. If your connection drops, resume them here when you are online. Pasted source text is not included.</p></article><article class="offline-purpose-card"><strong>Keep quick notes</strong><p>Capture ideas and reminders privately. They do not automatically sync to My Library.</p></article><article class="offline-purpose-card"><strong>My Library is different</strong><p>Completed documents are saved to your account. Previously synced Library items can be read offline; cloud edits need internet.</p></article></div><div class="offline-info"><span>${icon("shield-check", 17)}</span><div><strong>Private local storage</strong><p>Drafts stay in this browser and are not sent to AI. This storage is not encrypted by LECTURENEX. Avoid confidential student records or unpublished examinations. Signing out clears local drafts.</p></div></div>
+    <div class="offline-info offline-recovery-info"><span>${icon("shield-check",17)}</span><div><strong>${translateUiText("Private local storage",uiLanguage)}</strong><p>${translateUiText("Drafts stay in this browser and are not sent to AI. This storage is not encrypted by LECTURENEX. Avoid confidential student records or unpublished examinations. Signing out clears local drafts.",uiLanguage)}</p></div></div>
     <section class="offline-editor-card">
       <div class="section-heading"><div><span class="eyebrow">QUICK NOTES</span><h2>Capture an idea</h2></div></div>
       <form id="offline-note-form" class="form-stack">
         ${offlineDraftsClearing ? `<p class="field-help offline-storage-wait">${translateUiText("Preparing your private offline space…", uiLanguage)}</p>` : ""}
         <label class="floating-field"><input name="title" type="text" maxlength="160" placeholder=" " required ${offlineDraftsClearing ? "disabled" : ""} /><span>Note title</span></label>
         <label class="floating-field floating-textarea"><textarea name="content" rows="5" maxlength="12000" placeholder=" " required ${offlineDraftsClearing ? "disabled" : ""}></textarea><span>Write your idea, teaching reminder or plan…</span></label>
-        <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Stays on this device</span><button class="button button-primary" type="submit" ${offlineDraftsClearing ? "disabled" : ""}>${icon("save", 16)} Save offline note</button></div>
+        <div class="generate-footer"><span class="privacy-inline">${icon("lock",15)} Stays on this device</span><button class="button button-primary" type="submit" ${offlineDraftsClearing ? "disabled" : ""}>${icon("save",16)} Save offline note</button></div>
       </form>
     </section>
     <section class="section-block">
-      <div class="section-heading"><div><span class="eyebrow">YOUR LOCAL WORK</span><h2>Saved for later</h2><p class="field-help">These items are not in My Library until you create and save a cloud document.</p></div><span class="result-count">${offlineDrafts.length} saved</span></div>
+      <div class="section-heading"><div><span class="eyebrow">YOUR LOCAL WORK</span><h2>Saved for later</h2><p class="field-help">Task recovery saves task settings only; pasted source text is not included. Completed documents belong in My Library.</p></div><span class="result-count">${offlineDrafts.length} saved</span></div>
       ${offlineDrafts.length ? `<div class="offline-draft-list">${visibleOfflineDrafts.map((draft) => `
         <article class="offline-draft-card">
-          <div class="offline-draft-icon">${icon(draft.kind === "task" ? "sparkles" : "file", 19)}</div>
-          <div class="offline-draft-main"><strong>${escapeHtml(draft.title)}</strong><small>${draft.kind === "task" ? "Unsent academic task" : "Personal note"} · ${dateLabel(draft.savedAt)}</small><p>${escapeHtml(draft.content.slice(0, 150))}${draft.content.length > 150 ? "…" : ""}</p></div>
+          <div class="offline-draft-icon">${icon(draft.kind === "task" ? "sparkles" : "file",19)}</div>
+          <div class="offline-draft-main"><strong>${escapeHtml(draft.title)}</strong><small>${draft.kind === "task" ? "Unsent academic task" : "Personal note"} · ${dateLabel(draft.savedAt)}</small><p>${escapeHtml(draft.content.slice(0,150))}${draft.content.length > 150 ? "…" : ""}</p></div>
           <div class="offline-draft-actions">
             ${draft.kind === "task" && draft.taskPayload ? `<button type="button" class="button button-secondary small" data-action="resume-offline-task" data-id="${draft.id}">Resume task</button>` : ""}
-            <button type="button" class="icon-button small" data-action="download-offline" data-id="${draft.id}" title="Download note">${icon("download", 16)}</button>
-            <button type="button" class="icon-button small" data-action="delete-offline" data-id="${draft.id}" title="Delete note">${icon("close", 16)}</button>
+            <button type="button" class="icon-button small" data-action="download-offline" data-id="${draft.id}" title="Download saved item" aria-label="Download ${escapeHtml(draft.title)}">${icon("download",16)}</button>
+            <button type="button" class="icon-button small" data-action="delete-offline" data-id="${draft.id}" title="Delete saved item" aria-label="Delete ${escapeHtml(draft.title)}">${icon("close",16)}</button>
           </div>
-        </article>`).join("")}</div>` : emptyState("file", "Nothing saved offline yet", "Use the note box above to keep ideas on this device. You can download them later.", undefined)}
-      ${offlineDrafts.length > OFFLINE_DRAFT_PAGE_SIZE ? `<nav class="library-pagination" aria-label="Offline draft pages"><span>${translateUiText("Page", uiLanguage)} ${offlineDraftPage + 1} ${translateUiText("of", uiLanguage)} ${offlinePages}</span><div><button class="button button-secondary" type="button" data-action="offline-page-prev" ${offlineDraftPage <= 0 ? "disabled" : ""}>Previous</button><button class="button button-secondary" type="button" data-action="offline-page-next" ${offlineDraftPage + 1 >= offlinePages ? "disabled" : ""}>Next</button></div></nav>` : ""}
+        </article>`).join("")}</div>` : emptyState("file","Nothing saved offline yet","Use the note box above to keep ideas on this device. You can download them later.",undefined)}
+      ${offlineDrafts.length > OFFLINE_DRAFT_PAGE_SIZE ? `<nav class="library-pagination" aria-label="Offline draft pages"><span>${translateUiText("Page",uiLanguage)} ${offlineDraftPage+1} ${translateUiText("of",uiLanguage)} ${offlinePages}</span><div><button class="button button-secondary" type="button" data-action="offline-page-prev" ${offlineDraftPage<=0?"disabled":""}>Previous</button><button class="button button-secondary" type="button" data-action="offline-page-next" ${offlineDraftPage+1>=offlinePages?"disabled":""}>Next</button></div></nav>` : ""}
     </section>`;
 }
 

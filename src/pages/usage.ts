@@ -60,7 +60,10 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer, la
         <li class="${plan.planKey === "pro" ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.planKey === "pro" ? "check" : "lock",15)}<span>${t("Academic Automation")}</span></li>
       </ul>
       <div class="usage-plan-price-state"><strong>${plan.planKey === "free" ? t("Free access") : t("Premium academic automation")}</strong><small>${plan.planKey === "free" ? t("Start free. Upgrade when you need advanced academic workflows.") : t("One integrated workspace for exams, marking, course alignment and teaching workflows.")}</small></div>
-      ${plan.planKey === "pro" && showProAction ? `<button type="button" class="button button-primary full-width usage-plan-cta" data-action="${isCurrent ? "open-pro-tools" : "usage-select-plan"}" data-plan="pro">${icon(isCurrent ? "workflow" : "sparkles",16)} ${isCurrent ? t("Open workspace") : t("Unlock Premium")} ${icon("arrow-right",15)}</button>` : ""}
+      ${plan.planKey === "pro" && showProAction ? `<div class="usage-plan-actions">
+        <button type="button" class="button button-primary full-width usage-plan-cta" data-action="${isCurrent ? "open-pro-tools" : "usage-select-plan"}" data-plan="pro">${icon(isCurrent ? "workflow" : "sparkles",16)} ${isCurrent ? t("Open workspace") : t("Unlock Premium")} ${icon("arrow-right",15)}</button>
+        ${isCurrent ? `<button type="button" class="button button-secondary full-width usage-plan-billing-link" data-action="usage-select-plan" data-plan="pro">${icon("calendar",15)} ${t("View billing options")}</button>` : ""}
+      </div>` : ""}
     </article>`;
 }
 
@@ -92,7 +95,7 @@ function billingSchedule(icon: IconRenderer, language: UiLanguage, selected: str
     { key: "year", title: "Annually", ngn: "₦57,600", usd: "US$67.20", cadence: "Billed every 12 months", saving: "Save 20%" },
   ];
   return `<section class="usage-billing-schedule" aria-labelledby="usage-billing-title">
-    <div class="usage-billing-heading"><span class="eyebrow">${t("PREMIUM BILLING OPTIONS")}</span><h3 id="usage-billing-title">${t("Choose your Premium billing period")}</h3><p>${t("Choose the commitment that suits you. Longer periods include a planned discount.")}</p></div>
+    <div class="usage-billing-heading"><span class="eyebrow">${t("PREMIUM BILLING OPTIONS")}</span><h3 id="usage-billing-title">${t("Choose your Premium billing period")}</h3><p>${t("Choose the commitment that suits you. Longer periods include a planned discount.")}</p><p class="usage-billing-availability">${t("These are proposed prices for review. Secure checkout is not active yet.")}</p></div>
     <div class="usage-currency-picker" role="group" aria-label="${t("Choose currency")}">
       <span>${t("Choose currency")}</span>
       <button type="button" class="usage-currency-choice ${currency === "NGN" ? "is-active" : ""}" data-action="select-billing-currency" data-currency="NGN" aria-pressed="${currency === "NGN"}">NGN · ₦</button>

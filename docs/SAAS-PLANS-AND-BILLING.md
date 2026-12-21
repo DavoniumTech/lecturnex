@@ -6,13 +6,13 @@ All limits are account-level entitlements loaded from `public.lecturnex_plan_cat
 
 | Allowance | Free | Pro |
 |---|---:|---:|---:|
-| Successful AI generations in a rolling 24-hour window | 5 | 20 |
-| Questions in one exam generation | 5 | 50 |
-| Slides in one presentation | 5 | 15 |
-| Courses | 5 | 25 |
-| Saved library documents at one time | 150 | 1,000 |
-| Saved text and structured-content capacity | 10 MB | 50 MB |
-| Active workflows | 3 | 25 |
+| Successful AI generations in a rolling 24-hour window | 3 | 15 |
+| Questions in one exam generation | 5 | 100 |
+| Slides in one presentation | 5 | 30 |
+| Courses | 5 | 100 |
+| Saved library documents at one time | 150 | 3,000 |
+| Saved text and structured-content capacity | 10 MB | 100 MB |
+| Active workflows | 3 | 100 |
 | Application interface languages | All six supported UI languages | All six supported UI languages |
 | AI generation languages | English for every generation task | All currently supported generation languages |
 
@@ -50,7 +50,7 @@ The annual interval is supported by the billing foundation alongside month, quar
 
 ## Commercial status
 
-Free access is active. Pro are configured as entitlement tiers, but checkout, prices, recurring billing, refunds, cancellation and automatic renewals are not live. The product must not display a purchase action or claim that a payment has been taken until a payment provider and exact prices are selected and verified.
+Free access is active. Pro is configured as an entitlement tier, but checkout, recurring billing, refunds, cancellation and automatic renewals are not live. Proposed billing periods are for transparent review only. The product must keep proposed billing periods visible to both Free and current Pro subscribers, but must not imply that a purchase or renewal is active until a payment provider and exact prices are selected and verified.
 
 ## Billing architecture
 

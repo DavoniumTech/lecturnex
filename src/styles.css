@@ -4661,3 +4661,16 @@ body > .notice.notice-floating {
 @media(max-width:680px){
   .academic-automation-entry{min-height:72px;padding:12px}
 }
+
+
+/* Keep the Premium plan's billing choices visible to current subscribers. */
+.usage-plan-actions{display:grid;gap:8px;margin-top:14px}
+.usage-plan-billing-link{font-size:.82rem}
+.usage-billing-availability{margin:0;color:var(--muted);font-size:.78rem;line-height:1.5}
+.offline-recovery-info{margin:14px 0 16px}
+.offline-draft-card{align-items:center}
+.offline-draft-actions{flex-direction:row;align-items:center;flex-wrap:wrap}
+@media(max-width:560px){
+  .offline-draft-card{align-items:flex-start;flex-wrap:wrap}
+  .offline-draft-actions{flex-direction:row;align-items:center;justify-content:flex-end;margin-left:auto}
+}

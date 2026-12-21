@@ -5,7 +5,7 @@
 - The installable PWA app shell and versioned JavaScript/CSS assets are cached by the service worker after the app has been opened online.
 - The most recently cached lecturer profile, courses and generated library documents can be read from this device.
 - Offline notes and saved task forms are stored in IndexedDB, with the previous localStorage store retained as a compatibility fallback.
-- A saved academic task can be resumed later. Its task settings are saved locally; pasted research/source text is deliberately excluded.
+- A saved academic task can be resumed later. Its task settings are saved locally; pasted research/source text is deliberately excluded. The Offline Drafts page separates resumable task forms from personal notes and keeps the local-storage privacy warning visible.
 - Offline notes and task drafts can be exported to a JSON backup and imported into another browser.
 
 ## Background AI generation
@@ -27,7 +27,7 @@ The offline workspace is read-only for cloud records. It does not queue cloud mu
 ## Storage and privacy
 
 - Settings shows device storage estimates and whether the browser grants persistent storage.
-- Persistent storage can reduce automatic browser cleanup, but it is not a guarantee and does not encrypt data.
+- Persistent storage can reduce automatic browser cleanup, but it is not a guarantee and does not encrypt data. IndexedDB opening timeouts fall back to the compatibility copy without leaving a late-opened database connection behind.
 - Cached workspace records and offline drafts are kept in this browser on this device. Do not store confidential student records or unpublished examination content in offline drafts.
 - Sign-out clears account-scoped cached workspace data and local offline drafts.
 - Exported JSON backups include offline draft content and task options. Store backup files privately; importing them restores drafts on this device only and never uploads them to Supabase.
