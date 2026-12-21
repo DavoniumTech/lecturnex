@@ -1949,3 +1949,24 @@ const proStudioFormTranslations: Record<Exclude<UiLanguage, "en">, Record<string
 for (const language of Object.keys(proStudioFormTranslations) as Array<Exclude<UiLanguage, "en">>) {
   Object.assign(dictionaries[language], proStudioFormTranslations[language]);
 }
+
+const proStudioPrivacyTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  ha: {
+    "For student privacy, assessment submissions are not stored in local offline drafts. Completed marking reports are saved to your private library.": "Domin kare sirrin ɗalibai, ba a adana ayyukan tantancewa a cikin daftarin da ba ya kan layi. Ana adana rahoton tantancewa da aka kammala a cikin ɗakin karatu naka na sirri."
+  },
+  ar: {
+    "For student privacy, assessment submissions are not stored in local offline drafts. Completed marking reports are saved to your private library.": "لحماية خصوصية الطلاب، لا تُحفظ إجابات التقييم في المسودات المحلية دون اتصال. تُحفظ تقارير التصحيح المكتملة في مكتبتك الخاصة."
+  },
+  es: {
+    "For student privacy, assessment submissions are not stored in local offline drafts. Completed marking reports are saved to your private library.": "Para proteger la privacidad del estudiante, las entregas de evaluación no se guardan en borradores locales sin conexión. Los informes de corrección finalizados se guardan en tu biblioteca privada."
+  },
+  fr: {
+    "For student privacy, assessment submissions are not stored in local offline drafts. Completed marking reports are saved to your private library.": "Pour protéger la confidentialité des étudiants, les copies d’évaluation ne sont pas enregistrées dans les brouillons hors ligne locaux. Les rapports de correction terminés sont enregistrés dans votre bibliothèque privée."
+  },
+  zh: {
+    "For student privacy, assessment submissions are not stored in local offline drafts. Completed marking reports are saved to your private library.": "为保护学生隐私，评估提交内容不会保存在本地离线草稿中。完成的评分报告会保存到你的私人资料库。"
+  }
+};
+for (const language of Object.keys(proStudioPrivacyTranslations) as Array<Exclude<UiLanguage, "en">>) {
+  Object.assign(dictionaries[language], proStudioPrivacyTranslations[language]);
+}
