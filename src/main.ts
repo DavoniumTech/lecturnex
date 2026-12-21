@@ -3467,8 +3467,9 @@ app.addEventListener("click", async (event) => {
     render();
     return;
   } else if (action === "specialist-tour-replay") {
-    if (!currentUser || !createToolPreset) return;
-    specialistTourTool = createToolPreset;
+    const replayTool = createToolPreset || (proCourseWorkflowMode ? "course_to_class_workflow" : null);
+    if (!currentUser || !replayTool) return;
+    specialistTourTool = replayTool;
     specialistTourStep = 0;
     specialistTourOpen = true;
     render(); return;
@@ -3487,11 +3488,12 @@ app.addEventListener("click", async (event) => {
     specialistTourOpen = false;
     render(); return;
   } else if (action === "open-pro-tools") {
-    createProToolsHub = true; render(); return;
+    createProToolsHub = true; proCourseWorkflowMode = false; render(); return;
   } else if (action === "close-pro-tools") {
     createProToolsHub = false; render(); return;
   } else if (action === "start-pro-course-workflow") {
     createProToolsHub = false;
+    proCourseWorkflowMode = true;
     if (!accountUsage.available || accountUsage.planKey !== "pro") {
       page = "usage"; usageSection = "plans"; billingOptionsExpanded = true;
       writeNavigationHistory("push"); render();
@@ -3501,6 +3503,10 @@ app.addEventListener("click", async (event) => {
     createToolPreset = null;
     createTaskPreset = "course_outline";
     createCoursePresetId = null;
+    specialistTourTool = "course_to_class_workflow";
+    specialistTourStep = 0;
+    const tourKey = "lecturenex:specialist-tour:v1:" + currentUser?.id + ":course_to_class_workflow";
+    if (currentUser && localStorage.getItem(tourKey) !== "1") specialistTourOpen = true;
     page = "create";
     render();
     return;
@@ -3526,6 +3532,7 @@ app.addEventListener("click", async (event) => {
     const toolEnabled = tool === "assessment_marking_studio" ? proPlan?.assessmentMarkingStudioEnabled === true : proPlan?.courseAlignmentCheckerEnabled === true;
     if (!hasProAccess || !toolEnabled) { usageSection = "plans"; page = "usage"; writeNavigationHistory("push"); render(); setNotice(translateUiText("Upgrade to Pro to use this specialist studio.", uiLanguage), "info"); return; }
     createProToolsHub = false;
+    proCourseWorkflowMode = false;
     createToolPreset = tool;
     createTaskPreset = tool === "assessment_marking_studio" ? "marking_guide" : "course_outline";
     createCoursePresetId = null;
@@ -3535,6 +3542,9 @@ app.addEventListener("click", async (event) => {
     return;
   } else if (action === "clear-pro-tool") {
     createProToolsHub = false;
+    proCourseWorkflowMode = false;
+    specialistTourOpen = false;
+    specialistTourTool = null;
     createToolPreset = null;
     createTaskPreset = null;
     createCoursePresetId = null;
