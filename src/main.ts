@@ -958,6 +958,9 @@ function createView() {
   const maxQuestionCount = accountUsage.available ? accountUsage.maxExamQuestions : 5;
   const questionCountOptions = [3, 5, 10, 20, 30, 50, 75, 100];
   const maxSlideCount = accountUsage.available ? accountUsage.maxPresentationSlides : 5;
+  const proStudioPlan = accountUsage.plans.find((plan) => plan.planKey === "pro");
+  const canUseAssessmentStudio = accountUsage.available && accountUsage.planKey === "pro" && proStudioPlan?.assessmentMarkingStudioEnabled === true;
+  const canUseCourseAlignmentStudio = accountUsage.available && accountUsage.planKey === "pro" && proStudioPlan?.courseAlignmentCheckerEnabled === true;
   const slideCountOptions = [5, 8, 10, 15, 30];
   const defaultSlideCount = maxSlideCount >= 8 ? 8 : 5;
   const toolPresetValue = query.get("tool") || createToolPreset;
@@ -986,11 +989,11 @@ function createView() {
           <div class="create-specialist-grid">
             <button type="button" class="create-specialist-card" data-action="launch-pro-tool" data-tool="assessment_marking_studio" aria-label="${translateUiText("Open Assessment Marking Studio", uiLanguage)}">
               <span class="create-specialist-icon create-specialist-icon-marking">${icon("clipboard-check",21)}</span>
-              <span class="create-specialist-copy"><strong>${translateUiText("Assessment Marking Studio", uiLanguage)}</strong><small>${translateUiText("Mark against your rubric, review criterion-level scores and prepare individual feedback.", uiLanguage)}</small><em>${accountUsage.planKey === "pro" ? translateUiText("Start marking review", uiLanguage) : translateUiText("Pro · Unlock studio", uiLanguage)} ${icon("arrow-right",14)}</em></span>
+              <span class="create-specialist-copy"><strong>${translateUiText("Assessment Marking Studio", uiLanguage)}</strong><small>${translateUiText("Mark against your rubric, review criterion-level scores and prepare individual feedback.", uiLanguage)}</small><em>${canUseAssessmentStudio ? translateUiText("Start marking review", uiLanguage) : translateUiText("Pro · Unlock studio", uiLanguage)} ${icon("arrow-right",14)}</em></span>
             </button>
             <button type="button" class="create-specialist-card" data-action="launch-pro-tool" data-tool="course_alignment_checker" aria-label="${translateUiText("Open Course Alignment Checker", uiLanguage)}">
               <span class="create-specialist-icon create-specialist-icon-alignment">${icon("scan-search",21)}</span>
-              <span class="create-specialist-copy"><strong>${translateUiText("Course Alignment Checker", uiLanguage)}</strong><small>${translateUiText("Map outcomes to teaching and assessment, expose coverage gaps and get a practical action plan.", uiLanguage)}</small><em>${accountUsage.planKey === "pro" ? translateUiText("Start alignment audit", uiLanguage) : translateUiText("Pro · Unlock studio", uiLanguage)} ${icon("arrow-right",14)}</em></span>
+              <span class="create-specialist-copy"><strong>${translateUiText("Course Alignment Checker", uiLanguage)}</strong><small>${translateUiText("Map outcomes to teaching and assessment, expose coverage gaps and get a practical action plan.", uiLanguage)}</small><em>${canUseCourseAlignmentStudio ? translateUiText("Start alignment audit", uiLanguage) : translateUiText("Pro · Unlock studio", uiLanguage)} ${icon("arrow-right",14)}</em></span>
             </button>
           </div>
           <p class="create-specialist-footnote">${translateUiText("Your reports are saved to My Library. Lecturer approval remains the final academic decision.", uiLanguage)}</p>
@@ -3324,7 +3327,9 @@ app.addEventListener("click", async (event) => {
   } else if (action === "launch-pro-tool") {
     const tool = button.dataset.tool;
     if (tool !== "assessment_marking_studio" && tool !== "course_alignment_checker") return;
-    if (accountUsage.planKey !== "pro") { usageSection = "plans"; page = "usage"; writeNavigationHistory("push"); render(); setNotice(translateUiText("Upgrade to Pro to use this specialist studio.", uiLanguage), "info"); return; }
+    const proPlan = accountUsage.plans.find((plan) => plan.planKey === "pro");
+    const toolEnabled = tool === "assessment_marking_studio" ? proPlan?.assessmentMarkingStudioEnabled === true : proPlan?.courseAlignmentCheckerEnabled === true;
+    if (!accountUsage.available || accountUsage.planKey !== "pro" || !toolEnabled) { usageSection = "plans"; page = "usage"; writeNavigationHistory("push"); render(); setNotice(translateUiText("Upgrade to Pro to use this specialist studio.", uiLanguage), "info"); return; }
     createToolPreset = tool;
     createTaskPreset = tool === "assessment_marking_studio" ? "marking_guide" : "course_outline";
     createCoursePresetId = null;
