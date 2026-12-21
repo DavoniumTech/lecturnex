@@ -3464,7 +3464,7 @@ app.addEventListener("click", async (event) => {
     proUpgradeNudgeVisible = false;
     if (proUpgradeNudgeTimer !== null) window.clearTimeout(proUpgradeNudgeTimer);
     proUpgradeNudgeTimer = null;
-    page = "usage"; usageSection = "plans"; billingOptionsExpanded = true; selectedBillingInterval = null;
+    page = "usage"; usageSection = "plans"; billingOptionsExpanded = false; selectedBillingInterval = null;
     writeNavigationHistory("push"); render(); return;
   } else if (action === "usage-select-plan") {
     page = "usage";
@@ -3472,6 +3472,11 @@ app.addEventListener("click", async (event) => {
     billingOptionsExpanded = true;
     selectedBillingInterval = null;
     writeNavigationHistory("push");
+    render();
+    return;
+  } else if (action === "usage-checkout-back") {
+    usageSection = "plans";
+    billingOptionsExpanded = true;
     render();
     return;
   } else if (action === "usage-back-to-plans") {
@@ -3496,7 +3501,8 @@ app.addEventListener("click", async (event) => {
     const interval = button.dataset.interval || "";
     if (!["month","quarter","half_year","year"].includes(interval)) return;
     selectedBillingInterval = interval;
-    setNotice(translateUiText("Your Pro billing period is selected. Checkout is not active yet, so no payment has been taken.", uiLanguage), "info");
+    usageSection = "checkout";
+    writeNavigationHistory("push");
     render();
     return;
   } else if (action === "specialist-tour-replay") {
@@ -3527,7 +3533,7 @@ app.addEventListener("click", async (event) => {
   } else if (action === "start-pro-course-workflow") {
     createProToolsHub = false;
     if (!accountUsage.available || accountUsage.planKey !== "pro") {
-      page = "usage"; usageSection = "plans"; billingOptionsExpanded = true;
+      page = "usage"; usageSection = "plans"; billingOptionsExpanded = false;
       writeNavigationHistory("push"); render();
       setNotice(translateUiText("Unlock Pro to start the guided course-to-class workflow.", uiLanguage), "info");
       return;
