@@ -1071,13 +1071,13 @@ function createView() {
     <section class="create-layout">
       <div class="create-main-card">
         ${workflowSourceText ? renderAcademicWorkflowProgress(chosen, workflowSourceTitle, { icon, escapeHtml }) : ""}
-        <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add a little context and LECTURENEX will prepare a first draft for you to review.</p></div>
         ${!toolPreset && !proCourseWorkflowMode && !hasProAccess ? `
         <section class="create-pro-tools-entry create-pro-tools-entry-free" aria-label="${translateUiText("Pro features",uiLanguage)}">
           <span class="create-pro-tools-entry-icon">${icon("sparkles",16)}</span>
           <span><strong>${translateUiText("Pro features",uiLanguage)}</strong><small>${translateUiText("Explore optional specialist tools.",uiLanguage)}</small></span>
           <button type="button" class="button button-secondary" data-action="open-pro-tools">${translateUiText("Explore",uiLanguage)} ${icon("arrow-right",14)}</button>
         </section>` : toolPreset || proCourseWorkflowMode ? `<div class="create-specialist-switch"><button type="button" class="button button-secondary" data-action="clear-pro-tool">${icon("arrow-left",15)} ${translateUiText("Back to all Create tools", uiLanguage)}</button><button type="button" class="button button-secondary" data-action="specialist-tour-replay">${icon("info",15)} ${translateUiText("Replay guide",uiLanguage)}</button></div>` : ""}
+        <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add your topic and create a draft to review.</p></div>
         <form id="generate-form" class="form-stack">
           ${toolPreset ? `<input type="hidden" name="toolKey" value="${toolPreset}"/><section class="pro-tool-intro"><span class="eyebrow">${translateUiText("PRO SPECIALIST WORKSPACE", uiLanguage)}</span><h3>${toolTitle}</h3><p>${toolDescription}</p><span class="pro-tool-access-note">${icon("shield-check",14)} ${translateUiText("Pro account access is verified securely when the task starts.", uiLanguage)}</span></section>` : ""}
           ${workflowSourceText ? `<input type="hidden" name="sourceText" value="${escapeHtml(workflowSourceText)}"/>` : ""}
