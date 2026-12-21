@@ -1779,7 +1779,7 @@ const proStudioTranslations: Record<Exclude<UiLanguage, "en">, Record<string, st
     "Standard price": "Farashi na yau da kullum",
     "Pro launch price proposal": "Shawarar farashin ƙaddamar da Pro",
     "₦6,000 / month · US$7 / month. Checkout is not active yet.": "₦6,000 / wata · US$7 / wata. Ba a kunna biyan kuɗi ba tukuna.",
-    "Secure checkout is not active yet.": "Ba a kunna biyan kuɗi mai tsaro ba tukuna.",
+    "Paid checkout is not active yet.": "Ba a kunna biyan kuɗi mai tsaro ba tukuna.",
     "Upgrade to Pro to use this specialist studio.": "Haɓaka zuwa Pro domin amfani da wannan kayan aiki na musamman.",
     "Pro account access is verified securely when the task starts.": "Ana tabbatar da damar asusun Pro cikin tsaro idan aka fara aiki."
   },
@@ -1808,7 +1808,7 @@ const proStudioTranslations: Record<Exclude<UiLanguage, "en">, Record<string, st
     "Standard price": "السعر الأساسي",
     "Pro launch price proposal": "السعر المقترح لإطلاق Pro",
     "₦6,000 / month · US$7 / month. Checkout is not active yet.": "₦6,000 شهرياً · US$7 شهرياً. الدفع غير متاح بعد.",
-    "Secure checkout is not active yet.": "الدفع الآمن غير متاح بعد.",
+    "Secure checkout is not active yet.": "الدفع المدفوع غير متاح بعد.",
     "Upgrade to Pro to use this specialist studio.": "قم بالترقية إلى Pro لاستخدام هذه الأداة المتخصصة.",
     "Pro account access is verified securely when the task starts.": "يتم التحقق من صلاحية حساب Pro بأمان عند بدء المهمة."
   },
@@ -1837,7 +1837,7 @@ const proStudioTranslations: Record<Exclude<UiLanguage, "en">, Record<string, st
     "Standard price": "Precio estándar",
     "Pro launch price proposal": "Precio propuesto de lanzamiento Pro",
     "₦6,000 / month · US$7 / month. Checkout is not active yet.": "₦6,000 / mes · US$7 / mes. El pago aún no está disponible.",
-    "Secure checkout is not active yet.": "El pago seguro aún no está disponible.",
+    "Secure checkout is not active yet.": "El pago aún no está disponible.",
     "Upgrade to Pro to use this specialist studio.": "Pásate a Pro para usar este estudio especializado.",
     "Pro account access is verified securely when the task starts.": "El acceso a Pro se verifica de forma segura al iniciar la tarea."
   },
@@ -1866,7 +1866,7 @@ const proStudioTranslations: Record<Exclude<UiLanguage, "en">, Record<string, st
     "Standard price": "Prix standard",
     "Pro launch price proposal": "Tarif de lancement Pro proposé",
     "₦6,000 / month · US$7 / month. Checkout is not active yet.": "₦6,000 / mois · US$7 / mois. Le paiement n’est pas encore activé.",
-    "Secure checkout is not active yet.": "Le paiement sécurisé n’est pas encore activé.",
+    "Secure checkout is not active yet.": "Le paiement n’est pas encore activé.",
     "Upgrade to Pro to use this specialist studio.": "Passez à Pro pour utiliser cet atelier spécialisé.",
     "Pro account access is verified securely when the task starts.": "L’accès au compte Pro est vérifié de manière sécurisée au démarrage de la tâche."
   },
@@ -1895,7 +1895,7 @@ const proStudioTranslations: Record<Exclude<UiLanguage, "en">, Record<string, st
     "Standard price": "标准价格",
     "Pro launch price proposal": "Pro 拟议上线价格",
     "₦6,000 / month · US$7 / month. Checkout is not active yet.": "₦6,000 / 月 · US$7 / 月。付款功能尚未启用。",
-    "Secure checkout is not active yet.": "安全结账尚未启用。",
+    "Secure checkout is not active yet.": "付费结账尚未启用。",
     "Upgrade to Pro to use this specialist studio.": "升级到 Pro 以使用此专业工作室。",
     "Pro account access is verified securely when the task starts.": "任务开始时会安全验证 Pro 账户权限。"
   }
