@@ -662,9 +662,9 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     }
     if (resource === "lecturnex_plan_catalog" && request.method() === "GET") {
       const plans = [
-        { plan_key: "free", display_name: "Free", daily_ai_credits: 5, max_exam_questions: 5, max_presentation_slides: 5, max_courses: 5, max_library_documents: 150, max_library_bytes: 10485760, max_active_workflows: 3, enabled: true },
+        { plan_key: "free", display_name: "Free", daily_ai_credits: 3, max_exam_questions: 5, max_presentation_slides: 5, max_courses: 5, max_library_documents: 150, max_library_bytes: 10485760, max_active_workflows: 3, enabled: true },
         { plan_key: "pro", display_name: "Pro", daily_ai_credits: 20, max_exam_questions: 50, max_presentation_slides: 15, max_courses: 25, max_library_documents: 1000, max_library_bytes: 52428800, max_active_workflows: 25, enabled: true },
-        { plan_key: "extended_pro", display_name: "Extended Pro", daily_ai_credits: 50, max_exam_questions: 100, max_presentation_slides: 30, max_courses: 100, max_library_documents: 3000, max_library_bytes: 104857600, max_active_workflows: 100, enabled: true },
+        { plan_key: "extended_pro", display_name: "Extended Pro", daily_ai_credits: 30, max_exam_questions: 100, max_presentation_slides: 30, max_courses: 100, max_library_documents: 3000, max_library_bytes: 104857600, max_active_workflows: 100, enabled: true },
       ];
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(plans) });
       return;
@@ -1374,7 +1374,7 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
       return;
     }
     if (resource === "lecturnex_plan_catalog") {
-      await route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify([{plan_key:"free",display_name:"Free",daily_ai_credits:5,max_exam_questions:10,enabled:true},{plan_key:"pro",display_name:"Pro",daily_ai_credits:30,max_exam_questions:50,enabled:true},{plan_key:"extended_pro",display_name:"Extended Pro",daily_ai_credits:100,max_exam_questions:100,enabled:true}]) });
+      await route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify([{plan_key:"free",display_name:"Free",daily_ai_credits: 3,max_exam_questions:10,enabled:true},{plan_key:"pro",display_name:"Pro",daily_ai_credits:30,max_exam_questions:50,enabled:true},{plan_key:"extended_pro",display_name:"Extended Pro",daily_ai_credits:100,max_exam_questions:100,enabled:true}]) });
       return;
     }
     await route.fulfill({ status:200, contentType:"application/json", body:"[]" });
@@ -2068,4 +2068,12 @@ test("feedback cards stay centred and export choices remain touch-operable", () 
   expect(styles).toContain("min-height:92px !important");
   expect(styles).toContain("transform:translate(-50%,-50%) !important");
   expect(styles).toContain("touch-action:manipulation !important");
+});
+
+test("Free AI allowance is three successful generations per rolling 24 hours", () => {
+  const usage = readFileSync("src/lib/usage.ts", "utf8");
+  const edge = readFileSync("supabase/functions/lecturnex-ai/index.ts", "utf8");
+  expect(usage).toContain("dailyLimit: 3");
+  expect(usage).toContain('dailyCredits: 3');
+  expect(edge).toContain("const DAILY_LIMIT = 3;");
 });
