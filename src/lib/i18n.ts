@@ -2891,6 +2891,6 @@ for (const language of Object.keys(dictionaries) as Array<Exclude<UiLanguage, "e
   const dictionary = dictionaries[language];
   for (const [premiumKey, proKey] of Object.entries(premiumUiTranslationAliases)) {
     const source = dictionary[proKey] || proKey;
-    dictionary[premiumKey] = source.replace(/\bPro\b/g, "Premium");
+    dictionary[premiumKey] = source.replace(/\bPRO\b/g, "PREMIUM").replace(/\bPro\b/g, "Premium");
   }
 }
