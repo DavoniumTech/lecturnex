@@ -1035,14 +1035,15 @@ function createView() {
   const defaultSlideCount = maxSlideCount >= 8 ? 8 : 5;
   const toolPresetValue = query.get("tool") || createToolPreset;
   const toolPreset = toolPresetValue === "assessment_marking_studio" || toolPresetValue === "course_alignment_checker" ? toolPresetValue : null;
-  if (toolPreset && currentUser && hasProAccess) {
-    const tourKey = "lecturenex:specialist-tour:v1:" + currentUser.id + ":" + toolPreset;
-    specialistTourTool = toolPreset;
+  const activeTourTool = toolPreset || (proCourseWorkflowMode ? "course_to_class_workflow" : null);
+  if (activeTourTool && currentUser && hasProAccess) {
+    const tourKey = "lecturenex:specialist-tour:v1:" + currentUser.id + ":" + activeTourTool;
+    specialistTourTool = activeTourTool;
     if (localStorage.getItem(tourKey) !== "1" && !specialistTourOpen) {
       specialistTourOpen = true;
       specialistTourStep = 0;
     }
-  } else if (!toolPreset) {
+  } else if (!activeTourTool) {
     specialistTourOpen = false;
     specialistTourTool = null;
   }
@@ -1064,7 +1065,7 @@ function createView() {
       <div class="create-main-card">
         ${workflowSourceText ? renderAcademicWorkflowProgress(chosen, workflowSourceTitle, { icon, escapeHtml }) : ""}
         <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add a little context and LECTURENEX will prepare a first draft for you to review.</p></div>
-        ${!toolPreset ? `
+        ${!toolPreset && !proCourseWorkflowMode ? `
         <section class="create-pro-tools-entry" aria-label="${translateUiText("Specialist academic tools",uiLanguage)}">
           <span class="create-pro-tools-entry-icon">${icon("sparkles",18)}</span>
           <span><strong>${translateUiText("Need more advanced academic tools?",uiLanguage)}</strong><small>${translateUiText("Explore specialist workflows for marking, course alignment and teaching preparation.",uiLanguage)}</small></span>
@@ -1137,7 +1138,7 @@ function createView() {
         </form>
       </div>
     </section>
-    ${toolPreset && specialistTourOpen && specialistTourTool === toolPreset ? specialistTourMarkup(toolPreset) : ""}
+    ${specialistTourOpen && specialistTourTool ? specialistTourMarkup(specialistTourTool) : ""}
     ${generatedDocument && generatedResultVisible ? `
       <div class="generated-result-backdrop" id="generated-result" role="presentation"><section class="generated-panel generated-compact-card generated-result-dialog" role="dialog" aria-modal="true" aria-labelledby="generated-result-title" aria-describedby="generated-result-description">
         <button type="button" class="generated-result-dismiss" data-action="dismiss-generated" aria-label="Cancel" title="Cancel">${icon("close",15)}<span>Cancel</span></button>
