@@ -1901,7 +1901,7 @@ function guideView(): string {
     <section class="guide-page">
       <header class="guide-hero">
         <div><span class="eyebrow">${t("LECTURENEX LEARNING CENTRE")}</span><h2>${t("Guidance & insights")}</h2><p>${t("A simple, step-by-step guide to creating, saving, exporting and sharing your academic work.")}</p></div>
-        <button type="button" class="button button-primary" data-page="create">${icon("sparkles",16)} ${t("Start creating")}</button>
+        <button type="button" class="button button-primary" data-page="create">${icon("sparkles",16)} ${t("Start creating")}</button><a class="button button-secondary" href="${PRODUCT_WEBSITE_URL}/documentation.html" target="_blank" rel="noopener noreferrer">${icon("book",16)} ${t("Read the full documentation")}</a>
       </header>
       <div class="guide-replay-actions"><button type="button" class="button button-secondary" data-action="replay-welcome">${icon("sparkles",15)} Show welcome card</button><button type="button" class="button button-secondary" data-action="reset-context-help">${icon("info",15)} Show page tips again</button></div>
       <div class="guide-step-grid">
