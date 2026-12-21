@@ -2862,6 +2862,112 @@ for (const language of Object.keys(proCheckoutReviewTranslations) as Array<Exclu
 }
 
 
+const academicAutomationTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  ha: {
+    "Academic Automation": "Tsarin Aikin Ilimi Mai Sarrafa Kai",
+    "One integrated workspace for exams, marking, course alignment and teaching workflows.": "Wuri guda don jarabawa, tantancewa, daidaita darasi da ayyukan koyarwa.",
+    "Choose an academic workflow": "Zaɓi aikin ilimi",
+    "Examination and assessment production": "Shirya jarabawa da tantancewa",
+    "Assessment Marking Studio": "Wurin tantance amsoshi",
+    "Course Alignment Checker": "Mai duba daidaiton darasi",
+    "Course-to-Class Workflow": "Tsarin darasi zuwa aji",
+    "Lecture notes and teaching packs": "Bayanan lacca da kayan koyarwa",
+    "Research-to-teaching": "Daga bincike zuwa koyarwa",
+    "Course outline and teaching plan": "Tsarin darasi da shirin koyarwa",
+    "Presentation deck": "Gabatarwar PowerPoint",
+    "Open workspace": "Buɗe wurin aiki",
+    "Start selected workflow": "Fara aikin da aka zaɓa",
+    "Premium access required": "Ana buƙatar shirin Premium",
+    "Your existing Free creation and export tools remain available.": "Kayan ƙirƙira da fitarwa na shirin Free za su ci gaba da aiki.",
+    "All workflows use the same course context, saved materials and review-first academic workspace.": "Dukkan ayyuka suna amfani da bayanan darasi da kayan da aka ajiye a wuri guda.",
+    "Premium · Locked": "Premium · Kulle",
+    "This workflow is not enabled for the current plan.": "Ba a kunna wannan aikin a shirin yanzu ba."
+  },
+  ar: {
+    "Academic Automation": "الأتمتة الأكاديمية",
+    "One integrated workspace for exams, marking, course alignment and teaching workflows.": "مساحة عمل موحدة للامتحانات والتصحيح ومواءمة المقررات وسير أعمال التدريس.",
+    "Choose an academic workflow": "اختر سير عمل أكاديمياً",
+    "Examination and assessment production": "إعداد الاختبارات والتقييمات",
+    "Assessment Marking Studio": "مساحة تصحيح التقييمات",
+    "Course Alignment Checker": "مدقق مواءمة المقرر",
+    "Course-to-Class Workflow": "سير العمل من المقرر إلى الصف",
+    "Lecture notes and teaching packs": "مذكرات المحاضرات وحزم التدريس",
+    "Research-to-teaching": "من البحث إلى التدريس",
+    "Course outline and teaching plan": "مخطط المقرر وخطة التدريس",
+    "Presentation deck": "عرض تقديمي",
+    "Open workspace": "فتح مساحة العمل",
+    "Start selected workflow": "بدء سير العمل المحدد",
+    "Premium access required": "يتطلب الوصول اشتراك Premium",
+    "Your existing Free creation and export tools remain available.": "ستظل أدوات الإنشاء والتصدير الحالية في الخطة المجانية متاحة.",
+    "All workflows use the same course context, saved materials and review-first academic workspace.": "تستخدم جميع مسارات العمل سياق المقرر والمواد المحفوظة ومساحة أكاديمية موحدة تتيح المراجعة أولاً.",
+    "Premium · Locked": "Premium · مقفل",
+    "This workflow is not enabled for the current plan.": "هذا المسار غير مفعّل في الخطة الحالية."
+  },
+  es: {
+    "Academic Automation": "Automatización académica",
+    "One integrated workspace for exams, marking, course alignment and teaching workflows.": "Un espacio integrado para exámenes, corrección, alineación de cursos y flujos de enseñanza.",
+    "Choose an academic workflow": "Elige un flujo de trabajo académico",
+    "Examination and assessment production": "Preparación de exámenes y evaluaciones",
+    "Assessment Marking Studio": "Espacio de corrección de evaluaciones",
+    "Course Alignment Checker": "Comprobador de alineación del curso",
+    "Course-to-Class Workflow": "Flujo del curso al aula",
+    "Lecture notes and teaching packs": "Apuntes y materiales docentes",
+    "Research-to-teaching": "De la investigación a la docencia",
+    "Course outline and teaching plan": "Programa del curso y plan docente",
+    "Presentation deck": "Presentación",
+    "Open workspace": "Abrir espacio de trabajo",
+    "Start selected workflow": "Iniciar el flujo seleccionado",
+    "Premium access required": "Se requiere acceso Premium",
+    "Your existing Free creation and export tools remain available.": "Tus herramientas actuales de creación y exportación del plan Free seguirán disponibles.",
+    "All workflows use the same course context, saved materials and review-first academic workspace.": "Todos los flujos utilizan el mismo contexto del curso, materiales guardados y espacio académico con revisión previa.",
+    "Premium · Locked": "Premium · Bloqueado",
+    "This workflow is not enabled for the current plan.": "Este flujo no está habilitado para el plan actual."
+  },
+  fr: {
+    "Academic Automation": "Automatisation académique",
+    "One integrated workspace for exams, marking, course alignment and teaching workflows.": "Un espace intégré pour les examens, la correction, l’alignement des cours et les activités pédagogiques.",
+    "Choose an academic workflow": "Choisissez un flux de travail académique",
+    "Examination and assessment production": "Préparation des examens et évaluations",
+    "Assessment Marking Studio": "Espace de correction des évaluations",
+    "Course Alignment Checker": "Vérification de l’alignement du cours",
+    "Course-to-Class Workflow": "Flux du cours vers la classe",
+    "Lecture notes and teaching packs": "Notes de cours et dossiers pédagogiques",
+    "Research-to-teaching": "De la recherche à l’enseignement",
+    "Course outline and teaching plan": "Plan du cours et plan pédagogique",
+    "Presentation deck": "Présentation",
+    "Open workspace": "Ouvrir l’espace de travail",
+    "Start selected workflow": "Démarrer le flux sélectionné",
+    "Premium access required": "Accès Premium requis",
+    "Your existing Free creation and export tools remain available.": "Vos outils actuels de création et d’exportation Free restent disponibles.",
+    "All workflows use the same course context, saved materials and review-first academic workspace.": "Tous les flux utilisent le même contexte de cours, les documents enregistrés et un espace académique avec validation préalable.",
+    "Premium · Locked": "Premium · Verrouillé",
+    "This workflow is not enabled for the current plan.": "Ce flux n’est pas activé pour l’offre actuelle."
+  },
+  zh: {
+    "Academic Automation": "学术自动化",
+    "One integrated workspace for exams, marking, course alignment and teaching workflows.": "一个集成工作区，统一处理考试、评分、课程对齐和教学流程。",
+    "Choose an academic workflow": "选择学术工作流程",
+    "Examination and assessment production": "考试与评估制作",
+    "Assessment Marking Studio": "评估评分工作区",
+    "Course Alignment Checker": "课程对齐检查器",
+    "Course-to-Class Workflow": "课程到课堂工作流程",
+    "Lecture notes and teaching packs": "讲义与教学资料包",
+    "Research-to-teaching": "研究成果转化为教学",
+    "Course outline and teaching plan": "课程大纲与教学计划",
+    "Presentation deck": "演示文稿",
+    "Open workspace": "打开工作区",
+    "Start selected workflow": "开始所选工作流程",
+    "Premium access required": "需要 Premium 权限",
+    "Your existing Free creation and export tools remain available.": "您现有的 Free 创建和导出工具仍可继续使用。",
+    "All workflows use the same course context, saved materials and review-first academic workspace.": "所有流程共用课程背景、已保存资料和以人工审核为先的学术工作区。",
+    "Premium · Locked": "Premium · 已锁定",
+    "This workflow is not enabled for the current plan.": "当前套餐未启用此工作流程。"
+  }
+};
+for (const language of Object.keys(academicAutomationTranslations) as Array<Exclude<UiLanguage, "en">>) {
+  Object.assign(dictionaries[language], academicAutomationTranslations[language]);
+}
+
 // The paid entitlement remains internally keyed as "pro"; the public product
 // is named Premium. Keep the short "Pro" account badge as the sole exception.
 const premiumUiTranslationAliases: Record<string, string> = {
