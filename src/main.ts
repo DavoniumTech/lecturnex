@@ -980,6 +980,21 @@ function createView() {
       <div class="create-main-card">
         ${workflowSourceText ? renderAcademicWorkflowProgress(chosen, workflowSourceTitle, { icon, escapeHtml }) : ""}
         <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add a little context and LECTURENEX will prepare a first draft for you to review.</p></div>
+        ${!toolPreset ? `
+        <section class="create-specialist-studios" aria-labelledby="create-specialist-title">
+          <div class="create-specialist-heading"><div><span class="eyebrow">${translateUiText("PRO ACADEMIC AUTOMATION", uiLanguage)}</span><h3 id="create-specialist-title">${translateUiText("Specialist studios", uiLanguage)}</h3><p>${translateUiText("Run deeper academic reviews directly from Create.", uiLanguage)}</p></div><span class="create-specialist-plan">${accountUsage.planKey === "pro" ? icon("sparkles",14) + " Pro" : icon("lock",14) + " Pro"}</span></div>
+          <div class="create-specialist-grid">
+            <button type="button" class="create-specialist-card" data-action="launch-pro-tool" data-tool="assessment_marking_studio" aria-label="${translateUiText("Open Assessment Marking Studio", uiLanguage)}">
+              <span class="create-specialist-icon create-specialist-icon-marking">${icon("clipboard-check",21)}</span>
+              <span class="create-specialist-copy"><strong>${translateUiText("Assessment Marking Studio", uiLanguage)}</strong><small>${translateUiText("Mark against your rubric, review criterion-level scores and prepare individual feedback.", uiLanguage)}</small><em>${accountUsage.planKey === "pro" ? translateUiText("Start marking review", uiLanguage) : translateUiText("Pro · Unlock studio", uiLanguage)} ${icon("arrow-right",14)}</em></span>
+            </button>
+            <button type="button" class="create-specialist-card" data-action="launch-pro-tool" data-tool="course_alignment_checker" aria-label="${translateUiText("Open Course Alignment Checker", uiLanguage)}">
+              <span class="create-specialist-icon create-specialist-icon-alignment">${icon("scan-search",21)}</span>
+              <span class="create-specialist-copy"><strong>${translateUiText("Course Alignment Checker", uiLanguage)}</strong><small>${translateUiText("Map outcomes to teaching and assessment, expose coverage gaps and get a practical action plan.", uiLanguage)}</small><em>${accountUsage.planKey === "pro" ? translateUiText("Start alignment audit", uiLanguage) : translateUiText("Pro · Unlock studio", uiLanguage)} ${icon("arrow-right",14)}</em></span>
+            </button>
+          </div>
+          <p class="create-specialist-footnote">${translateUiText("Your reports are saved to My Library. Lecturer approval remains the final academic decision.", uiLanguage)}</p>
+        </section>` : `<div class="create-specialist-switch"><button type="button" class="button button-secondary" data-action="clear-pro-tool">${icon("arrow-left",15)} ${translateUiText("Back to all Create tools", uiLanguage)}</button></div>`}
         <form id="generate-form" class="form-stack">
           ${toolPreset ? `<input type="hidden" name="toolKey" value="${toolPreset}"/><section class="pro-tool-intro"><span class="eyebrow">${translateUiText("PRO SPECIALIST WORKSPACE", uiLanguage)}</span><h3>${toolTitle}</h3><p>${toolDescription}</p><span class="pro-tool-access-note">${icon("shield-check",14)} ${translateUiText("Pro account access is verified securely when the task starts.", uiLanguage)}</span></section>` : ""}
           ${workflowSourceText ? `<input type="hidden" name="sourceText" value="${escapeHtml(workflowSourceText)}"/>` : ""}
@@ -3294,6 +3309,12 @@ app.addEventListener("click", async (event) => {
     writeNavigationHistory("push");
     render();
     return;
+  } else if (action === "clear-pro-tool") {
+    createToolPreset = null;
+    createTaskPreset = null;
+    createCoursePresetId = null;
+    render();
+    return;
   } else if (action === "dismiss-generated") { generatedResultVisible=false; workflowPromptOpen=false; render(); return;
   }
   if (action === "library-page-prev") {
@@ -4310,6 +4331,7 @@ app.addEventListener("submit", async (event) => {
         }).catch(() => undefined);
       }
       const completedTask = String(data.get("taskType") || "");
+      const completedToolKey = String(data.get("toolKey") || "");
       let workflowPersistenceWarning = "";
       generatedTask = completedTask;
       generatedResultVisible = page === "create";
@@ -4385,7 +4407,12 @@ app.addEventListener("submit", async (event) => {
         activeWorkflows = await listAcademicWorkflows(currentUser.id).catch(() => activeWorkflows);
         cacheWorkflows(currentUser.id, activeWorkflows);
       }
-      notice = workflowPersistenceWarning || `Your document is ready. ${result.usage?.dailyRemaining ?? " "} AI requests remain in your daily allowance.`;
+      const specialistToast = completedToolKey === "assessment_marking_studio"
+        ? translateUiText("Assessment marking report completed and saved to My Library.", uiLanguage)
+        : completedToolKey === "course_alignment_checker"
+          ? translateUiText("Course alignment audit completed and saved to My Library.", uiLanguage)
+          : "";
+      notice = workflowPersistenceWarning || specialistToast || `Your document is ready. ${result.usage?.dailyRemaining ?? " "} AI requests remain in your daily allowance.`;
       noticeType = workflowPersistenceWarning ? "info" : "success";
     } catch (error) {
       notice = friendlyError(error);
