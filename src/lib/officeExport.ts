@@ -196,7 +196,8 @@ function createStoredZip(files: Array<{ name: string; content: string }>, mimeTy
   endView.setUint32(16, localOffset, true);
   endView.setUint16(20, 0, true);
 
-  return new Blob([concatBytes([...localParts, centralDirectory, end])], { type: mimeType });
+  const archive = concatBytes([...localParts, centralDirectory, end]);
+  return new Blob([archive.buffer as ArrayBuffer], { type: mimeType });
 }
 
 function downloadBlob(blob: Blob, filename: string): File {
