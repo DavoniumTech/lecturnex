@@ -1867,6 +1867,8 @@ test("Pro specialist studios are launched from Create and completion uses a toas
   expect(application).toContain('name="studioCourseTeaching"');
   expect(application).toContain('name="studioCourseAssessment"');
   expect(application).toContain('data.set("extraContext"');
+  expect(application).toContain('!["assessment_marking_studio", "course_alignment_checker"].includes');
+  expect(application).toContain('Course materials are not stored in local offline drafts.');
   expect(application).toContain('completedToolKey === "assessment_marking_studio"');
   expect(application).toContain('completedToolKey === "course_alignment_checker"');
   expect(application).toContain('notice = workflowPersistenceWarning || specialistToast');
