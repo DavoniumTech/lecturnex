@@ -1962,6 +1962,19 @@ test("Current Pro subscribers can still view every billing period without losing
   expect(plans).toContain('option.key === "half_year"');
 });
 
+test("Offline draft backups are explicit, validated and merged locally", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const offline = readFileSync("src/lib/offline.ts", "utf8");
+  expect(application).toContain('data-action="export-offline-drafts"');
+  expect(application).toContain('data-action="import-offline-drafts"');
+  expect(application).toContain('id="offline-draft-import-file"');
+  expect(application).toContain("file.size > 2 * 1024 * 1024");
+  expect(offline).toContain("createOfflineDraftBackup");
+  expect(offline).toContain('product: "LECTURENEX"');
+  expect(offline).toContain("importOfflineDraftBackup");
+  expect(offline).toContain("const next = mergeDrafts(previous, incoming);");
+});
+
 test("Offline drafts stay focused on recovery, local notes and clear privacy boundaries", () => {
   const application = readFileSync("src/main.ts", "utf8");
   const offline = readFileSync("src/lib/offline.ts", "utf8");

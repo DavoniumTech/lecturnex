@@ -295,6 +295,25 @@ export async function clearOfflineDrafts(): Promise<void> {
 }
 
 /**
+ * Create a portable backup of local drafts. The returned object is intended
+ * for an explicit user-initiated download and is never uploaded automatically.
+ */
+export async function createOfflineDraftBackup(): Promise<{
+  product: "LECTURENEX";
+  schemaVersion: 1;
+  exportedAt: string;
+  drafts: OfflineDraft[];
+}> {
+  await hydrateOfflineDrafts();
+  return {
+    product: "LECTURENEX",
+    schemaVersion: 1,
+    exportedAt: new Date().toISOString(),
+    drafts: getOfflineDrafts(),
+  };
+}
+
+/**
  * Import a LECTURENEX offline-drafts JSON backup into this browser only.
  * No imported item is written to Supabase.
  */

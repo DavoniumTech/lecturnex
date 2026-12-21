@@ -6,7 +6,7 @@
 - The most recently cached lecturer profile, courses and generated library documents can be read from this device.
 - Offline notes and saved task forms are stored in IndexedDB, with the previous localStorage store retained as a compatibility fallback.
 - A saved academic task can be resumed later. Its task settings are saved locally; pasted research/source text is deliberately excluded. The Offline Drafts page separates resumable task forms from personal notes and keeps the local-storage privacy warning visible.
-- Offline notes and task drafts can be exported to a JSON backup and imported into another browser.
+- Offline notes and task drafts can be exported through an explicit JSON backup download and imported into another browser. Imports validate the LECTURENEX schema and merge by draft ID and saved timestamp; they never upload drafts to Supabase. Backup files may contain private teaching notes, so users should store them securely.
 
 ## Background AI generation
 
