@@ -2007,3 +2007,34 @@ const proStudioEditionTranslations: Record<Exclude<UiLanguage, "en">, Record<str
 for (const language of Object.keys(proStudioEditionTranslations) as Array<Exclude<UiLanguage, "en">>) {
   Object.assign(dictionaries[language], proStudioEditionTranslations[language]);
 }
+
+const notificationReleaseTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  ha: {
+    "LECTURENEX UPDATE": "SABUNTAWAR LECTURENEX",
+    "LECTURENEX has been updated": "An sabunta LECTURENEX",
+    "LECTURENEX has been updated. The latest improvements are now available in your academic workspace.": "An sabunta LECTURENEX. Sabbin gyare-gyare yanzu suna samuwa a cikin wurin aikinka na ilimi."
+  },
+  ar: {
+    "LECTURENEX UPDATE": "تحديث LECTURENEX",
+    "LECTURENEX has been updated": "تم تحديث LECTURENEX",
+    "LECTURENEX has been updated. The latest improvements are now available in your academic workspace.": "تم تحديث LECTURENEX. أصبحت أحدث التحسينات متاحة الآن في مساحة عملك الأكاديمية."
+  },
+  es: {
+    "LECTURENEX UPDATE": "ACTUALIZACIÓN DE LECTURENEX",
+    "LECTURENEX has been updated": "LECTURENEX se ha actualizado",
+    "LECTURENEX has been updated. The latest improvements are now available in your academic workspace.": "LECTURENEX se ha actualizado. Las últimas mejoras ya están disponibles en tu espacio de trabajo académico."
+  },
+  fr: {
+    "LECTURENEX UPDATE": "MISE À JOUR DE LECTURENEX",
+    "LECTURENEX has been updated": "LECTURENEX a été mis à jour",
+    "LECTURENEX has been updated. The latest improvements are now available in your academic workspace.": "LECTURENEX a été mis à jour. Les dernières améliorations sont désormais disponibles dans votre espace de travail académique."
+  },
+  zh: {
+    "LECTURENEX UPDATE": "LECTURENEX 更新",
+    "LECTURENEX has been updated": "LECTURENEX 已更新",
+    "LECTURENEX has been updated. The latest improvements are now available in your academic workspace.": "LECTURENEX 已更新。最新改进现已在你的学术工作区中提供。"
+  }
+};
+for (const language of Object.keys(notificationReleaseTranslations) as Array<Exclude<UiLanguage, "en">>) {
+  Object.assign(dictionaries[language], notificationReleaseTranslations[language]);
+}
