@@ -973,7 +973,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   const backupDownloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export drafts" }).click();
   const backupDownload = await backupDownloadPromise;
-  expect(backupDownload.suggestedFilename()).toMatch(/^lecturenex-offline-drafts-\\d{4}-\\d{2}-\\d{2}\\.json$/);
+  expect(backupDownload.suggestedFilename()).toMatch(/^lecturenex-offline-drafts-\d{4}-\d{2}-\d{2}\.json$/);
 
   await page.getByRole("button", { name: "Import drafts" }).click();
   const importBackup = {
