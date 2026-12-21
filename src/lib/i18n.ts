@@ -2788,3 +2788,75 @@ const proDetailNavigationTranslations: Record<Exclude<UiLanguage, "en">, Record<
 for (const language of Object.keys(proDetailNavigationTranslations) as Array<Exclude<UiLanguage, "en">>) {
   Object.assign(dictionaries[language], proDetailNavigationTranslations[language]);
 }
+
+
+const proCheckoutReviewTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  ha: {
+    "Review your Pro order": "Duba odar Pro ɗinka",
+    "Confirm your billing selection before secure payment.": "Tabbatar da zaɓin lokacin biyan kuɗi kafin amintaccen biya.",
+    "Back to billing options": "Komawa ga zaɓuɓɓukan biyan kuɗi",
+    "Pro plan": "Shirin Pro",
+    "Billing currency": "Kuɗin biyan kuɗi",
+    "Billing period": "Lokacin biyan kuɗi",
+    "Total due": "Jimillar kuɗin biya",
+    "Payment method": "Hanyar biyan kuɗi",
+    "Paystack secure checkout": "Amintaccen biyan kuɗi na Paystack",
+    "Payment provider setup is not complete yet.": "Ba a kammala saitin mai samar da biyan kuɗi ba tukuna.",
+    "When enabled, card details will be entered on Paystack's secure page. LECTURENEX never stores raw card details.": "Idan an kunna, za a shigar da bayanan kati a amintaccen shafin Paystack. LECTURENEX ba ya adana cikakkun bayanan kati."
+  },
+  ar: {
+    "Review your Pro order": "راجع طلب Pro",
+    "Confirm your billing selection before secure payment.": "أكد اختيار الفوترة قبل الدفع الآمن.",
+    "Back to billing options": "العودة إلى خيارات الفوترة",
+    "Pro plan": "خطة Pro",
+    "Billing currency": "عملة الفوترة",
+    "Billing period": "فترة الفوترة",
+    "Total due": "إجمالي المبلغ المستحق",
+    "Payment method": "طريقة الدفع",
+    "Paystack secure checkout": "الدفع الآمن عبر Paystack",
+    "Payment provider setup is not complete yet.": "لم يكتمل إعداد مزود الدفع بعد.",
+    "When enabled, card details will be entered on Paystack's secure page. LECTURENEX never stores raw card details.": "عند التفعيل، ستُدخل بيانات البطاقة في صفحة Paystack الآمنة. لا يخزن LECTURENEX بيانات البطاقة الحساسة."
+  },
+  es: {
+    "Review your Pro order": "Revisa tu pedido Pro",
+    "Confirm your billing selection before secure payment.": "Confirma tu selección de facturación antes del pago seguro.",
+    "Back to billing options": "Volver a las opciones de facturación",
+    "Pro plan": "Plan Pro",
+    "Billing currency": "Moneda de facturación",
+    "Billing period": "Periodo de facturación",
+    "Total due": "Total a pagar",
+    "Payment method": "Método de pago",
+    "Paystack secure checkout": "Pago seguro con Paystack",
+    "Payment provider setup is not complete yet.": "La configuración del proveedor de pagos aún no está completa.",
+    "When enabled, card details will be entered on Paystack's secure page. LECTURENEX never stores raw card details.": "Cuando esté habilitado, los datos de la tarjeta se introducirán en la página segura de Paystack. LECTURENEX nunca almacena los datos completos de la tarjeta."
+  },
+  fr: {
+    "Review your Pro order": "Vérifier votre commande Pro",
+    "Confirm your billing selection before secure payment.": "Confirmez votre choix de facturation avant le paiement sécurisé.",
+    "Back to billing options": "Retour aux options de facturation",
+    "Pro plan": "Offre Pro",
+    "Billing currency": "Devise de facturation",
+    "Billing period": "Période de facturation",
+    "Total due": "Total à payer",
+    "Payment method": "Mode de paiement",
+    "Paystack secure checkout": "Paiement sécurisé Paystack",
+    "Payment provider setup is not complete yet.": "La configuration du prestataire de paiement n’est pas encore terminée.",
+    "When enabled, card details will be entered on Paystack's secure page. LECTURENEX never stores raw card details.": "Une fois activé, les coordonnées de carte seront saisies sur la page sécurisée de Paystack. LECTURENEX ne stocke jamais les données complètes de carte."
+  },
+  zh: {
+    "Review your Pro order": "查看 Pro 订单",
+    "Confirm your billing selection before secure payment.": "请在安全付款前确认您的计费选择。",
+    "Back to billing options": "返回计费选项",
+    "Pro plan": "Pro 方案",
+    "Billing currency": "计费货币",
+    "Billing period": "计费周期",
+    "Total due": "应付总额",
+    "Payment method": "付款方式",
+    "Paystack secure checkout": "Paystack 安全结账",
+    "Payment provider setup is not complete yet.": "付款服务提供商尚未完成配置。",
+    "When enabled, card details will be entered on Paystack's secure page. LECTURENEX never stores raw card details.": "启用后，银行卡信息将在 Paystack 安全页面中输入。LECTURENEX 不会存储完整的银行卡信息。"
+  }
+};
+for (const language of Object.keys(proCheckoutReviewTranslations) as Array<Exclude<UiLanguage, "en">>) {
+  Object.assign(dictionaries[language], proCheckoutReviewTranslations[language]);
+}
