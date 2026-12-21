@@ -48,9 +48,8 @@ The live plan catalogue currently specifies:
 
 | Plan | Daily AI credits | Exam questions | Slides | Courses | Library documents | Active workflows |
 |---|---:|---:|---:|---:|---:|---:|
-| Free | 5 | 5 | 5 | 5 | 150 | 3 |
-| Pro | 20 | 50 | 15 | 25 | 1,000 | 25 |
-| Extended Pro | 50 | 100 | 30 | 100 | 3,000 | 100 |
+| Free | 3 | 5 | 5 | 5 | 150 | 3 |
+| Pro | 15 | 100 | 30 | 100 | 3,000 | 100 |
 
 Additional AI request limits in the Edge Function include a 64 KB request-body ceiling, a two-request rolling 60-second limit, and a 6,500-token maximum completion. Successful requests record input/output token usage and estimated provider cost. Failed reservations are released.
 

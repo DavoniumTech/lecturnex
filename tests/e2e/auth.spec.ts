@@ -662,15 +662,15 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
     }
     if (resource === "lecturnex_plan_catalog" && request.method() === "GET") {
       const plans = [
-        { plan_key: "free", display_name: "Free", daily_ai_credits: 5, max_exam_questions: 5, max_presentation_slides: 5, max_courses: 5, max_library_documents: 150, max_library_bytes: 10485760, max_active_workflows: 3, enabled: true },
-        { plan_key: "pro", display_name: "Pro", daily_ai_credits: 20, max_exam_questions: 50, max_presentation_slides: 15, max_courses: 25, max_library_documents: 1000, max_library_bytes: 52428800, max_active_workflows: 25, enabled: true },
+        { plan_key: "free", display_name: "Free", daily_ai_credits: 3, max_exam_questions: 5, max_presentation_slides: 5, max_courses: 5, max_library_documents: 150, max_library_bytes: 10485760, max_active_workflows: 3, enabled: true },
+        { plan_key: "pro", display_name: "Pro", daily_ai_credits: 15, max_exam_questions: 100, max_presentation_slides: 30, max_courses: 100, max_library_documents: 3000, max_library_bytes: 104857600, max_active_workflows: 100, enabled: true },
         { plan_key: "extended_pro", display_name: "Extended Pro", daily_ai_credits: 50, max_exam_questions: 100, max_presentation_slides: 30, max_courses: 100, max_library_documents: 3000, max_library_bytes: 104857600, max_active_workflows: 100, enabled: true },
       ];
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(plans) });
       return;
     }
     if (resource === "get_lecturnex_workspace_usage" && request.method() === "POST") {
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ plan_key: "pro", plan_name: "Pro", library: { used: 0, limit: 1000, bytes_used: 0, bytes_limit: 52428800 }, courses: { used: 0, limit: 25 }, active_workflows: { used: 0, limit: 25 } }) });
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ plan_key: "pro", plan_name: "Pro", library: { used: 0, limit: 3000, bytes_used: 0, bytes_limit: 104857600 }, courses: { used: 0, limit: 100 }, active_workflows: { used: 0, limit: 100 } }) });
       return;
     }
 
@@ -1374,7 +1374,7 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
       return;
     }
     if (resource === "lecturnex_plan_catalog") {
-      await route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify([{plan_key:"free",display_name:"Free",daily_ai_credits:5,max_exam_questions:10,enabled:true},{plan_key:"pro",display_name:"Pro",daily_ai_credits:30,max_exam_questions:50,enabled:true},{plan_key:"extended_pro",display_name:"Extended Pro",daily_ai_credits:100,max_exam_questions:100,enabled:true}]) });
+      await route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify([{plan_key:"free",display_name:"Free",daily_ai_credits:3,max_exam_questions:5,max_presentation_slides:5,max_courses:5,max_library_documents:150,max_library_bytes:10485760,max_active_workflows:3,enabled:true},{plan_key:"pro",display_name:"Pro",daily_ai_credits:15,max_exam_questions:100,max_presentation_slides:30,max_courses:100,max_library_documents:3000,max_library_bytes:104857600,max_active_workflows:100,enabled:true},{plan_key:"extended_pro",display_name:"Extended Pro",daily_ai_credits:50,max_exam_questions:100,enabled:false}]) });
       return;
     }
     await route.fulfill({ status:200, contentType:"application/json", body:"[]" });
@@ -1895,10 +1895,15 @@ test("Academic Automation is one integrated Premium workspace with protected spe
   expect(application).toContain('id="academic-automation-task"');
   expect(application).toContain('data-action="start-academic-automation"');
   expect(application).toContain('hasProAccess ? "open-pro-tools" : "view-plans"');
+  expect(application).not.toContain("toolEnabled");
+  expect(application).toContain("Your plan allows up to ${maxQuestionCount} questions per paper.");
   expect(application).toContain('Academic Automation');
   expect(application).toContain('assessment_marking_studio');
   expect(application).toContain('course_alignment_checker');
   expect(application).toContain('course_to_class_workflow');
+  expect(application).toContain('translateUiText("Marking and feedback",uiLanguage)');
+  expect(application).toContain('translateUiText("Course alignment review",uiLanguage)');
+  expect(application).toContain('translateUiText("Build a course-to-class teaching sequence",uiLanguage)');
   expect(application).not.toContain('class="create-specialist-tool-button"');
   expect(application).not.toContain('class="pro-tools-hub-card"');
   expect(application).toContain('function specialistTourMarkup(');
@@ -1993,7 +1998,12 @@ test("Pro guided course-to-class workflow reuses the existing sequential course 
   expect(application).toContain('lesson_plan:{task:"lecture_notes"');
   expect(application).toContain('lecture_notes:{task:"exam_questions"');
   expect(application).toContain('exam_questions:{task:"marking_guide"');
-  expect(planPage).toContain('Course-to-Class Workflow');
+  expect(planPage).toContain('Academic Automation');
+  expect(planPage).toContain('data-action="${isCurrent ? "open-pro-tools" : "usage-select-plan"}"');
+  expect(planPage).toContain('${isCurrent ? t("Open workspace") : t("Unlock Premium")}');
+  expect(planPage).not.toContain('Assessment Marking Studio');
+  expect(planPage).not.toContain('Course Alignment Checker');
+  expect(planPage).not.toContain('Course-to-Class Workflow');
 });
 
 test("every release build versions the service worker cache to its exact commit", () => {
@@ -2068,4 +2078,37 @@ test("feedback cards stay centred and export choices remain touch-operable", () 
   expect(styles).toContain("min-height:92px !important");
   expect(styles).toContain("transform:translate(-50%,-50%) !important");
   expect(styles).toContain("touch-action:manipulation !important");
+});
+
+test("Free AI allowance is three successful generations per rolling 24 hours", () => {
+  const usage = readFileSync("src/lib/usage.ts", "utf8");
+  const edge = readFileSync("supabase/functions/lecturnex-ai/index.ts", "utf8");
+  expect(usage).toContain("dailyLimit: 3");
+  expect(usage).toContain("dailyCredits: 15, maxExamQuestions: 100, maxPresentationSlides: 30");
+  expect(usage).toContain('dailyCredits: 3');
+  expect(edge).toContain("const DAILY_LIMIT = 3;");
+});
+
+test("Premium plan exposes the full released workspace capacity without locked question or slide options", () => {
+  const usage = readFileSync("src/lib/usage.ts", "utf8");
+  const application = readFileSync("src/main.ts", "utf8");
+  const planPage = readFileSync("src/pages/usage.ts", "utf8");
+  expect(usage).toContain('dailyCredits: 15, maxExamQuestions: 100, maxPresentationSlides: 30, maxCourses: 100, maxLibraryDocuments: 3000, maxLibraryBytes: 100 * 1024 * 1024, maxActiveWorkflows: 100');
+  expect(application).toContain('const questionCountOptions = [3, 5, 10, 20, 30, 50, 75, 100]');
+  expect(application).toContain('const slideCountOptions = [5, 8, 10, 15, 30]');
+  expect(planPage).toContain('isCurrent ? "open-pro-tools" : "usage-select-plan"');
+  expect(planPage).toContain('isCurrent ? t("Open workspace") : t("Unlock Premium")');
+});
+
+test("Premium plan Open Workspace button routes to the integrated Create workspace", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const planPage = readFileSync("src/pages/usage.ts", "utf8");
+  const openWorkspaceAction = application.slice(
+    application.indexOf('action === "open-pro-tools"'),
+    application.indexOf('action === "close-pro-tools"')
+  );
+  expect(planPage).toContain('isCurrent ? "open-pro-tools" : "usage-select-plan"');
+  expect(planPage).toContain('isCurrent ? t("Open workspace") : t("Unlock Premium")');
+  expect(openWorkspaceAction).toContain('page = "create"');
+  expect(openWorkspaceAction).toContain('createProToolsHub = true');
 });

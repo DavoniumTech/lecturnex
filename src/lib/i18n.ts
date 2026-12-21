@@ -2864,6 +2864,9 @@ for (const language of Object.keys(proCheckoutReviewTranslations) as Array<Exclu
 
 const academicAutomationTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
   ha: {
+    "Marking and feedback": "Tantancewa da ra'ayi",
+    "Course alignment review": "Duba daidaiton darasi",
+    "Build a course-to-class teaching sequence": "Gina jerin koyarwa daga darasi zuwa aji",
     "Academic Automation": "Tsarin Aikin Ilimi Mai Sarrafa Kai",
     "One integrated workspace for exams, marking, course alignment and teaching workflows.": "Wuri guda don jarabawa, tantancewa, daidaita darasi da ayyukan koyarwa.",
     "Choose an academic workflow": "Zaɓi aikin ilimi",
@@ -2884,6 +2887,9 @@ const academicAutomationTranslations: Record<Exclude<UiLanguage, "en">, Record<s
     "This workflow is not enabled for the current plan.": "Ba a kunna wannan aikin a shirin yanzu ba."
   },
   ar: {
+    "Marking and feedback": "التصحيح والتغذية الراجعة",
+    "Course alignment review": "مراجعة مواءمة المقرر",
+    "Build a course-to-class teaching sequence": "إنشاء تسلسل تدريسي من المقرر إلى الصف",
     "Academic Automation": "الأتمتة الأكاديمية",
     "One integrated workspace for exams, marking, course alignment and teaching workflows.": "مساحة عمل موحدة للامتحانات والتصحيح ومواءمة المقررات وسير أعمال التدريس.",
     "Choose an academic workflow": "اختر سير عمل أكاديمياً",
@@ -2904,6 +2910,9 @@ const academicAutomationTranslations: Record<Exclude<UiLanguage, "en">, Record<s
     "This workflow is not enabled for the current plan.": "هذا المسار غير مفعّل في الخطة الحالية."
   },
   es: {
+    "Marking and feedback": "Corrección y comentarios",
+    "Course alignment review": "Revisión de alineación del curso",
+    "Build a course-to-class teaching sequence": "Crear una secuencia docente del curso al aula",
     "Academic Automation": "Automatización académica",
     "One integrated workspace for exams, marking, course alignment and teaching workflows.": "Un espacio integrado para exámenes, corrección, alineación de cursos y flujos de enseñanza.",
     "Choose an academic workflow": "Elige un flujo de trabajo académico",
@@ -2924,6 +2933,9 @@ const academicAutomationTranslations: Record<Exclude<UiLanguage, "en">, Record<s
     "This workflow is not enabled for the current plan.": "Este flujo no está habilitado para el plan actual."
   },
   fr: {
+    "Marking and feedback": "Correction et commentaires",
+    "Course alignment review": "Vérification de l’alignement du cours",
+    "Build a course-to-class teaching sequence": "Créer une séquence pédagogique du cours à la classe",
     "Academic Automation": "Automatisation académique",
     "One integrated workspace for exams, marking, course alignment and teaching workflows.": "Un espace intégré pour les examens, la correction, l’alignement des cours et les activités pédagogiques.",
     "Choose an academic workflow": "Choisissez un flux de travail académique",
@@ -2944,6 +2956,9 @@ const academicAutomationTranslations: Record<Exclude<UiLanguage, "en">, Record<s
     "This workflow is not enabled for the current plan.": "Ce flux n’est pas activé pour l’offre actuelle."
   },
   zh: {
+    "Marking and feedback": "评分与反馈",
+    "Course alignment review": "课程对齐审查",
+    "Build a course-to-class teaching sequence": "构建从课程到课堂的教学序列",
     "Academic Automation": "学术自动化",
     "One integrated workspace for exams, marking, course alignment and teaching workflows.": "一个集成工作区，统一处理考试、评分、课程对齐和教学流程。",
     "Choose an academic workflow": "选择学术工作流程",

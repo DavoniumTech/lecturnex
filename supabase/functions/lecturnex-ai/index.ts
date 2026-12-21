@@ -25,7 +25,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const MODEL_ID = "openai/gpt-oss-120b";
 
-const DAILY_LIMIT = 5;
+const DAILY_LIMIT = 3;
 const MINUTE_LIMIT = 2;
 const MAX_REQUEST_SIZE = 64_000;
 const MAX_OUTPUT_TOKENS = 6_500;
