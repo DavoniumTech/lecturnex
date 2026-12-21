@@ -1903,3 +1903,49 @@ const proStudioTranslations: Record<Exclude<UiLanguage, "en">, Record<string, st
 for (const language of Object.keys(proStudioTranslations) as Array<Exclude<UiLanguage, "en">>) {
   Object.assign(dictionaries[language], proStudioTranslations[language]);
 }
+
+const proStudioFormTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  ha: {
+    "Assessment brief, marking rubric and student submission": "Bayanin jarrabawa, ƙa'idojin maki da aikin ɗalibi",
+    "Course specification, learning outcomes and assessment details": "Bayanin kwas, sakamakon koyo da cikakkun bayanan tantancewa",
+    "Required for a useful review": "Ana buƙatar wannan domin ingantaccen bincike",
+    "Paste the assessment question, marking rubric, and the student's answer or submission. Remove personal student identifiers before submitting.": "Manna tambayar jarrabawa, ƙa'idojin maki da amsar ɗalibi ko aikinsa. Cire bayanan da za su iya gane ɗalibin kafin aikawa.",
+    "Paste the official course specification, learning outcomes, weekly topics, teaching activities and assessment methods you want checked for alignment.": "Manna takardar bayanin kwas, sakamakon koyo, batutuwan mako-mako, ayyukan koyarwa da hanyoyin tantancewa da kake son a duba daidaitonsu.",
+    "PRO SPECIALIST WORKSPACE": "WURIN AIKI NA MUSAMMAN NA PRO"
+  },
+  ar: {
+    "Assessment brief, marking rubric and student submission": "وصف التقييم ومعايير التصحيح وإجابة الطالب",
+    "Course specification, learning outcomes and assessment details": "مواصفات المقرر ومخرجات التعلم وتفاصيل التقييم",
+    "Required for a useful review": "مطلوب لإجراء مراجعة مفيدة",
+    "Paste the assessment question, marking rubric, and the student's answer or submission. Remove personal student identifiers before submitting.": "الصق سؤال التقييم ومعايير التصحيح وإجابة الطالب أو عمله. احذف أي بيانات شخصية تحدد هوية الطالب قبل الإرسال.",
+    "Paste the official course specification, learning outcomes, weekly topics, teaching activities and assessment methods you want checked for alignment.": "الصق مواصفات المقرر الرسمية ومخرجات التعلم والموضوعات الأسبوعية وأنشطة التدريس وطرق التقييم التي تريد فحص مواءمتها.",
+    "PRO SPECIALIST WORKSPACE": "مساحة العمل المتخصصة PRO"
+  },
+  es: {
+    "Assessment brief, marking rubric and student submission": "Enunciado, rúbrica de calificación y entrega del estudiante",
+    "Course specification, learning outcomes and assessment details": "Especificación del curso, resultados de aprendizaje y detalles de evaluación",
+    "Required for a useful review": "Necesario para una revisión útil",
+    "Paste the assessment question, marking rubric, and the student's answer or submission. Remove personal student identifiers before submitting.": "Pega la pregunta de evaluación, la rúbrica y la respuesta o entrega del estudiante. Elimina los datos personales que identifiquen al estudiante antes de enviarla.",
+    "Paste the official course specification, learning outcomes, weekly topics, teaching activities and assessment methods you want checked for alignment.": "Pega la especificación oficial del curso, los resultados de aprendizaje, los temas semanales, las actividades docentes y los métodos de evaluación que deseas comprobar.",
+    "PRO SPECIALIST WORKSPACE": "ESPACIO DE TRABAJO ESPECIALIZADO PRO"
+  },
+  fr: {
+    "Assessment brief, marking rubric and student submission": "Sujet d’évaluation, barème et travail de l’étudiant",
+    "Course specification, learning outcomes and assessment details": "Descriptif du cours, acquis d’apprentissage et détails des évaluations",
+    "Required for a useful review": "Nécessaire pour une analyse utile",
+    "Paste the assessment question, marking rubric, and the student's answer or submission. Remove personal student identifiers before submitting.": "Collez la question d’évaluation, le barème et la réponse ou le travail de l’étudiant. Supprimez les informations personnelles permettant de l’identifier avant l’envoi.",
+    "Paste the official course specification, learning outcomes, weekly topics, teaching activities and assessment methods you want checked for alignment.": "Collez le descriptif officiel du cours, les acquis d’apprentissage, les thèmes hebdomadaires, les activités pédagogiques et les méthodes d’évaluation à vérifier.",
+    "PRO SPECIALIST WORKSPACE": "ESPACE DE TRAVAIL SPÉCIALISÉ PRO"
+  },
+  zh: {
+    "Assessment brief, marking rubric and student submission": "评估题目、评分标准和学生提交内容",
+    "Course specification, learning outcomes and assessment details": "课程说明、学习成果和评估详情",
+    "Required for a useful review": "为了获得有效审查，此项为必填",
+    "Paste the assessment question, marking rubric, and the student's answer or submission. Remove personal student identifiers before submitting.": "粘贴评估题目、评分标准以及学生的答案或作业。提交前请删除可识别学生身份的个人信息。",
+    "Paste the official course specification, learning outcomes, weekly topics, teaching activities and assessment methods you want checked for alignment.": "粘贴官方课程说明、学习成果、每周主题、教学活动和需要检查一致性的评估方法。",
+    "PRO SPECIALIST WORKSPACE": "PRO 专业工作区"
+  }
+};
+for (const language of Object.keys(proStudioFormTranslations) as Array<Exclude<UiLanguage, "en">>) {
+  Object.assign(dictionaries[language], proStudioFormTranslations[language]);
+}
