@@ -1996,3 +1996,14 @@ const proStudioCheckoutTranslations: Record<Exclude<UiLanguage, "en">, Record<st
 for (const language of Object.keys(proStudioCheckoutTranslations) as Array<Exclude<UiLanguage, "en">>) {
   Object.assign(dictionaries[language], proStudioCheckoutTranslations[language]);
 }
+
+const proStudioEditionTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  ha: { "Specialist reports are prepared for lecturer review.": "Ana shirya rahotannin kayan aikin musamman domin malami ya duba su." },
+  ar: { "Specialist reports are prepared for lecturer review.": "تُعد تقارير الأدوات المتخصصة لمراجعة المحاضر." },
+  es: { "Specialist reports are prepared for lecturer review.": "Los informes especializados se preparan para que el docente los revise." },
+  fr: { "Specialist reports are prepared for lecturer review.": "Les rapports spécialisés sont préparés pour être examinés par l’enseignant." },
+  zh: { "Specialist reports are prepared for lecturer review.": "专业报告将供讲师审核。" }
+};
+for (const language of Object.keys(proStudioEditionTranslations) as Array<Exclude<UiLanguage, "en">>) {
+  Object.assign(dictionaries[language], proStudioEditionTranslations[language]);
+}
