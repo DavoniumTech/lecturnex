@@ -1894,7 +1894,7 @@ test("Academic Automation is one integrated Premium workspace with protected spe
   expect(application).toContain('function proToolsHubView()');
   expect(application).toContain('id="academic-automation-task"');
   expect(application).toContain('data-action="start-academic-automation"');
-  expect(application).toContain('data-action="open-pro-tools"');
+  expect(application).toContain('hasProAccess ? "open-pro-tools" : "view-plans"');
   expect(application).toContain('Academic Automation');
   expect(application).toContain('assessment_marking_studio');
   expect(application).toContain('course_alignment_checker');
@@ -1986,7 +1986,8 @@ test("Free-plan upgrade reminder is local, dismissible, two-day spaced and auto-
 test("Pro guided course-to-class workflow reuses the existing sequential course pipeline", () => {
   const application = readFileSync("src/main.ts", "utf8");
   const planPage = readFileSync("src/pages/usage.ts", "utf8");
-  expect(application).toContain('data-action="start-pro-course-workflow"');
+  expect(application).toContain('value="course_to_class_workflow"');
+  expect(application).toContain('mode === "course_to_class_workflow"');
   expect(application).toContain('createTaskPreset = "course_outline"');
   expect(application).toContain('course_outline:{task:"lesson_plan"');
   expect(application).toContain('lesson_plan:{task:"lecture_notes"');
