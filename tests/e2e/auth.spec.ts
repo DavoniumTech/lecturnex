@@ -1871,9 +1871,15 @@ test("Pro specialist studios are launched from Create and completion uses a toas
   const styles = readFileSync("src/styles.css", "utf8");
   const translations = readFileSync("src/lib/i18n.ts", "utf8");
 
-  expect(application).toContain('class="create-specialist-studios"');
-  expect(application).toContain('data-action="launch-pro-tool" data-tool="assessment_marking_studio"');
-  expect(application).toContain('data-action="launch-pro-tool" data-tool="course_alignment_checker"');
+  expect(application).toContain('function proToolsHubView()');
+  expect(application).toContain('data-action="open-pro-tools"');
+  expect(application).toContain('assessment_marking_studio');
+  expect(application).toContain('course_alignment_checker');
+  expect(application).toContain('data-action="launch-pro-tool" data-tool="${tool.key}"');
+  expect(application).toContain('function specialistTourMarkup(');
+  expect(application).toContain('data-action="specialist-tour-next"');
+  expect(application).toContain('data-action="specialist-tour-replay"');
+  expect(application).toContain('lecturenex:specialist-tour:v1:');
   expect(application).toContain('data-action="clear-pro-tool"');
   expect(application).toContain('name="studioAssessmentBrief"');
   expect(application).toContain('name="studioMarkingRubric"');
@@ -1891,8 +1897,10 @@ test("Pro specialist studios are launched from Create and completion uses a toas
   expect(application).toContain('generatedResultVisible = page === "create" && !completedToolKey;');
   expect(application).toContain('aria-live=');
   expect(planPage).not.toContain('data-action="launch-pro-tool"');
-  expect(styles).toContain(".create-specialist-studios");
-  expect(styles).toContain("@media(max-width:680px){.create-specialist-studios");
+  expect(styles).toContain(".create-pro-tools-entry");
+  expect(styles).toContain(".pro-tools-hub-card");
+  expect(styles).toContain(".specialist-tour-card");
+  expect(styles).toContain("@media(max-width:680px){\n .create-pro-tools-entry");
   expect(translations).toContain("proStudioCreateTranslations");
 });
 
@@ -1913,6 +1921,8 @@ test("Pro pricing expands only after selecting Pro and My Plan shows entitlement
   expect(application).toContain('billingOptionsExpanded = true');
   expect(application).toContain('selectedBillingInterval = interval');
   expect(application).toContain('selectedBillingCurrency = currency');
+  expect(application).toContain('data-billing-currency-price');
+  expect(application).toContain('price.textContent = currency === "NGN"');
   expect(application).toContain('data-action="select-billing-currency"');
   expect(application).toContain('Your Pro billing period is selected.');
 });
