@@ -57,10 +57,11 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer, la
         <li>${icon("check",15)}<span>${t("Research, lesson plans and lecture notes")}</span></li>
         <li>${icon("check",15)}<span>${t("Private library and offline drafts")}</span></li>
         <li>${icon("check",15)}<span>${plan.planKey === "free" ? t("English AI generation") : t("All supported AI generation languages")}</span></li>
-        <li class="${plan.assessmentMarkingStudioEnabled ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.assessmentMarkingStudioEnabled ? "check" : "lock",15)}<span>${t("Specialist academic tools")}</span></li>
-        ${plan.planKey === "pro" ? `<li class="usage-feature-included">${icon("workflow",15)}<span>${t("Guided course-to-class workflow")}</span></li>` : ""}
+        <li class="${plan.assessmentMarkingStudioEnabled ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.assessmentMarkingStudioEnabled ? "check" : "lock",15)}<span>${t("Assessment Marking Studio")}</span></li>
+        <li class="${plan.assessmentMarkingStudioEnabled ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.assessmentMarkingStudioEnabled ? "check" : "lock",15)}<span>${t("Course Alignment Checker")}</span></li>
+        <li class="${plan.planKey === "pro" ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.planKey === "pro" ? "workflow" : "lock",15)}<span>${t("Course-to-Class Workflow")}</span></li>
       </ul>
-      <div class="usage-plan-price-state"><strong>${plan.planKey === "free" ? t("Free access") : t("Pro academic automation")}</strong><small>${plan.planKey === "free" ? t("Start free. Upgrade when you need advanced academic workflows.") : t("Unlock the complete Pro workflow suite and expanded workspace limits.")}</small></div>
+      <div class="usage-plan-price-state"><strong>${plan.planKey === "free" ? t("Free access") : t("Pro academic automation")}</strong><small>${plan.planKey === "free" ? t("Start free. Upgrade when you need advanced academic workflows.") : t("Three specialist workflows, multilingual generation and expanded workspace capacity.")}</small></div>
       ${plan.planKey === "pro" && showProAction ? `<button type="button" class="button button-primary full-width usage-plan-cta" data-action="usage-select-plan" data-plan="pro">${icon("sparkles",16)} ${isCurrent ? t("View Pro access options") : t("Unlock Pro")} ${icon("arrow-right",15)}</button>` : ""}
     </article>`;
 }
