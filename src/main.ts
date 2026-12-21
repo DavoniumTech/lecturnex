@@ -2145,7 +2145,7 @@ function contextualHelpMarkup(): string {
   return `<aside class="context-help-card" data-help-key="${page}" aria-label="Helpful tip for this page">
     <span class="context-help-icon">${icon("info",18)}</span>
     <div class="context-help-copy"><strong>${translateUiText(tip.title,uiLanguage)}</strong><p>${translateUiText(tip.body,uiLanguage)}</p></div>
-    <button type="button" class="context-help-more" data-page="guide">More help</button>
+    <button type="button" class="context-help-more" data-page="settings">Open Settings</button>
     <button type="button" class="icon-button context-help-dismiss" data-action="dismiss-context-help" data-help-key="${page}" aria-label="Dismiss tip" title="Dismiss tip">${icon("close",15)}</button>
   </aside>`;
 }
