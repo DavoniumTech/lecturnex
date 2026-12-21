@@ -1717,14 +1717,20 @@ test("workspace release notifications can only be delivered to the verified owne
 });
 
 
-test("notification details never expose the owner workspace to another account and account changes clear notification state", () => {
+test("notification details show the selected update and account changes clear notification state", () => {
   const application = readFileSync("src/main.ts", "utf8");
-  expect(application).toContain('selectedNotification.category === "product"');
-  expect(application).toContain('currentUser?.email?.trim().toLowerCase() === "davoniumtech@gmail.com"');
+  const releaseNotifier = readFileSync("supabase/functions/lecturenex-release-notify/index.ts", "utf8");
+  expect(application).toContain('escapeHtml(localizeNotificationTitle(selectedNotification.title))');
+  expect(application).toContain('escapeHtml(localizeNotificationBody(selectedNotification.body))');
+  expect(application).toContain('selectedNotification.action_url || APP_URL');
+  expect(application).not.toContain('selectedNotification.category === "product"');
   expect(application).toContain("notificationRows = [];");
   expect(application).toContain("selectedNotificationId = null;");
   expect(application).toContain("notificationPreferences = { ...DEFAULT_NOTIFICATION_PREFERENCES };");
   expect(application).toContain('if (currentUser && page === "notifications") void loadNotificationPage();');
+  expect(releaseNotifier).toContain('const ownerEmail = "davoniumtech@gmail.com";');
+  expect(releaseNotifier).toContain("recipientCount: 1");
+  expect(releaseNotifier).toContain("ownerOnly: true");
 });
 
 
