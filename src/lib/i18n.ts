@@ -1970,3 +1970,29 @@ const proStudioPrivacyTranslations: Record<Exclude<UiLanguage, "en">, Record<str
 for (const language of Object.keys(proStudioPrivacyTranslations) as Array<Exclude<UiLanguage, "en">>) {
   Object.assign(dictionaries[language], proStudioPrivacyTranslations[language]);
 }
+
+const proStudioCheckoutTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  ha: {
+    "Upgrade to Pro": "Haɓaka zuwa Pro",
+    "These are proposed prices for planning and display. Payment provider setup, currency handling, renewals, receipts, refunds and cancellation controls must be verified before accepting payment.": "Waɗannan farashin shawarwari ne don tsarawa da nunawa. Dole ne a tabbatar da tsarin biyan kuɗi, kuɗaɗe, sabuntawa, rasit, mayar da kuɗi da soke biyan kuɗi kafin karɓar kuɗi."
+  },
+  ar: {
+    "Upgrade to Pro": "الترقية إلى Pro",
+    "These are proposed prices for planning and display. Payment provider setup, currency handling, renewals, receipts, refunds and cancellation controls must be verified before accepting payment.": "هذه أسعار مقترحة للتخطيط والعرض. يجب إعداد مزود الدفع والعملات والتجديدات والإيصالات والمبالغ المستردة والإلغاء والتحقق منها قبل قبول المدفوعات."
+  },
+  es: {
+    "Upgrade to Pro": "Actualizar a Pro",
+    "These are proposed prices for planning and display. Payment provider setup, currency handling, renewals, receipts, refunds and cancellation controls must be verified before accepting payment.": "Estos precios son propuestas para planificación y visualización. Deben configurarse y verificarse el proveedor de pagos, las divisas, las renovaciones, los recibos, los reembolsos y las cancelaciones antes de aceptar pagos."
+  },
+  fr: {
+    "Upgrade to Pro": "Passer à Pro",
+    "These are proposed prices for planning and display. Payment provider setup, currency handling, renewals, receipts, refunds and cancellation controls must be verified before accepting payment.": "Ces tarifs sont proposés à titre indicatif. Le prestataire de paiement, les devises, les renouvellements, les reçus, les remboursements et les annulations doivent être configurés et vérifiés avant d’accepter des paiements."
+  },
+  zh: {
+    "Upgrade to Pro": "升级到 Pro",
+    "These are proposed prices for planning and display. Payment provider setup, currency handling, renewals, receipts, refunds and cancellation controls must be verified before accepting payment.": "这些价格目前仅供规划和展示。接受付款前，必须配置并验证支付服务商、货币处理、续订、收据、退款和取消流程。"
+  }
+};
+for (const language of Object.keys(proStudioCheckoutTranslations) as Array<Exclude<UiLanguage, "en">>) {
+  Object.assign(dictionaries[language], proStudioCheckoutTranslations[language]);
+}
