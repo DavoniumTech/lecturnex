@@ -59,10 +59,10 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer, la
         <li>${icon("check",15)}<span>Private library and offline drafts</span></li>
         <li>${icon("check",15)}<span>All supported application-interface languages</span></li>
         <li>${icon("check",15)}<span>${plan.planKey === "free" ? "English AI generation" : "All supported AI generation languages"}</span></li>
-        <li class="${plan.planKey === "pro" ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.planKey === "pro" ? "check" : "lock",15)}<span><strong>${t("Assessment Marking Studio")}</strong><small>${t("Evaluate a student submission against your marking criteria, award criterion-level marks and prepare actionable feedback.")}</small></span></li>
-        <li class="${plan.planKey === "pro" ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.planKey === "pro" ? "check" : "lock",15)}<span><strong>${t("Course Alignment Checker")}</strong><small>${t("Review alignment between course outcomes, teaching content and assessment coverage; identify gaps and improvement opportunities.")}</small></span></li>
+        <li class="${plan.assessmentMarkingStudioEnabled ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.assessmentMarkingStudioEnabled ? "check" : "lock",15)}<span><strong>${t("Assessment Marking Studio")}</strong><small>${t("Evaluate a student submission against your marking criteria, award criterion-level marks and prepare actionable feedback.")}</small></span></li>
+        <li class="${plan.assessmentMarkingStudioEnabled ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.assessmentMarkingStudioEnabled ? "check" : "lock",15)}<span><strong>${t("Course Alignment Checker")}</strong><small>${t("Review alignment between course outcomes, teaching content and assessment coverage; identify gaps and improvement opportunities.")}</small></span></li>
       </ul>
-      ${plan.planKey === "pro" ? `
+      ${(plan.assessmentMarkingStudioEnabled || plan.courseAlignmentCheckerEnabled) ? `
         <div class="usage-pro-tool-actions">
           <button type="button" class="button button-primary" data-action="launch-pro-tool" data-tool="assessment_marking_studio">${icon("clipboard-check",15)} ${t("Open Assessment Marking Studio")}</button>
           <button type="button" class="button button-secondary" data-action="launch-pro-tool" data-tool="course_alignment_checker">${icon("scan-search",15)} ${t("Open Course Alignment Checker")}</button>
