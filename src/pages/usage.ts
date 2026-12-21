@@ -51,18 +51,13 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer, la
       <div class="usage-plan-top"><span>${plan.displayName}</span>${isCurrent ? '<span class="current-plan-tag">Your current plan</span>' : ""}</div>
       <strong class="usage-plan-credits">${plan.dailyCredits}<small> successful AI generations / 24h</small></strong>
       <p>${planDescriptions[plan.planKey]}</p>
-      <div class="usage-plan-exams">Up to ${plan.maxExamQuestions} examination questions · ${plan.maxPresentationSlides} presentation slides · ${plan.maxCourses} courses · ${plan.maxLibraryDocuments} saved documents · ${formatMegabytes(plan.maxLibraryBytes)} library storage · ${plan.maxActiveWorkflows} active workflows</div>
-      <ul>
-        <li>${icon("check",15)}<span>Course-aware academic workspace</span></li>
-        <li>${icon("check",15)}<span>Research, lesson plans and lecture notes</span></li>
-        <li>${icon("check",15)}<span>Assessment and marking-guide workflow</span></li>
-        <li>${icon("check",15)}<span>Private library and offline drafts</span></li>
-        <li>${icon("check",15)}<span>All supported application-interface languages</span></li>
-        <li>${icon("check",15)}<span>${plan.planKey === "free" ? "English AI generation" : "All supported AI generation languages"}</span></li>
-        <li class="${plan.assessmentMarkingStudioEnabled ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.assessmentMarkingStudioEnabled ? "check" : "lock",15)}<span><strong>${t("Assessment Marking Studio")}</strong><small>${t("Evaluate a student submission against your marking criteria, award criterion-level marks and prepare actionable feedback.")}</small></span></li>
-        <li class="${plan.courseAlignmentCheckerEnabled ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.courseAlignmentCheckerEnabled ? "check" : "lock",15)}<span><strong>${t("Course Alignment Checker")}</strong><small>${t("Review alignment between course outcomes, teaching content and assessment coverage; identify gaps and improvement opportunities.")}</small></span></li>
-        <li class="${plan.planKey === "pro" ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.planKey === "pro" ? "check" : "lock",15)}<span><strong>${t("Guided course-to-class workflow")}</strong><small>${t("Move from course outline to lesson plans, lecture notes, assessments and marking guides in a connected, lecturer-reviewed sequence.")}</small></span></li>
-        <li class="${plan.planKey === "pro" ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.planKey === "pro" ? "check" : "lock",15)}<span><strong>${t("Multilingual academic generation")}</strong><small>${t("Create academic materials in supported generation languages beyond English.")}</small></span></li>
+      <div class="usage-plan-exams"><span>${plan.dailyCredits} AI generations / day</span><span>${plan.maxCourses} courses · ${plan.maxLibraryDocuments} saved documents</span><span>Up to ${plan.maxExamQuestions} exam questions · ${plan.maxPresentationSlides} slides</span></div>
+      <ul class="usage-plan-highlights">
+        <li>${icon("check",15)}<span>${t("Course-aware academic workspace")}</span></li>
+        <li>${icon("check",15)}<span>${t("Research, lesson plans and lecture notes")}</span></li>
+        <li>${icon("check",15)}<span>${t("Private library and offline drafts")}</span></li>
+        <li>${icon("check",15)}<span>${plan.planKey === "free" ? t("English AI generation") : t("All supported AI generation languages")}</span></li>
+        <li class="${plan.assessmentMarkingStudioEnabled ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.assessmentMarkingStudioEnabled ? "check" : "lock",15)}<span>${t("Specialist academic tools")}</span></li>
       </ul>
       <div class="usage-plan-price-state"><strong>${plan.planKey === "free" ? t("Free access") : t("Pro academic automation")}</strong><small>${plan.planKey === "free" ? t("Start free. Upgrade when you need advanced academic workflows.") : t("Unlock the complete Pro workflow suite and expanded workspace limits.")}</small></div>
       ${plan.planKey === "pro" && showProAction ? `<button type="button" class="button button-primary full-width usage-plan-cta" data-action="usage-select-plan" data-plan="pro">${icon("sparkles",16)} ${isCurrent ? t("View Pro access options") : t("Unlock Pro")} ${icon("arrow-right",15)}</button>` : ""}
@@ -105,7 +100,7 @@ function billingSchedule(icon: IconRenderer, language: UiLanguage, selected: str
     </div>
     <div class="usage-billing-grid">${options.map((option) => `<article class="usage-billing-option ${option.key === "year" ? "usage-billing-option-annual" : ""} ${selected === option.key ? "is-selected" : ""}">
       <div class="usage-billing-option-top"><span>${t(option.title)}</span>${selected === option.key ? `<strong class="usage-billing-selected">${t("Selected")}</strong>` : ""}</div>
-      <strong class="usage-billing-price">${currency === "NGN" ? option.ngn : option.usd}</strong>
+      <strong class="usage-billing-price" data-billing-currency-price data-ngn="${option.ngn}" data-usd="${option.usd}">${currency === "NGN" ? option.ngn : option.usd}</strong>
       <small>${t(option.cadence)}</small><em>${t(option.saving)}</em>
       <button type="button" class="button ${selected === option.key ? "button-primary" : "button-secondary"} usage-billing-select" data-action="select-billing-period" data-interval="${option.key}">${selected === option.key ? t("Selected") : t("Choose") + " " + t(option.title)}</button>
     </article>`).join("")}</div>
