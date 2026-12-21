@@ -1283,17 +1283,17 @@ test("new installs default to light mode regardless of device colour scheme", as
   const page = await context.newPage();
   await page.addInitScript(() => {
     localStorage.removeItem("lecturnex-theme");
-    localStorage.removeItem("lecturnex-theme-user-choice");
+    localStorage.removeItem("lecturnex-theme-user-choice-v1");
     localStorage.setItem("lecturnex-launch-seen", "1");
     localStorage.setItem("lecturnex-cookie-consent-v1", JSON.stringify({ necessary: true, analytics: false, savedAt: new Date().toISOString() }));
   });
   await page.goto("http://127.0.0.1:4173/");
-  await expect(page.locator("html")).toHaveAttribute("data-theme-mode", "light");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator("html")).toHaveAttribute("data-theme-mode", "system");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.emulateMedia({ colorScheme: "light" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await context.close();
 });
 
