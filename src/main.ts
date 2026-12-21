@@ -82,6 +82,7 @@ let accountUsage = { ...DEFAULT_ACCOUNT_USAGE };
 let planComparisonPage = 0;
 let billingOptionsExpanded = false;
 let selectedBillingInterval: string | null = null;
+let selectedBillingCurrency: "NGN" | "USD" = "NGN";
 let proUpgradeNudgeVisible = false;
 let proUpgradeNudgeUserId: string | null = null;
 let proUpgradeNudgeTimer: number | null = null;
@@ -990,22 +991,21 @@ function createView() {
         <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add a little context and LECTURENEX will prepare a first draft for you to review.</p></div>
         ${!toolPreset ? `
         <section class="create-specialist-studios" aria-labelledby="create-specialist-title">
-          <div class="create-specialist-heading"><div><span class="eyebrow">${translateUiText("PRO ACADEMIC AUTOMATION", uiLanguage)}</span><h3 id="create-specialist-title">${translateUiText("Specialist studios", uiLanguage)}</h3><p>${translateUiText("Run deeper academic reviews directly from Create.", uiLanguage)}</p></div><span class="create-specialist-plan">${accountUsage.planKey === "pro" ? icon("sparkles",14) + " Pro" : icon("lock",14) + " Pro"}</span></div>
+          <div class="create-specialist-heading"><div><span class="eyebrow">${translateUiText("PRO ACADEMIC AUTOMATION", uiLanguage)}</span><h3 id="create-specialist-title">${translateUiText("Specialist studios", uiLanguage)}</h3></div><span class="create-specialist-plan">${accountUsage.planKey === "pro" ? icon("sparkles",14) + " Pro" : icon("lock",14) + " Pro"}</span></div>
           <div class="create-specialist-grid">
             <button type="button" class="create-specialist-card" data-action="launch-pro-tool" data-tool="assessment_marking_studio" aria-label="${translateUiText("Open Assessment Marking Studio", uiLanguage)}">
               <span class="create-specialist-icon create-specialist-icon-marking">${icon("clipboard-check",21)}</span>
-              <span class="create-specialist-copy"><strong>${translateUiText("Assessment Marking Studio", uiLanguage)}</strong><small>${translateUiText("Mark against your rubric, review criterion-level scores and prepare individual feedback.", uiLanguage)}</small><em>${canUseAssessmentStudio ? translateUiText("Start marking review", uiLanguage) : translateUiText("Pro · Unlock studio", uiLanguage)} ${icon("arrow-right",14)}</em></span>
+              <span class="create-specialist-copy"><strong>${translateUiText("Assessment Marking Studio", uiLanguage)}</strong><em>${canUseAssessmentStudio ? translateUiText("Start marking review", uiLanguage) : translateUiText("Pro · Unlock studio", uiLanguage)} ${icon("arrow-right",14)}</em></span>
             </button>
             <button type="button" class="create-specialist-card" data-action="launch-pro-tool" data-tool="course_alignment_checker" aria-label="${translateUiText("Open Course Alignment Checker", uiLanguage)}">
               <span class="create-specialist-icon create-specialist-icon-alignment">${icon("scan-search",21)}</span>
-              <span class="create-specialist-copy"><strong>${translateUiText("Course Alignment Checker", uiLanguage)}</strong><small>${translateUiText("Map outcomes to teaching and assessment, expose coverage gaps and get a practical action plan.", uiLanguage)}</small><em>${canUseCourseAlignmentStudio ? translateUiText("Start alignment audit", uiLanguage) : translateUiText("Pro · Unlock studio", uiLanguage)} ${icon("arrow-right",14)}</em></span>
+              <span class="create-specialist-copy"><strong>${translateUiText("Course Alignment Checker", uiLanguage)}</strong><em>${canUseCourseAlignmentStudio ? translateUiText("Start alignment audit", uiLanguage) : translateUiText("Pro · Unlock studio", uiLanguage)} ${icon("arrow-right",14)}</em></span>
             </button>
             <button type="button" class="create-specialist-card create-specialist-card-workflow" data-action="start-pro-course-workflow" aria-label="${translateUiText("Start guided course-to-class workflow", uiLanguage)}">
               <span class="create-specialist-icon create-specialist-icon-workflow">${icon("workflow",21)}</span>
-              <span class="create-specialist-copy"><strong>${translateUiText("Course-to-Class Workflow", uiLanguage)}</strong><small>${translateUiText("Build a connected teaching pack: course outline, weekly lessons, lecture notes, assessments and marking guide, one reviewed stage at a time.", uiLanguage)}</small><em>${accountUsage.planKey === "pro" ? translateUiText("Start teaching pack", uiLanguage) : translateUiText("Pro · Unlock workflow", uiLanguage)} ${icon("arrow-right",14)}</em></span>
+              <span class="create-specialist-copy"><strong>${translateUiText("Course-to-Class Workflow", uiLanguage)}</strong><em>${accountUsage.planKey === "pro" ? translateUiText("Start teaching pack", uiLanguage) : translateUiText("Pro · Unlock workflow", uiLanguage)} ${icon("arrow-right",14)}</em></span>
             </button>
           </div>
-          <p class="create-specialist-footnote">${translateUiText("Your reports are saved to My Library. Lecturer approval remains the final academic decision.", uiLanguage)}</p>
         </section>` : `<div class="create-specialist-switch"><button type="button" class="button button-secondary" data-action="clear-pro-tool">${icon("arrow-left",15)} ${translateUiText("Back to all Create tools", uiLanguage)}</button></div>`}
         <form id="generate-form" class="form-stack">
           ${toolPreset ? `<input type="hidden" name="toolKey" value="${toolPreset}"/><section class="pro-tool-intro"><span class="eyebrow">${translateUiText("PRO SPECIALIST WORKSPACE", uiLanguage)}</span><h3>${toolTitle}</h3><p>${toolDescription}</p><span class="pro-tool-access-note">${icon("shield-check",14)} ${translateUiText("Pro account access is verified securely when the task starts.", uiLanguage)}</span></section>` : ""}
@@ -1069,8 +1069,8 @@ function createView() {
           </section>` : `
           <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
           <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>`}
-          <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} ${toolPreset === "assessment_marking_studio" ? translateUiText("For student privacy, assessment submissions are not stored in local offline drafts. Completed marking reports are saved to your private library.", uiLanguage) : toolPreset === "course_alignment_checker" ? translateUiText("Course materials are not stored in local offline drafts. Completed alignment audits are saved to your private library.", uiLanguage) : "Task settings are backed up on this device before generation; completed work is saved to your private library."}</span><div class="generate-actions">${toolPreset ? "" : `<button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save task offline</button>`}<button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
-          <div class="usage-note">Your ${accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to ${accountUsage.dailyLimit} AI generations in a rolling 24-hour window. A short cooldown also applies between requests.</div>\n          <p class="field-help background-generation-hint">Once the server accepts your task, it continues in the background even if you leave the page or close the app. LECTURENEX will notify you when the document is ready. Tasks are subject to the server execution limit; your local recovery copy remains available if one cannot finish.</p>
+          <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} ${toolPreset === "assessment_marking_studio" ? translateUiText("Student submissions are excluded from offline drafts; reports are saved privately.", uiLanguage) : toolPreset === "course_alignment_checker" ? translateUiText("Course source materials are excluded from offline drafts; reports are saved privately.", uiLanguage) : translateUiText("Completed work is saved to your private library.", uiLanguage)}</span><div class="generate-actions">${toolPreset ? "" : `<button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save task offline</button>`}<button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
+
         </form>
       </div>
     </section>
@@ -2100,12 +2100,14 @@ function proUpgradeNudgeMarkup(): string {
       render();
     }, 15000);
   }
-  return `<aside class="pro-upgrade-nudge" role="region" aria-label="Discover LECTURENEX Pro">
-    <div class="pro-upgrade-nudge-orb pro-upgrade-nudge-orb-one"></div><div class="pro-upgrade-nudge-orb pro-upgrade-nudge-orb-two"></div>
-    <div class="pro-upgrade-nudge-copy"><span class="pro-upgrade-nudge-kicker">${translateUiText("A MORE POWERFUL ACADEMIC WORKSPACE", uiLanguage)}</span><h3>${translateUiText("Make room for more meaningful teaching.", uiLanguage)}</h3><p>${translateUiText("Explore rubric-based marking, course alignment reviews and connected teaching workflows with Pro.", uiLanguage)}</p></div>
-    <div class="pro-upgrade-nudge-actions"><button type="button" class="button pro-upgrade-nudge-cta" data-action="upgrade-pro-nudge">${icon("sparkles",15)} ${translateUiText("Unlock Pro", uiLanguage)}</button><button type="button" class="pro-upgrade-nudge-dismiss" data-action="dismiss-pro-nudge">${translateUiText("Dismiss", uiLanguage)}</button></div>
-    <span class="pro-upgrade-nudge-timer" aria-hidden="true"></span>
-  </aside>`;
+  return `<div class="pro-upgrade-nudge-overlay" role="presentation">
+    <aside class="pro-upgrade-nudge" role="region" aria-label="Discover LECTURENEX Pro">
+      <div class="pro-upgrade-nudge-orb pro-upgrade-nudge-orb-one"></div><div class="pro-upgrade-nudge-orb pro-upgrade-nudge-orb-two"></div>
+      <div class="pro-upgrade-nudge-copy"><span class="pro-upgrade-nudge-kicker">${translateUiText("A MORE POWERFUL ACADEMIC WORKSPACE", uiLanguage)}</span><h3>${translateUiText("Make room for more meaningful teaching.", uiLanguage)}</h3><p>${translateUiText("Explore rubric-based marking, course alignment reviews and connected teaching workflows with Pro.", uiLanguage)}</p></div>
+      <div class="pro-upgrade-nudge-actions"><button type="button" class="button pro-upgrade-nudge-cta" data-action="upgrade-pro-nudge">${icon("sparkles",15)} ${translateUiText("Unlock Pro", uiLanguage)}</button><button type="button" class="pro-upgrade-nudge-dismiss" data-action="dismiss-pro-nudge">${translateUiText("Dismiss", uiLanguage)}</button></div>
+      <span class="pro-upgrade-nudge-timer" aria-hidden="true"></span>
+    </aside>
+  </div>`;
 }
 
 function renderApp(): string {
@@ -2115,7 +2117,7 @@ function renderApp(): string {
     create: createView,
     library: libraryView,
     offline: offlineView,
-    usage: () => renderUsagePage(accountUsage, icon, planComparisonPage, usageSection, usageFaqIndex, usageFaqPage, uiLanguage, billingOptionsExpanded, selectedBillingInterval),
+    usage: () => renderUsagePage(accountUsage, icon, planComparisonPage, usageSection, usageFaqIndex, usageFaqPage, uiLanguage, billingOptionsExpanded, selectedBillingInterval, selectedBillingCurrency),
     guide: guideView,
     settings: settingsView,
     notifications: notificationsView,
@@ -2145,7 +2147,6 @@ function renderApp(): string {
         ${header()}
         <main class="page-content">
           ${contextualHelpMarkup()}
-          ${page === "home" ? proUpgradeNudgeMarkup() : ""}
           ${content[page]()}
         </main>
         ${page === "settings" ? `<footer class="app-footer">
@@ -2159,6 +2160,7 @@ function renderApp(): string {
       ${workflowDecisionSheet()}
       ${exportDialogView()}
     </div>
+    ${page === "home" ? proUpgradeNudgeMarkup() : ""}
     ${flashNotice()}
     ${notificationOptInPrompt()}
     ${installInvitation()}`;
@@ -3373,6 +3375,12 @@ app.addEventListener("click", async (event) => {
     writeNavigationHistory("push");
     render();
     document.querySelector(".usage-billing-schedule")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  } else if (action === "select-billing-currency") {
+    const currency = button.dataset.currency || "";
+    if (currency !== "NGN" && currency !== "USD") return;
+    selectedBillingCurrency = currency;
+    render();
     return;
   } else if (action === "select-billing-period") {
     const interval = button.dataset.interval || "";
