@@ -62,7 +62,7 @@ export const DEFAULT_ACCOUNT_USAGE: AccountUsage = {
   available: false,
   plans: [
     { planKey: "free", displayName: "Free", dailyCredits: 3, maxExamQuestions: 5, maxPresentationSlides: 5, maxCourses: 5, maxLibraryDocuments: 150, maxLibraryBytes: 10 * 1024 * 1024, maxActiveWorkflows: 3, assessmentMarkingStudioEnabled: false, courseAlignmentCheckerEnabled: false },
-    { planKey: "pro", displayName: "Premium", dailyCredits: 15, maxExamQuestions: 100, maxPresentationSlides: 30, maxCourses: 25, maxLibraryDocuments: 1000, maxLibraryBytes: 50 * 1024 * 1024, maxActiveWorkflows: 25, assessmentMarkingStudioEnabled: true, courseAlignmentCheckerEnabled: true },
+    { planKey: "pro", displayName: "Premium", dailyCredits: 15, maxExamQuestions: 100, maxPresentationSlides: 30, maxCourses: 100, maxLibraryDocuments: 3000, maxLibraryBytes: 100 * 1024 * 1024, maxActiveWorkflows: 100, assessmentMarkingStudioEnabled: true, courseAlignmentCheckerEnabled: true },
   ],
 };
 
