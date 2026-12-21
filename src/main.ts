@@ -25,7 +25,7 @@ import "./pwa";
 type Page = "home" | "courses" | "create" | "library" | "offline" | "usage" | "guide" | "settings" | "notifications" | "privacy" | "terms" | "admin";
 type AuthMode = "signin" | "signup";
 type SettingsSection = "overview" | "profile" | "appearance" | "privacy" | "offline" | "support" | "notifications";
-type UsageSection = "overview" | "allowance" | "workspace" | "my-plan" | "plans" | "faq-list" | "faq-answer";
+type UsageSection = "overview" | "allowance" | "workspace" | "my-plan" | "plans" | "checkout" | "faq-list" | "faq-answer";
 
 interface LecturnexHistoryState {
   app: "lecturnex";
