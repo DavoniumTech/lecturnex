@@ -4389,7 +4389,8 @@ app.addEventListener("submit", async (event) => {
       const completedToolKey = String(data.get("toolKey") || "");
       let workflowPersistenceWarning = "";
       generatedTask = completedTask;
-      generatedResultVisible = page === "create";
+      // Specialist studios finish with a short in-app toast; their reports remain in My Library.
+      generatedResultVisible = page === "create" && !completedToolKey;
       if (currentUser) {
         localStorage.setItem(`lecturenex:notification-invite-eligible:${currentUser.id}`, "1");
         localStorage.setItem(`lecturenex:install-invite-eligible:${currentUser.id}`, "1");
