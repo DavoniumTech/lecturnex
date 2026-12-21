@@ -2482,3 +2482,40 @@ const proPricingSmallLabels: Record<Exclude<UiLanguage, "en">, Record<string, st
 for (const language of Object.keys(proPricingSmallLabels) as Array<Exclude<UiLanguage, "en">>) {
   Object.assign(dictionaries[language], proPricingSmallLabels[language]);
 }
+
+
+const billingCurrencyAndConciseCreateTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  ha: {
+    "Choose currency": "Zaɓi kuɗin biyan kuɗi",
+    "Student submissions are excluded from offline drafts; reports are saved privately.": "Ba a saka ayyukan ɗalibai cikin ajiyar wucin-gadi ta offline; ana adana rahotanni a sirrance.",
+    "Course source materials are excluded from offline drafts; reports are saved privately.": "Ba a saka kayan kwas cikin ajiyar wucin-gadi ta offline; ana adana rahotanni a sirrance.",
+    "Completed work is saved to your private library.": "Ana adana aikin da aka kammala a ɗakin ajiyarka na sirri."
+  },
+  ar: {
+    "Choose currency": "اختر العملة",
+    "Student submissions are excluded from offline drafts; reports are saved privately.": "لا تُدرج أعمال الطلاب في المسودات غير المتصلة؛ وتُحفظ التقارير بشكل خاص.",
+    "Course source materials are excluded from offline drafts; reports are saved privately.": "لا تُدرج مصادر المقرر في المسودات غير المتصلة؛ وتُحفظ التقارير بشكل خاص.",
+    "Completed work is saved to your private library.": "يُحفظ العمل المكتمل في مكتبتك الخاصة."
+  },
+  es: {
+    "Choose currency": "Elegir moneda",
+    "Student submissions are excluded from offline drafts; reports are saved privately.": "Los trabajos de estudiantes no se incluyen en borradores sin conexión; los informes se guardan de forma privada.",
+    "Course source materials are excluded from offline drafts; reports are saved privately.": "Los materiales fuente del curso no se incluyen en borradores sin conexión; los informes se guardan de forma privada.",
+    "Completed work is saved to your private library.": "El trabajo completado se guarda en tu biblioteca privada."
+  },
+  fr: {
+    "Choose currency": "Choisir la devise",
+    "Student submissions are excluded from offline drafts; reports are saved privately.": "Les travaux des étudiants sont exclus des brouillons hors ligne ; les rapports sont enregistrés de manière privée.",
+    "Course source materials are excluded from offline drafts; reports are saved privately.": "Les sources du cours sont exclues des brouillons hors ligne ; les rapports sont enregistrés de manière privée.",
+    "Completed work is saved to your private library.": "Le travail terminé est enregistré dans votre bibliothèque privée."
+  },
+  zh: {
+    "Choose currency": "选择货币",
+    "Student submissions are excluded from offline drafts; reports are saved privately.": "学生提交内容不会存入离线草稿；报告将私密保存。",
+    "Course source materials are excluded from offline drafts; reports are saved privately.": "课程源材料不会存入离线草稿；报告将私密保存。",
+    "Completed work is saved to your private library.": "已完成的工作将保存到您的私人资料库。"
+  }
+};
+for (const language of Object.keys(billingCurrencyAndConciseCreateTranslations) as Array<Exclude<UiLanguage, "en">>) {
+  Object.assign(dictionaries[language], billingCurrencyAndConciseCreateTranslations[language]);
+}
