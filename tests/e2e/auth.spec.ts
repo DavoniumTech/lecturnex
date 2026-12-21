@@ -1884,7 +1884,7 @@ test("notification loaders discard stale account responses after an account swit
   expect(notificationModule).toContain("BROWSER_DEVICE_ID_KEY");
 });
 
-test("Pro specialist studios are launched from Create and completion uses a toast", () => {
+test("Academic Automation is one integrated Premium workspace with protected specialist operations", () => {
   const application = readFileSync("src/main.ts", "utf8");
   const planPage = readFileSync("src/pages/usage.ts", "utf8");
   const styles = readFileSync("src/styles.css", "utf8");
@@ -1892,16 +1892,20 @@ test("Pro specialist studios are launched from Create and completion uses a toas
   const usage = readFileSync("src/lib/usage.ts", "utf8");
 
   expect(application).toContain('function proToolsHubView()');
+  expect(application).toContain('id="academic-automation-task"');
+  expect(application).toContain('data-action="start-academic-automation"');
   expect(application).toContain('data-action="open-pro-tools"');
+  expect(application).toContain('Academic Automation');
   expect(application).toContain('assessment_marking_studio');
   expect(application).toContain('course_alignment_checker');
-  expect(application).toContain('data-action="launch-pro-tool" data-tool="${tool.key}"');
+  expect(application).toContain('course_to_class_workflow');
+  expect(application).not.toContain('class="create-specialist-tool-button"');
+  expect(application).not.toContain('class="pro-tools-hub-card"');
   expect(application).toContain('function specialistTourMarkup(');
   expect(application).toContain('data-action="specialist-tour-next"');
   expect(application).toContain('data-action="specialist-tour-replay"');
   expect(application).toContain('target: "#studioMarkingRubric"');
   expect(application).toContain('target: "#studioCourseAssessment"');
-  expect(application).toContain('course_to_class_workflow');
   expect(application).toContain('target: "#source-document-panel-slot"');
   expect(application).toContain('proCourseWorkflowMode = true');
   expect(translations).toContain('Review each output before moving to the next stage of the teaching sequence.');
@@ -1926,14 +1930,13 @@ test("Pro specialist studios are launched from Create and completion uses a toas
   expect(application).toContain('generatedResultVisible = page === "create" && !completedToolKey;');
   expect(application).toContain('aria-live=');
   expect(planPage).not.toContain('data-action="launch-pro-tool"');
-  expect(styles).toContain(".create-pro-tools-entry");
+  expect(styles).toContain(".academic-automation-entry");
+  expect(styles).toContain(".academic-automation-workspace");
   expect(styles).toContain(".export-format-option{position:relative;z-index:2;min-height:64px");
   expect(styles).toContain("bottom:calc(164px + env(safe-area-inset-bottom))");
-  expect(application.indexOf('class="create-pro-tools-entry create-pro-tools-entry-free"')).toBeLessThan(application.indexOf('<div class="create-heading">'));
-  expect(styles).toContain(".pro-tools-hub-card");
+  expect(application.indexOf('class="academic-automation-entry')).toBeLessThan(application.indexOf('<div class="create-heading">'));
   expect(styles).toContain(".specialist-tour-card");
-  expect(styles).toContain("@media(max-width:680px){\n .create-pro-tools-entry");
-  expect(translations).toContain("proStudioCreateTranslations");
+  expect(translations).toContain("academicAutomationTranslations");
 });
 
 test("Pro pricing expands only after selecting Pro and My Plan shows entitlement dates", () => {
@@ -2025,18 +2028,19 @@ test("Pro pricing offers one selected currency and keeps all four billing period
   expect(translations).toContain('"Choose currency": "اختر العملة"');
 });
 
-test("Create shows one Pro tools entry and removes repetitive allowance notices", () => {
+test("Create exposes one compact Academic Automation entry without separate tool buttons", () => {
   const application = readFileSync("src/main.ts", "utf8");
   const styles = readFileSync("src/styles.css", "utf8");
   expect(application).toContain('function proToolsHubView()');
-  expect(application).toContain('class="create-pro-tools-entry create-pro-tools-entry-free"');
-  expect(application).toContain('class="create-specialist-tool-button" data-action="launch-pro-tool"');
-  expect(application).toContain('data-action="open-pro-tools"');
-  expect(application).toContain('translateUiText("Course-to-Class Workflow",uiLanguage)');
+  expect(application).toContain('class="academic-automation-entry');
+  expect(application).toContain('data-action="start-academic-automation"');
+  expect(application).toContain('translateUiText("Academic Automation",uiLanguage)');
+  expect(application).not.toContain('class="create-specialist-tool-button"');
+  expect(application).not.toContain('class="pro-tools-hub-card"');
   expect(application).not.toContain('Your ${accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to');
   expect(application).not.toContain('background-generation-hint');
-  expect(styles).toContain(".create-pro-tools-entry");
-  expect(styles).toContain(".pro-tools-hub-card");
+  expect(styles).toContain(".academic-automation-entry");
+  expect(styles).toContain(".academic-automation-workspace");
 });
 
 
