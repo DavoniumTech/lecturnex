@@ -162,7 +162,7 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
   } else if (section === "plans") {
     if (billingExpanded) {
       const proPlan = plans.find((plan) => plan.planKey === "pro");
-      content = pageHeader("Choose your Pro plan","Review Pro access and select the billing period that works for you.",icon) + `
+      content = pageHeader(t("Choose your Pro plan"),t("Review Pro access and select the billing period that works for you."),icon) + `
         <button type="button" class="button button-secondary usage-back-to-plans" data-action="usage-back-to-plans">${icon("arrow-left",15)} ${t("Back to all plans")}</button>
         <div class="usage-plan-grid usage-plan-grid-selected">${proPlan ? planCard(proPlan,accountUsage.planKey,icon,language,false) : ""}</div>
         ${billingSchedule(icon,language,selectedBillingInterval,billingCurrency)}`;
