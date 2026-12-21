@@ -1872,6 +1872,9 @@ function exportDialogView(): string {
         <div class="export-format-list">
           <button type="button" class="export-format-option" data-action="export-slides"><span class="export-format-icon pptx">${icon("presentation",21)}</span><span><strong>PowerPoint slide deck</strong><small>Editable .pptx · 16:9 teaching slides</small></span><span class="export-format-arrow">${icon("arrow",17)}</span></button>
           <button type="button" class="export-format-option" data-action="export-pdf"><span class="export-format-icon pdf">${icon("file-text",21)}</span><span><strong>PDF handout</strong><small>${translateUiText("Multi-page A4 handout · Ready to print or share", uiLanguage)}</small></span><span class="export-format-arrow">${icon("arrow",17)}</span></button>
+          <button type="button" class="export-format-option" data-action="export-word"><span class="export-format-icon docx">${icon("file-text",21)}</span><span><strong>${translateUiText("Word document",uiLanguage)}</strong><small>${translateUiText("Editable DOCX document with headings and tables",uiLanguage)}</small></span><span class="export-format-arrow">${icon("arrow",17)}</span></button>
+          <button type="button" class="export-format-option" data-action="export-workbook"><span class="export-format-icon xlsx">${icon("table",21)}</span><span><strong>${translateUiText("Excel workbook",uiLanguage)}</strong><small>${translateUiText("XLSX workbook with an overview and structured tables",uiLanguage)}</small></span><span class="export-format-arrow">${icon("arrow",17)}</span></button>
+          <button type="button" class="export-format-option" data-action="export-csv"><span class="export-format-icon csv">${icon("file-spreadsheet",21)}</span><span><strong>${translateUiText("CSV data",uiLanguage)}</strong><small>${translateUiText("Portable CSV data for spreadsheet tools",uiLanguage)}</small></span><span class="export-format-arrow">${icon("arrow",17)}</span></button>
         </div>
         <p class="export-dialog-footnote">Your file is prepared on this device. Review academic content before sharing.</p>
       </section>
@@ -4162,6 +4165,45 @@ app.addEventListener("click", async (event) => {
       console.warn("LECTURENEX PDF export failed:", error);
       exportInProgress = false;
       setNotice("We couldn't prepare this PDF just now. Your original document is safe. Please try again.", "error", true);
+    }
+  } else if (action === "export-word" && exportTarget) {
+    const targetForExport = { ...exportTarget };
+    pendingShareFile = null; exportInProgress = true; exportTarget = null;
+    setNotice(translateUiText("Preparing your Word document…", uiLanguage), "info", true);
+    try {
+      const { downloadWordDocument } = await import("./lib/officeExport");
+      const exportedFile = downloadWordDocument({ ...targetForExport, audience: exportAudience, lecturerName: exportIncludeLecturerIdentity ? (profile?.preferred_name || profile?.full_name || undefined) : undefined, institutionName: exportIncludeLecturerIdentity ? (profile?.institution_name || undefined) : undefined, includeLecturerIdentity: exportIncludeLecturerIdentity, includeBranding: true });
+      pendingShareFile = exportedFile; exportInProgress = false;
+      setNotice(translateUiText("Your editable Word document is ready. You can share it or open it in an office app.", uiLanguage), "success", true);
+    } catch (error) {
+      exportInProgress = false;
+      setNotice(error instanceof Error ? error.message : translateUiText("The Word document could not be created. Please try again.", uiLanguage), "error", true);
+    }
+  } else if (action === "export-workbook" && exportTarget) {
+    const targetForExport = { ...exportTarget };
+    pendingShareFile = null; exportInProgress = true; exportTarget = null;
+    setNotice(translateUiText("Preparing your Excel workbook…", uiLanguage), "info", true);
+    try {
+      const { downloadAcademicWorkbook } = await import("./lib/officeExport");
+      const exportedFile = downloadAcademicWorkbook({ ...targetForExport, audience: exportAudience, lecturerName: exportIncludeLecturerIdentity ? (profile?.preferred_name || profile?.full_name || undefined) : undefined, institutionName: exportIncludeLecturerIdentity ? (profile?.institution_name || undefined) : undefined, includeLecturerIdentity: exportIncludeLecturerIdentity, includeBranding: true });
+      pendingShareFile = exportedFile; exportInProgress = false;
+      setNotice(translateUiText("Your Excel workbook is ready to edit and share.", uiLanguage), "success", true);
+    } catch (error) {
+      exportInProgress = false;
+      setNotice(error instanceof Error ? error.message : translateUiText("The Excel workbook could not be created. Please try again.", uiLanguage), "error", true);
+    }
+  } else if (action === "export-csv" && exportTarget) {
+    const targetForExport = { ...exportTarget };
+    pendingShareFile = null; exportInProgress = true; exportTarget = null;
+    setNotice(translateUiText("Preparing your CSV file…", uiLanguage), "info", true);
+    try {
+      const { downloadAcademicCsv } = await import("./lib/officeExport");
+      const exportedFile = downloadAcademicCsv({ ...targetForExport, audience: exportAudience, lecturerName: exportIncludeLecturerIdentity ? (profile?.preferred_name || profile?.full_name || undefined) : undefined, institutionName: exportIncludeLecturerIdentity ? (profile?.institution_name || undefined) : undefined, includeLecturerIdentity: exportIncludeLecturerIdentity, includeBranding: true });
+      pendingShareFile = exportedFile; exportInProgress = false;
+      setNotice(translateUiText("Your CSV file is ready to use in spreadsheet tools.", uiLanguage), "success", true);
+    } catch (error) {
+      exportInProgress = false;
+      setNotice(error instanceof Error ? error.message : translateUiText("The CSV file could not be created. Please try again.", uiLanguage), "error", true);
     }
   } else if (action === "dismiss-notice") {
     notice = "";
