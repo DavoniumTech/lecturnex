@@ -289,8 +289,8 @@ test("offline task drafts survive reload and can be resumed with validated backu
   await expect(persistedTask).toBeVisible();
 
   await expect(page.getByRole("button", { name: /Export drafts/ })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: /Import drafts/ })).toHaveCount(1);
-  await expect(page.locator("#offline-draft-import-file")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /Import drafts/ })).toHaveCount(0);
+  await expect(page.locator("#offline-draft-import-file")).toHaveCount(0);
 
   await page.locator(".offline-draft-card").getByRole("button", { name: "Resume task" }).click();
   await expect(page.locator("#generate-form")).toBeVisible();
