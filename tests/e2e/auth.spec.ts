@@ -2043,3 +2043,17 @@ test("Selecting Pro opens its own compact billing page and Free/Pro comparison s
   expect(application).toContain('action === "usage-back-to-plans"');
   expect(styles).toContain(".usage-page .usage-billing-grid{grid-template-columns:repeat(2,minmax(0,1fr))");
 });
+
+
+test("feedback cards stay centred and export choices remain touch-operable", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const styles = readFileSync("src/styles.css", "utf8");
+  expect(application).toContain('data-action="export-slides"');
+  expect(application).toContain('data-action="export-pdf"');
+  expect(application).toContain('action === "export-slides" && exportTarget');
+  expect(application).toContain('action === "export-pdf" && exportTarget');
+  expect(styles).toContain("width:min(560px,calc(100vw - 36px)) !important");
+  expect(styles).toContain("min-height:92px !important");
+  expect(styles).toContain("transform:translate(-50%,-50%) !important");
+  expect(styles).toContain("touch-action:manipulation !important");
+});
