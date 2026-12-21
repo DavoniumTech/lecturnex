@@ -158,7 +158,7 @@ let lastActivityTouchAt = 0;
 let lastActivityTouchUserId: string | null = null;
 let installPrompt: BeforeInstallPromptEvent | null = null;
 const storedThemeMode = localStorage.getItem("lecturnex-theme");
-const hasExplicitThemeChoice = localStorage.getItem(THEME_USER_CHOICE_KEY) === "1";
+const hasExplicitThemeChoice = localStorage.getItem("lecturnex-theme-user-choice-v1") === "1";
 let themeMode: ThemeMode = hasExplicitThemeChoice && (storedThemeMode === "light" || storedThemeMode === "dark" || storedThemeMode === "system") ? storedThemeMode : "system";
 let uiLanguage: UiLanguage = (localStorage.getItem("lecturnex-ui-language") as UiLanguage) || "en";
 if (!isUiLanguageAvailable(uiLanguage)) {
