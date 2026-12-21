@@ -2038,3 +2038,79 @@ const notificationReleaseTranslations: Record<Exclude<UiLanguage, "en">, Record<
 for (const language of Object.keys(notificationReleaseTranslations) as Array<Exclude<UiLanguage, "en">>) {
   Object.assign(dictionaries[language], notificationReleaseTranslations[language]);
 }
+
+const proStudioCreateTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  ha: {
+    "PRO ACADEMIC AUTOMATION": "INGANTACCEN AIKIN ILIMI NA PRO",
+    "Specialist studios": "Dakunan aiki na musamman",
+    "Run deeper academic reviews directly from Create.": "Yi zurfafa bitar ilimi kai tsaye daga Create.",
+    "Mark against your rubric, review criterion-level scores and prepare individual feedback.": "Yi marking bisa rubric ɗinka, duba maki na kowane ma'auni, sannan shirya ra'ayi ga kowane ɗalibi.",
+    "Map outcomes to teaching and assessment, expose coverage gaps and get a practical action plan.": "Haɗa sakamakon koyo da koyarwa da tantancewa, gano gibi, sannan sami tsarin gyara mai amfani.",
+    "Start marking review": "Fara bitar marking",
+    "Pro · Unlock studio": "Pro · Buɗe ɗakin aiki",
+    "Start alignment audit": "Fara binciken daidaito",
+    "Your reports are saved to My Library. Lecturer approval remains the final academic decision.": "Ana adana rahotanninka a My Library. Malami ne ke da alhakin yanke hukuncin ilimi na ƙarshe.",
+    "Back to all Create tools": "Komawa duk kayan aikin Create",
+    "Assessment marking report completed and saved to My Library.": "An kammala rahoton marking kuma an adana shi a My Library.",
+    "Course alignment audit completed and saved to My Library.": "An kammala binciken daidaiton kwas kuma an adana shi a My Library."
+  },
+  ar: {
+    "PRO ACADEMIC AUTOMATION": "الأتمتة الأكاديمية الاحترافية",
+    "Specialist studios": "استوديوهات متخصصة",
+    "Run deeper academic reviews directly from Create.": "نفّذ مراجعات أكاديمية متعمقة مباشرة من قسم الإنشاء.",
+    "Mark against your rubric, review criterion-level scores and prepare individual feedback.": "صحّح وفق سلم التقييم، وراجع درجات كل معيار، وأعد ملاحظات فردية.",
+    "Map outcomes to teaching and assessment, expose coverage gaps and get a practical action plan.": "اربط مخرجات التعلم بالتدريس والتقييم، واكشف فجوات التغطية، واحصل على خطة عمل عملية.",
+    "Start marking review": "ابدأ مراجعة التصحيح",
+    "Pro · Unlock studio": "Pro · افتح الاستوديو",
+    "Start alignment audit": "ابدأ تدقيق المواءمة",
+    "Your reports are saved to My Library. Lecturer approval remains the final academic decision.": "تُحفظ تقاريرك في مكتبتي. وتبقى موافقة المحاضر هي القرار الأكاديمي النهائي.",
+    "Back to all Create tools": "العودة إلى جميع أدوات الإنشاء",
+    "Assessment marking report completed and saved to My Library.": "اكتمل تقرير تصحيح التقييم وحُفظ في مكتبتي.",
+    "Course alignment audit completed and saved to My Library.": "اكتمل تدقيق مواءمة المقرر وحُفظ في مكتبتي."
+  },
+  es: {
+    "PRO ACADEMIC AUTOMATION": "AUTOMATIZACIÓN ACADÉMICA PRO",
+    "Specialist studios": "Estudios especializados",
+    "Run deeper academic reviews directly from Create.": "Realiza revisiones académicas más profundas directamente desde Crear.",
+    "Mark against your rubric, review criterion-level scores and prepare individual feedback.": "Califica según tu rúbrica, revisa las puntuaciones por criterio y prepara comentarios individuales.",
+    "Map outcomes to teaching and assessment, expose coverage gaps and get a practical action plan.": "Relaciona los resultados con la enseñanza y la evaluación, detecta brechas y obtén un plan de acción práctico.",
+    "Start marking review": "Iniciar revisión de calificación",
+    "Pro · Unlock studio": "Pro · Desbloquear estudio",
+    "Start alignment audit": "Iniciar auditoría de alineación",
+    "Your reports are saved to My Library. Lecturer approval remains the final academic decision.": "Tus informes se guardan en Mi biblioteca. La aprobación final sigue correspondiendo al docente.",
+    "Back to all Create tools": "Volver a todas las herramientas de Crear",
+    "Assessment marking report completed and saved to My Library.": "El informe de corrección se completó y se guardó en Mi biblioteca.",
+    "Course alignment audit completed and saved to My Library.": "La auditoría de alineación del curso se completó y se guardó en Mi biblioteca."
+  },
+  fr: {
+    "PRO ACADEMIC AUTOMATION": "AUTOMATISATION ACADÉMIQUE PRO",
+    "Specialist studios": "Studios spécialisés",
+    "Run deeper academic reviews directly from Create.": "Effectuez des analyses académiques approfondies directement depuis Créer.",
+    "Mark against your rubric, review criterion-level scores and prepare individual feedback.": "Évaluez selon votre barème, examinez les notes par critère et préparez des commentaires individuels.",
+    "Map outcomes to teaching and assessment, expose coverage gaps and get a practical action plan.": "Reliez les acquis aux enseignements et aux évaluations, repérez les lacunes et obtenez un plan d’action concret.",
+    "Start marking review": "Lancer la correction",
+    "Pro · Unlock studio": "Pro · Débloquer le studio",
+    "Start alignment audit": "Lancer l’audit d’alignement",
+    "Your reports are saved to My Library. Lecturer approval remains the final academic decision.": "Vos rapports sont enregistrés dans Ma bibliothèque. L’enseignant conserve la décision académique finale.",
+    "Back to all Create tools": "Retour à tous les outils de création",
+    "Assessment marking report completed and saved to My Library.": "Le rapport de correction est terminé et enregistré dans Ma bibliothèque.",
+    "Course alignment audit completed and saved to My Library.": "L’audit d’alignement du cours est terminé et enregistré dans Ma bibliothèque."
+  },
+  zh: {
+    "PRO ACADEMIC AUTOMATION": "PRO 学术自动化",
+    "Specialist studios": "专业工作室",
+    "Run deeper academic reviews directly from Create.": "直接在创建页面开展更深入的学术审查。",
+    "Mark against your rubric, review criterion-level scores and prepare individual feedback.": "依据评分标准评分，检查各项标准得分，并准备个性化反馈。",
+    "Map outcomes to teaching and assessment, expose coverage gaps and get a practical action plan.": "将学习成果与教学及评估对应，发现覆盖缺口，并获得可执行的改进计划。",
+    "Start marking review": "开始评分审阅",
+    "Pro · Unlock studio": "Pro · 解锁工作室",
+    "Start alignment audit": "开始课程对齐审查",
+    "Your reports are saved to My Library. Lecturer approval remains the final academic decision.": "报告将保存到我的资料库。最终学术决定仍由讲师作出。",
+    "Back to all Create tools": "返回所有创建工具",
+    "Assessment marking report completed and saved to My Library.": "评分报告已完成并保存到我的资料库。",
+    "Course alignment audit completed and saved to My Library.": "课程对齐审查已完成并保存到我的资料库。"
+  }
+};
+for (const language of Object.keys(proStudioCreateTranslations) as Array<Exclude<UiLanguage, "en">>) {
+  Object.assign(dictionaries[language], proStudioCreateTranslations[language]);
+}
