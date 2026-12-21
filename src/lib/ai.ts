@@ -17,6 +17,8 @@ function getStableDeviceId(): string {
 
 export interface GenerateInput {
   taskType: AcademicTask;
+  /** Pro-only specialist workflow; the Edge Function validates the account entitlement. */
+  toolKey?: "assessment_marking_studio" | "course_alignment_checker";
   topic: string;
   preferredLanguage?: string;
   courseId?: string;

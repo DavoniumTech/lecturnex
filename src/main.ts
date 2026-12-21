@@ -34,6 +34,7 @@ interface LecturnexHistoryState {
   legalReturnPage: Page;
   selectedCourseId?: string | null;
   createTaskPreset?: string | null;
+  createToolPreset?: string | null;
   createCoursePresetId?: string | null;
   usageSection?: UsageSection;
   usageFaqIndex?: number;
@@ -65,6 +66,7 @@ let adminFeedbackError = "";
 let selectedCourseId: string | null = null;
 let editingCourseId: string | null = null;
 let createTaskPreset: string | null = null;
+let createToolPreset: "assessment_marking_studio" | "course_alignment_checker" | null = null;
 let createCoursePresetId: string | null = null;
 let settingsSection: SettingsSection = "overview";
 let legalReturnPage: Page = "settings";
@@ -127,6 +129,8 @@ let reconnectInProgress = false;
 let lastReconnectAttemptAt = 0;
 const exportBranding = true;
 let offlineDrafts: OfflineDraft[] = getOfflineDrafts();
+let offlineDraftsClearing = false;
+let offlineDraftCleanup: Promise<void> = Promise.resolve();
 let offlineStorageUsageLabel = "Not checked yet";
 let offlineStoragePersistenceLabel = "Not checked yet";
 let notificationPreferences: NotificationPreferences = { ...DEFAULT_NOTIFICATION_PREFERENCES };
@@ -956,9 +960,13 @@ function createView() {
   const maxSlideCount = accountUsage.available ? accountUsage.maxPresentationSlides : 5;
   const slideCountOptions = [5, 8, 10, 15, 30];
   const defaultSlideCount = maxSlideCount >= 8 ? 8 : 5;
-  const preselected = query.get("task") || createTaskPreset;
+  const toolPresetValue = query.get("tool") || createToolPreset;
+  const toolPreset = toolPresetValue === "assessment_marking_studio" || toolPresetValue === "course_alignment_checker" ? toolPresetValue : null;
+  const preselected = query.get("task") || createTaskPreset || (toolPreset === "assessment_marking_studio" ? "marking_guide" : toolPreset === "course_alignment_checker" ? "course_outline" : null);
   const preselectedCourseId = query.get("course") || createCoursePresetId || "";
   const chosen = taskOptions.find((item) => item.value === preselected)?.value || "lecture_notes";
+  const toolTitle = toolPreset === "assessment_marking_studio" ? translateUiText("Assessment Marking Studio", uiLanguage) : toolPreset === "course_alignment_checker" ? translateUiText("Course Alignment Checker", uiLanguage) : "";
+  const toolDescription = toolPreset === "assessment_marking_studio" ? translateUiText("Evaluate a student submission against your marking criteria, award criterion-level marks and prepare actionable feedback.", uiLanguage) : toolPreset === "course_alignment_checker" ? translateUiText("Review alignment between course outcomes, teaching content and assessment coverage; identify gaps and improvement opportunities.", uiLanguage) : "";
   const nextWorkflowSteps: Record<string,{task:string;label:string}> = {
     research_summary:{task:"lesson_plan",label:"Continue to lesson plan"},
     course_outline:{task:"lesson_plan",label:"Create a lesson plan"},
@@ -973,12 +981,13 @@ function createView() {
         ${workflowSourceText ? renderAcademicWorkflowProgress(chosen, workflowSourceTitle, { icon, escapeHtml }) : ""}
         <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add a little context and LECTURENEX will prepare a first draft for you to review.</p></div>
         <form id="generate-form" class="form-stack">
+          ${toolPreset ? `<input type="hidden" name="toolKey" value="${toolPreset}"/><section class="pro-tool-intro"><span class="eyebrow">${translateUiText("PRO SPECIALIST WORKSPACE", uiLanguage)}</span><h3>${toolTitle}</h3><p>${toolDescription}</p><span class="pro-tool-access-note">${icon("shield-check",14)} ${translateUiText("Pro account access is verified securely when the task starts.", uiLanguage)}</span></section>` : ""}
           ${workflowSourceText ? `<input type="hidden" name="sourceText" value="${escapeHtml(workflowSourceText)}"/>` : ""}
-          <label class="field-label" for="taskType">I want to create</label>
+          ${toolPreset ? `<input type="hidden" name="taskType" value="${chosen}"/><div class="task-hint pro-tool-task-hint">${toolDescription}</div>` : `<label class="field-label" for="taskType">I want to create</label>
           <select id="taskType" name="taskType" class="form-control task-select">
             ${taskOptions.map((task) => `<option value="${task.value}" ${task.value === chosen ? "selected" : ""}>${task.label}</option>`).join("")}
           </select>
-          <div class="task-hint" id="task-hint">${taskOptions.find((task) => task.value === chosen)?.description}</div>
+          <div class="task-hint" id="task-hint">${taskOptions.find((task) => task.value === chosen)?.description}</div>`}
           <div class="field-row">
             <div class="field-grow"><label class="field-label" for="courseId">Course <span class="optional">Optional</span></label><select id="courseId" name="courseId" class="form-control"><option value="">Choose a course (or continue without one)</option>${courses.map((course) => `<option value="${course.id}" ${course.id===preselectedCourseId?"selected":""}>${escapeHtml(course.course_code ? course.course_code + " — " : "")}${escapeHtml(course.title)}</option>`).join("")}</select></div>
             <div class="field-grow"><label class="field-label" for="academicLevel">Student level</label><select id="academicLevel" name="academicLevel" class="form-control">${ACADEMIC_LEVELS.map((level) => `<option ${level === "Undergraduate — Year 1" ? "selected" : ""}>${escapeHtml(level)}</option>`).join("")}</select></div>
@@ -989,7 +998,7 @@ function createView() {
           <div class="field-row">
             <div class="field-grow"><label class="field-label" for="preferredLanguage">Language of generated content</label>${aiLanguageSelect("preferredLanguage", "preferredLanguage", profile?.preferred_language || "en")}<span class="field-help" id="generation-language-help">English is included with every plan. Other AI generation languages are available with Pro.</span><div class="generation-language-upgrade" id="generation-language-upgrade" hidden role="status"><div class="generation-language-lock">${icon("lock",18)}</div><div><strong>Unlock multilingual AI generation</strong><p>Choose English on Free, or view Pro to unlock the other generation languages for lesson plans, lecture notes, assessments and every academic task.</p><button type="button" class="button button-secondary" data-action="view-plans">View Pro plans ${icon("arrow",14)}</button></div></div></div>
             <div class="field-grow"><label class="field-label" for="depth">Level of detail</label><select id="depth" name="depth" class="form-control"><option value="standard">Standard</option><option value="detailed">Detailed</option><option value="concise">Concise</option></select></div>
-            <div class="field-grow"><label class="field-label" for="documentEdition">Document edition</label><select id="documentEdition" name="documentEdition" class="form-control"><option value="student" selected>Student Edition</option><option value="lecturer">Lecturer Edition</option></select><span class="field-help">Student Edition keeps private lecturer notes and answer guidance out of student handouts. Lecturer Edition includes teaching guidance.</span></div><div class="field-grow"><label class="field-label" for="targetAudience">Who is it for?</label><input id="targetAudience" name="targetAudience" class="form-control" placeholder="e.g. Year 2 students" /></div>
+            <div class="field-grow">${toolPreset ? '<input type="hidden" name="documentEdition" value="lecturer"/>' : ""}<label class="field-label" for="documentEdition">Document edition</label><select id="documentEdition" name="${toolPreset ? "documentEditionDisplay" : "documentEdition"}" class="form-control" ${toolPreset ? "disabled" : ""}><option value="student" ${toolPreset ? "" : "selected"}>Student Edition</option><option value="lecturer" ${toolPreset ? "selected" : ""}>Lecturer Edition</option></select><span class="field-help">${toolPreset ? translateUiText("Specialist reports are prepared for lecturer review.", uiLanguage) : "Student Edition keeps private lecturer notes and answer guidance out of student handouts. Lecturer Edition includes teaching guidance."}</span></div><div class="field-grow"><label class="field-label" for="targetAudience">Who is it for?</label><input id="targetAudience" name="targetAudience" class="form-control" placeholder="e.g. Year 2 students" /></div>
           </div>
           <div class="conditional-fields" id="exam-fields" ${chosen === "exam_questions" ? "" : "hidden"}>
             <div class="field-row">
@@ -1008,9 +1017,9 @@ function createView() {
           <div class="conditional-fields" id="lesson-fields" ${chosen === "lesson_plan" ? "" : "hidden"}><label class="field-label" for="durationMinutes">Lesson duration</label><select class="form-control" id="durationMinutes" name="durationMinutes"><option value="45">45 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option><option value="120">2 hours</option></select></div>
           <div class="conditional-fields" id="research-fields" ${chosen === "research_summary" ? "" : "hidden"}><label class="field-label" for="sourceText">Research text to analyse</label><textarea class="form-control textarea" id="sourceText" name="sourceText" rows="6" placeholder="Paste an abstract, article excerpt or research notes here. Use material you are permitted to share."></textarea><span class="field-help">At least 100 characters. LECTURENEX analyses what you provide; it does not invent citations.</span></div>
           <div class="conditional-fields" id="presentation-fields" ${chosen === "presentation_deck" ? "" : "hidden"}><div class="field-row"><div class="field-grow"><label class="field-label" for="slideCount">Number of slides</label><select class="form-control" id="slideCount" name="slideCount">${slideCountOptions.map((count) => `<option value="${count}" ${count > maxSlideCount ? "disabled" : ""} ${count === defaultSlideCount ? "selected" : ""}>${count > maxSlideCount ? "🔒 " : ""}${translateUiText(`${count} slides`, uiLanguage)}${count > maxSlideCount ? ` · Pro` : ""}</option>`).join("")}</select><span class="field-help">${translateUiText(`Your current plan allows up to ${maxSlideCount} slides. 🔒 marks options on a higher plan.`, uiLanguage)}</span></div><div class="field-grow"><label class="field-label" for="presentationStyle">Presentation style</label><select class="form-control" id="presentationStyle" name="presentationStyle"><option value="classic">University professional</option><option value="minimal">Minimal and clean</option><option value="vibrant">Visual and engaging</option></select></div></div><p class="field-help">Each slide includes lecturer-facing presenter notes in the editable PowerPoint. Your institution and lecturer details are added from your academic profile.</p></div>
-          <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
-          <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>
-          <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Task settings are backed up on this device before generation; completed work is saved to your private library.</span><div class="generate-actions"><button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save task offline</button><button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
+          <label class="field-label" for="extraContext">${toolPreset === "assessment_marking_studio" ? translateUiText("Assessment brief, marking rubric and student submission", uiLanguage) : toolPreset === "course_alignment_checker" ? translateUiText("Course specification, learning outcomes and assessment details", uiLanguage) : "Anything else to consider"} <span class="optional">${toolPreset ? translateUiText("Required for a useful review", uiLanguage) : "Optional"}</span></label>
+          <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="${toolPreset ? 7 : 3}" maxlength="${toolPreset === "assessment_marking_studio" ? 20000 : toolPreset === "course_alignment_checker" ? 12000 : 2500}" placeholder="${toolPreset === "assessment_marking_studio" ? translateUiText("Paste the assessment question, marking rubric, and the student's answer or submission. Remove personal student identifiers before submitting.", uiLanguage) : toolPreset === "course_alignment_checker" ? translateUiText("Paste the official course specification, learning outcomes, weekly topics, teaching activities and assessment methods you want checked for alignment.", uiLanguage) : "Add teaching preferences, examples, course expectations or other helpful context..."}" ${toolPreset ? "required" : ""}></textarea>
+          <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} ${toolPreset === "assessment_marking_studio" ? translateUiText("For student privacy, assessment submissions are not stored in local offline drafts. Completed marking reports are saved to your private library.", uiLanguage) : "Task settings are backed up on this device before generation; completed work is saved to your private library."}</span><div class="generate-actions">${toolPreset === "assessment_marking_studio" ? "" : `<button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save task offline</button>`}<button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
           <div class="usage-note">Your ${accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to ${accountUsage.dailyLimit} AI generations in a rolling 24-hour window. A short cooldown also applies between requests.</div>\n          <p class="field-help background-generation-hint">Once the server accepts your task, it continues in the background even if you leave the page or close the app. LECTURENEX will notify you when the document is ready. Tasks are subject to the server execution limit; your local recovery copy remains available if one cannot finish.</p>
         </form>
       </div>
@@ -1040,7 +1049,7 @@ function libraryView() {
   if (selectedDocument) {
     return `
       <section class="document-detail">
-        <div class="detail-toolbar"><button class="icon-button back-icon-button" type="button" data-action="back-library" aria-label="Back to library" title="Back to library">${icon("arrow-left", 18)}</button><div class="detail-toolbar-actions"><details class="document-actions-menu"><summary aria-label="More document actions" title="More actions">${icon("more-horizontal", 21)}</summary><div class="document-actions-popover" role="menu" aria-label="Document actions"><button type="button" role="menuitem" data-action="edit-document" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("notebook-pen", 16)} Edit</button><button type="button" role="menuitem" data-action="delete-document" class="danger-menu-item" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("trash-2", 16)} Delete</button><button type="button" role="menuitem" data-action="download-document">${icon("download", 16)} Export and download</button></div></details></div></div>
+        <div class="detail-toolbar"><button class="icon-button back-icon-button" type="button" data-action="back-library" aria-label="Back to library" title="Back to library">${icon("arrow-left", 18)}</button><div class="detail-toolbar-actions"><details class="document-actions-menu"><summary tabindex="0" aria-label="More document actions" title="More actions">${icon("more-horizontal", 21)}</summary><div class="document-actions-popover" role="menu" aria-label="Document actions"><button type="button" role="menuitem" data-action="edit-document" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("notebook-pen", 16)} Edit</button><button type="button" role="menuitem" data-action="delete-document" class="danger-menu-item" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("trash-2", 16)} Delete</button><button type="button" role="menuitem" data-action="download-document">${icon("download", 16)} Export and download</button></div></details></div></div>
         <div class="document-detail-header"><span class="eyebrow">${escapeHtml(documentTypeLabel(selectedDocument.document_type))} · ${dateLabel(selectedDocument.created_at)}</span><h2>${escapeHtml(selectedDocument.title)}</h2><span class="saved-pill">${icon("check", 14)} Saved to My Library</span></div>
         ${!editingDocument ? (() => { const nextSteps: Record<string,{task:string;heading:string;copy:string;label:string}> = { research_summary:{task:"lesson_plan",heading:"Continue your research",copy:"Turn this saved research into a structured lesson plan.",label:"Create lesson plan"}, course_outline:{task:"lesson_plan",heading:"Build from this course outline",copy:"Use this outline to prepare a structured lesson plan.",label:"Create lesson plan"}, lesson_plan:{task:"lecture_notes",heading:"Continue your teaching workflow",copy:"Expand this lesson plan into detailed lecture notes.",label:"Create lecture notes"}, lecture_notes:{task:"exam_questions",heading:"Prepare an assessment",copy:"Build assessment questions from these lecture notes.",label:"Create assessment"}, exam_questions:{task:"marking_guide",heading:"Complete the assessment",copy:"Prepare a structured marking guide for this assessment.",label:"Create marking guide"} }; const next = nextSteps[selectedDocument.document_type]; return next ? `<section class="research-follow-on"><div><strong>${next.heading}</strong><p>${next.copy}</p></div><button type="button" class="button button-primary" data-action="workflow-next" data-task="${next.task}">${icon("sparkles",16)} ${next.label}</button></section>` : ""; })() : ""}
         ${editingDocument ? `<form id="document-edit-form" class="document-edit-form"><label class="field-label" for="edit-document-title">Document title</label><input class="form-control" id="edit-document-title" name="title" required maxlength="180" value="${escapeHtml(selectedDocument.title)}"/><label class="field-label" for="edit-document-content">Your document</label><textarea class="form-control textarea document-editor" id="edit-document-content" name="content_markdown" required rows="20">${escapeHtml(selectedDocument.content_markdown)}</textarea><p class="field-help">You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.</p><div class="modal-actions"><button type="button" class="button button-secondary" data-action="cancel-document-edit">Cancel</button><button type="submit" class="button button-primary" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save changes"}</button></div></form>` : `<article class="markdown-content document-reading" dir="auto">${markdownToHtml(selectedDocument.content_markdown)}</article>${sourceDocumentsView(selectedDocument)}`}
@@ -1055,6 +1064,7 @@ function libraryView() {
 }
 
 async function saveTaskRecoveryDraft(form: HTMLFormElement): Promise<OfflineDraft> {
+  await offlineDraftCleanup;
   const data = new FormData(form);
   const taskTitle = String(data.get("topic") || "Academic task").trim();
   const taskPayload: OfflineTaskPayload = {
@@ -1069,27 +1079,28 @@ async function saveTaskRecoveryDraft(form: HTMLFormElement): Promise<OfflineDraf
     questionTypes: data.getAll("questionTypes").map(String),
     difficulty: String(data.get("difficulty") || "intermediate"),
     durationMinutes: Number(data.get("durationMinutes") || 60),
-    extraContext: String(data.get("extraContext") || ""),
+    extraContext: String(data.get("toolKey") ? `[LECTURENEX_PRO_TOOL:${String(data.get("toolKey"))}]\n` : "") + String(data.get("extraContext") || ""),
     sourceDocumentIds: data.getAll("sourceDocumentIds").map(String).slice(0, 5),
     learningOutcomes: String(data.get("learningOutcomes") || "").split("\n").map((item) => item.trim()).filter(Boolean).slice(0, 8),
     bloomFocus: String(data.get("bloomFocus") || "balanced") as NonNullable<OfflineTaskPayload["bloomFocus"]>,
     slideCount: Number(data.get("slideCount") || 8),
     presentationStyle: String(data.get("presentationStyle") || "classic"),
   };
+  const taskLabel = taskOptions.find((item) => item.value === taskPayload.taskType)?.label || taskPayload.taskType;
   const taskText = [
-    "Task: " + taskPayload.taskType,
-    "Topic: " + taskTitle,
-    "Student level: " + taskPayload.academicLevel,
-    "Audience: " + taskPayload.targetAudience,
-    "Extra instructions: " + taskPayload.extraContext,
+    translateUiText("Task:", uiLanguage) + " " + translateUiText(taskLabel, uiLanguage),
+    translateUiText("Topic:", uiLanguage) + " " + taskTitle,
+    translateUiText("Student level:", uiLanguage) + " " + translateUiText(taskPayload.academicLevel, uiLanguage),
+    translateUiText("Audience:", uiLanguage) + " " + taskPayload.targetAudience,
+    translateUiText("Extra instructions:", uiLanguage) + " " + taskPayload.extraContext,
     "",
-    "Saved locally as a recovery copy. Pasted source text is deliberately not stored in offline task backups.",
+    translateUiText("Saved locally as a recovery copy. Pasted source text is deliberately not stored in offline task backups.", uiLanguage),
   ].join("\n");
   return saveOfflineDraft({ title: taskTitle, content: taskText, kind: "task", taskPayload });
 }
 
 function offlineView() {
-  offlineDrafts = getOfflineDrafts();
+  offlineDrafts = offlineDraftsClearing ? [] : getOfflineDrafts();
   const offlinePages = Math.max(1, Math.ceil(offlineDrafts.length / OFFLINE_DRAFT_PAGE_SIZE));
   offlineDraftPage = Math.min(offlineDraftPage, offlinePages - 1);
   const visibleOfflineDrafts = offlineDrafts.slice(offlineDraftPage * OFFLINE_DRAFT_PAGE_SIZE, (offlineDraftPage + 1) * OFFLINE_DRAFT_PAGE_SIZE);
@@ -1102,9 +1113,10 @@ function offlineView() {
     <section class="offline-editor-card">
       <div class="section-heading"><div><span class="eyebrow">QUICK NOTES</span><h2>Capture an idea</h2></div></div>
       <form id="offline-note-form" class="form-stack">
-        <label class="floating-field"><input name="title" type="text" maxlength="160" placeholder=" " required /><span>Note title</span></label>
-        <label class="floating-field floating-textarea"><textarea name="content" rows="5" maxlength="12000" placeholder=" " required></textarea><span>Write your idea, teaching reminder or plan…</span></label>
-        <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Stays on this device</span><button class="button button-primary" type="submit">${icon("save", 16)} Save offline note</button></div>
+        ${offlineDraftsClearing ? `<p class="field-help offline-storage-wait">${translateUiText("Preparing your private offline space…", uiLanguage)}</p>` : ""}
+        <label class="floating-field"><input name="title" type="text" maxlength="160" placeholder=" " required ${offlineDraftsClearing ? "disabled" : ""} /><span>Note title</span></label>
+        <label class="floating-field floating-textarea"><textarea name="content" rows="5" maxlength="12000" placeholder=" " required ${offlineDraftsClearing ? "disabled" : ""}></textarea><span>Write your idea, teaching reminder or plan…</span></label>
+        <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} Stays on this device</span><button class="button button-primary" type="submit" ${offlineDraftsClearing ? "disabled" : ""}>${icon("save", 16)} Save offline note</button></div>
       </form>
     </section>
     <section class="section-block">
@@ -1865,13 +1877,46 @@ async function loadNotificationPage(): Promise<void> {
     }
   }
 }
+function localizeNotificationTitle(title: string): string {
+  return translateUiText(title, uiLanguage);
+}
+
+function localizeNotificationBody(body: string): string {
+  const generated = body.match(/^(.+) has been generated and saved to My Library\.$/);
+  if (generated) {
+    return translateUiText("{document} has been generated and saved to My Library.", uiLanguage)
+      .replace("{document}", generated[1]);
+  }
+  const paymentConfirmed = body.match(/^Your (.+) payment has been confirmed\.$/);
+  if (paymentConfirmed) {
+    return translateUiText("Your {plan} payment has been confirmed.", uiLanguage)
+      .replace("{plan}", paymentConfirmed[1]);
+  }
+  const paymentFailed = body.match(/^We could not confirm your (.+) payment\. Please review your billing details\.$/);
+  if (paymentFailed) {
+    return translateUiText("We could not confirm your {plan} payment. Please review your billing details.", uiLanguage)
+      .replace("{plan}", paymentFailed[1]);
+  }
+  const renewed = body.match(/^Your (.+) subscription has been renewed successfully\.$/);
+  if (renewed) {
+    return translateUiText("Your {plan} subscription has been renewed successfully.", uiLanguage)
+      .replace("{plan}", renewed[1]);
+  }
+  const expired = body.match(/^Your (.+) subscription has expired\. Review Plans & Usage to choose what works for you\.$/);
+  if (expired) {
+    return translateUiText("Your {plan} subscription has expired. Review Plans & Usage to choose what works for you.", uiLanguage)
+      .replace("{plan}", expired[1]);
+  }
+  return translateUiText(body, uiLanguage);
+}
+
 function notificationsView(): string {
   const selectedNotification = notificationRows.find((item) => item.id === selectedNotificationId);
   if (selectedNotification) {
     const isOwnerRelease = selectedNotification.category === "product" &&
       currentUser?.email?.trim().toLowerCase() === "davoniumtech@gmail.com";
-    if (isOwnerRelease) return `<section class="notifications-page notification-detail-page"><div class="notifications-heading"><div><span class="eyebrow">LECTURENEX RELEASE NOTES</span><h2>${escapeHtml(selectedNotification.title)}</h2><p>${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeStyle:"short"}).format(new Date(selectedNotification.created_at)))}</p></div></div><article class="notification-release-card"><div class="notification-release-success"><span class="notification-release-icon">${icon("check-circle",30)}</span><span class="eyebrow">RELEASE SUCCESSFULLY PUBLISHED</span><h1>Congratulations!</h1><p>The latest LECTURENEX update is now available in your academic workspace.</p></div><div class="notification-release-body"><h3>What’s included in this update</h3><ul><li>A private Davonium Technologies owner workspace.</li><li>A platform overview with account, course, document, AI and workflow metrics.</li><li>A lecturer feedback inbox for reviewing submitted feedback.</li><li>A direct link to the official LECTURENEX website in Settings.</li><li>Improved owner access verification and interface translations for the new sections.</li></ul><p>${escapeHtml(selectedNotification.body)}</p></div><div class="notification-release-actions"><button type="button" class="button button-primary" data-page="admin">${icon("layout-dashboard",17)} Open owner workspace</button><button type="button" class="button button-secondary" data-action="back-notification-list">Back to notifications</button></div></article></section>`;
-    return `<section class="notifications-page notification-detail-page"><div class="notifications-heading"><div><span class="eyebrow">NOTIFICATION DETAILS</span><h2>${escapeHtml(selectedNotification.title)}</h2><p>${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeStyle:"short"}).format(new Date(selectedNotification.created_at)))}</p></div></div><article class="notification-release-card"><div class="notification-release-body"><p>${escapeHtml(selectedNotification.body)}</p></div><div class="notification-release-actions"><a class="button button-primary" href="${escapeHtml(selectedNotification.action_url || APP_URL)}">Open LECTURENEX</a><button type="button" class="button button-secondary" data-action="back-notification-list">Back to notifications</button></div></article></section>`;
+    if (isOwnerRelease) return `<section class="notifications-page notification-detail-page"><div class="notifications-heading"><div><span class="eyebrow">LECTURENEX RELEASE NOTES</span><h2>${escapeHtml(localizeNotificationTitle(selectedNotification.title))}</h2><p>${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeStyle:"short"}).format(new Date(selectedNotification.created_at)))}</p></div></div><article class="notification-release-card"><div class="notification-release-success"><span class="notification-release-icon">${icon("check-circle",30)}</span><span class="eyebrow">RELEASE SUCCESSFULLY PUBLISHED</span><h1>Congratulations!</h1><p>The latest LECTURENEX update is now available in your academic workspace.</p></div><div class="notification-release-body"><h3>What’s included in this update</h3><ul><li>A private Davonium Technologies owner workspace.</li><li>A platform overview with account, course, document, AI and workflow metrics.</li><li>A lecturer feedback inbox for reviewing submitted feedback.</li><li>A direct link to the official LECTURENEX website in Settings.</li><li>Improved owner access verification and interface translations for the new sections.</li></ul><p>${escapeHtml(localizeNotificationBody(selectedNotification.body))}</p></div><div class="notification-release-actions"><button type="button" class="button button-primary" data-page="admin">${icon("layout-dashboard",17)} Open owner workspace</button><button type="button" class="button button-secondary" data-action="back-notification-list">Back to notifications</button></div></article></section>`;
+    return `<section class="notifications-page notification-detail-page"><div class="notifications-heading"><div><span class="eyebrow">NOTIFICATION DETAILS</span><h2>${escapeHtml(localizeNotificationTitle(selectedNotification.title))}</h2><p>${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"full",timeStyle:"short"}).format(new Date(selectedNotification.created_at)))}</p></div></div><article class="notification-release-card"><div class="notification-release-body"><p>${escapeHtml(localizeNotificationBody(selectedNotification.body))}</p></div><div class="notification-release-actions"><a class="button button-primary" href="${escapeHtml(selectedNotification.action_url || APP_URL)}">Open LECTURENEX</a><button type="button" class="button button-secondary" data-action="back-notification-list">Back to notifications</button></div></article></section>`;
   }
   return `
     <section class="notifications-page">
@@ -1890,7 +1935,7 @@ function notificationsView(): string {
         ${notificationRows.map((item) => { const category = ["billing","academic","security","product","system"].includes(item.category) ? item.category : "system"; const categoryIcon = category === "billing" ? "credit-card" : category === "academic" ? "graduation" : category === "security" ? "shield-check" : category === "product" ? "sparkles" : "bell"; return `<article class="notification-item notification-item-${category} ${item.read_at ? "is-read" : "is-unread"}">
           <span class="notification-category-icon notification-category-${category}" aria-hidden="true">${icon(categoryIcon,18)}</span>
           <button type="button" class="notification-item-open" data-action="open-notification" data-id="${escapeHtml(item.id)}">
-            <span class="notification-item-copy"><span class="notification-item-meta"><span class="notification-category-label">${escapeHtml(translateUiText(item.category,uiLanguage))}</span><span class="notification-item-date">${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.created_at)))}</span></span><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.body)}</span></span>
+            <span class="notification-item-copy"><span class="notification-item-meta"><span class="notification-category-label">${escapeHtml(translateUiText(item.category,uiLanguage))}</span><span class="notification-item-date">${escapeHtml(new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.created_at)))}</span></span><strong>${escapeHtml(localizeNotificationTitle(item.title))}</strong><span>${escapeHtml(localizeNotificationBody(item.body))}</span></span>
             ${icon("chevron",17)}
           </button>
           <button type="button" class="icon-button notification-delete" data-action="delete-notification" data-id="${escapeHtml(item.id)}" aria-label="Delete notification" title="Delete notification">${icon("trash",17)}</button>
@@ -1992,7 +2037,7 @@ function renderApp(): string {
     create: createView,
     library: libraryView,
     offline: offlineView,
-    usage: () => renderUsagePage(accountUsage, icon, planComparisonPage, usageSection, usageFaqIndex, usageFaqPage),
+    usage: () => renderUsagePage(accountUsage, icon, planComparisonPage, usageSection, usageFaqIndex, usageFaqPage, uiLanguage),
     guide: guideView,
     settings: settingsView,
     notifications: notificationsView,
@@ -2006,6 +2051,7 @@ function renderApp(): string {
     page = "home";
     selectedCourseId = null;
     createTaskPreset = null;
+    createToolPreset = null;
     createCoursePresetId = null;
     selectedDocument = null;
     editingDocument = false;
@@ -2625,6 +2671,7 @@ function writeNavigationHistory(mode: "push" | "replace" = "push"): void {
     legalReturnPage,
     selectedCourseId,
     createTaskPreset,
+    createToolPreset,
     createCoursePresetId,
     usageSection,
     usageFaqIndex,
@@ -2669,6 +2716,7 @@ function navigate(next: Page) {
   page = next;
   selectedCourseId = null;
   createTaskPreset = null;
+  createToolPreset = null;
   createCoursePresetId = null;
   selectedDocument = null;
   editingDocument = false;
@@ -2887,6 +2935,7 @@ window.addEventListener("popstate", (event: PopStateEvent) => {
     : "settings";
   selectedCourseId = typeof state.selectedCourseId === "string" ? state.selectedCourseId : null;
   createTaskPreset = typeof state.createTaskPreset === "string" ? state.createTaskPreset : null;
+  createToolPreset = state.createToolPreset === "assessment_marking_studio" || state.createToolPreset === "course_alignment_checker" ? state.createToolPreset : null;
   createCoursePresetId = typeof state.createCoursePresetId === "string" ? state.createCoursePresetId : null;
   usageSection = state.usageSection && ["overview","allowance","workspace","my-plan","plans","faq-list","faq-answer"].includes(state.usageSection) ? state.usageSection : "overview";
   usageFaqIndex = Number.isInteger(state.usageFaqIndex) ? Math.max(0, Number(state.usageFaqIndex)) : 0;
@@ -2925,7 +2974,10 @@ document.addEventListener("keydown", (event) => {
     if (!menu.open) return;
     event.preventDefault();
     menu.removeAttribute("open");
-    summary?.focus();
+    // Explicitly restore keyboard focus after the native details toggle settles.
+    window.setTimeout(() => {
+      if (summary?.isConnected) summary.focus({ preventScroll: true });
+    }, 0);
     return;
   }
   if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Home" && event.key !== "End") return;
@@ -2939,7 +2991,7 @@ document.addEventListener("keydown", (event) => {
     : event.key === "ArrowDown" ? (current + 1 + items.length) % items.length
     : current <= 0 ? items.length - 1 : current - 1;
   items[next].focus();
-});
+}, true);
 
 document.addEventListener("keydown", (event) => {
   if (!workflowPromptOpen) return;
@@ -3234,6 +3286,17 @@ app.addEventListener("click", async (event) => {
   } else if (action === "usage-plan-next") { planComparisonPage = Math.min(Math.max(0,accountUsage.plans.length-1),planComparisonPage+1); render(); return;
   } else if (action === "usage-back") { if (history.state?.app === "lecturnex" && history.state.page === "usage" && history.length>1) { history.back(); return; } if (usageSection === "overview") { page = "home"; writeNavigationHistory("replace"); } else { usageSection = usageSection === "faq-answer" ? "faq-list" : "overview"; } render(); return;
   } else if (action === "view-plans") { usageSection="plans"; planComparisonPage=0; page="usage"; writeNavigationHistory("push"); render(); return;
+  } else if (action === "launch-pro-tool") {
+    const tool = button.dataset.tool;
+    if (tool !== "assessment_marking_studio" && tool !== "course_alignment_checker") return;
+    if (accountUsage.planKey !== "pro") { usageSection = "plans"; page = "usage"; writeNavigationHistory("push"); render(); setNotice(translateUiText("Upgrade to Pro to use this specialist studio.", uiLanguage), "info"); return; }
+    createToolPreset = tool;
+    createTaskPreset = tool === "assessment_marking_studio" ? "marking_guide" : "course_outline";
+    createCoursePresetId = null;
+    page = "create";
+    writeNavigationHistory("push");
+    render();
+    return;
   } else if (action === "dismiss-generated") { generatedResultVisible=false; workflowPromptOpen=false; render(); return;
   }
   if (action === "library-page-prev") {
@@ -3649,6 +3712,8 @@ app.addEventListener("click", async (event) => {
     page = "create";
     selectedCourseId = null;
     createTaskPreset = task.taskType;
+    const savedToolMatch = String(task.extraContext || "").match(/^\[LECTURENEX_PRO_TOOL:(assessment_marking_studio|course_alignment_checker)\]/);
+    createToolPreset = savedToolMatch?.[1] === "assessment_marking_studio" || savedToolMatch?.[1] === "course_alignment_checker" ? savedToolMatch[1] : null;
     createCoursePresetId = task.courseId && courses.some((course) => course.id === task.courseId) ? task.courseId : null;
     selectedDocument = null;
     editingDocument = false;
@@ -3913,6 +3978,7 @@ app.addEventListener("submit", async (event) => {
   if (form.id === "offline-note-form") {
     const data = new FormData(form);
     try {
+      await offlineDraftCleanup;
       await saveOfflineDraft({
         title: String(data.get("title") || ""),
         content: String(data.get("content") || ""),
@@ -4196,8 +4262,10 @@ app.addEventListener("submit", async (event) => {
     setFormPending(form, true, "Starting secure background generation…");
     let recoveryDraft: OfflineDraft | null = null;
     try {
-      recoveryDraft = await saveTaskRecoveryDraft(form);
-      offlineDrafts = getOfflineDrafts();
+      if (String(data.get("toolKey") || "") !== "assessment_marking_studio") {
+        recoveryDraft = await saveTaskRecoveryDraft(form);
+        offlineDrafts = getOfflineDrafts();
+      }
     } catch (backupError) {
       console.warn("The local recovery copy could not be saved; generation will still continue:", backupError);
     }
@@ -4212,6 +4280,7 @@ app.addEventListener("submit", async (event) => {
         targetAudience: String(data.get("targetAudience") || ""),
         documentEdition: String(data.get("documentEdition") || "student") as "student" | "lecturer",
         extraContext: String(data.get("extraContext") || ""),
+        toolKey: String(data.get("toolKey") || "") as "assessment_marking_studio" | "course_alignment_checker" | undefined,
         questionCount: Number(data.get("questionCount") || 5),
         totalMarks: Number(data.get("totalMarks") || 100),
         learningOutcomes: String(data.get("learningOutcomes") || "").split("\n").map((item) => item.trim()).filter(Boolean).slice(0, 8),
@@ -4559,6 +4628,8 @@ supabase.auth.onAuthStateChange((event, session) => {
   if (event === "SIGNED_OUT" && !navigator.onLine && restoreOfflineAccount()) return;
 
   const previousUserId = currentUser?.id ?? null;
+  const rememberedUserId = readRememberedUser()?.id ?? null;
+  const previousIdentityId = previousUserId ?? rememberedUserId;
   const nextUser = session?.user ? { id: session.user.id, email: session.user.email } : null;
   const identityChanged = previousUserId !== (nextUser?.id ?? null);
 
@@ -4566,6 +4637,22 @@ supabase.auth.onAuthStateChange((event, session) => {
   if (event === "SIGNED_OUT") recoveryMode = false;
 
   currentUser = nextUser;
+  if (previousIdentityId && previousIdentityId !== nextUser?.id) {
+    // Offline drafts are private to the account that created them. Block the
+    // new account's editor until IndexedDB cleanup completes, so a new note
+    // cannot race with deletion of the previous account's drafts.
+    offlineDrafts = [];
+    offlineDraftsClearing = true;
+    offlineDraftCleanup = clearOfflineDrafts()
+      .catch(() => undefined)
+      .finally(() => {
+        offlineDraftsClearing = false;
+        if (page === "offline") {
+          offlineDrafts = getOfflineDrafts();
+          render();
+        }
+      });
+  }
   if (identityChanged) {
     // Notifications are account-private. Never carry a previous identity's
     // rows, selected detail, unread count, or preferences into a new session.
@@ -4582,10 +4669,10 @@ supabase.auth.onAuthStateChange((event, session) => {
     void refreshNotificationBadge();
     if (identityChanged || event === "INITIAL_SESSION") {
       const nextUserId = currentUser.id;
-      if (previousUserId && previousUserId !== nextUserId) {
+      if (previousIdentityId && previousIdentityId !== nextUserId) {
         // A browser push token must not remain attached to the account that just signed out.
         // Release it first, then let the next account register this device if its own preference allows.
-        void releaseCurrentPushRegistration(previousUserId).finally(() => {
+        void releaseCurrentPushRegistration(previousIdentityId).finally(() => {
           if (currentUser?.id === nextUserId) void loadNotificationPreferencesForUser(nextUserId);
         });
       } else {
@@ -4597,7 +4684,7 @@ supabase.auth.onAuthStateChange((event, session) => {
     notificationRows = [];
     selectedNotificationId = null;
     notificationPreferencesLoadedFor = null;
-    if (previousUserId) void releaseCurrentPushRegistration(previousUserId);
+    if (previousIdentityId) void releaseCurrentPushRegistration(previousIdentityId);
   }
   if (identityChanged) {
     exportTarget = null;

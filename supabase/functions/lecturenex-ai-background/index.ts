@@ -99,6 +99,53 @@ Deno.serve(async (request: Request): Promise<Response> => {
     if (!allowedTasks.has(taskType) || topic.length < 3) {
       return reply({ error: "invalid_academic_task" }, 400, origin);
     }
+
+    // Reject Pro-only specialist requests before creating a background job.
+    // The AI function repeats this check before consuming credits or generating.
+    const rawExtraContext = typeof payload.extraContext === "string" ? payload.extraContext : "";
+    const embeddedTool = rawExtraContext.match(/^\[LECTURENEX_PRO_TOOL:(assessment_marking_studio|course_alignment_checker)\]/)?.[1] || "";
+    const toolKey = String(payload.toolKey || embeddedTool).trim().slice(0, 60);
+    if (toolKey) {
+      const validTool = toolKey === "assessment_marking_studio" || toolKey === "course_alignment_checker";
+      const matchingTask = (toolKey === "assessment_marking_studio" && taskType === "marking_guide") ||
+        (toolKey === "course_alignment_checker" && taskType === "course_outline");
+      if (!validTool || !matchingTask) {
+        return reply({ error: "unsupported_specialist_tool", code: "unsupported_specialist_tool" }, 400, origin);
+      }
+      const { data: entitlement, error: entitlementError } = await userDb
+        .from("user_plan_entitlements")
+        .select("plan_key,status,ends_at")
+        .eq("owner_user_id", authData.user.id)
+        .maybeSingle();
+      if (entitlementError) {
+        console.error("Background specialist entitlement lookup failed:", entitlementError.message);
+        return reply({ error: "plan_lookup_unavailable", code: "plan_lookup_unavailable" }, 503, origin);
+      }
+      const active = entitlement?.status === "active" &&
+        (!entitlement?.ends_at || new Date(entitlement.ends_at).getTime() > Date.now());
+      const requestedPlanKey = active ? String(entitlement?.plan_key || "free") : "free";
+      const planKey = requestedPlanKey === "extended_pro" ? "pro" : requestedPlanKey;
+      const { data: plan, error: planError } = await userDb
+        .from("lecturnex_plan_catalog")
+        .select("assessment_marking_studio_enabled,course_alignment_checker_enabled")
+        .eq("plan_key", planKey)
+        .eq("enabled", true)
+        .maybeSingle();
+      if (planError) {
+        console.error("Background specialist plan lookup failed:", planError.message);
+        return reply({ error: "plan_lookup_unavailable", code: "plan_lookup_unavailable" }, 503, origin);
+      }
+      const enabled = toolKey === "assessment_marking_studio"
+        ? plan?.assessment_marking_studio_enabled === true
+        : plan?.course_alignment_checker_enabled === true;
+      if (!enabled) {
+        return reply({ error: "pro_tool_plan_required", code: "pro_tool_plan_required", requiredPlan: "pro" }, 403, origin);
+      }
+      if (rawExtraContext.replace(/^\[LECTURENEX_PRO_TOOL:(?:assessment_marking_studio|course_alignment_checker)\]\s*/, "").trim().length < 100) {
+        return reply({ error: "specialist_tool_context_required", code: "specialist_tool_context_required" }, 400, origin);
+      }
+    }
+
     if (typeof payload.deviceId !== "string" || typeof payload.requestId !== "string") {
       return reply({ error: "device_identity_required" }, 400, origin);
     }

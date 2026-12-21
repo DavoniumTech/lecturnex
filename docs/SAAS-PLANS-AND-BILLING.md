@@ -16,6 +16,29 @@ All limits are account-level entitlements loaded from `public.lecturnex_plan_cat
 | Application interface languages | All six supported UI languages | All six supported UI languages |
 | AI generation languages | English for every generation task | All currently supported generation languages |
 
+
+## Pro specialist tools
+
+Pro includes two specialist workflows, enforced by the server-side plan catalogue rather than by interface visibility alone:
+
+- **Assessment Marking Studio:** evaluates a supplied student submission against the lecturer's supplied assessment brief and rubric, provides criterion-level provisional marks, evidence-based rationale, and constructive feedback. The lecturer reviews and confirms every final mark.
+- **Course Alignment Checker:** maps supplied course learning outcomes to topics, teaching activities and assessment methods, identifies evidenced gaps or weak alignment, and suggests proportionate improvements. It does not claim accreditation compliance unless the relevant framework is supplied.
+
+Both tools use the existing background AI generation and private document library. They do not introduce a separate AI provider or an unlimited generation allowance; each completed task uses the account's normal AI credit.
+
+## Proposed Pro pricing schedule
+
+These are proposed launch prices, not active checkout prices:
+
+| Billing period | Nigeria | International | Planned discount |
+|---|---:|---:|---:|
+| Monthly | ₦6,000 | US$7.00 | — |
+| Quarterly | ₦16,200 | US$18.90 | 10% |
+| Half-yearly | ₦30,600 | US$35.70 | 15% |
+| Annually | ₦57,600 | US$67.20 | 20% |
+
+The annual interval is supported by the billing foundation alongside month, quarter and half-year intervals. Eight proposed price rows (four periods in NGN and USD) are stored in the private price catalogue with draft status and no provider price IDs. Checkout remains disabled until a payment provider, provider-specific price IDs, currency rules, webhook verification, renewals, receipts, failed-payment handling, refunds and cancellation flows are configured and tested. The displayed amounts must be reconfirmed before the first charge.
+
 ## How limits work
 
 - AI generations use a rolling 24-hour window. It is not a midnight reset.

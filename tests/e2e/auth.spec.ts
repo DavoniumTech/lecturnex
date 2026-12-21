@@ -1750,7 +1750,72 @@ test("My Courses, Library, Offline Drafts, Settings and Notifications have six-l
     "A platform overview with account, course, document, AI and workflow metrics.",
     "A lecturer feedback inbox for reviewing submitted feedback.",
     "A direct link to the official LECTURENEX website in Settings.",
-    "Improved owner access verification and interface translations for the new sections."
+    "Improved owner access verification and interface translations for the new sections.",
+    "Course teaching resources and academic work.",
+    "Course pages",
+    "Common courses in",
+    "More document actions",
+    "Document actions",
+    "Turn this saved research into a structured lesson plan.",
+    "Build from this course outline",
+    "Use this outline to prepare a structured lesson plan.",
+    "Continue your teaching workflow",
+    "Expand this lesson plan into detailed lecture notes.",
+    "Prepare an assessment",
+    "Build assessment questions from these lecture notes.",
+    "Complete the assessment",
+    "Prepare a structured marking guide for this assessment.",
+    "Library pages",
+    "Academic task",
+    "Task:",
+    "Topic:",
+    "Student level:",
+    "Audience:",
+    "Extra instructions:",
+    "Saved locally as a recovery copy. Pasted source text is deliberately not stored in offline task backups.",
+    "Offline draft pages",
+    "Back to settings",
+    "Your main academic field",
+    "University or college",
+    "Your teaching interests and academic focus",
+    "Refresh this device",
+    "Enable notifications on this device",
+    "You are connected",
+    "You are currently offline",
+    "Read-only offline access is active. Sign in again when connected to sync changes.",
+    "Your latest successful sync is stored on this device for offline reading.",
+    "Lecturer account",
+    "Delete notification",
+    "Enable notifications",
+    "credits",
+    "Stay updated with LECTURENEX",
+    "Get important updates about your academic work and account, even when this tab is closed.",
+    "Show welcome card",
+    "Show page tips again",
+    "Welcome to LECTURENEX",
+    "Your academic work is ready",
+    "Payment confirmed",
+    "Payment needs attention",
+    "Your subscription was renewed",
+    "Your subscription has expired",
+    "Important account security update",
+    "Keep growing with LECTURENEX Pro",
+    "A gentle academic reminder",
+    "Your weekly LECTURENEX digest",
+    "LECTURENEX notification test",
+    "Your academic workspace is ready. Start by setting up a course or preparing your next teaching resource.",
+    "{document} has been generated and saved to My Library.",
+    "Your {plan} payment has been confirmed.",
+    "We could not confirm your {plan} payment. Please review your billing details.",
+    "Your {plan} subscription has been renewed successfully.",
+    "Your {plan} subscription has expired. Review Plans & Usage to choose what works for you.",
+    "There has been an important change to your LECTURENEX account. Review your account if you do not recognise this activity.",
+    "You have more room to do with LECTURENEX. Explore Pro to discover the advanced academic tools being prepared for lecturers.",
+    "Your academic workspace is ready whenever you want to continue your teaching preparation.",
+    "Here is your weekly academic workspace summary. Open LECTURENEX to review your recent work.",
+    "There is a new LECTURENEX improvement to explore.",
+    "Your notification centre is connected. This is a test message.",
+    "Preparing your private offline space…"
   ];
   for (const language of UI_LANGUAGES) {
     const missing = getMissingUiTranslations(requiredStrings, language.value);
@@ -1767,7 +1832,10 @@ test("notification loaders discard stale account responses after an account swit
   expect(application).toContain("if (currentUser?.id !== userId) return;");
   expect(application).toContain("const latestCount = await unreadNotificationCount();");
   expect(application).toContain("if (currentUser?.id === requestedUserId) updateNotificationBell();");
-  expect(application).toContain("releaseCurrentPushRegistration(previousUserId).finally(() =>");
+  expect(application).toContain("const rememberedUserId = readRememberedUser()?.id ?? null;");
+  expect(application).toContain("const previousIdentityId = previousUserId ?? rememberedUserId;");
+  expect(application).toContain("releaseCurrentPushRegistration(previousIdentityId).finally(() =>");
+  expect(application).toContain("if (previousIdentityId) void releaseCurrentPushRegistration(previousIdentityId);");
   expect(application).toContain("await releaseCurrentPushRegistration(signedOutId)");
   const notificationModule = readFileSync("src/lib/notifications.ts", "utf8");
   expect(notificationModule).toContain("export async function releaseCurrentPushRegistration(previousUserId: string)");

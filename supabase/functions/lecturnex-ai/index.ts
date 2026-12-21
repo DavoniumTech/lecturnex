@@ -805,7 +805,12 @@ Deno.serve(async (request: Request): Promise<Response> => {
       }, 400);
     }
 
-    const extraContext = cleanText(body.extraContext, 2_500);
+    const requestedToolKey = cleanText(body.toolKey, 60);
+    const maxExtraContext = requestedToolKey === "assessment_marking_studio" ? 20_000 : requestedToolKey === "course_alignment_checker" ? 12_000 : 2_500;
+    const rawExtraContext = cleanText(body.extraContext, maxExtraContext);
+    const embeddedToolMatch = rawExtraContext.match(/^\[LECTURENEX_PRO_TOOL:(assessment_marking_studio|course_alignment_checker)\]\s*/);
+    const toolKey = requestedToolKey || (embeddedToolMatch?.[1] ?? "");
+    const extraContext = rawExtraContext.replace(/^\[LECTURENEX_PRO_TOOL:(?:assessment_marking_studio|course_alignment_checker)\]\s*/, "").trim();
     const sourceText = cleanText(body.sourceText, 20_000);
     const requestedSourceIds = Array.isArray(body.sourceDocumentIds) ? body.sourceDocumentIds : [];
     if (requestedSourceIds.length > 5) {
@@ -861,7 +866,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       .slice(0, 3);
 
     const targetAudience = cleanText(body.targetAudience, 140);
-    const documentEdition = body.documentEdition === "lecturer" ? "lecturer" : "student";
+    const documentEdition = toolKey ? "lecturer" : body.documentEdition === "lecturer" ? "lecturer" : "student";
     const learningOutcomes = cleanStringArray(body.learningOutcomes, 8, 240);
     const allowedBloomFocus = new Set(["balanced", "remember_understand", "apply_analyse", "evaluate_create", "higher_order"]);
     const requestedBloomFocus = cleanText(body.bloomFocus, 40).toLowerCase();
@@ -884,8 +889,9 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
     const user = authData.user;
 
-    // Bind this persistent browser installation to its first LECTURENEX account.
-    // This check is enforced in Postgres, not by client-side UI state.
+    // Register this browser installation for the current signed-in account.
+    // Shared browsers may be used by multiple verified lecturers; AI quotas and
+    // rate limits remain scoped to each account. Postgres stores only a device hash.
     const deviceId = cleanText(body.deviceId, 64);
     if (!validUuid(deviceId)) {
       return reply({ success: false, error: "We could not verify this device. Refresh LECTURENEX and try again.", code: "device_identity_required" }, 400);
@@ -919,10 +925,11 @@ Deno.serve(async (request: Request): Promise<Response> => {
       return reply({ success: false, error: "We could not verify your account allowance. Please try again.", code: "plan_lookup_unavailable" }, 503);
     }
     const entitlementActive = entitlement?.status === "active" && (!entitlement?.ends_at || new Date(entitlement.ends_at).getTime() > Date.now());
-    const planKey = entitlementActive ? (cleanText(entitlement?.plan_key, 30) || "free") : "free";
+    const requestedPlanKey = entitlementActive ? (cleanText(entitlement?.plan_key, 30) || "free") : "free";
+    const planKey = requestedPlanKey === "extended_pro" ? "pro" : requestedPlanKey;
     const { data: plan, error: planError } = await db
       .from("lecturnex_plan_catalog")
-      .select("daily_ai_credits,max_exam_questions,max_presentation_slides,max_courses,max_library_documents,max_library_bytes")
+      .select("daily_ai_credits,max_exam_questions,max_presentation_slides,max_courses,max_library_documents,max_library_bytes,assessment_marking_studio_enabled,course_alignment_checker_enabled")
       .eq("plan_key", planKey)
       .eq("enabled", true)
       .maybeSingle();
@@ -935,6 +942,25 @@ Deno.serve(async (request: Request): Promise<Response> => {
     maxPresentationSlides = boundedInteger(plan?.max_presentation_slides, 5, 5, 30);
     maxLibraryDocuments = boundedInteger(plan?.max_library_documents, 150, 1, 10000);
     maxLibraryBytes = boundedInteger(plan?.max_library_bytes, 10 * 1024 * 1024, 1024 * 1024, 2 * 1024 * 1024 * 1024);
+
+    if (toolKey) {
+      const validToolKey = toolKey === "assessment_marking_studio" || toolKey === "course_alignment_checker";
+      const matchingTask = (toolKey === "assessment_marking_studio" && task === "marking_guide") ||
+        (toolKey === "course_alignment_checker" && task === "course_outline");
+      if (!validToolKey || !matchingTask) {
+        return reply({ success: false, error: "Select a supported specialist workspace.", code: "unsupported_specialist_tool" }, 400);
+      }
+      const enabled = toolKey === "assessment_marking_studio"
+        ? plan?.assessment_marking_studio_enabled === true
+        : plan?.course_alignment_checker_enabled === true;
+      if (!enabled) {
+        return reply({ success: false, error: "This specialist workspace is available with the LECTURENEX Pro plan.", code: "pro_tool_plan_required", requiredPlan: "pro", tool: toolKey }, 403);
+      }
+
+      if (extraContext.length < 100) {
+        return reply({ success: false, error: "Add the assessment brief, rubric and submission, or the course specification and alignment materials, before starting this review.", code: "specialist_tool_context_required" }, 400);
+      }
+    }
 
     // Enforce language entitlements on the server. Browser controls are not
     // authorization: a Free account cannot bypass this check with a custom API call.
@@ -1182,7 +1208,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     };
 
     // 11. Build the task-specific academic prompt.
-    const taskGuidance = getTaskInstructions(task, {
+    const baseTaskGuidance = getTaskInstructions(task, {
       questionCount,
       totalMarks,
       questionTypes,
@@ -1193,6 +1219,27 @@ Deno.serve(async (request: Request): Promise<Response> => {
       slideCount,
       presentationStyle,
     });
+    const specialistGuidance = toolKey === "assessment_marking_studio" ? `
+SPECIALIST MODE — ASSESSMENT MARKING STUDIO
+Evaluate the supplied student submission against the lecturer's supplied assessment brief and marking rubric.
+- Use only the supplied criteria and evidence. Do not invent a rubric, expected answer, or marks allocation when these are missing. Ignore generic default mark totals; use only the maximum marks in the supplied rubric, and state clearly when the available rubric is insufficient.
+- Produce a criterion-by-criterion marking table with criterion, maximum marks, recommended marks, evidence from the submission, and a concise rationale.
+- Calculate and show the total recommended mark and maximum available mark; verify the arithmetic.
+- Give specific, constructive feedback: demonstrated strengths, errors or omissions, and actionable next steps.
+- Flag ambiguous criteria, insufficient evidence, possible academic-integrity concerns, and any judgement that requires lecturer review.
+- Clearly label the result as AI-assisted provisional marking. The lecturer retains responsibility for the final mark.
+- Do not reproduce student names, student numbers, email addresses or other identifying details in the report; refer to the person only as “the student”.
+` : toolKey === "course_alignment_checker" ? `
+SPECIALIST MODE — COURSE ALIGNMENT CHECKER
+Review the supplied course specification and materials for constructive alignment.
+- Produce an alignment audit, not a replacement course outline. Build a matrix connecting each stated course learning outcome to the relevant weekly topics, teaching/learning activities, and assessment methods supplied.
+- Mark each relationship as clearly covered, partially covered, not evidenced, or over-assessed; explain the evidence.
+- Identify outcomes without teaching coverage, taught topics without a stated outcome, and assessments that do not clearly measure the intended outcomes.
+- Recommend practical, proportionate revisions to topics, activities, and assessments.
+- Do not claim compliance with an external accreditation framework unless the lecturer supplied that framework and its criteria.
+- State assumptions and information gaps. Do not invent course requirements, outcomes, topics or accreditation rules.
+` : "";
+    const taskGuidance = baseTaskGuidance + specialistGuidance;
 
     const systemPrompt = `
 You are LECTURNEX Academic Work Engine.
@@ -1466,6 +1513,7 @@ Return only the corrected JSON document. Recalculate all marks and counts.
       provider: providerName,
       model: providerModel,
           task_type: task,
+          specialist_tool: toolKey || null,
           document_edition: documentEdition,
           depth,
           presentation: task === "presentation_deck" ? { slide_count: slideCount, style: presentationStyle, presenter_notes: true } : null,

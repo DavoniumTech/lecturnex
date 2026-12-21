@@ -1,4 +1,5 @@
 import { formatCreditCountdown, type AccountUsage, type PlanSummary } from "../lib/usage";
+import { translateUiText, type UiLanguage } from "../lib/i18n";
 
 function formatMegabytes(bytes: number): string {
   const value = Math.max(0, bytes) / (1024 * 1024);
@@ -42,7 +43,8 @@ export function renderUsageCard(accountUsage: AccountUsage, icon: IconRenderer, 
     </section>`;
 }
 
-function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer): string {
+function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer, language: UiLanguage): string {
+  const t = (value: string) => translateUiText(value, language);
   const isCurrent = plan.planKey === currentPlan;
   return `
     <article class="usage-plan-card ${isCurrent ? "is-current" : ""}">
@@ -57,8 +59,15 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer): s
         <li>${icon("check",15)}<span>Private library and offline drafts</span></li>
         <li>${icon("check",15)}<span>All supported application-interface languages</span></li>
         <li>${icon("check",15)}<span>${plan.planKey === "free" ? "English AI generation" : "All supported AI generation languages"}</span></li>
+        <li class="${plan.assessmentMarkingStudioEnabled ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.assessmentMarkingStudioEnabled ? "check" : "lock",15)}<span><strong>${t("Assessment Marking Studio")}</strong><small>${t("Evaluate a student submission against your marking criteria, award criterion-level marks and prepare actionable feedback.")}</small></span></li>
+        <li class="${plan.courseAlignmentCheckerEnabled ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.courseAlignmentCheckerEnabled ? "check" : "lock",15)}<span><strong>${t("Course Alignment Checker")}</strong><small>${t("Review alignment between course outcomes, teaching content and assessment coverage; identify gaps and improvement opportunities.")}</small></span></li>
       </ul>
-      <div class="usage-plan-price-state"><strong>Launch pricing to be announced</strong><small>${plan.planKey === "free" ? "Free access is available now." : "Paid activation is not available yet."}</small></div>
+      ${currentPlan === "pro" && (plan.assessmentMarkingStudioEnabled || plan.courseAlignmentCheckerEnabled) ? `
+        <div class="usage-pro-tool-actions">
+          ${plan.assessmentMarkingStudioEnabled ? `<button type="button" class="button button-primary" data-action="launch-pro-tool" data-tool="assessment_marking_studio">${icon("clipboard-check",15)} ${t("Open Assessment Marking Studio")}</button>` : ""}
+          ${plan.courseAlignmentCheckerEnabled ? `<button type="button" class="button button-secondary" data-action="launch-pro-tool" data-tool="course_alignment_checker">${icon("scan-search",15)} ${t("Open Course Alignment Checker")}</button>` : ""}
+        </div>` : ""}
+      <div class="usage-plan-price-state"><strong>${plan.planKey === "free" ? "Free access" : t("Pro launch price proposal")}</strong><small>${plan.planKey === "free" ? "Free access is available now." : t("₦6,000 / month · US$7 / month. Checkout is not active yet.")}</small></div>
     </article>`;
 }
 
@@ -66,7 +75,8 @@ function pageHeader(title: string, description: string, icon: IconRenderer): str
   return `<header class="usage-subpage-header"><button type="button" class="icon-button usage-back-button" data-action="usage-back" aria-label="Back">${icon("arrow-left",19)}</button><div><h2>${title}</h2><p>${description}</p></div></header>`;
 }
 
-export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, selectedPlanPage = 0, section: UsageSection = "overview", faqIndex = 0, faqPage = 0): string {
+export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, selectedPlanPage = 0, section: UsageSection = "overview", faqIndex = 0, faqPage = 0, language: UiLanguage = "en"): string {
+  const t = (value: string) => translateUiText(value, language);
   const plans = accountUsage.plans.filter((plan) => plan.planKey === "free" || plan.planKey === "pro").sort((a,b) => a.dailyCredits - b.dailyCredits);
   const currentPlanKey = accountUsage.planKey;
   const currentPlan = plans.find((plan) => plan.planKey === currentPlanKey);
@@ -102,12 +112,21 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
       <div class="usage-metric-grid">${metrics.map(([label,value,help]) => `<article class="usage-metric-card"><span>${label}</span><strong>${value}</strong><small>${help}</small></article>`).join("")}</div>
       <p class="usage-disclaimer">Document count and saved-content storage do not reset daily or monthly. The server checks these limits before accepting a generation.</p>`;
   } else if (section === "my-plan") {
-    content = pageHeader("My current plan","The plan currently assigned to your account.",icon) + (currentPlan ? planCard(currentPlan,accountUsage.planKey,icon) : '<p class="usage-empty-state">Your plan details have not synced yet.</p>') + `
+    content = pageHeader("My current plan","The plan currently assigned to your account.",icon) + (currentPlan ? planCard(currentPlan,accountUsage.planKey,icon,language) : '<p class="usage-empty-state">Your plan details have not synced yet.</p>') + `
       <div class="usage-subpage-actions"><button type="button" class="button button-primary" data-action="usage-open-section" data-section="plans">Compare all plans ${icon("arrow",15)}</button></div>`;
   } else if (section === "plans") {
     content = pageHeader("Compare plans","Compare Free and Pro together. Scroll this page to review every feature and limit.",icon) + `
-      <div class="usage-plan-grid usage-plan-grid-all">${plans.map((plan) => planCard(plan,accountUsage.planKey,icon)).join("")}</div>
-      <div class="usage-pricing-note"><span>${icon("info",17)}</span><p><strong>Paid checkout is not active yet.</strong> Pro is being prepared. No payment is taken from this screen; exact prices and payment terms will be shown before checkout is enabled.</p></div>`;
+      <div class="usage-plan-grid usage-plan-grid-all">${plans.map((plan) => planCard(plan,accountUsage.planKey,icon,language)).join("")}</div>
+      <section class="usage-billing-schedule" aria-labelledby="usage-billing-title">
+        <div class="usage-billing-heading"><span class="eyebrow">${t("PRO BILLING OPTIONS")}</span><h3 id="usage-billing-title">${t("Choose a billing period")}</h3><p>${t("Proposed regional pricing. Longer commitments include a planned discount; no payment is taken until secure checkout is enabled.")}</p></div>
+        <div class="usage-billing-grid">
+          <article class="usage-billing-option"><span>${t("Monthly")}</span><strong>₦6,000</strong><small>US$7 · ${t("billed every month")}</small><em>${t("Standard price")}</em></article>
+          <article class="usage-billing-option"><span>${t("Quarterly")}</span><strong>₦16,200</strong><small>US$18.90 · ${t("every 3 months")}</small><em>${t("Save 10%")}</em></article>
+          <article class="usage-billing-option"><span>${t("Half-yearly")}</span><strong>₦30,600</strong><small>US$35.70 · ${t("every 6 months")}</small><em>${t("Save 15%")}</em></article>
+          <article class="usage-billing-option usage-billing-option-annual"><span>${t("Annually")}</span><strong>₦57,600</strong><small>US$67.20 · ${t("every 12 months")}</small><em>${t("Save 20%")}</em></article>
+        </div>
+      </section>
+      <div class="usage-pricing-note"><span>${icon("info",17)}</span><p><strong>${t("Paid checkout is not active yet.")}</strong> ${t("These are proposed prices for planning and display. Payment provider setup, currency handling, renewals, receipts, refunds and cancellation controls must be verified before accepting payment.")}</p></div>`;
   } else if (section === "faq-list") {
     content = pageHeader("Frequently asked questions","Choose a question to read a focused answer.",icon) + `
       <div class="usage-faq-list">${visibleFaqs.map((faq,index) => `<button type="button" class="usage-faq-link" data-action="usage-open-faq" data-index="${faqStart+index}"><span>${faq.question}</span>${icon("chevron",18)}</button>`).join("")}</div>
