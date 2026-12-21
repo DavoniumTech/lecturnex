@@ -985,9 +985,9 @@ function proToolsHubView(): string {
       <label class="field-label" for="academic-automation-task">${translateUiText("Choose an academic workflow",uiLanguage)}</label>
       <select id="academic-automation-task" class="form-control">
         <option value="exam_questions">${translateUiText("Examination and assessment production",uiLanguage)}</option>
-        <option value="assessment_marking_studio">${translateUiText("Assessment Marking Studio",uiLanguage)}</option>
-        <option value="course_alignment_checker">${translateUiText("Course Alignment Checker",uiLanguage)}</option>
-        <option value="course_to_class_workflow">${translateUiText("Course-to-Class Workflow",uiLanguage)}</option>
+        <option value="assessment_marking_studio">${translateUiText("Marking and feedback",uiLanguage)}</option>
+        <option value="course_alignment_checker">${translateUiText("Course alignment review",uiLanguage)}</option>
+        <option value="course_to_class_workflow">${translateUiText("Build a course-to-class teaching sequence",uiLanguage)}</option>
         <option value="lecture_notes">${translateUiText("Lecture notes and teaching packs",uiLanguage)}</option>
         <option value="research_summary">${translateUiText("Research-to-teaching",uiLanguage)}</option>
         <option value="course_outline">${translateUiText("Course outline and teaching plan",uiLanguage)}</option>
