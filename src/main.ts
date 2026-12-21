@@ -72,6 +72,8 @@ let createProToolsHub = false;
 let specialistTourOpen = false;
 let specialistTourStep = 0;
 let specialistTourTool: "assessment_marking_studio" | "course_alignment_checker" | null = null;
+let specialistTourTotalSteps = 0;
+
 let specialistTourOpen = false;
 let specialistTourStep = 0;
 let specialistTourTool: "assessment_marking_studio" | "course_alignment_checker" | null = null;
