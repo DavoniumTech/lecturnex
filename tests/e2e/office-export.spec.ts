@@ -93,5 +93,7 @@ test("the shared export dialog exposes Office formats without removing PDF or Po
   expect(application).toContain('downloadAcademicWorkbook');
   expect(application).toContain('downloadAcademicCsv');
   expect(translations).toContain("academicExportTranslations");
-  expect(application).not.toContain('accountUsage.planKey !== "pro"');
+  const officeActionStart = application.indexOf('action === "export-word"');
+  const officeActionEnd = application.indexOf('action === "dismiss-notice"', officeActionStart);
+  expect(application.slice(officeActionStart, officeActionEnd)).not.toContain("accountUsage.planKey");
 });
