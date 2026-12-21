@@ -976,14 +976,26 @@ const taskOptions: Array<{ value: string; label: string; description: string }> 
 
 function proToolsHubView(): string {
   const isPremium = accountUsage.available && accountUsage.planKey === "pro";
-  const tools = [
-    { key: "assessment_marking_studio", title: "Assessment Marking Studio", glyph: "clipboard" },
-    { key: "course_alignment_checker", title: "Course Alignment Checker", glyph: "search" },
-  ] as const;
-  return `<section class="page-intro-row pro-tools-hub-heading"><div><span class="eyebrow">LECTURENEX PREMIUM</span><h2>${translateUiText("Premium academic tools",uiLanguage)}</h2></div><button type="button" class="button button-secondary" data-action="close-pro-tools">${icon("arrow-left",16)} Back to Create</button></section>
-    <section class="pro-tools-hub-grid">${tools.map((tool) => `<button type="button" class="pro-tools-hub-card" data-action="launch-pro-tool" data-tool="${tool.key}"><span class="pro-tools-hub-icon">${icon(tool.glyph,21)}</span><span><strong>${translateUiText(tool.title,uiLanguage)}</strong></span><span class="pro-tools-hub-access">${isPremium ? translateUiText("Open tool",uiLanguage) : translateUiText("Premium",uiLanguage)} ${icon("arrow",14)}</span></button>`).join("")}
-      <button type="button" class="pro-tools-hub-card" data-action="start-pro-course-workflow"><span class="pro-tools-hub-icon">${icon("workflow",21)}</span><span><strong>${translateUiText("Course-to-Class Workflow",uiLanguage)}</strong></span><span class="pro-tools-hub-access">${isPremium ? translateUiText("Start workflow",uiLanguage) : translateUiText("Premium",uiLanguage)} ${icon("arrow",14)}</span></button></section>
-    ${!isPremium ? `<div class="pro-tools-hub-upgrade"><span>${icon("lock",18)}</span><div><strong>${translateUiText("Included with Premium",uiLanguage)}</strong></div><button type="button" class="button button-primary" data-action="view-plans">${translateUiText("View Premium plans",uiLanguage)} ${icon("arrow",14)}</button></div>` : ""}`;
+  if (!isPremium) {
+    return `<section class="page-intro-row"><div><span class="eyebrow">LECTURENEX</span><h2>${translateUiText("Academic Automation",uiLanguage)}</h2></div><button type="button" class="button button-secondary" data-action="close-pro-tools">${icon("arrow-left",16)} ${translateUiText("Back to Create",uiLanguage)}</button></section>
+      <section class="academic-automation-workspace"><span class="academic-automation-lock">${icon("lock",20)}</span><strong>${translateUiText("Premium access required",uiLanguage)}</strong><p>${translateUiText("Your existing Free creation and export tools remain available.",uiLanguage)}</p><button type="button" class="button button-primary" data-action="view-plans">${translateUiText("View Premium plans",uiLanguage)} ${icon("arrow",14)}</button></section>`;
+  }
+  return `<section class="page-intro-row academic-automation-heading"><div><span class="eyebrow">LECTURENEX PREMIUM</span><h2>${translateUiText("Academic Automation",uiLanguage)}</h2><p>${translateUiText("One integrated workspace for exams, marking, course alignment and teaching workflows.",uiLanguage)}</p></div><button type="button" class="button button-secondary" data-action="close-pro-tools">${icon("arrow-left",16)} ${translateUiText("Back to Create",uiLanguage)}</button></section>
+    <section class="academic-automation-workspace">
+      <label class="field-label" for="academic-automation-task">${translateUiText("Choose an academic workflow",uiLanguage)}</label>
+      <select id="academic-automation-task" class="form-control">
+        <option value="exam_questions">${translateUiText("Examination and assessment production",uiLanguage)}</option>
+        <option value="assessment_marking_studio">${translateUiText("Assessment Marking Studio",uiLanguage)}</option>
+        <option value="course_alignment_checker">${translateUiText("Course Alignment Checker",uiLanguage)}</option>
+        <option value="course_to_class_workflow">${translateUiText("Course-to-Class Workflow",uiLanguage)}</option>
+        <option value="lecture_notes">${translateUiText("Lecture notes and teaching packs",uiLanguage)}</option>
+        <option value="research_summary">${translateUiText("Research-to-teaching",uiLanguage)}</option>
+        <option value="course_outline">${translateUiText("Course outline and teaching plan",uiLanguage)}</option>
+        <option value="presentation_deck">${translateUiText("Presentation deck",uiLanguage)}</option>
+      </select>
+      <p class="field-help">${translateUiText("All workflows use the same course context, saved materials and review-first academic workspace.",uiLanguage)}</p>
+      <div class="academic-automation-actions"><button type="button" class="button button-primary" data-action="start-academic-automation">${translateUiText("Start selected workflow",uiLanguage)} ${icon("arrow-right",15)}</button></div>
+    </section>`;
 }
 
 function specialistTourMarkup(tool: "assessment_marking_studio" | "course_alignment_checker" | "course_to_class_workflow"): string {
@@ -1071,27 +1083,12 @@ function createView() {
     <section class="create-layout">
       <div class="create-main-card">
         ${workflowSourceText ? renderAcademicWorkflowProgress(chosen, workflowSourceTitle, { icon, escapeHtml }) : ""}
-        ${!toolPreset && !proCourseWorkflowMode ? hasProAccess ? `
-        <section class="create-specialist-studios" aria-label="${translateUiText("Premium academic tools",uiLanguage)}">
-          <div class="create-specialist-heading"><span class="create-pro-tools-entry-icon">${icon("sparkles",16)}</span><strong>${translateUiText("Premium tools",uiLanguage)}</strong></div>
-          <div class="create-specialist-tool-list">
-            <button type="button" class="create-specialist-tool-button" data-action="launch-pro-tool" data-tool="assessment_marking_studio">${icon("clipboard",15)} <span>${translateUiText("Assessment Marking Studio",uiLanguage)}</span> ${icon("arrow-right",14)}</button>
-            <button type="button" class="create-specialist-tool-button" data-action="launch-pro-tool" data-tool="course_alignment_checker">${icon("search",15)} <span>${translateUiText("Course Alignment Checker",uiLanguage)}</span> ${icon("arrow-right",14)}</button>
-            <button type="button" class="create-specialist-tool-button" data-action="start-pro-course-workflow">${icon("workflow",15)} <span>${translateUiText("Course-to-Class Workflow",uiLanguage)}</span> ${icon("arrow-right",14)}</button>
-          </div>
-        </section>` : `
-        <section class="create-pro-tools-entry create-pro-tools-entry-free" aria-label="${translateUiText("Premium features",uiLanguage)}">
-          <span class="create-pro-tools-entry-icon">${icon("sparkles",16)}</span>
-          <span class="create-pro-tools-entry-copy">
-            <strong>${translateUiText("Premium features",uiLanguage)}</strong>
-            <span class="create-pro-feature-list">
-              <span>${icon("check",13)} ${translateUiText("Assessment Marking Studio",uiLanguage)}</span>
-              <span>${icon("check",13)} ${translateUiText("Course Alignment Checker",uiLanguage)}</span>
-              <span>${icon("check",13)} ${translateUiText("Course-to-Class Workflow",uiLanguage)}</span>
-            </span>
-          </span>
-          <button type="button" class="button button-secondary" data-action="open-pro-tools">${translateUiText("Explore",uiLanguage)} ${icon("arrow-right",14)}</button>
-        </section>` : toolPreset || proCourseWorkflowMode ? `<div class="create-specialist-switch"><button type="button" class="button button-secondary" data-action="clear-pro-tool">${icon("arrow-left",15)} ${translateUiText("Back to all Create tools", uiLanguage)}</button><button type="button" class="button button-secondary" data-action="specialist-tour-replay">${icon("info",15)} ${translateUiText("Replay guide",uiLanguage)}</button></div>` : ""}
+        ${!toolPreset && !proCourseWorkflowMode ? `
+        <button type="button" class="academic-automation-entry ${hasProAccess ? "is-unlocked" : "is-locked"}" data-action="${hasProAccess ? "open-pro-tools" : "view-plans"}" aria-label="${translateUiText("Academic Automation",uiLanguage)}">
+          <span class="academic-automation-entry-icon">${icon(hasProAccess ? "sparkles" : "lock",17)}</span>
+          <span class="academic-automation-entry-copy"><strong>${translateUiText("Academic Automation",uiLanguage)}</strong><small>${translateUiText("One integrated workspace for exams, marking, course alignment and teaching workflows.",uiLanguage)}</small></span>
+          <span class="academic-automation-entry-state">${hasProAccess ? translateUiText("Open workspace",uiLanguage) : translateUiText("Premium · Locked",uiLanguage)} ${icon("arrow-right",14)}</span>
+        </button>` : toolPreset || proCourseWorkflowMode ? `<div class="create-specialist-switch"><button type="button" class="button button-secondary" data-action="clear-pro-tool">${icon("arrow-left",15)} ${translateUiText("Back to all Create tools", uiLanguage)}</button><button type="button" class="button button-secondary" data-action="specialist-tour-replay">${icon("info",15)} ${translateUiText("Replay guide",uiLanguage)}</button></div>` : ""}
         <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add your topic and create a draft to review.</p></div>
         <form id="generate-form" class="form-stack">
           ${toolPreset ? `<input type="hidden" name="toolKey" value="${toolPreset}"/><section class="pro-tool-intro"><span class="eyebrow">${translateUiText("PREMIUM SPECIALIST WORKSPACE", uiLanguage)}</span><h3>${toolTitle}</h3><p>${toolDescription}</p><span class="pro-tool-access-note">${icon("shield-check",14)} ${translateUiText("Premium account access is verified securely when the task starts.", uiLanguage)}</span></section>` : ""}
@@ -3535,7 +3532,48 @@ app.addEventListener("click", async (event) => {
     if (currentUser && specialistTourTool) localStorage.setItem("lecturenex:specialist-tour:v1:" + currentUser.id + ":" + specialistTourTool, "1");
     specialistTourOpen = false;
     render(); return;
+  } else if (action === "start-academic-automation") {
+    const mode = document.querySelector<HTMLSelectElement>("#academic-automation-task")?.value || "exam_questions";
+    const proPlan = accountUsage.plans.find((plan) => plan.planKey === accountUsage.planKey);
+    if (!accountUsage.available || accountUsage.planKey !== "pro") {
+      createProToolsHub = false; usageSection = "plans"; page = "usage"; writeNavigationHistory("push"); render();
+      setNotice(translateUiText("Premium access required", uiLanguage), "info"); return;
+    }
+    createProToolsHub = false;
+    specialistTourOpen = false;
+    specialistTourStep = 0;
+    createCoursePresetId = null;
+    if (mode === "assessment_marking_studio" || mode === "course_alignment_checker") {
+      const enabled = mode === "assessment_marking_studio" ? proPlan?.assessmentMarkingStudioEnabled === true : proPlan?.courseAlignmentCheckerEnabled === true;
+      if (!enabled) { setNotice(translateUiText("This workflow is not enabled for the current plan.", uiLanguage), "error"); render(); return; }
+      createToolPreset = mode;
+      createTaskPreset = mode === "assessment_marking_studio" ? "marking_guide" : "course_outline";
+      proCourseWorkflowMode = false;
+      specialistTourTool = mode;
+    } else if (mode === "course_to_class_workflow") {
+      createToolPreset = null;
+      proCourseWorkflowMode = true;
+      createTaskPreset = "course_outline";
+      specialistTourTool = "course_to_class_workflow";
+    } else {
+      const supported = ["exam_questions","lecture_notes","research_summary","course_outline","presentation_deck"];
+      createToolPreset = null;
+      proCourseWorkflowMode = false;
+      createTaskPreset = supported.includes(mode) ? mode : "lecture_notes";
+      specialistTourTool = null;
+    }
+    if (currentUser && specialistTourTool) {
+      const tourKey = "lecturenex:specialist-tour:v1:" + currentUser.id + ":" + specialistTourTool;
+      specialistTourOpen = localStorage.getItem(tourKey) !== "1";
+    }
+    page = "create";
+    writeNavigationHistory("push");
+    render();
+    return;
   } else if (action === "open-pro-tools") {
+    if (!accountUsage.available || accountUsage.planKey !== "pro") {
+      usageSection = "plans"; page = "usage"; writeNavigationHistory("push"); render(); return;
+    }
     createProToolsHub = true; proCourseWorkflowMode = false; render(); return;
   } else if (action === "close-pro-tools") {
     createProToolsHub = false; render(); return;
