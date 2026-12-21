@@ -506,8 +506,8 @@ function hydrateAppearanceFromProfile(value: LecturerProfile | null): void {
     localStorage.setItem("lecturnex-ui-language", uiLanguage);
   }
   const hasSavedThemeChoice = preferences.themeUserChoice === true || localStorage.getItem(THEME_USER_CHOICE_KEY) === "1";
-  if (hasSavedThemeChoice && (savedTheme === "light" || savedTheme === "dark" || savedTheme === "system")) {
-    themeMode = savedTheme;
+  if (hasSavedThemeChoice) {
+    if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "system") themeMode = savedTheme;
     localStorage.setItem(THEME_USER_CHOICE_KEY, "1");
   } else if (savedTheme === "dark" || savedTheme === "system") {
     // Preserve an explicit non-default choice from older account profiles.
