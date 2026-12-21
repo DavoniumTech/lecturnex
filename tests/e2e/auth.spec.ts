@@ -1462,6 +1462,18 @@ test("AI device account binding is server-enforced and private", () => {
   expect(edge).toContain("device_account_mismatch");
   expect(migration).toContain("alter table private.ai_device_bindings enable row level security");
   expect(migration).toContain("revoke all on table private.ai_device_bindings from public, anon, authenticated");
+
+  const serviceRpcMigration = readFileSync("supabase/migrations/20261221094040_add_service_only_ai_guard_rpc_wrappers.sql", "utf8");
+  const revokeRpcMigration = readFileSync("supabase/migrations/20261221094127_restrict_ai_guard_rpcs_to_service_role.sql", "utf8");
+  expect(edge).toContain("function createServiceClient()");
+  expect(edge).toContain('Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")');
+  expect(edge).toContain('serviceDb.rpc("reserve_lecturnex_ai_request_for_user"');
+  expect(edge).toContain("p_owner_user_id: user.id");
+  expect(edge).toContain('serviceDb.rpc("finish_lecturnex_ai_request_for_user"');
+  expect(serviceRpcMigration).toContain("request.jwt.claim.role");
+  expect(serviceRpcMigration).toContain("to service_role");
+  expect(revokeRpcMigration).toContain("revoke all on function public.reserve_lecturnex_ai_request");
+  expect(revokeRpcMigration).toContain("drop function public.reserve_lecturnex_ai_request");
 });
 
 
