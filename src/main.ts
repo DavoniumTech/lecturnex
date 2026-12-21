@@ -69,9 +69,10 @@ let createTaskPreset: string | null = null;
 let createToolPreset: "assessment_marking_studio" | "course_alignment_checker" | null = null;
 let createCoursePresetId: string | null = null;
 let createProToolsHub = false;
+let proCourseWorkflowMode = false;
 let specialistTourOpen = false;
 let specialistTourStep = 0;
-let specialistTourTool: "assessment_marking_studio" | "course_alignment_checker" | null = null;
+let specialistTourTool: "assessment_marking_studio" | "course_alignment_checker" | "course_to_class_workflow" | null = null;
 let specialistTourTotalSteps = 0;
 
 
@@ -978,16 +979,15 @@ function proToolsHubView(): string {
     ${!isPro ? `<div class="pro-tools-hub-upgrade"><span>${icon("lock",18)}</span><div><strong>${translateUiText("Included with Pro",uiLanguage)}</strong><p>${translateUiText("Upgrade to unlock the specialist tools and expanded academic workspace.",uiLanguage)}</p></div><button type="button" class="button button-primary" data-action="view-plans">${translateUiText("View Pro plans",uiLanguage)} ${icon("arrow",14)}</button></div>` : ""}`;
 }
 
-function specialistTourMarkup(tool: "assessment_marking_studio" | "course_alignment_checker"): string {
-  const marking = tool === "assessment_marking_studio";
-  const steps = marking ? [
+function specialistTourMarkup(tool: "assessment_marking_studio" | "course_alignment_checker" | "course_to_class_workflow"): string {
+  const steps = tool === "assessment_marking_studio" ? [
     { target: ".pro-tool-intro", title: "Your marking workspace", body: "Provide the official question, the lecturer-approved rubric and the student's work. The report will keep the three sources distinct.", glyph: "shield-check" },
     { target: "#courseId", title: "Choose the course", body: "Select a course to keep this work connected to your workspace. You can continue without one.", glyph: "book" },
     { target: "#studioAssessmentBrief", title: "Assessment brief or question", body: "Paste the exact assessment question, instructions and any stated mark allocation.", glyph: "file-text" },
     { target: "#studioMarkingRubric", title: "Lecturer-approved marking rubric", body: "List each criterion, its maximum marks and the standard expected for each level.", glyph: "list-checks" },
     { target: "#studioStudentSubmission", title: "Student submission", body: "Paste the student's answer or submission. Remove names, student numbers and contact details first.", glyph: "file-check" },
     { target: ".generate-button", title: "Generate and review", body: "Review every criterion, mark and feedback suggestion before using or sharing the result.", glyph: "check" },
-  ] : [
+  ] : tool === "course_alignment_checker" ? [
     { target: ".pro-tool-intro", title: "Your alignment workspace", body: "Review alignment between course outcomes, teaching content and assessment coverage; identify gaps and improvement opportunities.", glyph: "shield-check" },
     { target: "#courseId", title: "Choose the course", body: "Select an existing course to keep the review connected to your workspace.", glyph: "book" },
     { target: "#studioCourseSpecification", title: "Course specification or description", body: "Paste the approved course description, aims, level and credit or contact-hour details.", glyph: "file-text" },
@@ -995,6 +995,13 @@ function specialistTourMarkup(tool: "assessment_marking_studio" | "course_alignm
     { target: "#studioCourseTeaching", title: "Weekly topics and teaching activities", body: "Add weekly topics, learning activities, practicals, seminars or other teaching coverage.", glyph: "book-open" },
     { target: "#studioCourseAssessment", title: "Assessment methods and weighting", body: "List assignments, tests, projects, examinations and their mark or percentage weighting.", glyph: "clipboard-check" },
     { target: ".generate-button", title: "Review the findings", body: "Inspect the evidence and gaps in the report, then decide which improvements to adopt.", glyph: "check" },
+  ] : [
+    { target: ".create-heading", title: "Course-to-Class Workflow", body: "Start with the course outline, then continue through lesson plans, lecture notes, exam questions and the marking guide.", glyph: "workflow" },
+    { target: "#taskType", title: "I want to create", body: "Start with the course outline.", glyph: "list-checks" },
+    { target: "#courseId", title: "Choose the course", body: "Select the course that will anchor the teaching sequence.", glyph: "book" },
+    { target: "#source-document-panel-slot", title: "Select source materials", body: "Add the course syllabus and relevant materials from your library.", glyph: "folder-open" },
+    { target: "#topic", title: "Topic or subject", body: "Enter the course title or subject area.", glyph: "book-open" },
+    { target: ".generate-button", title: "Generate and review", body: "Review each output before moving to the next stage of the teaching sequence.", glyph: "check" },
   ];
   specialistTourTotalSteps = steps.length;
   const step = steps[Math.min(specialistTourStep, steps.length - 1)];
