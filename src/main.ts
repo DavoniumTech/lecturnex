@@ -993,10 +993,10 @@ function specialistTourMarkup(tool: "assessment_marking_studio" | "course_alignm
   ];
   const step = steps[Math.min(specialistTourStep, steps.length - 1)];
   return '<aside class="specialist-tour-card" role="dialog" aria-modal="false" aria-labelledby="specialist-tour-title" data-tour-target="' + step.target + '">' +
-    '<div class="specialist-tour-top"><span>YOUR PRO TOOL GUIDE · ' + (specialistTourStep + 1) + ' / ' + steps.length + '</span><button type="button" data-action="specialist-tour-skip">Skip</button></div>' +
+    '<div class="specialist-tour-top"><span>${translateUiText("YOUR PRO TOOL GUIDE", uiLanguage)} · ' + (specialistTourStep + 1) + ' / ' + steps.length + '</span><button type="button" data-action="specialist-tour-skip">${translateUiText("Skip", uiLanguage)}</button></div>' +
     '<div class="specialist-tour-progress">' + steps.map((_, index) => '<span class="' + (index === specialistTourStep ? 'is-active' : '') + '"></span>').join('') + '</div>' +
     '<div class="specialist-tour-body"><span class="specialist-tour-illustration">' + icon(step.glyph, 24) + '</span><div><h3 id="specialist-tour-title">' + translateUiText(step.title, uiLanguage) + '</h3><p>' + translateUiText(step.body, uiLanguage) + '</p></div></div>' +
-    '<div class="specialist-tour-actions"><button type="button" class="button button-secondary" data-action="specialist-tour-prev" ' + (specialistTourStep === 0 ? 'disabled' : '') + '>Previous</button><button type="button" class="button button-primary" data-action="specialist-tour-next">' + (specialistTourStep === steps.length - 1 ? 'Finish guide' : 'Next') + ' ' + icon("arrow", 14) + '</button></div></aside>';
+    '<div class="specialist-tour-actions"><button type="button" class="button button-secondary" data-action="specialist-tour-prev" ' + (specialistTourStep === 0 ? 'disabled' : '') + '>${translateUiText("Previous", uiLanguage)}</button><button type="button" class="button button-primary" data-action="specialist-tour-next">' + translateUiText(specialistTourStep === steps.length - 1 ? "Finish guide" : "Next", uiLanguage) + ' ' + icon("arrow", 14) + '</button></div></aside>';
 }
 
 function positionSpecialistTour(): void {
@@ -1096,7 +1096,7 @@ function createView() {
           <span class="create-pro-tools-entry-icon">${icon("sparkles",18)}</span>
           <span><strong>${translateUiText("Need more advanced academic tools?",uiLanguage)}</strong><small>${translateUiText("Explore specialist workflows for marking, course alignment and teaching preparation.",uiLanguage)}</small></span>
           <button type="button" class="button button-secondary" data-action="open-pro-tools">${accountUsage.planKey === "pro" ? translateUiText("Open Pro tools",uiLanguage) : translateUiText("View Pro tools",uiLanguage)} ${icon("arrow-right",15)}</button>
-        </section>` : `<div class="create-specialist-switch"><button type="button" class="button button-secondary" data-action="clear-pro-tool">${icon("arrow-left",15)} ${translateUiText("Back to all Create tools", uiLanguage)}</button></div>`}
+        </section>` : `<div class="create-specialist-switch"><button type="button" class="button button-secondary" data-action="clear-pro-tool">${icon("arrow-left",15)} ${translateUiText("Back to all Create tools", uiLanguage)}</button><button type="button" class="button button-secondary" data-action="specialist-tour-replay">${icon("info",15)} ${translateUiText("Replay guide",uiLanguage)}</button></div>`}
         <form id="generate-form" class="form-stack">
           ${toolPreset ? `<input type="hidden" name="toolKey" value="${toolPreset}"/><section class="pro-tool-intro"><span class="eyebrow">${translateUiText("PRO SPECIALIST WORKSPACE", uiLanguage)}</span><h3>${toolTitle}</h3><p>${toolDescription}</p><span class="pro-tool-access-note">${icon("shield-check",14)} ${translateUiText("Pro account access is verified securely when the task starts.", uiLanguage)}</span></section>` : ""}
           ${workflowSourceText ? `<input type="hidden" name="sourceText" value="${escapeHtml(workflowSourceText)}"/>` : ""}
