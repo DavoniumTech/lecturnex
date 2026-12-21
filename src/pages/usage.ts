@@ -79,6 +79,15 @@ function formatEntitlementDate(value: string | null): string {
   return Number.isNaN(date.getTime()) ? "Not available" : new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long", year: "numeric" }).format(date);
 }
 
+function formatEntitlementDuration(start: string | null, end: string | null): string {
+  if (!start || !end) return "Not recorded";
+  const startAt = Date.parse(start);
+  const endAt = Date.parse(end);
+  if (!Number.isFinite(startAt) || !Number.isFinite(endAt) || endAt <= startAt) return "Not available";
+  const days = Math.ceil((endAt - startAt) / 86_400_000);
+  return `${days} ${days === 1 ? "day" : "days"}`;
+}
+
 function billingSchedule(icon: IconRenderer, language: UiLanguage, selected: string | null): string {
   const t = (value: string) => translateUiText(value, language);
   const options = [
@@ -139,7 +148,7 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
     const accessCard = accountUsage.planKey === "pro" ? `<section class="usage-entitlement-card" aria-label="Pro access status">
       <div class="usage-entitlement-glow"></div><span class="eyebrow">${t("PRO ACCESS CONFIRMED")}</span><h3>${t("Congratulations — Pro is unlocked.")}</h3>
       <p>${t("Your specialist academic studios and expanded workspace limits are active on this account.")}</p>
-      <div class="usage-entitlement-dates"><div><small>${t("Access started")}</small><strong>${formatEntitlementDate(accountUsage.planStartsAt)}</strong></div><div><small>${t("Access expires")}</small><strong>${formatEntitlementDate(accountUsage.planEndsAt)}</strong></div></div>
+      <div class="usage-entitlement-dates"><div><small>${t("Access started")}</small><strong>${formatEntitlementDate(accountUsage.planStartsAt)}</strong></div><div><small>${t("Access duration")}</small><strong>${formatEntitlementDuration(accountUsage.planStartsAt,accountUsage.planEndsAt)}</strong></div><div><small>${t("Access expires")}</small><strong>${formatEntitlementDate(accountUsage.planEndsAt)}</strong></div></div>
       <p class="usage-entitlement-note">${accountUsage.planEndsAt ? t("Your current access remains active until the expiry date shown above.") : t("No expiry date is currently recorded for this access.")}</p>
     </section>` : "";
     content = pageHeader("My current plan","The plan currently assigned to your account.",icon) + accessCard + (currentPlan ? planCard(currentPlan,accountUsage.planKey,icon,language) : '<p class="usage-empty-state">Your plan details have not synced yet.</p>') + `
