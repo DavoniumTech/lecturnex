@@ -158,7 +158,8 @@ let lastActivityTouchAt = 0;
 let lastActivityTouchUserId: string | null = null;
 let installPrompt: BeforeInstallPromptEvent | null = null;
 const storedThemeMode = localStorage.getItem("lecturnex-theme");
-let themeMode: ThemeMode = storedThemeMode === "light" || storedThemeMode === "dark" ? storedThemeMode : "light";
+const hasExplicitThemeChoice = localStorage.getItem(THEME_USER_CHOICE_KEY) === "1";
+let themeMode: ThemeMode = hasExplicitThemeChoice && (storedThemeMode === "light" || storedThemeMode === "dark" || storedThemeMode === "system") ? storedThemeMode : "system";
 let uiLanguage: UiLanguage = (localStorage.getItem("lecturnex-ui-language") as UiLanguage) || "en";
 if (!isUiLanguageAvailable(uiLanguage)) {
   uiLanguage = "en";
@@ -480,6 +481,7 @@ async function persistAppearance(): Promise<void> {
   const preferences = {
     ...(profile.preferences || {}),
     theme: themeMode,
+    themeUserChoice: true,
     accentColor,
     fontScale,
   };
@@ -503,12 +505,17 @@ function hydrateAppearanceFromProfile(value: LecturerProfile | null): void {
     uiLanguage = savedUiLanguage as UiLanguage;
     localStorage.setItem("lecturnex-ui-language", uiLanguage);
   }
-  if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "system") {
+  const hasSavedThemeChoice = preferences.themeUserChoice === true || localStorage.getItem(THEME_USER_CHOICE_KEY) === "1";
+  if (hasSavedThemeChoice && (savedTheme === "light" || savedTheme === "dark" || savedTheme === "system")) {
     themeMode = savedTheme;
     localStorage.setItem(THEME_USER_CHOICE_KEY, "1");
-  } else if (localStorage.getItem(THEME_USER_CHOICE_KEY) !== "1") {
-    // New and existing accounts without an explicit choice start in light mode.
-    themeMode = "light";
+  } else if (savedTheme === "dark" || savedTheme === "system") {
+    // Preserve an explicit non-default choice from older account profiles.
+    themeMode = savedTheme;
+  } else {
+    // Legacy accounts that inherited the old light default now follow the device.
+    themeMode = "system";
+    localStorage.removeItem(THEME_USER_CHOICE_KEY);
   }
   const accents: AccentColor[] = ["blue", "teal", "violet", "amber", "rose", "emerald", "indigo", "cyan", "coral", "slate"];
   if (typeof savedAccent === "string" && accents.includes(savedAccent as AccentColor)) accentColor = savedAccent as AccentColor;
@@ -556,9 +563,9 @@ function brandMark() {
 function themeChoices() {
   return `
     <div class="theme-control" role="group" aria-label="Appearance">
+      <button type="button" class="theme-choice ${themeMode === "system" ? "active" : ""}" data-theme="system" title="Follow device appearance">${icon("monitor", 16)}<span>System</span></button>
       <button type="button" class="theme-choice ${themeMode === "light" ? "active" : ""}" data-theme="light" title="Light mode">${icon("sun", 16)}<span>Light</span></button>
       <button type="button" class="theme-choice ${themeMode === "dark" ? "active" : ""}" data-theme="dark" title="Dark mode">${icon("moon", 16)}<span>Dark</span></button>
-      <button type="button" class="theme-choice ${themeMode === "system" ? "active" : ""}" data-theme="system" title="Use device setting">${icon("monitor", 16)}<span>System</span></button>
     </div>`;
 }
 
@@ -1065,12 +1072,12 @@ function createView() {
       <div class="create-main-card">
         ${workflowSourceText ? renderAcademicWorkflowProgress(chosen, workflowSourceTitle, { icon, escapeHtml }) : ""}
         <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add a little context and LECTURENEX will prepare a first draft for you to review.</p></div>
-        ${!toolPreset && !proCourseWorkflowMode ? `
-        <section class="create-pro-tools-entry" aria-label="${translateUiText("Specialist academic tools",uiLanguage)}">
-          <span class="create-pro-tools-entry-icon">${icon("sparkles",18)}</span>
-          <span><strong>${translateUiText("Need more advanced academic tools?",uiLanguage)}</strong><small>${translateUiText("Explore specialist workflows for marking, course alignment and teaching preparation.",uiLanguage)}</small></span>
-          <button type="button" class="button button-secondary" data-action="open-pro-tools">${hasProAccess ? translateUiText("Open Pro tools",uiLanguage) : translateUiText("View Pro tools",uiLanguage)} ${icon("arrow-right",15)}</button>
-        </section>` : `<div class="create-specialist-switch"><button type="button" class="button button-secondary" data-action="clear-pro-tool">${icon("arrow-left",15)} ${translateUiText("Back to all Create tools", uiLanguage)}</button><button type="button" class="button button-secondary" data-action="specialist-tour-replay">${icon("info",15)} ${translateUiText("Replay guide",uiLanguage)}</button></div>`}
+        ${!toolPreset && !proCourseWorkflowMode && !hasProAccess ? `
+        <section class="create-pro-tools-entry create-pro-tools-entry-free" aria-label="${translateUiText("Pro features",uiLanguage)}">
+          <span class="create-pro-tools-entry-icon">${icon("sparkles",16)}</span>
+          <span><strong>${translateUiText("Pro features",uiLanguage)}</strong><small>${translateUiText("Explore optional specialist tools.",uiLanguage)}</small></span>
+          <button type="button" class="button button-secondary" data-action="open-pro-tools">${translateUiText("Explore",uiLanguage)} ${icon("arrow-right",14)}</button>
+        </section>` : toolPreset || proCourseWorkflowMode ? `<div class="create-specialist-switch"><button type="button" class="button button-secondary" data-action="clear-pro-tool">${icon("arrow-left",15)} ${translateUiText("Back to all Create tools", uiLanguage)}</button><button type="button" class="button button-secondary" data-action="specialist-tour-replay">${icon("info",15)} ${translateUiText("Replay guide",uiLanguage)}</button></div>` : ""}
         <form id="generate-form" class="form-stack">
           ${toolPreset ? `<input type="hidden" name="toolKey" value="${toolPreset}"/><section class="pro-tool-intro"><span class="eyebrow">${translateUiText("PRO SPECIALIST WORKSPACE", uiLanguage)}</span><h3>${toolTitle}</h3><p>${toolDescription}</p><span class="pro-tool-access-note">${icon("shield-check",14)} ${translateUiText("Pro account access is verified securely when the task starts.", uiLanguage)}</span></section>` : ""}
           ${workflowSourceText ? `<input type="hidden" name="sourceText" value="${escapeHtml(workflowSourceText)}"/>` : ""}
@@ -2114,16 +2121,16 @@ function contextualHelpMarkup(): string {
   const key = `lecturenex:context-help:${currentUser.id}:home`;
   if (localStorage.getItem(key) === "1" || !contextHelpReady) return "";
   const steps = [
-    { title:"Start from your dashboard", body:"Your homepage brings your courses, recent academic work and key actions together in one calm overview.", position:"tour-step-top-right", number:"01" },
-    { title:"Choose the work you need", body:"Use the action cards to prepare teaching materials, assessments and research support when you are ready.", position:"tour-step-bottom-left", number:"02" },
-    { title:"Your workspace, your pace", body:"Your saved library, courses and offline notes stay organised. Open Settings whenever you need help or want to revisit this guide.", position:"tour-step-center", number:"03" },
+    { title:"Your dashboard", body:"See your courses, recent work and shortcuts here.", position:"tour-step-top-right", number:"01" },
+    { title:"Create teaching materials", body:"Open Create to prepare notes, lesson plans and assessments.", position:"tour-step-bottom-right", number:"02" },
+    { title:"Find your work", body:"Use Courses and Library to return to saved work. Settings has your preferences and help.", position:"tour-step-center", number:"03" },
   ];
   const step = steps[Math.min(contextHelpStep, steps.length - 1)];
   const progress = steps.map((item, index) => `<span class="${index === contextHelpStep ? "is-active" : ""}"></span>`).join("");
   return `<aside class="context-help-card ${step.position}" data-help-key="home" role="status" aria-live="polite" aria-label="Homepage guidance">
     <span class="context-help-icon">${icon("sparkles",19)}</span>
     <div class="context-help-copy"><span class="context-tour-count">${translateUiText("A QUICK TOUR",uiLanguage)} · ${step.number} ${translateUiText("OF 03",uiLanguage)}</span><strong>${step.title}</strong><p>${step.body}</p><div class="context-tour-progress" aria-hidden="true">${progress}</div></div>
-    <button type="button" class="context-help-dismiss" data-action="dismiss-context-help" data-help-key="home" aria-label="Skip the remaining tips" title="Skip the remaining tips">Skip tour <span aria-hidden="true">→</span></button>
+    <button type="button" class="context-help-dismiss" data-action="next-context-help" data-help-key="home" aria-label="${contextHelpStep === 2 ? "Finish guide" : "Next tip"}" title="${contextHelpStep === 2 ? "Finish guide" : "Next tip"}">${contextHelpStep === 2 ? "Done" : "Next"} <span aria-hidden="true">→</span></button>
   </aside>`;
 }
 
@@ -3280,6 +3287,19 @@ app.addEventListener("click", async (event) => {
     contextHelpStep = 0;
     page = "home"; selectedCourseId = null; selectedDocument = null;
     writeNavigationHistory("push"); render(); return;
+  } else if (action === "next-context-help") {
+    if (!currentUser) return;
+    if (contextHelpDismissTimer !== null) window.clearTimeout(contextHelpDismissTimer);
+    contextHelpDismissTimer = null;
+    if (contextHelpStep < 2) {
+      contextHelpStep += 1;
+      contextHelpReady = true;
+    } else {
+      localStorage.setItem(`lecturenex:context-help:${currentUser.id}:home`, "1");
+      contextHelpStep = 0;
+      contextHelpReady = false;
+    }
+    render(); return;
   } else if (action === "dismiss-context-help") {
     if (currentUser) localStorage.setItem(`lecturenex:context-help:${currentUser.id}:home`, "1");
     if (contextHelpDismissTimer !== null) window.clearTimeout(contextHelpDismissTimer);
