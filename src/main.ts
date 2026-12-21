@@ -3374,7 +3374,11 @@ app.addEventListener("click", async (event) => {
     selectedBillingInterval = null;
     writeNavigationHistory("push");
     render();
-    document.querySelector(".usage-billing-schedule")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  } else if (action === "usage-back-to-plans") {
+    billingOptionsExpanded = false;
+    selectedBillingInterval = null;
+    render();
     return;
   } else if (action === "select-billing-currency") {
     const currency = button.dataset.currency || "";
