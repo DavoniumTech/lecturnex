@@ -58,6 +58,7 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer, la
         <li>${icon("check",15)}<span>${t("Private library and offline drafts")}</span></li>
         <li>${icon("check",15)}<span>${plan.planKey === "free" ? t("English AI generation") : t("All supported AI generation languages")}</span></li>
         <li class="${plan.assessmentMarkingStudioEnabled ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.assessmentMarkingStudioEnabled ? "check" : "lock",15)}<span>${t("Specialist academic tools")}</span></li>
+        ${plan.planKey === "pro" ? `<li class="usage-feature-included">${icon("workflow",15)}<span>${t("Guided course-to-class workflow")}</span></li>` : ""}
       </ul>
       <div class="usage-plan-price-state"><strong>${plan.planKey === "free" ? t("Free access") : t("Pro academic automation")}</strong><small>${plan.planKey === "free" ? t("Start free. Upgrade when you need advanced academic workflows.") : t("Unlock the complete Pro workflow suite and expanded workspace limits.")}</small></div>
       ${plan.planKey === "pro" && showProAction ? `<button type="button" class="button button-primary full-width usage-plan-cta" data-action="usage-select-plan" data-plan="pro">${icon("sparkles",16)} ${isCurrent ? t("View Pro access options") : t("Unlock Pro")} ${icon("arrow-right",15)}</button>` : ""}
@@ -163,7 +164,8 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
         ${billingSchedule(icon,language,selectedBillingInterval,billingCurrency)}`;
     } else {
       content = pageHeader("Compare plans","Compare Free and Pro together. Select Pro to reveal the available billing periods.",icon) + `
-        <div class="usage-plan-grid usage-plan-grid-all">${plans.map((plan) => planCard(plan,accountUsage.planKey,icon,language)).join("")}</div>`;
+        <div class="usage-plan-grid usage-plan-grid-all">${plans.map((plan) => planCard(plan,accountUsage.planKey,icon,language)).join("")}</div>
+        <p class="usage-billing-locked-hint">${t("Select Pro to view billing periods and currency options.")}</p>`;
     }
   } else if (section === "faq-list") {
     content = pageHeader("Frequently asked questions","Choose a question to read a focused answer.",icon) + `
