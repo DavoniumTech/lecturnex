@@ -1808,7 +1808,7 @@ const proStudioTranslations: Record<Exclude<UiLanguage, "en">, Record<string, st
     "Standard price": "السعر الأساسي",
     "Pro launch price proposal": "السعر المقترح لإطلاق Pro",
     "₦6,000 / month · US$7 / month. Checkout is not active yet.": "₦6,000 شهرياً · US$7 شهرياً. الدفع غير متاح بعد.",
-    "Secure checkout is not active yet.": "الدفع المدفوع غير متاح بعد.",
+    "Secure checkout is not active yet.": "لم يتم تفعيل الدفع بعد.",
     "Upgrade to Pro to use this specialist studio.": "قم بالترقية إلى Pro لاستخدام هذه الأداة المتخصصة.",
     "Pro account access is verified securely when the task starts.": "يتم التحقق من صلاحية حساب Pro بأمان عند بدء المهمة."
   },
