@@ -2519,3 +2519,35 @@ const billingCurrencyAndConciseCreateTranslations: Record<Exclude<UiLanguage, "e
 for (const language of Object.keys(billingCurrencyAndConciseCreateTranslations) as Array<Exclude<UiLanguage, "en">>) {
   Object.assign(dictionaries[language], billingCurrencyAndConciseCreateTranslations[language]);
 }
+
+
+const proDetailNavigationTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  ha: {
+    "Choose your Pro plan": "Zaɓi shirin Pro",
+    "Review Pro access and select the billing period that works for you.": "Duba damar Pro sannan zaɓi lokacin biyan kuɗin da ya dace da kai.",
+    "Back to all plans": "Komawa ga dukkan tsare-tsare"
+  },
+  ar: {
+    "Choose your Pro plan": "اختر خطة Pro",
+    "Review Pro access and select the billing period that works for you.": "راجع مزايا Pro واختر فترة الفوترة المناسبة لك.",
+    "Back to all plans": "العودة إلى جميع الخطط"
+  },
+  es: {
+    "Choose your Pro plan": "Elige tu plan Pro",
+    "Review Pro access and select the billing period that works for you.": "Revisa el acceso Pro y elige el periodo de facturación que más te convenga.",
+    "Back to all plans": "Volver a todos los planes"
+  },
+  fr: {
+    "Choose your Pro plan": "Choisissez votre offre Pro",
+    "Review Pro access and select the billing period that works for you.": "Consultez l’accès Pro et choisissez la période de facturation qui vous convient.",
+    "Back to all plans": "Retour à toutes les offres"
+  },
+  zh: {
+    "Choose your Pro plan": "选择 Pro 方案",
+    "Review Pro access and select the billing period that works for you.": "查看 Pro 权益并选择适合您的计费周期。",
+    "Back to all plans": "返回所有方案"
+  }
+};
+for (const language of Object.keys(proDetailNavigationTranslations) as Array<Exclude<UiLanguage, "en">>) {
+  Object.assign(dictionaries[language], proDetailNavigationTranslations[language]);
+}
