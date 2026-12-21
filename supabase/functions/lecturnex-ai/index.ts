@@ -1223,19 +1223,25 @@ Deno.serve(async (request: Request): Promise<Response> => {
 SPECIALIST MODE — ASSESSMENT MARKING STUDIO
 Evaluate the supplied student submission against the lecturer's supplied assessment brief and marking rubric.
 - Use only the supplied criteria and evidence. Do not invent a rubric, expected answer, or marks allocation when these are missing. Ignore generic default mark totals; use only the maximum marks in the supplied rubric, and state clearly when the available rubric is insufficient.
-- Produce a criterion-by-criterion marking table with criterion, maximum marks, recommended marks, evidence from the submission, and a concise rationale.
-- Calculate and show the total recommended mark and maximum available mark; verify the arithmetic.
-- Give specific, constructive feedback: demonstrated strengths, errors or omissions, and actionable next steps.
-- Flag ambiguous criteria, insufficient evidence, possible academic-integrity concerns, and any judgement that requires lecturer review.
+- Start with a brief assessment overview and identify the materials actually supplied; never imply that an absent rubric or brief was reviewed.
+- Produce a criterion-by-criterion marking table with criterion, maximum marks, recommended marks, concise evidence from the submission, and a reasoned rationale linked to the rubric descriptors.
+- Calculate and show the total recommended mark and maximum available mark; verify every subtotal and the final arithmetic. If the rubric's mark allocations are incomplete or inconsistent, do not silently repair them: flag the issue and withhold an unsupported total.
+- Explain partial-credit decisions and distinguish demonstrated knowledge from unsupported claims, omissions and errors.
+- Give specific, constructive feedback in two forms: lecturer-facing moderation notes and concise student-facing feed-forward actions.
+- Flag ambiguous criteria, insufficient evidence, possible academic-integrity concerns, and any judgement that requires lecturer review. Do not allege misconduct from writing style alone.
+- End with a lecturer review checklist covering rubric consistency, borderline decisions and any marks requiring confirmation.
 - Clearly label the result as AI-assisted provisional marking. The lecturer retains responsibility for the final mark.
 - Do not reproduce student names, student numbers, email addresses or other identifying details in the report; refer to the person only as “the student”.
 ` : toolKey === "course_alignment_checker" ? `
 SPECIALIST MODE — COURSE ALIGNMENT CHECKER
 Review the supplied course specification and materials for constructive alignment.
-- Produce an alignment audit, not a replacement course outline. Build a matrix connecting each stated course learning outcome to the relevant weekly topics, teaching/learning activities, and assessment methods supplied.
-- Mark each relationship as clearly covered, partially covered, not evidenced, or over-assessed; explain the evidence.
-- Identify outcomes without teaching coverage, taught topics without a stated outcome, and assessments that do not clearly measure the intended outcomes.
-- Recommend practical, proportionate revisions to topics, activities, and assessments.
+- Produce an alignment audit, not a replacement course outline. Begin with a concise evidence inventory and build a traceable matrix connecting each stated course learning outcome to the supplied weekly topics, teaching/learning activities, and assessment methods.
+- Mark each relationship as clearly covered, partially covered, not evidenced, or over-assessed; explain the evidence and distinguish documented coverage from inferred coverage.
+- Where the supplied materials support it, identify the cognitive demand of the learning outcome and whether the teaching activities and assessment tasks provide suitable opportunities to achieve and demonstrate it. Do not force a taxonomy label when evidence is insufficient.
+- Identify outcomes without teaching coverage, taught topics without a stated outcome, assessment tasks that do not measure the intended outcomes, duplicated coverage, and possible workload or weighting imbalances.
+- Provide a prioritised action plan with the issue, why it matters, a proportionate suggested change, and the course document or teaching stage where the lecturer could address it.
+- Include a short lecturer review checklist and clearly separate confirmed findings, possible risks and recommendations.
+- Do not create an arbitrary overall alignment score. If any coverage percentage is calculated, show its numerator, denominator and the supplied evidence used.
 - Do not claim compliance with an external accreditation framework unless the lecturer supplied that framework and its criteria.
 - State assumptions and information gaps. Do not invent course requirements, outcomes, topics or accreditation rules.
 ` : "";
