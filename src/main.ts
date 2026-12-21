@@ -80,6 +80,11 @@ let notice = "";
 let noticeType: "success" | "error" | "info" = "info";
 let accountUsage = { ...DEFAULT_ACCOUNT_USAGE };
 let planComparisonPage = 0;
+let billingOptionsExpanded = false;
+let selectedBillingInterval: string | null = null;
+let proUpgradeNudgeVisible = false;
+let proUpgradeNudgeUserId: string | null = null;
+let proUpgradeNudgeTimer: number | null = null;
 let usageSection: UsageSection = "overview";
 let usageFaqIndex = 0;
 let usageFaqPage = 0;
@@ -994,6 +999,10 @@ function createView() {
             <button type="button" class="create-specialist-card" data-action="launch-pro-tool" data-tool="course_alignment_checker" aria-label="${translateUiText("Open Course Alignment Checker", uiLanguage)}">
               <span class="create-specialist-icon create-specialist-icon-alignment">${icon("scan-search",21)}</span>
               <span class="create-specialist-copy"><strong>${translateUiText("Course Alignment Checker", uiLanguage)}</strong><small>${translateUiText("Map outcomes to teaching and assessment, expose coverage gaps and get a practical action plan.", uiLanguage)}</small><em>${canUseCourseAlignmentStudio ? translateUiText("Start alignment audit", uiLanguage) : translateUiText("Pro · Unlock studio", uiLanguage)} ${icon("arrow-right",14)}</em></span>
+            </button>
+            <button type="button" class="create-specialist-card create-specialist-card-workflow" data-action="start-pro-course-workflow" aria-label="${translateUiText("Start guided course-to-class workflow", uiLanguage)}">
+              <span class="create-specialist-icon create-specialist-icon-workflow">${icon("workflow",21)}</span>
+              <span class="create-specialist-copy"><strong>${translateUiText("Course-to-Class Workflow", uiLanguage)}</strong><small>${translateUiText("Build a connected teaching pack: course outline, weekly lessons, lecture notes, assessments and marking guide, one reviewed stage at a time.", uiLanguage)}</small><em>${accountUsage.planKey === "pro" ? translateUiText("Start teaching pack", uiLanguage) : translateUiText("Pro · Unlock workflow", uiLanguage)} ${icon("arrow-right",14)}</em></span>
             </button>
           </div>
           <p class="create-specialist-footnote">${translateUiText("Your reports are saved to My Library. Lecturer approval remains the final academic decision.", uiLanguage)}</p>
@@ -2068,6 +2077,37 @@ function installInvitation(): string {
   </aside>`;
 }
 
+function proUpgradeNudgeMarkup(): string {
+  if (!currentUser || !accountUsage.available || accountUsage.planKey !== "free" || page !== "home") return "";
+  const userId = currentUser.id;
+  if (proUpgradeNudgeUserId !== userId) {
+    if (proUpgradeNudgeTimer !== null) window.clearTimeout(proUpgradeNudgeTimer);
+    proUpgradeNudgeTimer = null;
+    proUpgradeNudgeVisible = false;
+    proUpgradeNudgeUserId = userId;
+  }
+  const storageKey = `lecturenex:pro-upgrade-nudge-v1:${userId}`;
+  if (!proUpgradeNudgeVisible) {
+    let lastShown = 0;
+    try { lastShown = Number(localStorage.getItem(storageKey) || 0); } catch { /* Continue with a session-only nudge. */ }
+    if (Number.isFinite(lastShown) && Date.now() - lastShown < 48 * 60 * 60 * 1000) return "";
+    proUpgradeNudgeVisible = true;
+    try { localStorage.setItem(storageKey, String(Date.now())); } catch { /* The two-day reminder still works for this session. */ }
+    proUpgradeNudgeTimer = window.setTimeout(() => {
+      proUpgradeNudgeTimer = null;
+      if (currentUser?.id !== userId) return;
+      proUpgradeNudgeVisible = false;
+      render();
+    }, 15000);
+  }
+  return `<aside class="pro-upgrade-nudge" role="region" aria-label="Discover LECTURENEX Pro">
+    <div class="pro-upgrade-nudge-orb pro-upgrade-nudge-orb-one"></div><div class="pro-upgrade-nudge-orb pro-upgrade-nudge-orb-two"></div>
+    <div class="pro-upgrade-nudge-copy"><span class="pro-upgrade-nudge-kicker">${translateUiText("A MORE POWERFUL ACADEMIC WORKSPACE", uiLanguage)}</span><h3>${translateUiText("Make room for more meaningful teaching.", uiLanguage)}</h3><p>${translateUiText("Explore rubric-based marking, course alignment reviews and connected teaching workflows with Pro.", uiLanguage)}</p></div>
+    <div class="pro-upgrade-nudge-actions"><button type="button" class="button pro-upgrade-nudge-cta" data-action="upgrade-pro-nudge">${icon("sparkles",15)} ${translateUiText("Unlock Pro", uiLanguage)}</button><button type="button" class="pro-upgrade-nudge-dismiss" data-action="dismiss-pro-nudge">${translateUiText("Dismiss", uiLanguage)}</button></div>
+    <span class="pro-upgrade-nudge-timer" aria-hidden="true"></span>
+  </aside>`;
+}
+
 function renderApp(): string {
   const content: Record<Page, () => string> = {
     home: homeView,
@@ -2075,7 +2115,7 @@ function renderApp(): string {
     create: createView,
     library: libraryView,
     offline: offlineView,
-    usage: () => renderUsagePage(accountUsage, icon, planComparisonPage, usageSection, usageFaqIndex, usageFaqPage, uiLanguage),
+    usage: () => renderUsagePage(accountUsage, icon, planComparisonPage, usageSection, usageFaqIndex, usageFaqPage, uiLanguage, billingOptionsExpanded, selectedBillingInterval),
     guide: guideView,
     settings: settingsView,
     notifications: notificationsView,
@@ -2105,6 +2145,7 @@ function renderApp(): string {
         ${header()}
         <main class="page-content">
           ${contextualHelpMarkup()}
+          ${page === "home" ? proUpgradeNudgeMarkup() : ""}
           ${content[page]()}
         </main>
         ${page === "settings" ? `<footer class="app-footer">
@@ -3312,10 +3353,53 @@ app.addEventListener("click", async (event) => {
     writeNavigationHistory("push");
     render();
     return;
+  } else if (action === "dismiss-pro-nudge") {
+    proUpgradeNudgeVisible = false;
+    if (proUpgradeNudgeTimer !== null) window.clearTimeout(proUpgradeNudgeTimer);
+    proUpgradeNudgeTimer = null;
+    render();
+    return;
+  } else if (action === "upgrade-pro-nudge") {
+    proUpgradeNudgeVisible = false;
+    if (proUpgradeNudgeTimer !== null) window.clearTimeout(proUpgradeNudgeTimer);
+    proUpgradeNudgeTimer = null;
+    page = "usage"; usageSection = "plans"; billingOptionsExpanded = true; selectedBillingInterval = null;
+    writeNavigationHistory("push"); render(); return;
+  } else if (action === "usage-select-plan") {
+    page = "usage";
+    usageSection = "plans";
+    billingOptionsExpanded = true;
+    selectedBillingInterval = null;
+    writeNavigationHistory("push");
+    render();
+    document.querySelector(".usage-billing-schedule")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  } else if (action === "select-billing-period") {
+    const interval = button.dataset.interval || "";
+    if (!["month","quarter","half_year","year"].includes(interval)) return;
+    selectedBillingInterval = interval;
+    setNotice(translateUiText("Your Pro billing period is selected. Checkout is not active yet, so no payment has been taken.", uiLanguage), "info");
+    render();
+    return;
+  } else if (action === "start-pro-course-workflow") {
+    if (!accountUsage.available || accountUsage.planKey !== "pro") {
+      page = "usage"; usageSection = "plans"; billingOptionsExpanded = true;
+      writeNavigationHistory("push"); render();
+      setNotice(translateUiText("Unlock Pro to start the guided course-to-class workflow.", uiLanguage), "info");
+      return;
+    }
+    createToolPreset = null;
+    createTaskPreset = "course_outline";
+    createCoursePresetId = null;
+    page = "create";
+    render();
+    return;
   } else if (action === "usage-open-section") {
     const next = button.dataset.section as UsageSection;
     if (!["allowance","workspace","my-plan","plans","faq-list"].includes(next)) return;
-    usageSection = next; writeNavigationHistory("push"); render(); return;
+    usageSection = next;
+    if (next === "plans") { billingOptionsExpanded = false; selectedBillingInterval = null; }
+    writeNavigationHistory("push"); render(); return;
   } else if (action === "usage-open-faq") {
     usageFaqIndex = Math.max(0, Number(button.dataset.index || 0)); usageSection = "faq-answer"; writeNavigationHistory("push"); render(); return;
   } else if (action === "usage-faq-page-prev") { usageFaqPage = Math.max(0,usageFaqPage-1); render(); return;
@@ -3323,7 +3407,7 @@ app.addEventListener("click", async (event) => {
   } else if (action === "usage-plan-prev") { planComparisonPage = Math.max(0,planComparisonPage-1); render(); return;
   } else if (action === "usage-plan-next") { planComparisonPage = Math.min(Math.max(0,accountUsage.plans.length-1),planComparisonPage+1); render(); return;
   } else if (action === "usage-back") { if (history.state?.app === "lecturnex" && history.state.page === "usage" && history.length>1) { history.back(); return; } if (usageSection === "overview") { page = "home"; writeNavigationHistory("replace"); } else { usageSection = usageSection === "faq-answer" ? "faq-list" : "overview"; } render(); return;
-  } else if (action === "view-plans") { usageSection="plans"; planComparisonPage=0; page="usage"; writeNavigationHistory("push"); render(); return;
+  } else if (action === "view-plans") { usageSection="plans"; planComparisonPage=0; billingOptionsExpanded=false; selectedBillingInterval=null; page="usage"; writeNavigationHistory("push"); render(); return;
   } else if (action === "launch-pro-tool") {
     const tool = button.dataset.tool;
     if (tool !== "assessment_marking_studio" && tool !== "course_alignment_checker") return;

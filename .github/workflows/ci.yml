@@ -39,10 +39,21 @@ jobs:
       - name: Type-check and build
         run: npm run build
 
-      - name: Confirm built application and release manifest
+      - name: Confirm built application, release manifest and versioned service worker
         run: |
           test -s dist/index.html
-          node -e "const fs=require('node:fs'); const release=JSON.parse(fs.readFileSync('dist/release.json','utf8')); if (!/^[0-9a-f]{40}$/i.test(release.commit) || release.commit !== process.env.GITHUB_SHA || release.releaseId !== process.env.GITHUB_SHA) throw new Error('Release manifest does not match this exact build commit.')"
+          node <<'NODE'
+          const fs = require('node:fs');
+          const release = JSON.parse(fs.readFileSync('dist/release.json', 'utf8'));
+          const sha = process.env.GITHUB_SHA;
+          if (!/^[0-9a-f]{40}$/i.test(release.commit) || release.commit !== sha || release.releaseId !== sha) {
+            throw new Error('Release manifest does not match this exact build commit.');
+          }
+          const worker = fs.readFileSync('dist/sw.js', 'utf8');
+          if (!worker.includes(`const CACHE_NAME = "lecturnex-shell-${sha}";`)) {
+            throw new Error('Service worker cache is not versioned to this exact release commit.');
+          }
+          NODE
 
       - name: Install Chromium for real browser tests
         run: npx playwright install chromium

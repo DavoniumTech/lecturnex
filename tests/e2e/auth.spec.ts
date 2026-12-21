@@ -1409,10 +1409,24 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await expect(page.getByRole("heading", { name: "Compare plans" })).toBeVisible();
   await expect(page.locator(".usage-plan-card")).toHaveCount(2);
   await expect(page.locator(".usage-plan-card").first()).toContainText("Free");
-  await expect(page.locator(".usage-plan-card").first()).toContainText("Free access is available now.");
+  await expect(page.locator(".usage-plan-card").first()).toContainText("Free access");
   await expect(page.locator(".usage-plan-card").last()).toContainText("Pro");
-  await expect(page.locator(".usage-pricing-note")).toContainText("Paid checkout is not active yet.");
+  await expect(page.locator(".usage-plan-card").last()).toContainText("Unlock Pro");
+  await expect(page.locator(".usage-billing-schedule")).toHaveCount(0);
+  await expect(page.locator(".usage-billing-locked-hint")).toContainText("select Pro");
   await expect(page.locator(".usage-plan-card").last()).not.toContainText("Extended Pro");
+  await page.getByRole("button", { name: "Unlock Pro" }).click();
+  await expect(page.locator(".usage-billing-schedule")).toBeVisible();
+  await expect(page.locator(".usage-billing-option")).toHaveCount(4);
+  await expect(page.locator(".usage-billing-schedule")).toContainText("₦6,000");
+  await expect(page.locator(".usage-billing-schedule")).toContainText("₦16,200");
+  await expect(page.locator(".usage-billing-schedule")).toContainText("₦30,600");
+  await expect(page.locator(".usage-billing-schedule")).toContainText("₦57,600");
+  await expect(page.locator(".usage-pricing-note")).toContainText("Checkout is being prepared.");
+  await page.locator('[data-action="select-billing-period"][data-interval="year"]').click();
+  await expect(page.locator(".usage-billing-option.is-selected")).toContainText("Annually");
+  await expect(page.locator(".notice")).toContainText("no payment has been taken");
+  await expect(page.getByRole("button", { name: "Secure checkout coming soon" })).toBeDisabled();
 });
 
 
@@ -1878,4 +1892,64 @@ test("Pro specialist studios are launched from Create and completion uses a toas
   expect(styles).toContain(".create-specialist-studios");
   expect(styles).toContain("@media(max-width:680px){.create-specialist-studios");
   expect(translations).toContain("proStudioCreateTranslations");
+});
+
+test("Pro pricing expands only after selecting Pro and My Plan shows entitlement dates", () => {
+  const plans = readFileSync("src/pages/usage.ts", "utf8");
+  const usage = readFileSync("src/lib/usage.ts", "utf8");
+  const application = readFileSync("src/main.ts", "utf8");
+  expect(plans).toContain('data-action="usage-select-plan" data-plan="pro"');
+  expect(plans).toContain('billingExpanded ? billingSchedule(icon,language,selectedBillingInterval)');
+  expect(plans).toContain('data-action="select-billing-period"');
+  expect(plans).toContain('data-interval="${option.key}"');
+  expect(plans).toContain('formatEntitlementDate(accountUsage.planEndsAt)');
+  expect(plans).not.toContain('t("₦6,000 / month · US$7 / month. Checkout is not active yet.")');
+  expect(usage).toContain('select("plan_key,status,starts_at,ends_at")');
+  expect(usage).toContain('planEndsAt: entitlement?.ends_at || null');
+  expect(application).toContain('billingOptionsExpanded = true');
+  expect(application).toContain('selectedBillingInterval = interval');
+  expect(application).toContain('Your Pro billing period is selected.');
+});
+
+test("Free-plan upgrade reminder is local, dismissible, two-day spaced and auto-hides", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const styles = readFileSync("src/styles.css", "utf8");
+  expect(application).toContain('lecturenex:pro-upgrade-nudge-v1:${userId}');
+  expect(application).toContain('48 * 60 * 60 * 1000');
+  expect(application).toContain('}, 15000)');
+  expect(application).toContain('data-action="dismiss-pro-nudge"');
+  expect(application).toContain('data-action="upgrade-pro-nudge"');
+  expect(application).toContain('page === "home" ? proUpgradeNudgeMarkup()');
+  expect(styles).toContain(".pro-upgrade-nudge{");
+  expect(styles).toContain("@keyframes pro-nudge-gradient");
+  expect(styles).toContain("@media(prefers-reduced-motion:reduce)");
+});
+
+test("Pro guided course-to-class workflow reuses the existing sequential course pipeline", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const planPage = readFileSync("src/pages/usage.ts", "utf8");
+  expect(application).toContain('data-action="start-pro-course-workflow"');
+  expect(application).toContain('createTaskPreset = "course_outline"');
+  expect(application).toContain('course_outline:{task:"lesson_plan"');
+  expect(application).toContain('lesson_plan:{task:"lecture_notes"');
+  expect(application).toContain('lecture_notes:{task:"exam_questions"');
+  expect(application).toContain('exam_questions:{task:"marking_guide"');
+  expect(planPage).toContain('Guided course-to-class workflow');
+});
+
+test("every release build versions the service worker cache to its exact commit", () => {
+  const buildConfig = readFileSync("vite.config.ts", "utf8");
+  const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
+  const serviceWorker = readFileSync("public/sw.js", "utf8");
+  const pwa = readFileSync("src/pwa.ts", "utf8");
+  expect(buildConfig).toContain("releaseCommitForWorker = commit");
+  expect(buildConfig).toContain("writeBundle(outputOptions)");
+  expect(buildConfig).toContain('lecturnex-shell-${releaseCommitForWorker}');
+  expect(workflow).toContain("Service worker cache is not versioned to this exact release commit.");
+  expect(serviceWorker).toContain('const CACHE_NAME = "lecturnex-shell-v21";');
+  expect(pwa).toContain('document.addEventListener("visibilitychange", checkForUpdate)');
+  expect(pwa).toContain('window.addEventListener("focus", checkForUpdate)');
+  expect(pwa).toContain('window.setInterval(checkForUpdate, 60 * 60 * 1000)');
+  expect(pwa).toContain('if (navigator.serviceWorker && import.meta.env.PROD)');
+  expect(pwa).toContain('if (!registration || !registration.waiting');
 });

@@ -20,7 +20,7 @@ const faqItems = [
   { question: "What counts as one AI credit?", answer: "One successful AI generation request uses one credit, whether it creates lecture notes, a lesson plan, an assessment, a marking guide, a course outline, a research summary or a presentation. Failed requests are not counted as successful generations." },
   { question: "Does my library allowance reset?", answer: "No. Saved-document count and saved-content storage are account capacity limits, not daily or monthly allowances. They remain until you delete saved documents or your plan changes. Storage measures saved text and structured content, not exported PDF or PowerPoint files." },
   { question: "Which languages can I use?", answer: "Every plan can use all six application-interface languages: English, Hausa, Arabic, Spanish, French and Chinese. Free AI generation is in English. Pro unlocks the other supported AI generation languages, including Yoruba and Igbo, across lesson plans, lecture notes, assessments and all other academic tasks." },
-  { question: "Can I upgrade to Pro now?", answer: "The plan limits and upgrade paths are being prepared, but paid checkout and paid-plan activation are not available yet. You will not be charged by viewing plans. We will publish the price, billing period, payment options, renewal and cancellation terms before accepting payment." },
+  { question: "Can I upgrade to Pro now?", answer: "You can review the proposed monthly, quarterly, half-yearly and annual Pro prices by selecting the Pro plan. Secure checkout and paid subscription activation are not available yet, so selecting a billing period does not charge you. Payment options, renewal, receipts, refunds and cancellation controls will be enabled only after provider verification." },
   { question: "What happens if an AI provider is unavailable?", answer: "LECTURENEX can try configured alternative AI providers. If the service still cannot complete a request, the app should show an actionable error. It must not mark an unfinished generation as successful or charge a credit for a failed request." },
   { question: "Does a larger plan guarantee more accurate academic work?", answer: "No. A higher plan increases available capacity and unlocks generation options; it does not guarantee factual accuracy. Lecturers should review sources, references, assessment questions and marking guidance before using or distributing academic material." },
 ];
@@ -61,8 +61,11 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer, la
         <li>${icon("check",15)}<span>${plan.planKey === "free" ? "English AI generation" : "All supported AI generation languages"}</span></li>
         <li class="${plan.assessmentMarkingStudioEnabled ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.assessmentMarkingStudioEnabled ? "check" : "lock",15)}<span><strong>${t("Assessment Marking Studio")}</strong><small>${t("Evaluate a student submission against your marking criteria, award criterion-level marks and prepare actionable feedback.")}</small></span></li>
         <li class="${plan.courseAlignmentCheckerEnabled ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.courseAlignmentCheckerEnabled ? "check" : "lock",15)}<span><strong>${t("Course Alignment Checker")}</strong><small>${t("Review alignment between course outcomes, teaching content and assessment coverage; identify gaps and improvement opportunities.")}</small></span></li>
+        <li class="${plan.planKey === "pro" ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.planKey === "pro" ? "check" : "lock",15)}<span><strong>${t("Guided course-to-class workflow")}</strong><small>${t("Move from course outline to lesson plans, lecture notes, assessments and marking guides in a connected, lecturer-reviewed sequence.")}</small></span></li>
+        <li class="${plan.planKey === "pro" ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.planKey === "pro" ? "check" : "lock",15)}<span><strong>${t("Multilingual academic generation")}</strong><small>${t("Create academic materials in supported generation languages beyond English.")}</small></span></li>
       </ul>
-      <div class="usage-plan-price-state"><strong>${plan.planKey === "free" ? "Free access" : t("Pro launch price proposal")}</strong><small>${plan.planKey === "free" ? "Free access is available now." : t("₦6,000 / month · US$7 / month. Checkout is not active yet.")}</small></div>
+      <div class="usage-plan-price-state"><strong>${plan.planKey === "free" ? t("Free access") : t("Pro academic automation")}</strong><small>${plan.planKey === "free" ? t("Start free. Upgrade when you need advanced academic workflows.") : t("Unlock the complete Pro workflow suite and expanded workspace limits.")}</small></div>
+      ${plan.planKey === "pro" ? `<button type="button" class="button button-primary full-width usage-plan-cta" data-action="usage-select-plan" data-plan="pro">${icon("sparkles",16)} ${isCurrent ? t("View Pro access options") : t("Unlock Pro")} ${icon("arrow-right",15)}</button>` : ""}
     </article>`;
 }
 
@@ -70,7 +73,42 @@ function pageHeader(title: string, description: string, icon: IconRenderer): str
   return `<header class="usage-subpage-header"><button type="button" class="icon-button usage-back-button" data-action="usage-back" aria-label="Back">${icon("arrow-left",19)}</button><div><h2>${title}</h2><p>${description}</p></div></header>`;
 }
 
-export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, selectedPlanPage = 0, section: UsageSection = "overview", faqIndex = 0, faqPage = 0, language: UiLanguage = "en"): string {
+function formatEntitlementDate(value: string | null): string {
+  if (!value) return "Not set";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Not available" : new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long", year: "numeric" }).format(date);
+}
+
+function formatEntitlementDuration(start: string | null, end: string | null): string {
+  if (!start || !end) return "Not recorded";
+  const startAt = Date.parse(start);
+  const endAt = Date.parse(end);
+  if (!Number.isFinite(startAt) || !Number.isFinite(endAt) || endAt <= startAt) return "Not available";
+  const days = Math.ceil((endAt - startAt) / 86_400_000);
+  return `${days} ${days === 1 ? "day" : "days"}`;
+}
+
+function billingSchedule(icon: IconRenderer, language: UiLanguage, selected: string | null): string {
+  const t = (value: string) => translateUiText(value, language);
+  const options = [
+    { key: "month", title: "Monthly", ngn: "₦6,000", usd: "US$7", cadence: "Billed every month", saving: "Standard price" },
+    { key: "quarter", title: "Quarterly", ngn: "₦16,200", usd: "US$18.90", cadence: "Billed every 3 months", saving: "Save 10%" },
+    { key: "half_year", title: "Half-yearly", ngn: "₦30,600", usd: "US$35.70", cadence: "Billed every 6 months", saving: "Save 15%" },
+    { key: "year", title: "Annually", ngn: "₦57,600", usd: "US$67.20", cadence: "Billed every 12 months", saving: "Save 20%" },
+  ];
+  return `<section class="usage-billing-schedule" aria-labelledby="usage-billing-title">
+    <div class="usage-billing-heading"><span class="eyebrow">${t("PRO BILLING OPTIONS")}</span><h3 id="usage-billing-title">${t("Choose your Pro billing period")}</h3><p>${t("Choose the commitment that suits you. Longer periods include a planned discount.")}</p></div>
+    <div class="usage-billing-grid">${options.map((option) => `<article class="usage-billing-option ${option.key === "year" ? "usage-billing-option-annual" : ""} ${selected === option.key ? "is-selected" : ""}">
+      <div class="usage-billing-option-top"><span>${t(option.title)}</span>${selected === option.key ? `<strong class="usage-billing-selected">${t("Selected")}</strong>` : ""}</div>
+      <strong class="usage-billing-price">${option.ngn}</strong><small>${option.usd} · ${t(option.cadence)}</small><em>${t(option.saving)}</em>
+      <button type="button" class="button ${selected === option.key ? "button-primary" : "button-secondary"} usage-billing-select" data-action="select-billing-period" data-interval="${option.key}">${selected === option.key ? t("Selected") : t("Choose") + " " + t(option.title)}</button>
+    </article>`).join("")}</div>
+    <div class="usage-pricing-note"><span>${icon("info",17)}</span><p><strong>${t("Checkout is being prepared.")}</strong> ${t("You will not be charged by selecting a period. Secure payment, subscription activation and renewal controls will be enabled only after provider verification.")}</p></div>
+    <button type="button" class="button button-primary full-width usage-checkout-placeholder" disabled>${icon("lock",15)} ${t("Secure checkout coming soon")}</button>
+  </section>`;
+}
+
+export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, selectedPlanPage = 0, section: UsageSection = "overview", faqIndex = 0, faqPage = 0, language: UiLanguage = "en", billingExpanded = false, selectedBillingInterval: string | null = null): string {
   const t = (value: string) => translateUiText(value, language);
   const plans = accountUsage.plans.filter((plan) => plan.planKey === "free" || plan.planKey === "pro").sort((a,b) => a.dailyCredits - b.dailyCredits);
   const currentPlanKey = accountUsage.planKey;
@@ -107,21 +145,18 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
       <div class="usage-metric-grid">${metrics.map(([label,value,help]) => `<article class="usage-metric-card"><span>${label}</span><strong>${value}</strong><small>${help}</small></article>`).join("")}</div>
       <p class="usage-disclaimer">Document count and saved-content storage do not reset daily or monthly. The server checks these limits before accepting a generation.</p>`;
   } else if (section === "my-plan") {
-    content = pageHeader("My current plan","The plan currently assigned to your account.",icon) + (currentPlan ? planCard(currentPlan,accountUsage.planKey,icon,language) : '<p class="usage-empty-state">Your plan details have not synced yet.</p>') + `
+    const accessCard = accountUsage.planKey === "pro" ? `<section class="usage-entitlement-card" aria-label="Pro access status">
+      <div class="usage-entitlement-glow"></div><span class="eyebrow">${t("PRO ACCESS CONFIRMED")}</span><h3>${t("Congratulations — Pro is unlocked.")}</h3>
+      <p>${t("Your specialist academic studios and expanded workspace limits are active on this account.")}</p>
+      <div class="usage-entitlement-dates"><div><small>${t("Access started")}</small><strong>${formatEntitlementDate(accountUsage.planStartsAt)}</strong></div><div><small>${t("Access duration")}</small><strong>${formatEntitlementDuration(accountUsage.planStartsAt,accountUsage.planEndsAt)}</strong></div><div><small>${t("Access expires")}</small><strong>${formatEntitlementDate(accountUsage.planEndsAt)}</strong></div></div>
+      <p class="usage-entitlement-note">${accountUsage.planEndsAt ? t("Your current access remains active until the expiry date shown above.") : t("No expiry date is currently recorded for this access.")}</p>
+    </section>` : "";
+    content = pageHeader("My current plan","The plan currently assigned to your account.",icon) + accessCard + (currentPlan ? planCard(currentPlan,accountUsage.planKey,icon,language) : '<p class="usage-empty-state">Your plan details have not synced yet.</p>') + `
       <div class="usage-subpage-actions"><button type="button" class="button button-primary" data-action="usage-open-section" data-section="plans">Compare all plans ${icon("arrow",15)}</button></div>`;
   } else if (section === "plans") {
-    content = pageHeader("Compare plans","Compare Free and Pro together. Scroll this page to review every feature and limit.",icon) + `
+    content = pageHeader("Compare plans","Compare Free and Pro together. Select Pro to reveal the available billing periods.",icon) + `
       <div class="usage-plan-grid usage-plan-grid-all">${plans.map((plan) => planCard(plan,accountUsage.planKey,icon,language)).join("")}</div>
-      <section class="usage-billing-schedule" aria-labelledby="usage-billing-title">
-        <div class="usage-billing-heading"><span class="eyebrow">${t("PRO BILLING OPTIONS")}</span><h3 id="usage-billing-title">${t("Choose a billing period")}</h3><p>${t("Proposed regional pricing. Longer commitments include a planned discount; no payment is taken until secure checkout is enabled.")}</p></div>
-        <div class="usage-billing-grid">
-          <article class="usage-billing-option"><span>${t("Monthly")}</span><strong>₦6,000</strong><small>US$7 · ${t("billed every month")}</small><em>${t("Standard price")}</em></article>
-          <article class="usage-billing-option"><span>${t("Quarterly")}</span><strong>₦16,200</strong><small>US$18.90 · ${t("every 3 months")}</small><em>${t("Save 10%")}</em></article>
-          <article class="usage-billing-option"><span>${t("Half-yearly")}</span><strong>₦30,600</strong><small>US$35.70 · ${t("every 6 months")}</small><em>${t("Save 15%")}</em></article>
-          <article class="usage-billing-option usage-billing-option-annual"><span>${t("Annually")}</span><strong>₦57,600</strong><small>US$67.20 · ${t("every 12 months")}</small><em>${t("Save 20%")}</em></article>
-        </div>
-      </section>
-      <div class="usage-pricing-note"><span>${icon("info",17)}</span><p><strong>${t("Paid checkout is not active yet.")}</strong> ${t("These are proposed prices for planning and display. Payment provider setup, currency handling, renewals, receipts, refunds and cancellation controls must be verified before accepting payment.")}</p></div>`;
+      ${billingExpanded ? billingSchedule(icon,language,selectedBillingInterval) : `<div class="usage-billing-locked-hint"><span>${icon("lock",17)}</span><p>${t("Monthly, quarterly, half-yearly and annual options are shown after you select Pro.")}</p></div>`}`;
   } else if (section === "faq-list") {
     content = pageHeader("Frequently asked questions","Choose a question to read a focused answer.",icon) + `
       <div class="usage-faq-list">${visibleFaqs.map((faq,index) => `<button type="button" class="usage-faq-link" data-action="usage-open-faq" data-index="${faqStart+index}"><span>${faq.question}</span>${icon("chevron",18)}</button>`).join("")}</div>
