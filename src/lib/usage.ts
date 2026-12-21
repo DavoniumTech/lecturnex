@@ -12,6 +12,8 @@ export interface PlanSummary {
   maxLibraryDocuments: number;
   maxLibraryBytes: number;
   maxActiveWorkflows: number;
+  assessmentMarkingStudioEnabled: boolean;
+  courseAlignmentCheckerEnabled: boolean;
 }
 
 export interface AccountUsage {
@@ -53,8 +55,8 @@ export const DEFAULT_ACCOUNT_USAGE: AccountUsage = {
   maxActiveWorkflows: 3,
   available: false,
   plans: [
-    { planKey: "free", displayName: "Free", dailyCredits: 5, maxExamQuestions: 5, maxPresentationSlides: 5, maxCourses: 5, maxLibraryDocuments: 150, maxLibraryBytes: 10 * 1024 * 1024, maxActiveWorkflows: 3 },
-    { planKey: "pro", displayName: "Pro", dailyCredits: 20, maxExamQuestions: 50, maxPresentationSlides: 15, maxCourses: 25, maxLibraryDocuments: 1000, maxLibraryBytes: 50 * 1024 * 1024, maxActiveWorkflows: 25 },
+    { planKey: "free", displayName: "Free", dailyCredits: 5, maxExamQuestions: 5, maxPresentationSlides: 5, maxCourses: 5, maxLibraryDocuments: 150, maxLibraryBytes: 10 * 1024 * 1024, maxActiveWorkflows: 3, assessmentMarkingStudioEnabled: false, courseAlignmentCheckerEnabled: false },
+    { planKey: "pro", displayName: "Pro", dailyCredits: 20, maxExamQuestions: 50, maxPresentationSlides: 15, maxCourses: 25, maxLibraryDocuments: 1000, maxLibraryBytes: 50 * 1024 * 1024, maxActiveWorkflows: 25, assessmentMarkingStudioEnabled: true, courseAlignmentCheckerEnabled: true },
   ],
 };
 
@@ -73,7 +75,7 @@ export async function loadAccountUsage(userId: string): Promise<AccountUsage> {
       .order("created_at", { ascending: true })
       .limit(1000),
     supabase.from("lecturnex_plan_catalog")
-      .select("plan_key,display_name,daily_ai_credits,max_exam_questions,max_presentation_slides,max_courses,max_library_documents,max_library_bytes,max_active_workflows")
+      .select("plan_key,display_name,daily_ai_credits,max_exam_questions,max_presentation_slides,max_courses,max_library_documents,max_library_bytes,max_active_workflows,assessment_marking_studio_enabled,course_alignment_checker_enabled")
       .eq("enabled", true)
       .order("daily_ai_credits"),
     supabase.rpc("get_lecturnex_workspace_usage"),
@@ -101,6 +103,8 @@ export async function loadAccountUsage(userId: string): Promise<AccountUsage> {
     maxLibraryDocuments: Math.max(1, Math.min(10000, Number(plan.max_library_documents) || 150)),
     maxLibraryBytes: Math.max(1024 * 1024, Math.min(2 * 1024 * 1024 * 1024, Number(plan.max_library_bytes) || 10 * 1024 * 1024)),
     maxActiveWorkflows: Math.max(1, Math.min(1000, Number(plan.max_active_workflows) || 3)),
+    assessmentMarkingStudioEnabled: plan.assessment_marking_studio_enabled === true,
+    courseAlignmentCheckerEnabled: plan.course_alignment_checker_enabled === true,
   }));
   const plan = plans.find((item) => item.planKey === safePlanKey) || plans[0];
   if (!plan) throw new Error("No enabled LECTURENEX plans are available.");
