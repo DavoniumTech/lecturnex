@@ -4458,10 +4458,10 @@ body > .notice.notice-floating {
 }
 
 
-/* UX refinement: keep the quick guide clear of mobile navigation and visible above overlays. */
-.context-help-card{z-index:6000!important;right:16px!important;bottom:calc(116px + env(safe-area-inset-bottom))!important;left:auto!important;top:auto!important;width:min(390px,calc(100vw - 32px));grid-template-columns:30px minmax(0,1fr) auto;gap:10px;padding:14px 15px;background:linear-gradient(135deg,#173b59 0%,#1d5367 100%);border:1px solid rgba(190,230,255,.55);color:#fff;box-shadow:0 18px 48px rgba(3,20,34,.38)}
-.context-help-card .context-help-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.16);color:#fff}
-.context-help-copy{min-width:0}.context-tour-count{color:#bcecff;font-size:.62rem;letter-spacing:.1em}.context-help-copy strong{color:#fff;font-size:.9rem;line-height:1.3}.context-help-copy p{margin:4px 0 0;color:#f2f8fc;font-size:.78rem;font-weight:500;line-height:1.42}.context-help-dismiss{align-self:center;min-height:36px;padding:7px 10px;border:1px solid rgba(255,255,255,.5);border-radius:10px;background:#fff;color:#123b55;font-size:.76rem;font-weight:850;white-space:nowrap;cursor:pointer}.context-help-dismiss:hover,.context-help-dismiss:focus-visible{background:#dff5ff;outline:2px solid #fff;outline-offset:2px}.context-help-card.tour-step-bottom-right{right:16px!important;bottom:calc(116px + env(safe-area-inset-bottom))!important;left:auto!important;top:auto!important}.context-help-card.tour-step-center{top:50%!important;right:auto!important;bottom:auto!important;left:50%!important;transform:translate(-50%,-50%)}
+/* Preserve the same warm, welcome-card-matched styling at the mobile-safe position. */
+.context-help-card{z-index:6000!important;right:16px!important;bottom:calc(116px + env(safe-area-inset-bottom))!important;left:auto!important;top:auto!important;width:min(390px,calc(100vw - 32px));grid-template-columns:40px minmax(0,1fr) auto;gap:10px;padding:14px 15px}
+.context-help-card.tour-step-bottom-right{right:16px!important;bottom:calc(116px + env(safe-area-inset-bottom))!important;left:auto!important;top:auto!important}
+.context-help-card.tour-step-center{top:50%!important;right:auto!important;bottom:auto!important;left:50%!important;transform:translate(-50%,-50%)}
 .create-pro-tools-entry-free{display:flex;align-items:center;gap:9px;margin:0 0 16px;padding:9px 12px;border:1px solid color-mix(in srgb,var(--accent) 22%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--accent) 4%,var(--surface));box-shadow:none}.create-pro-tools-entry-free .create-pro-tools-entry-icon{width:30px;height:30px;border-radius:9px;flex:0 0 30px}.create-pro-tools-entry-free>span:nth-child(2){display:flex;align-items:baseline;gap:7px;flex:1;min-width:0}.create-pro-tools-entry-free strong{font-size:.76rem;white-space:nowrap}.create-pro-tools-entry-free small{font-size:.72rem;line-height:1.3}.create-pro-tools-entry-free .button{min-height:32px;padding:5px 10px;font-size:.72rem;box-shadow:none}
 @media(max-width:760px){.context-help-card{right:12px!important;bottom:calc(112px + env(safe-area-inset-bottom))!important;width:calc(100vw - 24px);grid-template-columns:28px minmax(0,1fr) auto;padding:12px;gap:8px}.context-help-card.tour-step-bottom-right{right:12px!important;bottom:calc(112px + env(safe-area-inset-bottom))!important;left:auto!important}.context-help-card .context-help-dismiss{min-height:34px;padding:6px 9px}.create-pro-tools-entry-free{display:flex;align-items:center;gap:8px;padding:8px 10px}.create-pro-tools-entry-free>span:nth-child(2){display:grid;gap:2px}.create-pro-tools-entry-free .button{width:auto;grid-column:auto;min-height:32px}}
 @media(max-width:390px){.context-help-card{grid-template-columns:26px minmax(0,1fr) auto;padding:10px}.context-help-copy strong{font-size:.84rem}.context-help-copy p{font-size:.73rem}.context-help-dismiss{font-size:.7rem;padding:5px 7px}}
@@ -4633,25 +4633,7 @@ body > .notice.notice-floating {
 .export-format-icon.xlsx{background:color-mix(in srgb,#18875a 12%,var(--surface));color:#18875a}
 .export-format-icon.csv{background:color-mix(in srgb,#168b88 12%,var(--surface));color:#168b88}
 
-/* Restored original first-visit contextual tip toast. */
-.context-help-card {
-  position:fixed;z-index:114;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));
-  width:min(470px,calc(100vw - 36px));display:grid;
-  grid-template-columns:34px minmax(0,1fr) auto 34px;align-items:center;
-  gap:10px;margin:0;padding:14px;border:1px solid rgba(11,91,119,.22);
-  border-radius:17px;background:linear-gradient(135deg,#e5f6ff 0%,#e9e9ff 100%);
-  color:#18324b;box-shadow:0 18px 48px rgba(35,54,110,.2);
-  animation:welcomeCardEnter .25s ease-out;
-}
-.context-help-copy strong{color:#18324b}
-.context-help-copy p{color:#405b73}
-.context-help-icon{background:#c8e9fa;color:#145b86}
-.context-help-more{color:#4d45a5;font-weight:800}
-.context-help-dismiss{color:#43566c}
-@media(max-width:760px){
-  .context-help-card{right:12px;bottom:calc(82px + env(safe-area-inset-bottom));width:calc(100vw - 24px);grid-template-columns:32px minmax(0,1fr) 32px;gap:9px;padding:12px}
-}
-@media(prefers-reduced-motion:reduce){.context-help-card{animation:none}}
+/* The original warm, welcome-card-matched three-step tour styles above are authoritative. */
 
 /* Academic Automation mirrors the plan-card surface and its clear, theme-aware bullet accents. */
 .academic-automation-entry{
