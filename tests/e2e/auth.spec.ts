@@ -1413,7 +1413,7 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await expect(page.locator(".usage-plan-card").last()).toContainText("Pro");
   await expect(page.locator(".usage-plan-card").last()).toContainText("Unlock Pro");
   await expect(page.locator(".usage-billing-schedule")).toHaveCount(0);
-  await expect(page.locator(".usage-billing-locked-hint")).toContainText("select Pro");
+  await expect(page.locator(".usage-billing-locked-hint")).toContainText("Select Pro");
   await expect(page.locator(".usage-plan-card").last()).not.toContainText("Extended Pro");
   await page.getByRole("button", { name: "Unlock Pro" }).click();
   await expect(page.locator(".usage-billing-schedule")).toBeVisible();
@@ -1943,9 +1943,9 @@ test("Pro pricing expands only after selecting Pro and My Plan shows entitlement
   expect(application).toContain('billingOptionsExpanded = true');
   expect(application).toContain('selectedBillingInterval = interval');
   expect(application).toContain('selectedBillingCurrency = currency');
-  expect(application).toContain('data-billing-currency-price');
+  expect(plans).toContain('data-billing-currency-price');
+  expect(plans).toContain('data-action="select-billing-currency"');
   expect(application).toContain('price.textContent = currency === "NGN"');
-  expect(application).toContain('data-action="select-billing-currency"');
   expect(application).toContain('Your Pro billing period is selected.');
 });
 
