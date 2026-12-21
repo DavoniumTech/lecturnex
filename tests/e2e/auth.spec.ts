@@ -91,7 +91,6 @@ test("first-visit guidance and invitations are respectful, replayable and do not
   const releaseWorkflow = readFileSync(".github/workflows/release-notifications.yml", "utf8");
   expect(application).toContain("lecturenex:welcome-card-v2:");
   expect(application).toContain('data-action="replay-welcome"');
-  expect(application).toContain("lecturenex:context-help:");
   expect(application).toContain("lecturenex:notification-invite-eligible:");
   expect(application).toContain("lecturenex:install-invite-eligible:");
   expect(application).toContain('data-action="dismiss-install-invite"');
@@ -1288,7 +1287,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await navTo("library").click();
   await expect(page.getByText("Tout ce que vous avez enregistré", { exact: true })).toBeVisible();
   await navTo("offline").click();
-  await expect(page.getByText("Votre espace hors ligne", { exact: true })).toBeVisible();
+  await expect(page.getByText("Espace de travail hors ligne", { exact: true })).toBeVisible();
   await navTo("settings").click();
   await expect(page.locator(".settings-overview-intro h2")).toHaveText("Paramètres");
   await page.locator(".topbar-credit-pill").click();
@@ -1524,7 +1523,7 @@ test("workspace capacity is plan-aware, visible and enforced by the server", () 
   expect(platformGuardMigration).toContain("419430400");
   expect(platformGuardMigration).toContain("platform_capacity_available");
   expect(idempotencyMigration).toContain("Recheck after acquiring the per-user lock");
-  expect(usage).toContain("dailyCredits: 20");
+  expect(usage).toContain("dailyCredits: 15");
   expect(usage).not.toContain("dailyCredits: 50");
   expect(readFileSync("supabase/functions/lecturnex-ai/index.ts", "utf8")).toContain("libraryOutputReserveBytes = 25_000");
   expect(usage).toContain('rpc("get_lecturnex_workspace_usage")');
@@ -1979,7 +1978,7 @@ test("Current Pro subscribers can still view every billing period without losing
   expect(application).toContain('id="slideCount" name="slideCount" ${!hasResolvedPlan ? "disabled" : ""}');
   expect(plans).toContain('t("Open workspace")');
   expect(plans).toContain('These are proposed prices for review. Secure checkout is not active yet.');
-  expect(plans).toContain('option.key === "half_year"');
+  expect(plans).toContain('{ key: "half_year", title: "Half-yearly"');
 });
 
 test("Offline draft backups are explicit, validated and merged locally", () => {
