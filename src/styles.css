@@ -4379,7 +4379,7 @@ body > .notice.notice-floating {
 @media(max-width:680px){
   .pro-upgrade-nudge-overlay{padding:16px}
   .create-specialist-card{padding:10px}
-  .create-specialist-copy strong{white-space:normal;line-height:1.25}
+  .create-specialist-copy strong{white-space:nowrap;line-height:1.25}
   .create-specialist-copy em{font-size:.66rem}
   .usage-page .usage-billing-option{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
   .usage-page .usage-billing-option-top{grid-column:1/3}
