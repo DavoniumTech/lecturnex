@@ -4300,7 +4300,7 @@ app.addEventListener("submit", async (event) => {
         "",
         "STUDENT SUBMISSION (IDENTIFIERS REMOVED BY LECTURER):",
         String(data.get("studioStudentSubmission") || "").trim(),
-      ].join("\\n"));
+      ].join("\n"));
     } else if (selectedToolKey === "course_alignment_checker") {
       data.set("extraContext", [
         "COURSE SPECIFICATION:",
@@ -4314,7 +4314,7 @@ app.addEventListener("submit", async (event) => {
         "",
         "ASSESSMENT METHODS AND WEIGHTING:",
         String(data.get("studioCourseAssessment") || "").trim(),
-      ].join("\\n"));
+      ].join("\n"));
     }
     const selectedGenerationLanguage = String(data.get("preferredLanguage") || "en");
     if (!hasPaidLanguageAccess() && selectedGenerationLanguage !== "en") {
