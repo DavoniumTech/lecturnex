@@ -143,7 +143,7 @@ test.beforeEach(async ({ page }) => {
 
     if (resource === "lecturnex_plan_catalog" && request.method() === "GET") {
       const plans = [
-        { plan_key: "free", display_name: "Free", daily_ai_credits: 5, max_exam_questions: 5, max_presentation_slides: 5, max_courses: 5, enabled: true },
+        { plan_key: "free", display_name: "Free", daily_ai_credits: 3, max_exam_questions: 5, max_presentation_slides: 5, max_courses: 5, enabled: true },
         { plan_key: "pro", display_name: "Pro", daily_ai_credits: 15, max_exam_questions: 100, max_presentation_slides: 30, max_courses: 25, enabled: true },
         { plan_key: "extended_pro", display_name: "Extended Pro", daily_ai_credits: 100, max_exam_questions: 100, max_presentation_slides: 30, max_courses: 100, enabled: true },
       ];
