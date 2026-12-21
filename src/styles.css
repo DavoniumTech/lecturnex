@@ -4597,7 +4597,8 @@ body > .notice.notice-floating {
 .create-specialist-tool-button>svg:first-child{color:var(--accent);flex:0 0 auto}
 .create-specialist-tool-button>svg:last-child{color:var(--muted);flex:0 0 auto}
 .create-specialist-tool-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.courses-page .page-intro-row>div>p:not(.field-help),.course-desk-hero>div>p,.course-desk-footnote{display:none!important}
+.courses-page .page-intro-row>div>p:not(.field-help),.course-desk-footnote{display:none!important}
+.course-desk-hero>div>p{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.45;max-width:64ch}
 .courses-page .page-intro-row{margin-bottom:16px}
 .course-suggestions .section-heading>div>p{display:none}
 .notice{width:min(480px,calc(100vw - 28px))!important;min-height:56px!important;max-height:32vh!important;padding:13px 15px!important;gap:10px!important;border-radius:14px!important;font-size:13px!important;animation:lecturnex-toast-center-in .24s cubic-bezier(.2,.8,.2,1) both!important}
