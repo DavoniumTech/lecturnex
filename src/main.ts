@@ -1060,7 +1060,7 @@ function createView() {
           </section>` : `
           <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
           <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>`}
-          <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} ${toolPreset === "assessment_marking_studio" ? translateUiText("For student privacy, assessment submissions are not stored in local offline drafts. Completed marking reports are saved to your private library.", uiLanguage) : "Task settings are backed up on this device before generation; completed work is saved to your private library."}</span><div class="generate-actions">${toolPreset === "assessment_marking_studio" ? "" : `<button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save task offline</button>`}<button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
+          <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} ${toolPreset === "assessment_marking_studio" ? translateUiText("For student privacy, assessment submissions are not stored in local offline drafts. Completed marking reports are saved to your private library.", uiLanguage) : toolPreset === "course_alignment_checker" ? translateUiText("Course materials are not stored in local offline drafts. Completed alignment audits are saved to your private library.", uiLanguage) : "Task settings are backed up on this device before generation; completed work is saved to your private library."}</span><div class="generate-actions">${toolPreset ? "" : `<button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save task offline</button>`}<button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
           <div class="usage-note">Your ${accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to ${accountUsage.dailyLimit} AI generations in a rolling 24-hour window. A short cooldown also applies between requests.</div>\n          <p class="field-help background-generation-hint">Once the server accepts your task, it continues in the background even if you leave the page or close the app. LECTURENEX will notify you when the document is ready. Tasks are subject to the server execution limit; your local recovery copy remains available if one cannot finish.</p>
         </form>
       </div>
@@ -4335,7 +4335,7 @@ app.addEventListener("submit", async (event) => {
     setFormPending(form, true, "Starting secure background generation…");
     let recoveryDraft: OfflineDraft | null = null;
     try {
-      if (String(data.get("toolKey") || "") !== "assessment_marking_studio") {
+      if (!["assessment_marking_studio", "course_alignment_checker"].includes(String(data.get("toolKey") || ""))) {
         recoveryDraft = await saveTaskRecoveryDraft(form);
         offlineDrafts = getOfflineDrafts();
       }
