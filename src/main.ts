@@ -1032,8 +1032,31 @@ function createView() {
           <div class="conditional-fields" id="lesson-fields" ${chosen === "lesson_plan" ? "" : "hidden"}><label class="field-label" for="durationMinutes">Lesson duration</label><select class="form-control" id="durationMinutes" name="durationMinutes"><option value="45">45 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option><option value="120">2 hours</option></select></div>
           <div class="conditional-fields" id="research-fields" ${chosen === "research_summary" ? "" : "hidden"}><label class="field-label" for="sourceText">Research text to analyse</label><textarea class="form-control textarea" id="sourceText" name="sourceText" rows="6" placeholder="Paste an abstract, article excerpt or research notes here. Use material you are permitted to share."></textarea><span class="field-help">At least 100 characters. LECTURENEX analyses what you provide; it does not invent citations.</span></div>
           <div class="conditional-fields" id="presentation-fields" ${chosen === "presentation_deck" ? "" : "hidden"}><div class="field-row"><div class="field-grow"><label class="field-label" for="slideCount">Number of slides</label><select class="form-control" id="slideCount" name="slideCount">${slideCountOptions.map((count) => `<option value="${count}" ${count > maxSlideCount ? "disabled" : ""} ${count === defaultSlideCount ? "selected" : ""}>${count > maxSlideCount ? "🔒 " : ""}${translateUiText(`${count} slides`, uiLanguage)}${count > maxSlideCount ? ` · Pro` : ""}</option>`).join("")}</select><span class="field-help">${translateUiText(`Your current plan allows up to ${maxSlideCount} slides. 🔒 marks options on a higher plan.`, uiLanguage)}</span></div><div class="field-grow"><label class="field-label" for="presentationStyle">Presentation style</label><select class="form-control" id="presentationStyle" name="presentationStyle"><option value="classic">University professional</option><option value="minimal">Minimal and clean</option><option value="vibrant">Visual and engaging</option></select></div></div><p class="field-help">Each slide includes lecturer-facing presenter notes in the editable PowerPoint. Your institution and lecturer details are added from your academic profile.</p></div>
-          <label class="field-label" for="extraContext">${toolPreset === "assessment_marking_studio" ? translateUiText("Assessment brief, marking rubric and student submission", uiLanguage) : toolPreset === "course_alignment_checker" ? translateUiText("Course specification, learning outcomes and assessment details", uiLanguage) : "Anything else to consider"} <span class="optional">${toolPreset ? translateUiText("Required for a useful review", uiLanguage) : "Optional"}</span></label>
-          <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="${toolPreset ? 7 : 3}" maxlength="${toolPreset === "assessment_marking_studio" ? 20000 : toolPreset === "course_alignment_checker" ? 12000 : 2500}" placeholder="${toolPreset === "assessment_marking_studio" ? translateUiText("Paste the assessment question, marking rubric, and the student's answer or submission. Remove personal student identifiers before submitting.", uiLanguage) : toolPreset === "course_alignment_checker" ? translateUiText("Paste the official course specification, learning outcomes, weekly topics, teaching activities and assessment methods you want checked for alignment.", uiLanguage) : "Add teaching preferences, examples, course expectations or other helpful context..."}" ${toolPreset ? "required" : ""}></textarea>
+          ${toolPreset === "assessment_marking_studio" ? `
+          <section class="studio-input-stack" aria-labelledby="studio-assessment-inputs">
+            <div class="studio-input-heading"><span class="eyebrow">${translateUiText("ASSESSMENT REVIEW INPUTS", uiLanguage)}</span><h3 id="studio-assessment-inputs">${translateUiText("Prepare a marking review", uiLanguage)}</h3><p>${translateUiText("Provide the official question, the lecturer-approved rubric and the student's work. The report will keep the three sources distinct.", uiLanguage)}</p></div>
+            <label class="field-label" for="studioAssessmentBrief">${translateUiText("Assessment brief or question", uiLanguage)} <span class="optional">${translateUiText("Required", uiLanguage)}</span></label>
+            <textarea id="studioAssessmentBrief" name="studioAssessmentBrief" class="form-control textarea" rows="3" maxlength="5000" required placeholder="${translateUiText("Paste the exact assessment question, instructions and any stated mark allocation.", uiLanguage)}"></textarea>
+            <label class="field-label" for="studioMarkingRubric">${translateUiText("Lecturer-approved marking rubric", uiLanguage)} <span class="optional">${translateUiText("Required", uiLanguage)}</span></label>
+            <textarea id="studioMarkingRubric" name="studioMarkingRubric" class="form-control textarea" rows="4" maxlength="5000" required placeholder="${translateUiText("List each criterion, its maximum marks and the standard expected for each level.", uiLanguage)}"></textarea>
+            <label class="field-label" for="studioStudentSubmission">${translateUiText("Student submission", uiLanguage)} <span class="optional">${translateUiText("Required · remove identifying details", uiLanguage)}</span></label>
+            <textarea id="studioStudentSubmission" name="studioStudentSubmission" class="form-control textarea" rows="7" maxlength="10000" required placeholder="${translateUiText("Paste the student's answer or submission. Remove names, student numbers and contact details first.", uiLanguage)}"></textarea>
+            <input type="hidden" name="extraContext" value=""/>
+          </section>` : toolPreset === "course_alignment_checker" ? `
+          <section class="studio-input-stack" aria-labelledby="studio-course-inputs">
+            <div class="studio-input-heading"><span class="eyebrow">${translateUiText("COURSE ALIGNMENT INPUTS", uiLanguage)}</span><h3 id="studio-course-inputs">${translateUiText("Build a course alignment audit", uiLanguage)}</h3><p>${translateUiText("Use the approved course information so the audit can trace every finding back to evidence.", uiLanguage)}</p></div>
+            <label class="field-label" for="studioCourseSpecification">${translateUiText("Course specification or description", uiLanguage)} <span class="optional">${translateUiText("Required", uiLanguage)}</span></label>
+            <textarea id="studioCourseSpecification" name="studioCourseSpecification" class="form-control textarea" rows="3" maxlength="3000" required placeholder="${translateUiText("Paste the approved course description, aims, level and credit or contact-hour details.", uiLanguage)}"></textarea>
+            <label class="field-label" for="studioCourseOutcomes">${translateUiText("Course learning outcomes", uiLanguage)} <span class="optional">${translateUiText("Required", uiLanguage)}</span></label>
+            <textarea id="studioCourseOutcomes" name="studioCourseOutcomes" class="form-control textarea" rows="4" maxlength="3000" required placeholder="${translateUiText("List the approved learning outcomes, preferably one outcome per line.", uiLanguage)}"></textarea>
+            <label class="field-label" for="studioCourseTeaching">${translateUiText("Weekly topics and teaching activities", uiLanguage)} <span class="optional">${translateUiText("Required", uiLanguage)}</span></label>
+            <textarea id="studioCourseTeaching" name="studioCourseTeaching" class="form-control textarea" rows="4" maxlength="3000" required placeholder="${translateUiText("Add weekly topics, learning activities, practicals, seminars or other teaching coverage.", uiLanguage)}"></textarea>
+            <label class="field-label" for="studioCourseAssessment">${translateUiText("Assessment methods and weighting", uiLanguage)} <span class="optional">${translateUiText("Required", uiLanguage)}</span></label>
+            <textarea id="studioCourseAssessment" name="studioCourseAssessment" class="form-control textarea" rows="4" maxlength="3000" required placeholder="${translateUiText("List assignments, tests, projects, examinations and their mark or percentage weighting.", uiLanguage)}"></textarea>
+            <input type="hidden" name="extraContext" value=""/>
+          </section>` : `
+          <label class="field-label" for="extraContext">Anything else to consider <span class="optional">Optional</span></label>
+          <textarea id="extraContext" name="extraContext" class="form-control textarea" rows="3" maxlength="2500" placeholder="Add teaching preferences, examples, course expectations or other helpful context..."></textarea>`}
           <div class="generate-footer"><span class="privacy-inline">${icon("lock", 15)} ${toolPreset === "assessment_marking_studio" ? translateUiText("For student privacy, assessment submissions are not stored in local offline drafts. Completed marking reports are saved to your private library.", uiLanguage) : "Task settings are backed up on this device before generation; completed work is saved to your private library."}</span><div class="generate-actions">${toolPreset === "assessment_marking_studio" ? "" : `<button class="button button-secondary" type="button" data-action="save-offline-task">${icon("save",16)} Save task offline</button>`}<button class="button button-primary generate-button" type="submit" ${busy || offlineAccess || !navigator.onLine ? "disabled" : ""}>${busy ? '<span class="spinner"></span> Preparing…' : icon("sparkles", 17) + " Generate academic work"}</button></div></div>
           <div class="usage-note">Your ${accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to ${accountUsage.dailyLimit} AI generations in a rolling 24-hour window. A short cooldown also applies between requests.</div>\n          <p class="field-help background-generation-hint">Once the server accepts your task, it continues in the background even if you leave the page or close the app. LECTURENEX will notify you when the document is ready. Tasks are subject to the server execution limit; your local recovery copy remains available if one cannot finish.</p>
         </form>
@@ -4266,6 +4289,33 @@ app.addEventListener("submit", async (event) => {
   if (form.id === "generate-form") {
     if (!form.reportValidity()) return;
     const data = new FormData(form);
+    const selectedToolKey = String(data.get("toolKey") || "");
+    if (selectedToolKey === "assessment_marking_studio") {
+      data.set("extraContext", [
+        "ASSESSMENT BRIEF / QUESTION:",
+        String(data.get("studioAssessmentBrief") || "").trim(),
+        "",
+        "LECTURER-APPROVED MARKING RUBRIC:",
+        String(data.get("studioMarkingRubric") || "").trim(),
+        "",
+        "STUDENT SUBMISSION (IDENTIFIERS REMOVED BY LECTURER):",
+        String(data.get("studioStudentSubmission") || "").trim(),
+      ].join("\\n"));
+    } else if (selectedToolKey === "course_alignment_checker") {
+      data.set("extraContext", [
+        "COURSE SPECIFICATION:",
+        String(data.get("studioCourseSpecification") || "").trim(),
+        "",
+        "APPROVED COURSE LEARNING OUTCOMES:",
+        String(data.get("studioCourseOutcomes") || "").trim(),
+        "",
+        "WEEKLY TOPICS AND TEACHING ACTIVITIES:",
+        String(data.get("studioCourseTeaching") || "").trim(),
+        "",
+        "ASSESSMENT METHODS AND WEIGHTING:",
+        String(data.get("studioCourseAssessment") || "").trim(),
+      ].join("\\n"));
+    }
     const selectedGenerationLanguage = String(data.get("preferredLanguage") || "en");
     if (!hasPaidLanguageAccess() && selectedGenerationLanguage !== "en") {
       const upgrade = document.querySelector<HTMLElement>("#generation-language-upgrade");
