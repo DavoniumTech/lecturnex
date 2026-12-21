@@ -773,7 +773,7 @@ function adminView(): string {
 
 function homeView() {
   const name = profile?.preferred_name || profile?.full_name || "Lecturer";
-  const currentPlanName = accountUsage.planKey === "pro" ? "Pro" : "Free";
+  const currentPlanName = accountUsage.planKey === "extended_pro" ? "Extended Pro" : accountUsage.planKey === "pro" ? "Pro" : "Free";
   const visiblePlanKey = accountUsage.planKey || "free";
   const active = courses.filter((course) => course.is_active).length;
   const recent = documents.slice(0, 1);
@@ -967,7 +967,7 @@ const taskOptions: Array<{ value: string; label: string; description: string }> 
 ];
 
 function proToolsHubView(): string {
-  const isPro = accountUsage.available && accountUsage.planKey === "pro";
+  const isPro = accountUsage.available && (accountUsage.planKey === "pro" || accountUsage.planKey === "extended_pro");
   const tools = [
     { key: "assessment_marking_studio", title: "Assessment Marking Studio", detail: "Review student work against your rubric and prepare marks for your approval.", glyph: "clipboard" },
     { key: "course_alignment_checker", title: "Course Alignment Checker", detail: "Check course outcomes against teaching and assessment coverage, then identify gaps.", glyph: "search" },
@@ -1014,9 +1014,10 @@ function createView() {
   const maxQuestionCount = accountUsage.available ? accountUsage.maxExamQuestions : 5;
   const questionCountOptions = [3, 5, 10, 20, 30, 50, 75, 100];
   const maxSlideCount = accountUsage.available ? accountUsage.maxPresentationSlides : 5;
-  const proStudioPlan = accountUsage.plans.find((plan) => plan.planKey === "pro");
-  const canUseAssessmentStudio = accountUsage.available && accountUsage.planKey === "pro" && proStudioPlan?.assessmentMarkingStudioEnabled === true;
-  const canUseCourseAlignmentStudio = accountUsage.available && accountUsage.planKey === "pro" && proStudioPlan?.courseAlignmentCheckerEnabled === true;
+  const proStudioPlan = accountUsage.plans.find((plan) => plan.planKey === accountUsage.planKey);
+  const hasProAccess = accountUsage.available && (accountUsage.planKey === "pro" || accountUsage.planKey === "extended_pro");
+  const canUseAssessmentStudio = hasProAccess && proStudioPlan?.assessmentMarkingStudioEnabled === true;
+  const canUseCourseAlignmentStudio = hasProAccess && proStudioPlan?.courseAlignmentCheckerEnabled === true;
   const slideCountOptions = [5, 8, 10, 15, 30];
   const defaultSlideCount = maxSlideCount >= 8 ? 8 : 5;
   const toolPresetValue = query.get("tool") || createToolPreset;
@@ -1032,7 +1033,7 @@ function createView() {
     specialistTourOpen = false;
     specialistTourTool = null;
   }
-  if (toolPreset && currentUser && accountUsage.available && accountUsage.planKey === "pro") {
+  if (toolPreset && currentUser && hasProAccess) {
     const tourKey = "lecturenex:specialist-tour:v1:" + currentUser.id + ":" + toolPreset;
     specialistTourTool = toolPreset;
     if (localStorage.getItem(tourKey) !== "1" && !specialistTourOpen) {
@@ -1065,7 +1066,7 @@ function createView() {
         <section class="create-pro-tools-entry" aria-label="${translateUiText("Specialist academic tools",uiLanguage)}">
           <span class="create-pro-tools-entry-icon">${icon("sparkles",18)}</span>
           <span><strong>${translateUiText("Need more advanced academic tools?",uiLanguage)}</strong><small>${translateUiText("Explore specialist workflows for marking, course alignment and teaching preparation.",uiLanguage)}</small></span>
-          <button type="button" class="button button-secondary" data-action="open-pro-tools">${accountUsage.planKey === "pro" ? translateUiText("Open Pro tools",uiLanguage) : translateUiText("View Pro tools",uiLanguage)} ${icon("arrow-right",15)}</button>
+          <button type="button" class="button button-secondary" data-action="open-pro-tools">${hasProAccess ? translateUiText("Open Pro tools",uiLanguage) : translateUiText("View Pro tools",uiLanguage)} ${icon("arrow-right",15)}</button>
         </section>` : `<div class="create-specialist-switch"><button type="button" class="button button-secondary" data-action="clear-pro-tool">${icon("arrow-left",15)} ${translateUiText("Back to all Create tools", uiLanguage)}</button><button type="button" class="button button-secondary" data-action="specialist-tour-replay">${icon("info",15)} ${translateUiText("Replay guide",uiLanguage)}</button></div>`}
         <form id="generate-form" class="form-stack">
           ${toolPreset ? `<input type="hidden" name="toolKey" value="${toolPreset}"/><section class="pro-tool-intro"><span class="eyebrow">${translateUiText("PRO SPECIALIST WORKSPACE", uiLanguage)}</span><h3>${toolTitle}</h3><p>${toolDescription}</p><span class="pro-tool-access-note">${icon("shield-check",14)} ${translateUiText("Pro account access is verified securely when the task starts.", uiLanguage)}</span></section>` : ""}
@@ -3508,7 +3509,7 @@ app.addEventListener("click", async (event) => {
     createProToolsHub = false; render(); return;
   } else if (action === "start-pro-course-workflow") {
     createProToolsHub = false;
-    if (!accountUsage.available || accountUsage.planKey !== "pro") {
+    if (!accountUsage.available || (accountUsage.planKey !== "pro" && accountUsage.planKey !== "extended_pro")) {
       page = "usage"; usageSection = "plans"; billingOptionsExpanded = true;
       writeNavigationHistory("push"); render();
       setNotice(translateUiText("Unlock Pro to start the guided course-to-class workflow.", uiLanguage), "info");
@@ -3537,9 +3538,10 @@ app.addEventListener("click", async (event) => {
   } else if (action === "launch-pro-tool") {
     const tool = button.dataset.tool;
     if (tool !== "assessment_marking_studio" && tool !== "course_alignment_checker") return;
-    const proPlan = accountUsage.plans.find((plan) => plan.planKey === "pro");
+    const proPlan = accountUsage.plans.find((plan) => plan.planKey === accountUsage.planKey);
+    const hasProAccess = accountUsage.available && (accountUsage.planKey === "pro" || accountUsage.planKey === "extended_pro");
     const toolEnabled = tool === "assessment_marking_studio" ? proPlan?.assessmentMarkingStudioEnabled === true : proPlan?.courseAlignmentCheckerEnabled === true;
-    if (!accountUsage.available || accountUsage.planKey !== "pro" || !toolEnabled) { usageSection = "plans"; page = "usage"; writeNavigationHistory("push"); render(); setNotice(translateUiText("Upgrade to Pro to use this specialist studio.", uiLanguage), "info"); return; }
+    if (!hasProAccess || !toolEnabled) { usageSection = "plans"; page = "usage"; writeNavigationHistory("push"); render(); setNotice(translateUiText("Upgrade to Pro to use this specialist studio.", uiLanguage), "info"); return; }
     createProToolsHub = false;
     createToolPreset = tool;
     createTaskPreset = tool === "assessment_marking_studio" ? "marking_guide" : "course_outline";
