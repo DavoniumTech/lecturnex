@@ -4256,3 +4256,27 @@ body > .notice.notice-floating {
 .notification-release-body li::marker{color:#8b5cf6}
 @media(max-width:560px){.notification-page-banner{padding:18px 16px 14px}.notification-item{grid-template-columns:34px minmax(0,1fr) 34px;gap:9px;padding:12px}.notification-category-icon{width:34px;height:34px;border-radius:11px}.notification-banner-stars span:nth-child(1){right:4%;top:7%}.notification-banner-stars span:nth-child(2){right:14%;top:64%}}
 @media(prefers-reduced-motion:reduce){.notification-item{transition:none}.notification-item:hover{transform:none}}
+
+/* Pro specialist academic studios and regional billing schedule */
+.pro-tool-intro{display:grid;gap:8px;padding:18px 20px;margin:4px 0 8px;border:1px solid color-mix(in srgb,var(--accent) 28%,var(--border));border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 9%,var(--surface)),var(--surface))}
+.pro-tool-intro h3{margin:0;font-size:1.22rem;letter-spacing:-.02em}
+.pro-tool-intro p{margin:0;color:var(--muted);line-height:1.55}
+.pro-tool-access-note{display:flex;align-items:center;gap:7px;color:var(--success,#15803d);font-size:.78rem;font-weight:700}
+.usage-feature-included,.usage-feature-locked{display:flex;align-items:flex-start;gap:9px}
+.usage-feature-included>span,.usage-feature-locked>span{display:grid;gap:4px}
+.usage-feature-included small,.usage-feature-locked small{display:block;color:var(--muted);font-size:.78rem;line-height:1.45;font-weight:500}
+.usage-feature-locked{opacity:.72}
+.usage-pro-tool-actions{display:grid;gap:9px;margin:16px 0}
+.usage-pro-tool-actions .button{justify-content:center;min-height:44px}
+.usage-billing-schedule{margin-top:24px;padding:20px;border:1px solid var(--border);border-radius:20px;background:var(--surface)}
+.usage-billing-heading h3{margin:5px 0;font-size:1.2rem}
+.usage-billing-heading p{margin:0 0 16px;color:var(--muted);font-size:.88rem;line-height:1.5}
+.usage-billing-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.usage-billing-option{display:grid;gap:6px;min-width:0;padding:14px;border:1px solid var(--border);border-radius:15px;background:var(--surface-2)}
+.usage-billing-option>span{font-size:.82rem;font-weight:750}
+.usage-billing-option strong{font-size:1.22rem;letter-spacing:-.035em}
+.usage-billing-option small{color:var(--muted);font-size:.73rem;line-height:1.4}
+.usage-billing-option em{font-style:normal;color:var(--success,#15803d);font-size:.72rem;font-weight:800}
+.usage-billing-option-annual{border-color:color-mix(in srgb,var(--accent) 48%,var(--border));background:color-mix(in srgb,var(--accent) 7%,var(--surface-2))}
+@media(max-width:760px){.usage-billing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.usage-billing-option{padding:11px}.usage-billing-option strong{font-size:1.08rem}.pro-tool-intro{padding:15px}}
