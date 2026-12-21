@@ -1513,6 +1513,7 @@ Return only the corrected JSON document. Recalculate all marks and counts.
       provider: providerName,
       model: providerModel,
           task_type: task,
+          specialist_tool: toolKey || null,
           document_edition: documentEdition,
           depth,
           presentation: task === "presentation_deck" ? { slide_count: slideCount, style: presentationStyle, presenter_notes: true } : null,
