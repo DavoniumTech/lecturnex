@@ -1958,6 +1958,8 @@ test("Free-plan upgrade reminder is local, dismissible, two-day spaced and auto-
   expect(application).toContain('data-action="dismiss-pro-nudge"');
   expect(application).toContain('data-action="upgrade-pro-nudge"');
   expect(application).toContain('page === "home" ? proUpgradeNudgeMarkup()');
+  expect(application).toContain('lecturenex:welcome-card-v2:');
+  expect(application).toContain('lecturenex:context-help:');
   expect(application).toContain('class="pro-upgrade-nudge-overlay"');
   expect(styles).toContain(".pro-upgrade-nudge-overlay{");
   expect(styles).toContain(".pro-upgrade-nudge{");
@@ -2010,16 +2012,19 @@ test("Pro pricing offers one selected currency and keeps all four billing period
   expect(translations).toContain('"Choose currency": "اختر العملة"');
 });
 
-test("Create shows three concise Pro feature rows and removes repetitive allowance notices", () => {
+test("Create shows one Pro tools entry and removes repetitive allowance notices", () => {
   const application = readFileSync("src/main.ts", "utf8");
   const styles = readFileSync("src/styles.css", "utf8");
-  expect(application).toContain('translateUiText("Assessment Marking Studio", uiLanguage)');
-  expect(application).toContain('translateUiText("Course Alignment Checker", uiLanguage)');
-  expect(application).toContain('translateUiText("Course-to-Class Workflow", uiLanguage)');
+  expect(application).toContain('function proToolsHubView()');
+  expect(application).toContain('class="create-pro-tools-entry"');
+  expect(application).toContain('data-action="open-pro-tools"');
+  expect(application).toContain('translateUiText("Course-to-Class Workflow",uiLanguage)');
   expect(application).not.toContain('Your ${accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to');
   expect(application).not.toContain('background-generation-hint');
-  expect(styles).toContain(".create-specialist-copy small,.create-specialist-footnote{display:none!important}");
+  expect(styles).toContain(".create-pro-tools-entry");
+  expect(styles).toContain(".pro-tools-hub-card");
 });
+
 
 test("Selecting Pro opens its own compact billing page and Free/Pro comparison stays separate", () => {
   const plans = readFileSync("src/pages/usage.ts", "utf8");
