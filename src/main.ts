@@ -1071,10 +1071,17 @@ function createView() {
     <section class="create-layout">
       <div class="create-main-card">
         ${workflowSourceText ? renderAcademicWorkflowProgress(chosen, workflowSourceTitle, { icon, escapeHtml }) : ""}
-        ${!toolPreset && !proCourseWorkflowMode && !hasProAccess ? `
+        ${!toolPreset && !proCourseWorkflowMode ? `
         <section class="create-pro-tools-entry create-pro-tools-entry-free" aria-label="${translateUiText("Pro features",uiLanguage)}">
           <span class="create-pro-tools-entry-icon">${icon("sparkles",16)}</span>
-          <span><strong>${translateUiText("Pro features",uiLanguage)}</strong><small>${translateUiText("Explore optional specialist tools.",uiLanguage)}</small></span>
+          <span class="create-pro-tools-entry-copy">
+            <strong>${translateUiText("Pro features",uiLanguage)}</strong>
+            <span class="create-pro-feature-list">
+              <span>${icon("check",13)} ${translateUiText("Assessment Marking Studio",uiLanguage)}</span>
+              <span>${icon("check",13)} ${translateUiText("Course Alignment Checker",uiLanguage)}</span>
+              <span>${icon("check",13)} ${translateUiText("Course-to-Class Workflow",uiLanguage)}</span>
+            </span>
+          </span>
           <button type="button" class="button button-secondary" data-action="open-pro-tools">${translateUiText("Explore",uiLanguage)} ${icon("arrow-right",14)}</button>
         </section>` : toolPreset || proCourseWorkflowMode ? `<div class="create-specialist-switch"><button type="button" class="button button-secondary" data-action="clear-pro-tool">${icon("arrow-left",15)} ${translateUiText("Back to all Create tools", uiLanguage)}</button><button type="button" class="button button-secondary" data-action="specialist-tour-replay">${icon("info",15)} ${translateUiText("Replay guide",uiLanguage)}</button></div>` : ""}
         <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add your topic and create a draft to review.</p></div>
