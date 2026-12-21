@@ -1,9 +1,16 @@
 node_modules/
 dist/
-.env
-.env.local
-.env.*.local
+.env*
+!.env.example
 .DS_Store
 *.log
 .vscode/
 .idea/
+
+# Private credentials, certificates and service-account files
+*.pem
+*.key
+*.p12
+*.pfx
+service-account*.json
+firebase-adminsdk*.json
