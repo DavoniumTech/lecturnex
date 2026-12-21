@@ -806,10 +806,10 @@ Deno.serve(async (request: Request): Promise<Response> => {
     }
 
     const rawExtraContext = cleanText(body.extraContext, 2_500);
-    const embeddedToolMatch = rawExtraContext.match(/^\\[LECTURENEX_PRO_TOOL:(assessment_marking_studio|course_alignment_checker)\\]\\s*/);
+    const embeddedToolMatch = rawExtraContext.match(/^\[LECTURENEX_PRO_TOOL:(assessment_marking_studio|course_alignment_checker)\]\s*/);
     const requestedToolKey = cleanText(body.toolKey, 60);
     const toolKey = requestedToolKey || (embeddedToolMatch?.[1] ?? "");
-    const extraContext = rawExtraContext.replace(/^\\[LECTURENEX_PRO_TOOL:(?:assessment_marking_studio|course_alignment_checker)\\]\\s*/, "").trim();
+    const extraContext = rawExtraContext.replace(/^\[LECTURENEX_PRO_TOOL:(?:assessment_marking_studio|course_alignment_checker)\]\s*/, "").trim();
     const sourceText = cleanText(body.sourceText, 20_000);
     const requestedSourceIds = Array.isArray(body.sourceDocumentIds) ? body.sourceDocumentIds : [];
     if (requestedSourceIds.length > 5) {
