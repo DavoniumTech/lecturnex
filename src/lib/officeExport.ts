@@ -247,7 +247,6 @@ function wordDocumentXml(metadata: AcademicExportMetadata, parsed: ParsedAcademi
   ];
   if (details) blocks.push(wordParagraph(details));
   if (metadata.includeBranding !== false) blocks.push(wordParagraph("LECTURENEX · Academic workspace"));
-  let tableIndex = 0;
   let currentTableTitle = "";
   for (const paragraph of parsed.paragraphs) {
     if (paragraph.text === paragraph.section && paragraph.kind === "paragraph") {
@@ -262,7 +261,6 @@ function wordDocumentXml(metadata: AcademicExportMetadata, parsed: ParsedAcademi
       currentTableTitle = table.title;
     }
     blocks.push(wordTable(table.rows));
-    tableIndex += 1;
   }
   if (!parsed.paragraphs.length && !parsed.tables.length) blocks.push(wordParagraph("No academic content was supplied."));
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -286,6 +284,10 @@ export function createWordDocumentBlob(metadata: AcademicExportMetadata): Blob {
     {
       name: "word/document.xml",
       content: wordDocumentXml({ ...metadata, audience }, parsed),
+    },
+    {
+      name: "word/_rels/document.xml.rels",
+      content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
     },
     {
       name: "word/styles.xml",
@@ -346,7 +348,7 @@ export function createAcademicWorkbookBlob(metadata: AcademicExportMetadata): Bl
   ];
   const sheets: Array<{ name: string; rows: string[][] }> = [{ name: "Overview", rows: details }];
   parsed.tables.forEach((table, index) => {
-    sheets.push({ name: safeSheetName(table.title, index + 1), rows: table.rows });
+    sheets.push({ name: safeSheetName(table.title + " " + (index + 1), index + 1), rows: table.rows });
   });
   const sheetEntries = sheets.map((sheet, index) => ({
     name: `xl/worksheets/sheet${index + 1}.xml`,
