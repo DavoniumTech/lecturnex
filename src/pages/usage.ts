@@ -20,7 +20,7 @@ const faqItems = [
   { question: "What counts as one AI credit?", answer: "One successful AI generation request uses one credit, whether it creates lecture notes, a lesson plan, an assessment, a marking guide, a course outline, a research summary or a presentation. Failed requests are not counted as successful generations." },
   { question: "Does my library allowance reset?", answer: "No. Saved-document count and saved-content storage are account capacity limits, not daily or monthly allowances. They remain until you delete saved documents or your plan changes. Storage measures saved text and structured content, not exported PDF or PowerPoint files." },
   { question: "Which languages can I use?", answer: "Every plan can use all six application-interface languages: English, Hausa, Arabic, Spanish, French and Chinese. Free AI generation is in English. Pro unlocks the other supported AI generation languages, including Yoruba and Igbo, across lesson plans, lecture notes, assessments and all other academic tasks." },
-  { question: "Can I upgrade to Pro now?", answer: "You can review the proposed monthly, quarterly, half-yearly and annual Pro prices by selecting the Pro plan. Secure checkout and paid subscription activation are not available yet, so selecting a billing period does not charge you. Payment options, renewal, receipts, refunds and cancellation controls will be enabled only after provider verification." },
+  { question: "Can I upgrade to Premium now?", answer: "You can review the proposed monthly, quarterly, half-yearly and annual Pro prices by selecting the Pro plan. Secure checkout and paid subscription activation are not available yet, so selecting a billing period does not charge you. Payment options, renewal, receipts, refunds and cancellation controls will be enabled only after provider verification." },
   { question: "What happens if an AI provider is unavailable?", answer: "LECTURENEX can try configured alternative AI providers. If the service still cannot complete a request, the app should show an actionable error. It must not mark an unfinished generation as successful or charge a credit for a failed request." },
   { question: "Does a larger plan guarantee more accurate academic work?", answer: "No. A higher plan increases available capacity and unlocks generation options; it does not guarantee factual accuracy. Lecturers should review sources, references, assessment questions and marking guidance before using or distributing academic material." },
 ];
@@ -48,7 +48,7 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer, la
   const isCurrent = plan.planKey === currentPlan;
   return `
     <article class="usage-plan-card ${isCurrent ? "is-current" : ""}">
-      <div class="usage-plan-top"><span>${plan.displayName}</span>${isCurrent ? '<span class="current-plan-tag">Your current plan</span>' : ""}</div>
+      <div class="usage-plan-top"><span>${plan.planKey === "pro" ? t("Premium") : t("Free")}</span>${isCurrent ? `<span class="current-plan-tag">${plan.planKey === "pro" ? t("Pro") : t("Your current plan")}</span>` : ""}</div>
       <strong class="usage-plan-credits">${plan.dailyCredits}<small> successful AI generations / 24h</small></strong>
       <p>${planDescriptions[plan.planKey]}</p>
       <div class="usage-plan-exams"><span>${plan.dailyCredits} AI generations / day</span><span>${plan.maxCourses} courses · ${plan.maxLibraryDocuments} saved documents</span><span>Up to ${plan.maxExamQuestions} exam questions · ${plan.maxPresentationSlides} slides</span></div>
@@ -61,8 +61,8 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer, la
         <li class="${plan.assessmentMarkingStudioEnabled ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.assessmentMarkingStudioEnabled ? "check" : "lock",15)}<span>${t("Course Alignment Checker")}</span></li>
         <li class="${plan.planKey === "pro" ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.planKey === "pro" ? "workflow" : "lock",15)}<span>${t("Course-to-Class Workflow")}</span></li>
       </ul>
-      <div class="usage-plan-price-state"><strong>${plan.planKey === "free" ? t("Free access") : t("Pro academic automation")}</strong><small>${plan.planKey === "free" ? t("Start free. Upgrade when you need advanced academic workflows.") : t("Three specialist workflows, multilingual generation and expanded workspace capacity.")}</small></div>
-      ${plan.planKey === "pro" && showProAction ? `<button type="button" class="button button-primary full-width usage-plan-cta" data-action="usage-select-plan" data-plan="pro">${icon("sparkles",16)} ${isCurrent ? t("View Pro access options") : t("Unlock Pro")} ${icon("arrow-right",15)}</button>` : ""}
+      <div class="usage-plan-price-state"><strong>${plan.planKey === "free" ? t("Free access") : t("Premium academic automation")}</strong><small>${plan.planKey === "free" ? t("Start free. Upgrade when you need advanced academic workflows.") : t("Three specialist workflows, multilingual generation and expanded workspace capacity.")}</small></div>
+      ${plan.planKey === "pro" && showProAction ? `<button type="button" class="button button-primary full-width usage-plan-cta" data-action="usage-select-plan" data-plan="pro">${icon("sparkles",16)} ${isCurrent ? t("View Premium access options") : t("Unlock Premium")} ${icon("arrow-right",15)}</button>` : ""}
     </article>`;
 }
 
@@ -94,7 +94,7 @@ function billingSchedule(icon: IconRenderer, language: UiLanguage, selected: str
     { key: "year", title: "Annually", ngn: "₦57,600", usd: "US$67.20", cadence: "Billed every 12 months", saving: "Save 20%" },
   ];
   return `<section class="usage-billing-schedule" aria-labelledby="usage-billing-title">
-    <div class="usage-billing-heading"><span class="eyebrow">${t("PRO BILLING OPTIONS")}</span><h3 id="usage-billing-title">${t("Choose your Pro billing period")}</h3><p>${t("Choose the commitment that suits you. Longer periods include a planned discount.")}</p></div>
+    <div class="usage-billing-heading"><span class="eyebrow">${t("PREMIUM BILLING OPTIONS")}</span><h3 id="usage-billing-title">${t("Choose your Premium billing period")}</h3><p>${t("Choose the commitment that suits you. Longer periods include a planned discount.")}</p></div>
     <div class="usage-currency-picker" role="group" aria-label="${t("Choose currency")}">
       <span>${t("Choose currency")}</span>
       <button type="button" class="usage-currency-choice ${currency === "NGN" ? "is-active" : ""}" data-action="select-billing-currency" data-currency="NGN" aria-pressed="${currency === "NGN"}">NGN · ₦</button>
@@ -124,7 +124,7 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
     ["allowance","My AI allowance","See credits remaining and exactly when the next credit unlocks.","sparkles"],
     ["workspace","Workspace limits","Check courses, library capacity, storage and workflow limits.","workflow"],
     ["my-plan","My current plan","Review the plan assigned to this account.","shield-check"],
-    ["plans","View all plans","Compare Free and Pro together on one page.","book"],
+    ["plans","View all plans","Compare Free and Premium together on one page.","book"],
     ["faq-list","Frequently asked questions","Get clear answers about credits, languages and upgrades.","info"],
   ] as const;
   let content = "";
@@ -147,8 +147,8 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
       <div class="usage-metric-grid">${metrics.map(([label,value,help]) => `<article class="usage-metric-card"><span>${label}</span><strong>${value}</strong><small>${help}</small></article>`).join("")}</div>
       <p class="usage-disclaimer">Document count and saved-content storage do not reset daily or monthly. The server checks these limits before accepting a generation.</p>`;
   } else if (section === "my-plan") {
-    const accessCard = accountUsage.planKey === "pro" ? `<section class="usage-entitlement-card" aria-label="Pro access status">
-      <div class="usage-entitlement-glow"></div><span class="eyebrow">${t("PRO ACCESS CONFIRMED")}</span><h3>${t("Congratulations — Pro is unlocked.")}</h3>
+    const accessCard = accountUsage.planKey === "pro" ? `<section class="usage-entitlement-card" aria-label="Premium access status">
+      <div class="usage-entitlement-glow"></div><span class="eyebrow">${t("PREMIUM ACCESS CONFIRMED")}</span><h3>${t("Congratulations — Premium is unlocked.")}</h3>
       <p>${t("Your specialist academic studios and expanded workspace limits are active on this account.")}</p>
       <div class="usage-entitlement-dates"><div><small>${t("Access started")}</small><strong>${formatEntitlementDate(accountUsage.planStartsAt)}</strong></div><div><small>${t("Access duration")}</small><strong>${formatEntitlementDuration(accountUsage.planStartsAt,accountUsage.planEndsAt)}</strong></div><div><small>${t("Access expires")}</small><strong>${formatEntitlementDate(accountUsage.planEndsAt)}</strong></div></div>
       <p class="usage-entitlement-note">${accountUsage.planEndsAt ? t("Your current access remains active until the expiry date shown above.") : t("No expiry date is currently recorded for this access.")}</p>
@@ -158,14 +158,14 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
   } else if (section === "plans") {
     if (billingExpanded) {
       const proPlan = plans.find((plan) => plan.planKey === "pro");
-      content = pageHeader(t("Choose your Pro plan"),t("Review Pro access and select the billing period that works for you."),icon) + `
+      content = pageHeader(t("Choose your Premium plan"),t("Review Premium access and select the billing period that works for you."),icon) + `
         <button type="button" class="button button-secondary usage-back-to-plans" data-action="usage-back-to-plans">${icon("arrow-left",15)} ${t("Back to all plans")}</button>
         <div class="usage-plan-grid usage-plan-grid-selected">${proPlan ? planCard(proPlan,accountUsage.planKey,icon,language,false) : ""}</div>
         ${billingSchedule(icon,language,selectedBillingInterval,billingCurrency)}`;
     } else {
-      content = pageHeader("Compare plans","Compare Free and Pro together. Select Pro to reveal the available billing periods.",icon) + `
+      content = pageHeader("Compare plans","Compare Free and Premium together. Select Premium to reveal the available billing periods.",icon) + `
         <div class="usage-plan-grid usage-plan-grid-all">${plans.map((plan) => planCard(plan,accountUsage.planKey,icon,language)).join("")}</div>
-        <div class="usage-billing-locked-hint"><span>${icon("info",16)}</span><p>${t("Select Pro to view billing periods and currency options.")}</p></div>`;
+        `;
     }
   } else if (section === "checkout") {
     const intervals = [
@@ -176,11 +176,11 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
     ];
     const chosen = intervals.find((item) => item.key === selectedBillingInterval) || intervals[0];
     const amount = billingCurrency === "NGN" ? chosen.ngn : chosen.usd;
-    content = pageHeader(t("Review your Pro order"),t("Confirm your billing selection before secure payment."),icon) + `
+    content = pageHeader(t("Review your Premium order"),t("Confirm your billing selection before secure payment."),icon) + `
       <button type="button" class="button button-secondary usage-back-to-plans" data-action="usage-checkout-back">${icon("arrow-left",15)} ${t("Back to billing options")}</button>
-      <section class="usage-checkout-summary" aria-label="${t("Review your Pro order")}">
+      <section class="usage-checkout-summary" aria-label="${t("Review your Premium order")}">
         <div class="usage-checkout-summary-top"><span class="eyebrow">LECTURENEX PRO</span><span class="usage-checkout-status">${t("Selected")}</span></div>
-        <div class="usage-checkout-product"><div><h3>${t("Pro plan")}</h3><p>${t(chosen.cadence)}</p></div><strong>${amount}</strong></div>
+        <div class="usage-checkout-product"><div><h3>${t("Premium plan")}</h3><p>${t(chosen.cadence)}</p></div><strong>${amount}</strong></div>
         <div class="usage-checkout-detail"><span>${t("Billing currency")}</span><strong>${billingCurrency}</strong></div>
         <div class="usage-checkout-detail"><span>${t("Billing period")}</span><strong>${t(chosen.title)}</strong></div>
         <div class="usage-checkout-total"><span>${t("Total due")}</span><strong>${amount}</strong></div>

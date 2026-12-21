@@ -1428,10 +1428,13 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await expect(page.locator(".usage-billing-schedule")).toContainText("₦57,600");
   await expect(page.locator(".usage-plan-card")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Back to all plans" })).toBeVisible();
+  await page.locator('[data-action="select-billing-currency"][data-currency="USD"]').click();
+  await expect(page.locator(".usage-billing-option").first()).toContainText("US$7");
   await page.locator('[data-action="select-billing-period"][data-interval="year"]').click();
-  await expect(page.locator(".usage-pricing-note")).toContainText("Checkout is being prepared.");
-  await expect(page.locator(".usage-billing-option.is-selected")).toContainText("Annually");
-  await expect(page.locator(".notice")).toContainText("no payment has been taken");
+  await expect(page.getByRole("heading", { name: "Review your Premium order" })).toBeVisible();
+  await expect(page.locator(".usage-checkout-summary")).toContainText("US$67.20");
+  await expect(page.locator(".usage-checkout-summary")).toContainText("Annually");
+  await expect(page.locator(".usage-payment-method")).toContainText("Paystack secure checkout");
   await expect(page.getByRole("button", { name: "Secure checkout coming soon" })).toBeDisabled();
 });
 
@@ -1953,7 +1956,9 @@ test("Pro pricing expands only after selecting Pro and My Plan shows entitlement
   expect(plans).toContain('data-billing-currency-price');
   expect(plans).toContain('data-action="select-billing-currency"');
   expect(application).toContain('price.textContent = currency === "NGN"');
-  expect(application).toContain('Your Pro billing period is selected.');
+  expect(application).toContain('usageSection = "checkout";');
+  expect(plans).toContain('section === "checkout"');
+  expect(plans).toContain('Review your Premium order');
 });
 
 test("Free-plan upgrade reminder is local, dismissible, two-day spaced and auto-hides", () => {
@@ -1983,7 +1988,7 @@ test("Pro guided course-to-class workflow reuses the existing sequential course 
   expect(application).toContain('lesson_plan:{task:"lecture_notes"');
   expect(application).toContain('lecture_notes:{task:"exam_questions"');
   expect(application).toContain('exam_questions:{task:"marking_guide"');
-  expect(planPage).toContain('Guided course-to-class workflow');
+  expect(planPage).toContain('Course-to-Class Workflow');
 });
 
 test("every release build versions the service worker cache to its exact commit", () => {

@@ -2860,3 +2860,34 @@ const proCheckoutReviewTranslations: Record<Exclude<UiLanguage, "en">, Record<st
 for (const language of Object.keys(proCheckoutReviewTranslations) as Array<Exclude<UiLanguage, "en">>) {
   Object.assign(dictionaries[language], proCheckoutReviewTranslations[language]);
 }
+
+
+// The paid entitlement remains internally keyed as "pro"; the public product
+// is named Premium. Keep the short "Pro" account badge as the sole exception.
+const premiumUiTranslationAliases: Record<string, string> = {
+  "Premium": "Pro", "Premium plan": "Pro plan", "Premium features": "Pro features",
+  "Premium academic automation": "Pro academic automation", "Unlock Premium": "Unlock Pro",
+  "View Premium access options": "View Pro access options",
+  "Choose your Premium billing period": "Choose your Pro billing period",
+  "PREMIUM BILLING OPTIONS": "PRO BILLING OPTIONS", "Choose your Premium plan": "Choose your Pro plan",
+  "Review Premium access and select the billing period that works for you.": "Review Pro access and select the billing period that works for you.",
+  "Compare Free and Premium together. Select Premium to reveal the available billing periods.": "Compare Free and Pro together. Select Pro to reveal the available billing periods.",
+  "Select Premium to view billing periods and currency options.": "Select Pro to view billing periods and currency options.",
+  "Review your Premium order": "Review your Pro order", "Premium access status": "Pro access status",
+  "PREMIUM ACCESS CONFIRMED": "PRO ACCESS CONFIRMED", "Congratulations — Premium is unlocked.": "Congratulations — Pro is unlocked.",
+  "Can I upgrade to Premium now?": "Can I upgrade to Pro now?", "LECTURENEX PREMIUM": "LECTURENEX PRO",
+  "Premium account access is verified securely when the task starts.": "Pro account access is verified securely when the task starts.",
+  "Other AI generation languages are available with Premium.": "Other AI generation languages are available with Pro.",
+  "Choose English on Free, or view Premium to unlock the other generation languages": "Choose English on Free, or view Pro to unlock the other generation languages",
+  "Explore rubric-based marking, course alignment reviews and connected teaching workflows with Premium.": "Explore rubric-based marking, course alignment reviews and connected teaching workflows with Pro.",
+  "Discover LECTURENEX Premium": "Discover LECTURENEX Pro",
+  "Unlock Premium to start the guided course-to-class workflow.": "Unlock Pro to start the guided course-to-class workflow.",
+  "Upgrade to Premium to use this specialist studio.": "Upgrade to Pro to use this specialist studio."
+};
+for (const language of Object.keys(dictionaries) as UiLanguage[]) {
+  const dictionary = dictionaries[language];
+  for (const [premiumKey, proKey] of Object.entries(premiumUiTranslationAliases)) {
+    const source = dictionary[proKey] || proKey;
+    dictionary[premiumKey] = source.replace(/\\bPro\\b/g, "Premium");
+  }
+}

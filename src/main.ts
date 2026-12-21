@@ -933,21 +933,21 @@ function coursesView() {
     return `
       <section class="course-desk">
         <button class="icon-button back-icon-button" data-action="back-to-courses" aria-label="Back to My Courses" title="Back to My Courses">${icon("arrow-left",18)}</button>
-        <div class="course-desk-hero"><div><span class="eyebrow">${translateUiText("COURSE WORKSPACE",uiLanguage)} · ${escapeHtml(course.course_code || "COURSE")}</span><h2>${escapeHtml(course.title)}</h2><p>${escapeHtml(course.description || "Teaching resources and academic work for this course.")}</p><div class="course-desk-meta"><span>${escapeHtml(course.academic_level || "Academic level not set")}</span>${course.academic_year ? `<span>${escapeHtml(course.academic_year)}</span>` : ""}${course.semester ? `<span>${escapeHtml(course.semester)}</span>` : ""}</div></div><button class="button button-secondary" data-action="edit-course" data-id="${course.id}">Edit course details</button></div>
+        <div class="course-desk-hero"><div><span class="eyebrow">${translateUiText("COURSE WORKSPACE",uiLanguage)} · ${escapeHtml(course.course_code || "COURSE")}</span><h2>${escapeHtml(course.title)}</h2><div class="course-desk-meta"><span>${escapeHtml(course.academic_level || "Academic level not set")}</span>${course.academic_year ? `<span>${escapeHtml(course.academic_year)}</span>` : ""}${course.semester ? `<span>${escapeHtml(course.semester)}</span>` : ""}</div></div><button class="button button-secondary" data-action="edit-course" data-id="${course.id}">Edit course details</button></div>
         ${course.course_outline ? `<details class="course-outline-panel"><summary>Course outline and learning outcomes</summary><div class="markdown-content">${markdownToHtml(course.course_outline)}</div></details>` : ""}
         <div class="course-desk-summary"><strong>${courseDocs.length}</strong><span>saved course documents</span></div>
         <div class="course-desk-groups">${groups.map(group => {const items=courseDocs.filter(doc=>group.types.includes(doc.document_type));return `<section class="course-desk-group"><div class="course-desk-group-heading"><h3>${group.title}</h3><span>${items.length}</span></div>${items.length ? `<div class="document-list">${items.map(documentRow).join("")}</div>` : `<p class="course-desk-no-docs">No saved items yet.</p>`}<button class="text-action" data-action="course-task" data-task="${group.task}" data-course-id="${course.id}">${group.action} ${icon("arrow",15)}</button></section>`;}).join("")}</div>
-        <p class="course-desk-footnote">Choose the saved course materials you want to reuse when creating new work.</p>
+        
       </section>`;
   }
   const coursePages = Math.max(1, Math.ceil(courses.length / COURSE_PAGE_SIZE));
   coursePage = Math.min(coursePage, coursePages - 1);
   const visibleCourses = courses.slice(coursePage * COURSE_PAGE_SIZE, (coursePage + 1) * COURSE_PAGE_SIZE);
   return `
-    <section class="page-intro-row"><div><span class="eyebrow">YOUR TEACHING</span><h2>Your courses</h2><p>Each course has its own workspace for research, lesson plans, lecture notes and assessments.</p><p class="field-help"><span>${courses.length}</span> <span>${translateUiText("of",uiLanguage)}</span> <span>${accountUsage.maxCourses}</span> <span>${translateUiText("courses used on your current plan.",uiLanguage)}</span>${courseLimitReached ? " " + translateUiText("Review Plans & Usage to compare workspace limits.",uiLanguage) : ""}</p></div>${courseLimitAction}</section>
+    <section class="page-intro-row"><div><span class="eyebrow">YOUR TEACHING</span><h2>Your courses</h2><p class="field-help">${courses.length} / ${accountUsage.maxCourses} ${translateUiText("courses",uiLanguage)}</p></div>${courseLimitAction}</section>
     ${courses.length ? `<div class="course-grid">${visibleCourses.map(course => `<article class="course-card"><div class="course-card-top"><span class="course-symbol">${icon("book",21)}</span><span class="course-active">${course.is_active?"Active":"Archived"}</span></div><div class="course-code">${escapeHtml(course.course_code||"COURSE")}</div><h3>${escapeHtml(course.title)}</h3><p>${escapeHtml(course.description||"Course teaching resources and academic work.")}</p><div class="course-meta"><span>${icon("graduation",15)} ${escapeHtml(course.academic_level||"Academic level not set")}</span><span>${documents.filter(doc=>doc.course_id===course.id).length} saved items</span></div><div class="course-card-actions"><button class="course-open" data-action="open-course" data-id="${course.id}">Open course workspace ${icon("arrow",15)}</button><button class="course-archive" data-action="edit-course" data-id="${course.id}">Edit</button><button class="course-archive" data-action="toggle-course" data-id="${course.id}">${course.is_active?"Archive":"Restore"}</button></div></article>`).join("")}</div>` : emptyState("book","Add your first course","Add a course to create a dedicated workspace for its academic work.","open-course-modal","Add a course")}
     ${courses.length > COURSE_PAGE_SIZE ? `<nav class="library-pagination" aria-label="Course pages"><span>${translateUiText("Page", uiLanguage)} ${coursePage + 1} ${translateUiText("of", uiLanguage)} ${coursePages}</span><div><button class="button button-secondary" type="button" data-action="course-page-prev" ${coursePage <= 0 ? "disabled" : ""}>Previous</button><button class="button button-secondary" type="button" data-action="course-page-next" ${coursePage + 1 >= coursePages ? "disabled" : ""}>Next</button></div></nav>` : ""}
-    ${suggestions.length ? `<section class="section-block course-suggestions"><div class="section-heading"><div><span class="eyebrow">SUGGESTED STARTING POINTS</span><h2>${profile?.primary_discipline ? "Common courses in " + escapeHtml(profile.primary_discipline) : "Popular academic course templates"}</h2><p>Choose a starting point, then edit the title and details before saving.</p></div></div><div class="suggested-course-grid">${suggestions.map(title => `<button class="suggested-course" data-action="suggest-course" data-course-title="${escapeHtml(title)}"><span>${icon("book",18)}</span><strong>${escapeHtml(title)}</strong><em>Add course ${icon("arrow",14)}</em></button>`).join("")}</div></section>` : ""}
+    ${suggestions.length ? `<section class="section-block course-suggestions"><div class="section-heading"><div><span class="eyebrow">SUGGESTED STARTING POINTS</span><h2>${profile?.primary_discipline ? "Common courses in " + escapeHtml(profile.primary_discipline) : "Popular academic course templates"}</h2></div></div><div class="suggested-course-grid">${suggestions.map(title => `<button class="suggested-course" data-action="suggest-course" data-course-title="${escapeHtml(title)}"><span>${icon("book",18)}</span><strong>${escapeHtml(title)}</strong><em>Add course ${icon("arrow",14)}</em></button>`).join("")}</div></section>` : ""}
   `;
 }
 
@@ -975,15 +975,15 @@ const taskOptions: Array<{ value: string; label: string; description: string }> 
 ];
 
 function proToolsHubView(): string {
-  const isPro = accountUsage.available && accountUsage.planKey === "pro";
+  const isPremium = accountUsage.available && accountUsage.planKey === "pro";
   const tools = [
-    { key: "assessment_marking_studio", title: "Assessment Marking Studio", detail: "Review student work against your rubric and prepare marks for your approval.", glyph: "clipboard" },
-    { key: "course_alignment_checker", title: "Course Alignment Checker", detail: "Check course outcomes against teaching and assessment coverage, then identify gaps.", glyph: "search" },
+    { key: "assessment_marking_studio", title: "Assessment Marking Studio", glyph: "clipboard" },
+    { key: "course_alignment_checker", title: "Course Alignment Checker", glyph: "search" },
   ] as const;
-  return `<section class="page-intro-row pro-tools-hub-heading"><div><span class="eyebrow">LECTURENEX PRO</span><h2>${translateUiText("Specialist academic tools",uiLanguage)}</h2><p>${translateUiText("Choose a focused tool. LECTURENEX guides the work and keeps the final decision with you.",uiLanguage)}</p></div><button type="button" class="button button-secondary" data-action="close-pro-tools">${icon("arrow-left",16)} Back to Create</button></section>
-    <section class="pro-tools-hub-grid">${tools.map((tool) => `<button type="button" class="pro-tools-hub-card" data-action="launch-pro-tool" data-tool="${tool.key}"><span class="pro-tools-hub-icon">${icon(tool.glyph,21)}</span><span><strong>${translateUiText(tool.title,uiLanguage)}</strong><small>${translateUiText(tool.detail,uiLanguage)}</small></span><span class="pro-tools-hub-access">${isPro ? translateUiText("Open tool",uiLanguage) : translateUiText("Pro",uiLanguage)} ${icon("arrow",14)}</span></button>`).join("")}
-      <button type="button" class="pro-tools-hub-card" data-action="start-pro-course-workflow"><span class="pro-tools-hub-icon">${icon("workflow",21)}</span><span><strong>${translateUiText("Course-to-Class Workflow",uiLanguage)}</strong><small>${translateUiText("Build a lecturer-reviewed teaching pack from one course.",uiLanguage)}</small></span><span class="pro-tools-hub-access">${isPro ? translateUiText("Start workflow",uiLanguage) : translateUiText("Pro",uiLanguage)} ${icon("arrow",14)}</span></button></section>
-    ${!isPro ? `<div class="pro-tools-hub-upgrade"><span>${icon("lock",18)}</span><div><strong>${translateUiText("Included with Pro",uiLanguage)}</strong><p>${translateUiText("Upgrade to unlock the specialist tools and expanded academic workspace.",uiLanguage)}</p></div><button type="button" class="button button-primary" data-action="view-plans">${translateUiText("View Pro plans",uiLanguage)} ${icon("arrow",14)}</button></div>` : ""}`;
+  return `<section class="page-intro-row pro-tools-hub-heading"><div><span class="eyebrow">LECTURENEX PREMIUM</span><h2>${translateUiText("Premium academic tools",uiLanguage)}</h2></div><button type="button" class="button button-secondary" data-action="close-pro-tools">${icon("arrow-left",16)} Back to Create</button></section>
+    <section class="pro-tools-hub-grid">${tools.map((tool) => `<button type="button" class="pro-tools-hub-card" data-action="launch-pro-tool" data-tool="${tool.key}"><span class="pro-tools-hub-icon">${icon(tool.glyph,21)}</span><span><strong>${translateUiText(tool.title,uiLanguage)}</strong></span><span class="pro-tools-hub-access">${isPremium ? translateUiText("Open tool",uiLanguage) : translateUiText("Premium",uiLanguage)} ${icon("arrow",14)}</span></button>`).join("")}
+      <button type="button" class="pro-tools-hub-card" data-action="start-pro-course-workflow"><span class="pro-tools-hub-icon">${icon("workflow",21)}</span><span><strong>${translateUiText("Course-to-Class Workflow",uiLanguage)}</strong></span><span class="pro-tools-hub-access">${isPremium ? translateUiText("Start workflow",uiLanguage) : translateUiText("Premium",uiLanguage)} ${icon("arrow",14)}</span></button></section>
+    ${!isPremium ? `<div class="pro-tools-hub-upgrade"><span>${icon("lock",18)}</span><div><strong>${translateUiText("Included with Premium",uiLanguage)}</strong></div><button type="button" class="button button-primary" data-action="view-plans">${translateUiText("View Premium plans",uiLanguage)} ${icon("arrow",14)}</button></div>` : ""}`;
 }
 
 function specialistTourMarkup(tool: "assessment_marking_studio" | "course_alignment_checker" | "course_to_class_workflow"): string {
@@ -1071,11 +1071,19 @@ function createView() {
     <section class="create-layout">
       <div class="create-main-card">
         ${workflowSourceText ? renderAcademicWorkflowProgress(chosen, workflowSourceTitle, { icon, escapeHtml }) : ""}
-        ${!toolPreset && !proCourseWorkflowMode ? `
-        <section class="create-pro-tools-entry create-pro-tools-entry-free" aria-label="${translateUiText("Pro features",uiLanguage)}">
+        ${!toolPreset && !proCourseWorkflowMode ? hasProAccess ? `
+        <section class="create-specialist-studios" aria-label="${translateUiText("Premium academic tools",uiLanguage)}">
+          <div class="create-specialist-heading"><span class="create-pro-tools-entry-icon">${icon("sparkles",16)}</span><strong>${translateUiText("Premium tools",uiLanguage)}</strong></div>
+          <div class="create-specialist-tool-list">
+            <button type="button" class="create-specialist-tool-button" data-action="launch-pro-tool" data-tool="assessment_marking_studio">${icon("clipboard",15)} <span>${translateUiText("Assessment Marking Studio",uiLanguage)}</span> ${icon("arrow-right",14)}</button>
+            <button type="button" class="create-specialist-tool-button" data-action="launch-pro-tool" data-tool="course_alignment_checker">${icon("search",15)} <span>${translateUiText("Course Alignment Checker",uiLanguage)}</span> ${icon("arrow-right",14)}</button>
+            <button type="button" class="create-specialist-tool-button" data-action="start-pro-course-workflow">${icon("workflow",15)} <span>${translateUiText("Course-to-Class Workflow",uiLanguage)}</span> ${icon("arrow-right",14)}</button>
+          </div>
+        </section>` : `
+        <section class="create-pro-tools-entry create-pro-tools-entry-free" aria-label="${translateUiText("Premium features",uiLanguage)}">
           <span class="create-pro-tools-entry-icon">${icon("sparkles",16)}</span>
           <span class="create-pro-tools-entry-copy">
-            <strong>${translateUiText("Pro features",uiLanguage)}</strong>
+            <strong>${translateUiText("Premium features",uiLanguage)}</strong>
             <span class="create-pro-feature-list">
               <span>${icon("check",13)} ${translateUiText("Assessment Marking Studio",uiLanguage)}</span>
               <span>${icon("check",13)} ${translateUiText("Course Alignment Checker",uiLanguage)}</span>
@@ -1086,7 +1094,7 @@ function createView() {
         </section>` : toolPreset || proCourseWorkflowMode ? `<div class="create-specialist-switch"><button type="button" class="button button-secondary" data-action="clear-pro-tool">${icon("arrow-left",15)} ${translateUiText("Back to all Create tools", uiLanguage)}</button><button type="button" class="button button-secondary" data-action="specialist-tour-replay">${icon("info",15)} ${translateUiText("Replay guide",uiLanguage)}</button></div>` : ""}
         <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add your topic and create a draft to review.</p></div>
         <form id="generate-form" class="form-stack">
-          ${toolPreset ? `<input type="hidden" name="toolKey" value="${toolPreset}"/><section class="pro-tool-intro"><span class="eyebrow">${translateUiText("PRO SPECIALIST WORKSPACE", uiLanguage)}</span><h3>${toolTitle}</h3><p>${toolDescription}</p><span class="pro-tool-access-note">${icon("shield-check",14)} ${translateUiText("Pro account access is verified securely when the task starts.", uiLanguage)}</span></section>` : ""}
+          ${toolPreset ? `<input type="hidden" name="toolKey" value="${toolPreset}"/><section class="pro-tool-intro"><span class="eyebrow">${translateUiText("PREMIUM SPECIALIST WORKSPACE", uiLanguage)}</span><h3>${toolTitle}</h3><p>${toolDescription}</p><span class="pro-tool-access-note">${icon("shield-check",14)} ${translateUiText("Premium account access is verified securely when the task starts.", uiLanguage)}</span></section>` : ""}
           ${workflowSourceText ? `<input type="hidden" name="sourceText" value="${escapeHtml(workflowSourceText)}"/>` : ""}
           ${toolPreset ? `<input type="hidden" name="taskType" value="${chosen}"/>` : `<label class="field-label" for="taskType">I want to create</label>
           <select id="taskType" name="taskType" class="form-control task-select">
@@ -1101,13 +1109,13 @@ function createView() {
           <label class="field-label" for="topic">Topic or subject</label>
           <input id="topic" name="topic" class="form-control" required maxlength="250" value="${escapeHtml(workflowSourceTitle)}" placeholder="e.g. The Social Contract Theory" />
           <div class="field-row">
-            <div class="field-grow"><label class="field-label" for="preferredLanguage">Language of generated content</label>${aiLanguageSelect("preferredLanguage", "preferredLanguage", profile?.preferred_language || "en")}<span class="field-help" id="generation-language-help">English is included with every plan. Other AI generation languages are available with Pro.</span><div class="generation-language-upgrade" id="generation-language-upgrade" hidden role="status"><div class="generation-language-lock">${icon("lock",18)}</div><div><strong>Unlock multilingual AI generation</strong><p>Choose English on Free, or view Pro to unlock the other generation languages for lesson plans, lecture notes, assessments and every academic task.</p><button type="button" class="button button-secondary" data-action="view-plans">View Pro plans ${icon("arrow",14)}</button></div></div></div>
+            <div class="field-grow"><label class="field-label" for="preferredLanguage">Language of generated content</label>${aiLanguageSelect("preferredLanguage", "preferredLanguage", profile?.preferred_language || "en")}<span class="field-help" id="generation-language-help">English is included with every plan. Other AI generation languages are available with Premium.</span><div class="generation-language-upgrade" id="generation-language-upgrade" hidden role="status"><div class="generation-language-lock">${icon("lock",18)}</div><div><strong>Unlock multilingual AI generation</strong><p>Choose English on Free, or view Premium to unlock the other generation languages for lesson plans, lecture notes, assessments and every academic task.</p><button type="button" class="button button-secondary" data-action="view-plans">View Premium plans ${icon("arrow",14)}</button></div></div></div>
             <div class="field-grow"><label class="field-label" for="depth">Level of detail</label><select id="depth" name="depth" class="form-control"><option value="standard">Standard</option><option value="detailed">Detailed</option><option value="concise">Concise</option></select></div>
             <div class="field-grow">${toolPreset ? '<input type="hidden" name="documentEdition" value="lecturer"/>' : ""}<label class="field-label" for="documentEdition">Document edition</label><select id="documentEdition" name="${toolPreset ? "documentEditionDisplay" : "documentEdition"}" class="form-control" ${toolPreset ? "disabled" : ""}><option value="student" ${toolPreset ? "" : "selected"}>Student Edition</option><option value="lecturer" ${toolPreset ? "selected" : ""}>Lecturer Edition</option></select><span class="field-help">${toolPreset ? translateUiText("Specialist reports are prepared for lecturer review.", uiLanguage) : "Student Edition keeps private lecturer notes and answer guidance out of student handouts. Lecturer Edition includes teaching guidance."}</span></div><div class="field-grow"><label class="field-label" for="targetAudience">Who is it for?</label><input id="targetAudience" name="targetAudience" class="form-control" placeholder="e.g. Year 2 students" /></div>
           </div>
           <div class="conditional-fields" id="exam-fields" ${chosen === "exam_questions" ? "" : "hidden"}>
             <div class="field-row">
-              <div class="field-grow"><label class="field-label" for="questionCount">Number of questions</label><select class="form-control" id="questionCount" name="questionCount">${questionCountOptions.map((count) => `<option value="${count}" ${count > maxQuestionCount ? "disabled" : ""} ${count === Math.min(5, maxQuestionCount) ? "selected" : ""}>${count > maxQuestionCount ? "🔒 " : ""}${translateUiText(`${count} questions`, uiLanguage)}${count > maxQuestionCount ? ` · Pro` : ""}</option>`).join("")}</select><span class="field-help">${translateUiText(`Your current plan allows up to ${maxQuestionCount} questions per paper. 🔒 marks options on a higher plan.`, uiLanguage)}</span></div>
+              <div class="field-grow"><label class="field-label" for="questionCount">Number of questions</label><select class="form-control" id="questionCount" name="questionCount">${questionCountOptions.map((count) => `<option value="${count}" ${count > maxQuestionCount ? "disabled" : ""} ${count === Math.min(5, maxQuestionCount) ? "selected" : ""}>${count > maxQuestionCount ? "🔒 " : ""}${translateUiText(`${count} questions`, uiLanguage)}${count > maxQuestionCount ? ` · Premium` : ""}</option>`).join("")}</select><span class="field-help">${translateUiText(`Your current plan allows up to ${maxQuestionCount} questions per paper. 🔒 marks options on a higher plan.`, uiLanguage)}</span></div>
               <div class="field-grow"><label class="field-label" for="totalMarks">Total marks</label><input class="form-control" type="number" id="totalMarks" name="totalMarks" min="1" max="500" step="1" value="100" required/><span class="field-help">The assessment and marking guide will add up to this total.</span></div>
             </div>
             <div class="field-row"><div class="field-grow"><label class="field-label" for="difficulty">Difficulty</label><select class="form-control" id="difficulty" name="difficulty"><option value="intermediate">Intermediate</option><option value="introductory">Introductory</option><option value="advanced">Advanced</option><option value="mixed">Mixed</option></select></div></div>
@@ -1121,7 +1129,7 @@ function createView() {
           </div>
           <div class="conditional-fields" id="lesson-fields" ${chosen === "lesson_plan" ? "" : "hidden"}><label class="field-label" for="durationMinutes">Lesson duration</label><select class="form-control" id="durationMinutes" name="durationMinutes"><option value="45">45 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option><option value="120">2 hours</option></select></div>
           <div class="conditional-fields" id="research-fields" ${chosen === "research_summary" ? "" : "hidden"}><label class="field-label" for="sourceText">Research text to analyse</label><textarea class="form-control textarea" id="sourceText" name="sourceText" rows="6" placeholder="Paste an abstract, article excerpt or research notes here. Use material you are permitted to share."></textarea><span class="field-help">At least 100 characters. LECTURENEX analyses what you provide; it does not invent citations.</span></div>
-          <div class="conditional-fields" id="presentation-fields" ${chosen === "presentation_deck" ? "" : "hidden"}><div class="field-row"><div class="field-grow"><label class="field-label" for="slideCount">Number of slides</label><select class="form-control" id="slideCount" name="slideCount">${slideCountOptions.map((count) => `<option value="${count}" ${count > maxSlideCount ? "disabled" : ""} ${count === defaultSlideCount ? "selected" : ""}>${count > maxSlideCount ? "🔒 " : ""}${translateUiText(`${count} slides`, uiLanguage)}${count > maxSlideCount ? ` · Pro` : ""}</option>`).join("")}</select><span class="field-help">${translateUiText(`Your current plan allows up to ${maxSlideCount} slides. 🔒 marks options on a higher plan.`, uiLanguage)}</span></div><div class="field-grow"><label class="field-label" for="presentationStyle">Presentation style</label><select class="form-control" id="presentationStyle" name="presentationStyle"><option value="classic">University professional</option><option value="minimal">Minimal and clean</option><option value="vibrant">Visual and engaging</option></select></div></div><p class="field-help">Each slide includes lecturer-facing presenter notes in the editable PowerPoint. Your institution and lecturer details are added from your academic profile.</p></div>
+          <div class="conditional-fields" id="presentation-fields" ${chosen === "presentation_deck" ? "" : "hidden"}><div class="field-row"><div class="field-grow"><label class="field-label" for="slideCount">Number of slides</label><select class="form-control" id="slideCount" name="slideCount">${slideCountOptions.map((count) => `<option value="${count}" ${count > maxSlideCount ? "disabled" : ""} ${count === defaultSlideCount ? "selected" : ""}>${count > maxSlideCount ? "🔒 " : ""}${translateUiText(`${count} slides`, uiLanguage)}${count > maxSlideCount ? ` · Premium` : ""}</option>`).join("")}</select><span class="field-help">${translateUiText(`Your current plan allows up to ${maxSlideCount} slides. 🔒 marks options on a higher plan.`, uiLanguage)}</span></div><div class="field-grow"><label class="field-label" for="presentationStyle">Presentation style</label><select class="form-control" id="presentationStyle" name="presentationStyle"><option value="classic">University professional</option><option value="minimal">Minimal and clean</option><option value="vibrant">Visual and engaging</option></select></div></div><p class="field-help">Each slide includes lecturer-facing presenter notes in the editable PowerPoint. Your institution and lecturer details are added from your academic profile.</p></div>
           ${toolPreset === "assessment_marking_studio" ? `
           <section class="studio-input-stack" aria-labelledby="studio-assessment-inputs">
             <div class="studio-input-heading"><span class="eyebrow">${translateUiText("ASSESSMENT REVIEW INPUTS", uiLanguage)}</span><h3 id="studio-assessment-inputs">${translateUiText("Prepare a marking review", uiLanguage)}</h3><p>${translateUiText("Provide the official question, the lecturer-approved rubric and the student's work. The report will keep the three sources distinct.", uiLanguage)}</p></div>
@@ -2161,7 +2169,7 @@ function proUpgradeNudgeMarkup(): string {
   const userId = currentUser.id;
   try {
     if (localStorage.getItem("lecturenex:welcome-card-v2:" + userId) !== "1") return "";
-    if (localStorage.getItem("lecturenex:context-help:" + userId + ":home") !== "1") return "";
+    
   } catch {
     return "";
   }
@@ -2186,10 +2194,10 @@ function proUpgradeNudgeMarkup(): string {
     }, 15000);
   }
   return `<div class="pro-upgrade-nudge-overlay" role="presentation">
-    <aside class="pro-upgrade-nudge" role="region" aria-label="Discover LECTURENEX Pro">
+    <aside class="pro-upgrade-nudge" role="dialog" aria-modal="true" aria-label="Discover LECTURENEX Premium">
       <div class="pro-upgrade-nudge-orb pro-upgrade-nudge-orb-one"></div><div class="pro-upgrade-nudge-orb pro-upgrade-nudge-orb-two"></div>
-      <div class="pro-upgrade-nudge-copy"><span class="pro-upgrade-nudge-kicker">${translateUiText("A MORE POWERFUL ACADEMIC WORKSPACE", uiLanguage)}</span><h3>${translateUiText("Make room for more meaningful teaching.", uiLanguage)}</h3><p>${translateUiText("Explore rubric-based marking, course alignment reviews and connected teaching workflows with Pro.", uiLanguage)}</p></div>
-      <div class="pro-upgrade-nudge-actions"><button type="button" class="button pro-upgrade-nudge-cta" data-action="upgrade-pro-nudge">${icon("sparkles",15)} ${translateUiText("Unlock Pro", uiLanguage)}</button><button type="button" class="pro-upgrade-nudge-dismiss" data-action="dismiss-pro-nudge">${translateUiText("Dismiss", uiLanguage)}</button></div>
+      <div class="pro-upgrade-nudge-copy"><span class="pro-upgrade-nudge-kicker">${translateUiText("A MORE POWERFUL ACADEMIC WORKSPACE", uiLanguage)}</span><h3>${translateUiText("Make room for more meaningful teaching.", uiLanguage)}</h3><p>${translateUiText("Explore rubric-based marking, course alignment reviews and connected teaching workflows with Premium.", uiLanguage)}</p></div>
+      <div class="pro-upgrade-nudge-actions"><button type="button" class="button pro-upgrade-nudge-cta" data-action="upgrade-pro-nudge">${icon("sparkles",15)} ${translateUiText("Unlock Premium", uiLanguage)}</button><button type="button" class="pro-upgrade-nudge-dismiss" data-action="dismiss-pro-nudge">${translateUiText("Dismiss", uiLanguage)}</button></div>
       <span class="pro-upgrade-nudge-timer" aria-hidden="true"></span>
     </aside>
   </div>`;
@@ -3535,7 +3543,7 @@ app.addEventListener("click", async (event) => {
     if (!accountUsage.available || accountUsage.planKey !== "pro") {
       page = "usage"; usageSection = "plans"; billingOptionsExpanded = false;
       writeNavigationHistory("push"); render();
-      setNotice(translateUiText("Unlock Pro to start the guided course-to-class workflow.", uiLanguage), "info");
+      setNotice(translateUiText("Unlock Premium to start the guided course-to-class workflow.", uiLanguage), "info");
       return;
     }
     proCourseWorkflowMode = true;
@@ -3570,7 +3578,7 @@ app.addEventListener("click", async (event) => {
     const proPlan = accountUsage.plans.find((plan) => plan.planKey === accountUsage.planKey);
     const hasProAccess = accountUsage.available && accountUsage.planKey === "pro";
     const toolEnabled = tool === "assessment_marking_studio" ? proPlan?.assessmentMarkingStudioEnabled === true : proPlan?.courseAlignmentCheckerEnabled === true;
-    if (!hasProAccess || !toolEnabled) { usageSection = "plans"; page = "usage"; writeNavigationHistory("push"); render(); setNotice(translateUiText("Upgrade to Pro to use this specialist studio.", uiLanguage), "info"); return; }
+    if (!hasProAccess || !toolEnabled) { usageSection = "plans"; page = "usage"; writeNavigationHistory("push"); render(); setNotice(translateUiText("Upgrade to Premium to use this specialist studio.", uiLanguage), "info"); return; }
     createProToolsHub = false;
     proCourseWorkflowMode = false;
     specialistTourOpen = false;
@@ -4798,7 +4806,7 @@ document.addEventListener("change", async (event) => {
     if (research) research.hidden = taskType !== "research_summary";
     if (presentation) presentation.hidden = taskType !== "presentation_deck";
     const generationLanguageHelp = document.querySelector<HTMLElement>("#generation-language-help");
-    if (generationLanguageHelp) generationLanguageHelp.textContent = "English is included with every plan. Other AI generation languages are available with Pro.";
+    if (generationLanguageHelp) generationLanguageHelp.textContent = "English is included with every plan. Other AI generation languages are available with Premium.";
     const generationUpgrade = document.querySelector<HTMLElement>("#generation-language-upgrade");
     const generationLanguage = document.querySelector<HTMLSelectElement>("#preferredLanguage");
     if (generationUpgrade && generationLanguage) generationUpgrade.hidden = hasPaidLanguageAccess() || generationLanguage.value === "en";
