@@ -2866,6 +2866,8 @@ for (const language of Object.keys(proCheckoutReviewTranslations) as Array<Exclu
 // is named Premium. Keep the short "Pro" account badge as the sole exception.
 const premiumUiTranslationAliases: Record<string, string> = {
   "Premium": "Pro", "Premium plan": "Pro plan", "Premium features": "Pro features",
+  "Premium tools": "Pro features",
+  "Premium academic tools": "Pro features",
   "Premium academic automation": "Pro academic automation", "Unlock Premium": "Unlock Pro",
   "View Premium access options": "View Pro access options",
   "Choose your Premium billing period": "Choose your Pro billing period",
@@ -2875,7 +2877,8 @@ const premiumUiTranslationAliases: Record<string, string> = {
   "Select Premium to view billing periods and currency options.": "Select Pro to view billing periods and currency options.",
   "Review your Premium order": "Review your Pro order", "Premium access status": "Pro access status",
   "PREMIUM ACCESS CONFIRMED": "PRO ACCESS CONFIRMED", "Congratulations — Premium is unlocked.": "Congratulations — Pro is unlocked.",
-  "Can I upgrade to Premium now?": "Can I upgrade to Pro now?", "LECTURENEX PREMIUM": "LECTURENEX PRO",
+  "Can I upgrade to Premium now?": "Can I upgrade to Pro now?",
+  "Premium prices by selecting the Premium plan.": "Pro prices by selecting the Pro plan.", "LECTURENEX PREMIUM": "LECTURENEX PRO",
   "Premium account access is verified securely when the task starts.": "Pro account access is verified securely when the task starts.",
   "Other AI generation languages are available with Premium.": "Other AI generation languages are available with Pro.",
   "Choose English on Free, or view Premium to unlock the other generation languages": "Choose English on Free, or view Pro to unlock the other generation languages",
@@ -2884,7 +2887,7 @@ const premiumUiTranslationAliases: Record<string, string> = {
   "Unlock Premium to start the guided course-to-class workflow.": "Unlock Pro to start the guided course-to-class workflow.",
   "Upgrade to Premium to use this specialist studio.": "Upgrade to Pro to use this specialist studio."
 };
-for (const language of Object.keys(dictionaries) as UiLanguage[]) {
+for (const language of Object.keys(dictionaries) as Array<Exclude<UiLanguage, "en">>) {
   const dictionary = dictionaries[language];
   for (const [premiumKey, proKey] of Object.entries(premiumUiTranslationAliases)) {
     const source = dictionary[proKey] || proKey;

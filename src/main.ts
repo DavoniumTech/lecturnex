@@ -420,7 +420,7 @@ const AI_GENERATION_LANGUAGES = [
 function aiLanguageSelect(id: string, name: string, selected: string): string {
   const freeAccount = !hasPaidLanguageAccess();
   const effectiveSelected = freeAccount ? "en" : selected;
-  const options = AI_GENERATION_LANGUAGES.map((item) => `<option value="${item.value}" ${effectiveSelected === item.value ? "selected" : ""}>${item.nativeLabel || item.label}${freeAccount && item.value !== "en" ? " (Pro)" : ""}</option>`).join("");
+  const options = AI_GENERATION_LANGUAGES.map((item) => `<option value="${item.value}" ${effectiveSelected === item.value ? "selected" : ""}>${item.nativeLabel || item.label}${freeAccount && item.value !== "en" ? " (Premium)" : ""}</option>`).join("");
   return `<select class="form-control" id="${id}" name="${name}">${options}</select>`;
 }
 function topbarLanguageControl(): string {
