@@ -8,7 +8,7 @@ function formatMegabytes(bytes: number): string {
 }
 
 export type IconRenderer = (name: string, size?: number) => string;
-export type UsageSection = "overview" | "allowance" | "workspace" | "my-plan" | "plans" | "faq-list" | "faq-answer";
+export type UsageSection = "overview" | "allowance" | "workspace" | "my-plan" | "plans" | "checkout" | "faq-list" | "faq-answer";
 
 const planDescriptions: Partial<Record<PlanSummary["planKey"], string>> = {
   free: "Explore the academic workspace and build a consistent teaching workflow.",
@@ -106,8 +106,7 @@ function billingSchedule(icon: IconRenderer, language: UiLanguage, selected: str
       <small>${t(option.cadence)}</small><em>${t(option.saving)}</em>
       <button type="button" class="button ${selected === option.key ? "button-primary" : "button-secondary"} usage-billing-select" data-action="select-billing-period" data-interval="${option.key}">${selected === option.key ? t("Selected") : t("Choose") + " " + t(option.title)}</button>
     </article>`).join("")}</div>
-${selected ? `<div class="usage-pricing-note"><span>${icon("info",17)}</span><p><strong>${t("Checkout is being prepared.")}</strong> ${t("You will not be charged by selecting a period. Secure payment, subscription activation and renewal controls will be enabled only after provider verification.")}</p></div>
-    <button type="button" class="button button-primary full-width usage-checkout-placeholder" disabled>${icon("lock",15)} ${t("Secure checkout coming soon")}</button>` : ""}
+
   </section>`;
 }
 
@@ -168,6 +167,30 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
         <div class="usage-plan-grid usage-plan-grid-all">${plans.map((plan) => planCard(plan,accountUsage.planKey,icon,language)).join("")}</div>
         <div class="usage-billing-locked-hint"><span>${icon("info",16)}</span><p>${t("Select Pro to view billing periods and currency options.")}</p></div>`;
     }
+  } else if (section === "checkout") {
+    const intervals = [
+      { key: "month", title: "Monthly", ngn: "₦6,000", usd: "US$7" },
+      { key: "quarter", title: "Quarterly", ngn: "₦16,200", usd: "US$18.90" },
+      { key: "half_year", title: "Half-yearly", ngn: "₦30,600", usd: "US$35.70" },
+      { key: "year", title: "Annually", ngn: "₦57,600", usd: "US$67.20" },
+    ];
+    const chosen = intervals.find((item) => item.key === selectedBillingInterval) || intervals[0];
+    const amount = billingCurrency === "NGN" ? chosen.ngn : chosen.usd;
+    content = pageHeader(t("Review your Pro order"),t("Confirm your billing selection before secure payment."),icon) + `
+      <button type="button" class="button button-secondary usage-back-to-plans" data-action="usage-checkout-back">${icon("arrow-left",15)} ${t("Back to billing options")}</button>
+      <section class="usage-checkout-summary" aria-label="${t("Review your Pro order")}">
+        <div class="usage-checkout-summary-top"><span class="eyebrow">LECTURENEX PRO</span><span class="usage-checkout-status">${t("Selected")}</span></div>
+        <div class="usage-checkout-product"><div><h3>${t("Pro plan")}</h3><p>${t(chosen.title)} · ${t("Billed every month") === "Billed every month" && chosen.key !== "month" ? chosen.key === "quarter" ? "3 months" : chosen.key === "half_year" ? "6 months" : "12 months" : chosen.key === "month" ? "1 month" : ""}</p></div><strong>${amount}</strong></div>
+        <div class="usage-checkout-detail"><span>${t("Billing currency")}</span><strong>${billingCurrency}</strong></div>
+        <div class="usage-checkout-detail"><span>${t("Billing period")}</span><strong>${t(chosen.title)}</strong></div>
+        <div class="usage-checkout-total"><span>${t("Total due")}</span><strong>${amount}</strong></div>
+      </section>
+      <section class="usage-payment-method" aria-label="${t("Payment method")}">
+        <span class="eyebrow">${t("PAYMENT METHOD")}</span><h3>${t("Paystack secure checkout")}</h3>
+        <p>${t("Payment provider setup is not complete yet.")}</p>
+        <small>${t("When enabled, card details will be entered on Paystack's secure page. LECTURENEX never stores raw card details.")}</small>
+      </section>
+      <button type="button" class="button button-primary full-width usage-checkout-placeholder" disabled>${icon("lock",15)} ${t("Secure checkout coming soon")}</button>`;
   } else if (section === "faq-list") {
     content = pageHeader("Frequently asked questions","Choose a question to read a focused answer.",icon) + `
       <div class="usage-faq-list">${visibleFaqs.map((faq,index) => `<button type="button" class="usage-faq-link" data-action="usage-open-faq" data-index="${faqStart+index}"><span>${faq.question}</span>${icon("chevron",18)}</button>`).join("")}</div>
