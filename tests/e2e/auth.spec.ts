@@ -1993,7 +1993,10 @@ test("Pro guided course-to-class workflow reuses the existing sequential course 
   expect(application).toContain('lesson_plan:{task:"lecture_notes"');
   expect(application).toContain('lecture_notes:{task:"exam_questions"');
   expect(application).toContain('exam_questions:{task:"marking_guide"');
-  expect(planPage).toContain('Course-to-Class Workflow');
+  expect(planPage).toContain('Academic Automation');
+  expect(planPage).not.toContain('Assessment Marking Studio');
+  expect(planPage).not.toContain('Course Alignment Checker');
+  expect(planPage).not.toContain('Course-to-Class Workflow');
 });
 
 test("every release build versions the service worker cache to its exact commit", () => {
