@@ -2130,7 +2130,7 @@ function welcomeCard(): string {
 function contextualHelpMarkup(): string {
   if (!currentUser || page !== "home") return "";
   if (localStorage.getItem(`lecturenex:welcome-card-v2:${currentUser.id}`) !== "1") return "";
-  const key = `lecturenex:context-help:${currentUser.id}:home`;
+  const key = `lecturenex:welcome-tour-v3:${currentUser.id}`;
   if (localStorage.getItem(key) === "1" || !contextHelpReady) return "";
   const steps = [
     { title:"Your dashboard", body:"See your courses, recent work and shortcuts here.", position:"tour-step-top-right", number:"01" },
@@ -2141,7 +2141,7 @@ function contextualHelpMarkup(): string {
   const progress = steps.map((item, index) => `<span class="${index === contextHelpStep ? "is-active" : ""}"></span>`).join("");
   return `<aside class="context-help-card ${step.position}" data-help-key="home" role="status" aria-live="polite" aria-label="Homepage guidance">
     <span class="context-help-icon">${icon("sparkles",19)}</span>
-    <div class="context-help-copy"><span class="context-tour-count">${translateUiText("A QUICK TOUR",uiLanguage)} · ${step.number} ${translateUiText("OF 03",uiLanguage)}</span><strong>${step.title}</strong><p>${step.body}</p><div class="context-tour-progress" aria-hidden="true">${progress}</div></div>
+    <div class="context-help-copy"><span class="context-tour-count">${translateUiText("A QUICK TOUR",uiLanguage)} · ${step.number} ${translateUiText("OF 03",uiLanguage)}</span><strong>${translateUiText(step.title,uiLanguage)}</strong><p>${translateUiText(step.body,uiLanguage)}</p><div class="context-tour-progress" aria-hidden="true">${progress}</div></div>
     <button type="button" class="context-help-dismiss" data-action="next-context-help" data-help-key="home" aria-label="${contextHelpStep === 2 ? "Finish guide" : "Next tip"}" title="${contextHelpStep === 2 ? "Finish guide" : "Next tip"}">${contextHelpStep === 2 ? "Done" : "Next"} <span aria-hidden="true">→</span></button>
   </aside>`;
 }
@@ -2166,7 +2166,7 @@ function proUpgradeNudgeMarkup(): string {
   const userId = currentUser.id;
   try {
     if (localStorage.getItem("lecturenex:welcome-card-v2:" + userId) !== "1") return "";
-    if (localStorage.getItem("lecturenex:context-help:" + userId + ":home") !== "1") return "";
+    if (localStorage.getItem("lecturenex:welcome-tour-v3:" + userId) !== "1") return "";
     
   } catch {
     return "";
@@ -2428,7 +2428,44 @@ function render() {
         window.setTimeout(() => { welcomeCard.remove(); render(); }, 260);
       }, 10000);
     }
-
+    if (!welcomeCard && currentUser && page === "home" && profile?.onboarding_completed &&
+        localStorage.getItem(`lecturenex:welcome-card-v2:${currentUser.id}`) === "1" &&
+        localStorage.getItem(`lecturenex:welcome-tour-v3:${currentUser.id}`) !== "1" &&
+        !contextHelpReady && contextHelpStartTimer === null) {
+      contextHelpStartTimer = window.setTimeout(() => {
+        contextHelpStartTimer = null;
+        if (page !== "home" || !currentUser) return;
+        contextHelpReady = true;
+        render();
+      }, 2000);
+    }
+    const contextCard = app!.querySelector<HTMLElement>(".context-help-card");
+    if (contextCard && contextHelpDismissTimer === null && page === "home") {
+      contextHelpDismissTimer = window.setTimeout(() => {
+        contextHelpDismissTimer = null;
+        if (page !== "home" || !currentUser) return;
+        contextCard.classList.add("is-leaving");
+        window.setTimeout(() => {
+          if (page !== "home" || !currentUser) return;
+          if (contextHelpStep < 2) {
+            contextHelpStep += 1;
+            contextHelpReady = false;
+            render();
+            contextHelpStartTimer = window.setTimeout(() => {
+              contextHelpStartTimer = null;
+              if (page !== "home" || !currentUser) return;
+              contextHelpReady = true;
+              render();
+            }, 2000);
+          } else {
+            localStorage.setItem(`lecturenex:welcome-tour-v3:${currentUser.id}`, "1");
+            contextHelpStep = 0;
+            contextHelpReady = false;
+            render();
+          }
+        }, 260);
+      }, 10000);
+    }
   }
   applyUiLanguage();
   syncLanguageControlSize();
@@ -3247,7 +3284,7 @@ app.addEventListener("click", async (event) => {
   } else if (action === "replay-welcome") {
     if (!currentUser) return;
     localStorage.removeItem(`lecturenex:welcome-card-v2:${currentUser.id}`);
-    localStorage.removeItem(`lecturenex:context-help:${currentUser.id}:home`);
+    localStorage.removeItem(`lecturenex:welcome-tour-v3:${currentUser.id}`);
     if (contextHelpStartTimer !== null) window.clearTimeout(contextHelpStartTimer);
     if (contextHelpDismissTimer !== null) window.clearTimeout(contextHelpDismissTimer);
     contextHelpStartTimer = null; contextHelpDismissTimer = null; contextHelpReady = false;
@@ -3256,7 +3293,7 @@ app.addEventListener("click", async (event) => {
     writeNavigationHistory("push"); render(); return;
   } else if (action === "reset-context-help") {
     if (!currentUser) return;
-    localStorage.removeItem(`lecturenex:context-help:${currentUser.id}:home`);
+    localStorage.removeItem(`lecturenex:welcome-tour-v3:${currentUser.id}`);
     if (contextHelpStartTimer !== null) window.clearTimeout(contextHelpStartTimer);
     if (contextHelpDismissTimer !== null) window.clearTimeout(contextHelpDismissTimer);
     contextHelpStartTimer = null; contextHelpDismissTimer = null; contextHelpReady = false;
@@ -3271,7 +3308,7 @@ app.addEventListener("click", async (event) => {
       contextHelpStep += 1;
       contextHelpReady = true;
     } else {
-      localStorage.setItem(`lecturenex:context-help:${currentUser.id}:home`, "1");
+      localStorage.setItem(`lecturenex:welcome-tour-v3:${currentUser.id}`, "1");
       contextHelpStep = 0;
       contextHelpReady = false;
     }
@@ -3279,7 +3316,7 @@ app.addEventListener("click", async (event) => {
   } else if (action === "dismiss-context-help") {
     if (currentUser) {
       const helpKey = button.dataset.helpKey || page;
-      localStorage.setItem(`lecturenex:context-help:${currentUser.id}:${helpKey}`, "1");
+      localStorage.setItem(`lecturenex:welcome-tour-v3:${currentUser.id}`, "1");
     }
     if (contextHelpDismissTimer !== null) window.clearTimeout(contextHelpDismissTimer);
     if (contextHelpStartTimer !== null) window.clearTimeout(contextHelpStartTimer);
