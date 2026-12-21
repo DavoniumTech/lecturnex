@@ -1859,6 +1859,14 @@ test("Pro specialist studios are launched from Create and completion uses a toas
   expect(application).toContain('data-action="launch-pro-tool" data-tool="assessment_marking_studio"');
   expect(application).toContain('data-action="launch-pro-tool" data-tool="course_alignment_checker"');
   expect(application).toContain('data-action="clear-pro-tool"');
+  expect(application).toContain('name="studioAssessmentBrief"');
+  expect(application).toContain('name="studioMarkingRubric"');
+  expect(application).toContain('name="studioStudentSubmission"');
+  expect(application).toContain('name="studioCourseSpecification"');
+  expect(application).toContain('name="studioCourseOutcomes"');
+  expect(application).toContain('name="studioCourseTeaching"');
+  expect(application).toContain('name="studioCourseAssessment"');
+  expect(application).toContain('data.set("extraContext"');
   expect(application).toContain('completedToolKey === "assessment_marking_studio"');
   expect(application).toContain('completedToolKey === "course_alignment_checker"');
   expect(application).toContain('notice = workflowPersistenceWarning || specialistToast');
