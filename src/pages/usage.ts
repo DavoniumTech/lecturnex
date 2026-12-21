@@ -186,7 +186,7 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
         <div class="usage-checkout-total"><span>${t("Total due")}</span><strong>${amount}</strong></div>
       </section>
       <section class="usage-payment-method" aria-label="${t("Payment method")}">
-        <span class="eyebrow">${t("PAYMENT METHOD")}</span><h3>${t("Paystack secure checkout")}</h3>
+        <span class="eyebrow">${t("Payment method")}</span><h3>${t("Paystack secure checkout")}</h3>
         <p>${t("Payment provider setup is not complete yet.")}</p>
         <small>${t("When enabled, card details will be entered on Paystack's secure page. LECTURENEX never stores raw card details.")}</small>
       </section>
