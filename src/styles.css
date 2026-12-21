@@ -4476,3 +4476,76 @@ body > .notice.notice-floating {
 .export-format-option{position:relative;z-index:2;min-height:64px;padding:15px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;pointer-events:auto}
 .export-format-option:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 @media(max-width:760px){.context-help-card,.context-help-card.tour-step-bottom-right{right:12px!important;bottom:calc(164px + env(safe-area-inset-bottom))!important;left:auto!important;top:auto!important;width:calc(100vw - 24px);max-height:min(34dvh,190px)}.export-dialog-backdrop{align-items:end;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}.export-dialog{width:100%;max-height:calc(92dvh - env(safe-area-inset-bottom));border-radius:20px 20px 14px 14px;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}.export-format-option{min-height:68px}}
+
+
+/* One consistent, centred feedback card for status, success, errors and file sharing. */
+.notice,
+body > .notice.notice-floating {
+  position:fixed !important;
+  z-index:9000 !important;
+  top:50% !important;
+  right:auto !important;
+  bottom:auto !important;
+  left:50% !important;
+  translate:none !important;
+  transform:translate(-50%,-50%) !important;
+  width:min(560px,calc(100vw - 36px)) !important;
+  max-width:calc(100vw - 36px) !important;
+  min-height:92px !important;
+  max-height:min(42dvh,320px) !important;
+  overflow:auto;
+  padding:20px 22px !important;
+  gap:16px !important;
+  border-radius:18px !important;
+  font-size:1rem !important;
+  line-height:1.55 !important;
+  box-shadow:0 22px 64px rgba(8,22,38,.28) !important;
+}
+.notice > span:first-child {
+  width:40px !important;
+  height:40px !important;
+  flex:0 0 40px !important;
+  border-radius:12px !important;
+}
+.notice-copy { font-size:1rem !important; line-height:1.55 !important; }
+.notice button { min-height:42px; touch-action:manipulation; }
+.notice .notice-share-button { width:44px !important; min-width:44px !important; height:44px !important; }
+.notice.is-leaving { animation:lecturenex-centred-notice-out .18s ease-in both !important; }
+@keyframes lecturenex-centred-notice-out {
+  to { opacity:0; transform:translate(-50%,-50%) scale(.97); }
+}
+@media(max-width:760px) {
+  .notice,
+  body > .notice.notice-floating {
+    top:50% !important;
+    right:auto !important;
+    bottom:auto !important;
+    left:50% !important;
+    translate:none !important;
+    transform:translate(-50%,-50%) !important;
+    width:calc(100vw - 36px) !important;
+    max-width:calc(100vw - 36px) !important;
+    min-height:88px !important;
+    max-height:min(40dvh,280px) !important;
+    padding:18px !important;
+    gap:13px !important;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .notice,.notice.is-leaving { animation:none !important; }
+}
+
+/* Keep export-sheet choices reliably tappable on touch screens. */
+.export-dialog-backdrop { pointer-events:auto; }
+.export-dialog { pointer-events:auto; }
+.export-format-option {
+  position:relative;
+  z-index:3;
+  pointer-events:auto !important;
+  touch-action:manipulation !important;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+}
+@media(hover:none) {
+  .export-format-option:hover { transform:none; }
+}
