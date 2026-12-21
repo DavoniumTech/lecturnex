@@ -1374,7 +1374,7 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
       return;
     }
     if (resource === "lecturnex_plan_catalog") {
-      await route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify([{plan_key:"free",display_name:"Free",daily_ai_credits: 3,max_exam_questions:10,enabled:true},{plan_key:"pro",display_name:"Pro",daily_ai_credits:15,max_exam_questions:100,max_presentation_slides:30,max_courses:100,max_library_documents:3000,max_library_bytes:104857600,max_active_workflows:100,enabled:true},{plan_key:"extended_pro",display_name:"Extended Pro",daily_ai_credits:100,max_exam_questions:100,enabled:true}]) });
+      await route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify([{plan_key:"free",display_name:"Free",daily_ai_credits:3,max_exam_questions:5,max_presentation_slides:5,max_courses:5,max_library_documents:150,max_library_bytes:10485760,max_active_workflows:3,enabled:true},{plan_key:"pro",display_name:"Pro",daily_ai_credits:15,max_exam_questions:100,max_presentation_slides:30,max_courses:25,max_library_documents:1000,max_library_bytes:52428800,max_active_workflows:25,enabled:true},{plan_key:"extended_pro",display_name:"Extended Pro",daily_ai_credits:50,max_exam_questions:100,enabled:false}]) });
       return;
     }
     await route.fulfill({ status:200, contentType:"application/json", body:"[]" });
