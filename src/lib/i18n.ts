@@ -2471,3 +2471,14 @@ const proPricingEngagementTranslations: Record<Exclude<UiLanguage, "en">, Record
 for (const language of Object.keys(proPricingEngagementTranslations) as Array<Exclude<UiLanguage, "en">>) {
   Object.assign(dictionaries[language], proPricingEngagementTranslations[language]);
 }
+
+const proPricingSmallLabels: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  ha: { "Access duration": "Tsawon lokacin amfani", "Billed every month": "Ana biya kowane wata", "Standard price": "Farashi na yau da kullum", "Save 10%": "Ajiye 10%", "Save 15%": "Ajiye 15%", "Save 20%": "Ajiye 20%" },
+  ar: { "Access duration": "مدة الوصول", "Billed every month": "تُدفع شهريًا", "Standard price": "السعر الأساسي", "Save 10%": "وفّر 10٪", "Save 15%": "وفّر 15٪", "Save 20%": "وفّر 20٪" },
+  es: { "Access duration": "Duración del acceso", "Billed every month": "Se cobra cada mes", "Standard price": "Precio estándar", "Save 10%": "Ahorra un 10%", "Save 15%": "Ahorra un 15%", "Save 20%": "Ahorra un 20%" },
+  fr: { "Access duration": "Durée d’accès", "Billed every month": "Facturé chaque mois", "Standard price": "Prix standard", "Save 10%": "Économisez 10 %", "Save 15%": "Économisez 15 %", "Save 20%": "Économisez 20 %" },
+  zh: { "Access duration": "访问时长", "Billed every month": "每月计费", "Standard price": "标准价格", "Save 10%": "节省 10%", "Save 15%": "节省 15%", "Save 20%": "节省 20%" }
+};
+for (const language of Object.keys(proPricingSmallLabels) as Array<Exclude<UiLanguage, "en">>) {
+  Object.assign(dictionaries[language], proPricingSmallLabels[language]);
+}
