@@ -4607,3 +4607,24 @@ body > .notice.notice-floating {
 .notice .icon-button{width:30px!important;height:30px!important;flex-basis:30px!important}
 @media(max-width:680px){.create-specialist-studios{padding:10px}.create-specialist-tool-button{min-height:36px;font-size:.75rem}.notice{padding:12px!important}}
 @media(prefers-reduced-motion:reduce){.notice{animation:none!important}}
+
+
+/* One integrated Academic Automation entry and workspace. */
+.academic-automation-entry{display:flex;align-items:center;gap:11px;width:100%;min-height:62px;margin:0 0 16px;padding:10px 13px;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));border-radius:13px;background:color-mix(in srgb,var(--accent) 5%,var(--surface));color:var(--text);text-align:left;cursor:pointer;transition:border-color .16s ease,background .16s ease,transform .16s ease}
+.academic-automation-entry:hover,.academic-automation-entry:focus-visible{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface));outline:2px solid color-mix(in srgb,var(--accent) 22%,transparent);outline-offset:2px}
+.academic-automation-entry:active{transform:translateY(1px)}
+.academic-automation-entry-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--accent)}
+.academic-automation-entry-copy{display:grid;gap:3px;flex:1;min-width:0}
+.academic-automation-entry-copy strong{font-size:.84rem;line-height:1.25}
+.academic-automation-entry-copy small{color:var(--muted);font-size:.72rem;line-height:1.35}
+.academic-automation-entry-state{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;color:var(--accent);font-size:.73rem;font-weight:800;white-space:nowrap}
+.academic-automation-entry.is-locked .academic-automation-entry-icon{background:var(--surface-2)}
+.academic-automation-heading{align-items:center}
+.academic-automation-heading>div{min-width:0}
+.academic-automation-heading h2{margin-bottom:4px}
+.academic-automation-heading p{max-width:620px;margin:0;color:var(--muted);font-size:.86rem;line-height:1.5}
+.academic-automation-workspace{display:grid;gap:13px;max-width:760px;margin:22px auto;padding:clamp(17px,3vw,26px);border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 12px 32px color-mix(in srgb,var(--text) 5%,transparent)}
+.academic-automation-workspace>p{margin:0}
+.academic-automation-lock{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--surface-2);color:var(--accent)}
+.academic-automation-actions{display:flex;justify-content:flex-end;margin-top:4px}
+@media(max-width:680px){.academic-automation-entry{align-items:flex-start;gap:9px;padding:10px}.academic-automation-entry-state{font-size:.68rem}.academic-automation-entry-copy small{font-size:.69rem}.academic-automation-heading{align-items:flex-start;flex-direction:column}.academic-automation-heading>.button{width:auto}.academic-automation-workspace{margin:16px 0;padding:16px}.academic-automation-actions,.academic-automation-actions .button{width:100%}}
