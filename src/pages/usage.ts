@@ -57,8 +57,18 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer): s
         <li>${icon("check",15)}<span>Private library and offline drafts</span></li>
         <li>${icon("check",15)}<span>All supported application-interface languages</span></li>
         <li>${icon("check",15)}<span>${plan.planKey === "free" ? "English AI generation" : "All supported AI generation languages"}</span></li>
+        <li class="${plan.planKey === "pro" ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.planKey === "pro" ? "check" : "lock",15)}<span><strong>Assessment Marking Studio</strong><small>Evaluate student submissions against a lecturer-defined rubric, award criterion-level marks and prepare actionable feedback.</small></span></li>
+        <li class="${plan.planKey === "pro" ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.planKey === "pro" ? "check" : "lock",15)}<span><strong>Course Alignment Checker</strong><small>Review alignment between course outcomes, teaching content and assessment coverage; identify gaps and improvement opportunities.</small></span></li>
       </ul>
-      <div class="usage-plan-price-state"><strong>Launch pricing to be announced</strong><small>${plan.planKey === "free" ? "Free access is available now." : "Paid activation is not available yet."}</small></div>
+      ${plan.planKey === "pro" ? `
+        <div class="usage-pro-tool-actions">
+          <button type="button" class="button button-primary" data-action="launch-pro-tool" data-tool="assessment_marking_studio">${icon("clipboard-check",15)} Open Assessment Marking Studio</button>
+          <button type="button" class="button button-secondary" data-action="launch-pro-tool" data-tool="course_alignment_checker">${icon("scan-search",15)} Open Course Alignment Checker</button>
+        </div>` : `
+        <div class="usage-pro-tool-actions">
+          <button type="button" class="button button-secondary" data-action="usage-open-section" data-section="plans">${icon("lock",15)} Included with Pro</button>
+        </div>`}
+      <div class="usage-plan-price-state"><strong>${plan.planKey === "free" ? "Free access" : "Pro launch price proposal"}</strong><small>${plan.planKey === "free" ? "Free access is available now." : "₦6,000 / month · US$7 / month. Checkout is not active yet."}</small></div>
     </article>`;
 }
 
@@ -107,7 +117,16 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
   } else if (section === "plans") {
     content = pageHeader("Compare plans","Compare Free and Pro together. Scroll this page to review every feature and limit.",icon) + `
       <div class="usage-plan-grid usage-plan-grid-all">${plans.map((plan) => planCard(plan,accountUsage.planKey,icon)).join("")}</div>
-      <div class="usage-pricing-note"><span>${icon("info",17)}</span><p><strong>Paid checkout is not active yet.</strong> Pro is being prepared. No payment is taken from this screen; exact prices and payment terms will be shown before checkout is enabled.</p></div>`;
+      <section class="usage-billing-schedule" aria-labelledby="usage-billing-title">
+        <div class="usage-billing-heading"><span class="eyebrow">PRO BILLING OPTIONS</span><h3 id="usage-billing-title">Choose a billing period</h3><p>Proposed regional pricing. Longer commitments include a planned discount; no payment is taken until secure checkout is enabled.</p></div>
+        <div class="usage-billing-grid">
+          <article class="usage-billing-option"><span>Monthly</span><strong>₦6,000</strong><small>US$7 · billed every month</small><em>Standard price</em></article>
+          <article class="usage-billing-option"><span>Quarterly</span><strong>₦16,200</strong><small>US$18.90 · every 3 months</small><em>Save 10%</em></article>
+          <article class="usage-billing-option"><span>Half-yearly</span><strong>₦30,600</strong><small>US$35.70 · every 6 months</small><em>Save 15%</em></article>
+          <article class="usage-billing-option usage-billing-option-annual"><span>Annually</span><strong>₦57,600</strong><small>US$67.20 · every 12 months</small><em>Save 20%</em></article>
+        </div>
+      </section>
+      <div class="usage-pricing-note"><span>${icon("info",17)}</span><p><strong>Secure checkout is not active yet.</strong> These are proposed prices for planning and display. Payment provider setup, currency handling, renewals, receipts, refunds and cancellation controls must be verified before accepting payment.</p></div>`;
   } else if (section === "faq-list") {
     content = pageHeader("Frequently asked questions","Choose a question to read a focused answer.",icon) + `
       <div class="usage-faq-list">${visibleFaqs.map((faq,index) => `<button type="button" class="usage-faq-link" data-action="usage-open-faq" data-index="${faqStart+index}"><span>${faq.question}</span>${icon("chevron",18)}</button>`).join("")}</div>
