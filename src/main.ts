@@ -993,36 +993,6 @@ function specialistTourMarkup(tool: "assessment_marking_studio" | "course_alignm
   ];
   const step = steps[Math.min(specialistTourStep, steps.length - 1)];
   return '<aside class="specialist-tour-card" role="dialog" aria-modal="false" aria-labelledby="specialist-tour-title" data-tour-target="' + step.target + '">' +
-    '<div class="specialist-tour-top"><span>' + translateUiText("YOUR PRO TOOL GUIDE", uiLanguage) + ' · ' + (specialistTourStep + 1) + ' / ' + steps.length + '</span><button type="button" data-action="specialist-tour-skip">' + translateUiText("Skip", uiLanguage) + '</button></div>' +
-    '<div class="specialist-tour-progress">' + steps.map((_, index) => '<span class="' + (index === specialistTourStep ? 'is-active' : '') + '"></span>').join('') + '</div>' +
-    '<div class="specialist-tour-body"><span class="specialist-tour-illustration">' + icon(step.glyph, 24) + '</span><div><h3 id="specialist-tour-title">' + translateUiText(step.title, uiLanguage) + '</h3><p>' + translateUiText(step.body, uiLanguage) + '</p></div></div>' +
-    '<div class="specialist-tour-actions"><button type="button" class="button button-secondary" data-action="specialist-tour-prev" ' + (specialistTourStep === 0 ? 'disabled' : '') + '>' + translateUiText("Previous", uiLanguage) + '</button><button type="button" class="button button-primary" data-action="specialist-tour-next">' + translateUiText(specialistTourStep === steps.length - 1 ? "Finish guide" : "Next", uiLanguage) + ' ' + icon("arrow", 14) + '</button></div></aside>';
-}
-
-function positionSpecialistTour(): void {
-  app?.querySelectorAll(".specialist-tour-target").forEach((element) => element.classList.remove("specialist-tour-target"));
-  const card = app?.querySelector<HTMLElement>(".specialist-tour-card");
-  if (!card) return;
-  const selector = card.dataset.tourTarget;
-  const target = selector ? app?.querySelector<HTMLElement>(selector) : null;
-  if (target) target.classList.add("specialist-tour-target");
-}
-
-function specialistTourMarkup(tool: "assessment_marking_studio" | "course_alignment_checker"): string {
-  const marking = tool === "assessment_marking_studio";
-  const steps = marking ? [
-    { target: ".pro-tool-intro", title: "Your marking workspace", body: "Prepare a lecturer-reviewed marking report. AI suggestions are not final grades.", glyph: "shield-check" },
-    { target: "#courseId", title: "Choose the course", body: "Select a course to keep this work connected to your workspace. You can continue without one.", glyph: "book" },
-    { target: "#topic", title: "Describe the submission", body: "Name the assignment. Add the student response and rubric in source materials or extra instructions.", glyph: "clipboard" },
-    { target: ".generate-button", title: "Generate and review", body: "Review every criterion, mark and feedback suggestion before using or sharing the result.", glyph: "check" },
-  ] : [
-    { target: ".pro-tool-intro", title: "Your alignment workspace", body: "Compare course outcomes with the teaching and assessment evidence you provide. This is not an accreditation certification.", glyph: "shield-check" },
-    { target: "#courseId", title: "Choose the course", body: "Select an existing course to keep the review connected to your workspace.", glyph: "book" },
-    { target: "#topic", title: "Identify the course", body: "Enter the course title or curriculum area. Add the syllabus and teaching evidence in source materials.", glyph: "search" },
-    { target: ".generate-button", title: "Review the findings", body: "Inspect the evidence and gaps in the report, then decide which improvements to adopt.", glyph: "check" },
-  ];
-  const step = steps[Math.min(specialistTourStep, steps.length - 1)];
-  return '<aside class="specialist-tour-card" role="dialog" aria-modal="false" aria-labelledby="specialist-tour-title" data-tour-target="' + step.target + '">' +
     '<div class="specialist-tour-top"><span>YOUR PRO TOOL GUIDE · ' + (specialistTourStep + 1) + ' / ' + steps.length + '</span><button type="button" data-action="specialist-tour-skip">Skip</button></div>' +
     '<div class="specialist-tour-progress">' + steps.map((_, index) => '<span class="' + (index === specialistTourStep ? 'is-active' : '') + '"></span>').join('') + '</div>' +
     '<div class="specialist-tour-body"><span class="specialist-tour-illustration">' + icon(step.glyph, 24) + '</span><div><h3 id="specialist-tour-title">' + translateUiText(step.title, uiLanguage) + '</h3><p>' + translateUiText(step.body, uiLanguage) + '</p></div></div>' +
