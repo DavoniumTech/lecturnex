@@ -1422,8 +1422,10 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await expect(page.locator(".usage-billing-schedule")).toContainText("₦16,200");
   await expect(page.locator(".usage-billing-schedule")).toContainText("₦30,600");
   await expect(page.locator(".usage-billing-schedule")).toContainText("₦57,600");
-  await expect(page.locator(".usage-pricing-note")).toContainText("Checkout is being prepared.");
+  await expect(page.locator(".usage-plan-card")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Back to all plans" })).toBeVisible();
   await page.locator('[data-action="select-billing-period"][data-interval="year"]').click();
+  await expect(page.locator(".usage-pricing-note")).toContainText("Checkout is being prepared.");
   await expect(page.locator(".usage-billing-option.is-selected")).toContainText("Annually");
   await expect(page.locator(".notice")).toContainText("no payment has been taken");
   await expect(page.getByRole("button", { name: "Secure checkout coming soon" })).toBeDisabled();
@@ -1899,7 +1901,9 @@ test("Pro pricing expands only after selecting Pro and My Plan shows entitlement
   const usage = readFileSync("src/lib/usage.ts", "utf8");
   const application = readFileSync("src/main.ts", "utf8");
   expect(plans).toContain('data-action="usage-select-plan" data-plan="pro"');
-  expect(plans).toContain('billingExpanded ? billingSchedule(icon,language,selectedBillingInterval,billingCurrency)');
+  expect(plans).toContain('if (billingExpanded)');
+  expect(plans).toContain('planCard(proPlan,accountUsage.planKey,icon,language,false)');
+  expect(plans).toContain('data-action="usage-back-to-plans"');
   expect(plans).toContain('data-action="select-billing-period"');
   expect(plans).toContain('data-interval="${option.key}"');
   expect(plans).toContain('formatEntitlementDate(accountUsage.planEndsAt)');
@@ -1970,7 +1974,7 @@ test("Pro pricing offers one selected currency and keeps all four billing period
   expect(plans).toContain('aria-pressed="${currency === "NGN"}"');
   expect(application).toContain('selectedBillingCurrency: "NGN" | "USD" = "NGN"');
   expect(application).toContain('selectedBillingCurrency = currency');
-  expect(styles).toContain(".usage-page .usage-billing-grid{display:grid;grid-template-columns:minmax(0,1fr)");
+  expect(styles).toContain(".usage-page .usage-billing-grid{grid-template-columns:repeat(2,minmax(0,1fr))");
   expect(translations).toContain('"Choose currency": "اختر العملة"');
 });
 
@@ -1983,4 +1987,15 @@ test("Create shows three concise Pro feature rows and removes repetitive allowan
   expect(application).not.toContain('Your ${accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to');
   expect(application).not.toContain('background-generation-hint');
   expect(styles).toContain(".create-specialist-copy small,.create-specialist-footnote{display:none!important}");
+});
+
+test("Selecting Pro opens its own compact billing page and Free/Pro comparison stays separate", () => {
+  const plans = readFileSync("src/pages/usage.ts", "utf8");
+  const application = readFileSync("src/main.ts", "utf8");
+  const styles = readFileSync("src/styles.css", "utf8");
+  expect(plans).toContain('pageHeader(t("Choose your Pro plan")');
+  expect(plans).toContain('planCard(proPlan,accountUsage.planKey,icon,language,false)');
+  expect(plans).toContain('data-action="usage-back-to-plans"');
+  expect(application).toContain('action === "usage-back-to-plans"');
+  expect(styles).toContain(".usage-page .usage-billing-grid{grid-template-columns:repeat(2,minmax(0,1fr))");
 });
