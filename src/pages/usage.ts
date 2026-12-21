@@ -165,7 +165,7 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
     } else {
       content = pageHeader("Compare plans","Compare Free and Pro together. Select Pro to reveal the available billing periods.",icon) + `
         <div class="usage-plan-grid usage-plan-grid-all">${plans.map((plan) => planCard(plan,accountUsage.planKey,icon,language)).join("")}</div>
-        <p class="usage-billing-locked-hint">${t("Select Pro to view billing periods and currency options.")}</p>`;
+        <div class="usage-billing-locked-hint"><span>${icon("info",16)}</span><p>${t("Select Pro to view billing periods and currency options.")}</p></div>`;
     }
   } else if (section === "faq-list") {
     content = pageHeader("Frequently asked questions","Choose a question to read a focused answer.",icon) + `
