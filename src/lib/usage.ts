@@ -23,6 +23,9 @@ export interface AccountUsage {
   remaining: number;
   /** Next successful request to leave the rolling 24-hour window. */
   nextCreditAt: string | null;
+  planStartsAt: string | null;
+  planEndsAt: string | null;
+  planEntitlementStatus: string | null;
   maxExamQuestions: number;
   maxPresentationSlides: number;
   maxCourses: number;
@@ -43,6 +46,9 @@ export const DEFAULT_ACCOUNT_USAGE: AccountUsage = {
   used: 0,
   remaining: 5,
   nextCreditAt: null,
+  planStartsAt: null,
+  planEndsAt: null,
+  planEntitlementStatus: null,
   maxExamQuestions: 5,
   maxPresentationSlides: 5,
   maxCourses: 5,
@@ -64,7 +70,7 @@ export const DEFAULT_ACCOUNT_USAGE: AccountUsage = {
 export async function loadAccountUsage(userId: string): Promise<AccountUsage> {
   const [entitlementResult, eventsResult, plansResult, workspaceResult] = await Promise.all([
     supabase.from("user_plan_entitlements")
-      .select("plan_key,status,ends_at")
+      .select("plan_key,status,starts_at,ends_at")
       .eq("owner_user_id", userId)
       .maybeSingle(),
     supabase.from("ai_generation_events")
@@ -128,6 +134,9 @@ export async function loadAccountUsage(userId: string): Promise<AccountUsage> {
     used,
     remaining: Math.max(0, dailyLimit - used),
     nextCreditAt,
+    planStartsAt: entitlement?.starts_at || null,
+    planEndsAt: entitlement?.ends_at || null,
+    planEntitlementStatus: entitlement?.status || null,
     maxExamQuestions: plan.maxExamQuestions,
     maxPresentationSlides: plan.maxPresentationSlides,
     maxCourses: plan.maxCourses,
