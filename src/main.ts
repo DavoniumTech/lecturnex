@@ -965,8 +965,8 @@ function createView() {
   const preselected = query.get("task") || createTaskPreset || (toolPreset === "assessment_marking_studio" ? "marking_guide" : toolPreset === "course_alignment_checker" ? "course_outline" : null);
   const preselectedCourseId = query.get("course") || createCoursePresetId || "";
   const chosen = taskOptions.find((item) => item.value === preselected)?.value || "lecture_notes";
-  const toolTitle = toolPreset === "assessment_marking_studio" ? "Assessment Marking Studio" : toolPreset === "course_alignment_checker" ? "Course Alignment Checker" : "";
-  const toolDescription = toolPreset === "assessment_marking_studio" ? "Evaluate a student submission against your marking criteria, calculate criterion-level marks and prepare constructive feedback." : toolPreset === "course_alignment_checker" ? "Compare course learning outcomes, teaching content and assessments to identify coverage gaps and alignment improvements." : "";
+  const toolTitle = toolPreset === "assessment_marking_studio" ? translateUiText("Assessment Marking Studio", uiLanguage) : toolPreset === "course_alignment_checker" ? translateUiText("Course Alignment Checker", uiLanguage) : "";
+  const toolDescription = toolPreset === "assessment_marking_studio" ? translateUiText("Evaluate student submissions against a lecturer-defined rubric, award criterion-level marks and prepare actionable feedback.", uiLanguage) : toolPreset === "course_alignment_checker" ? translateUiText("Review alignment between course outcomes, teaching content and assessment coverage; identify gaps and improvement opportunities.", uiLanguage) : "";
   const nextWorkflowSteps: Record<string,{task:string;label:string}> = {
     research_summary:{task:"lesson_plan",label:"Continue to lesson plan"},
     course_outline:{task:"lesson_plan",label:"Create a lesson plan"},
@@ -981,7 +981,7 @@ function createView() {
         ${workflowSourceText ? renderAcademicWorkflowProgress(chosen, workflowSourceTitle, { icon, escapeHtml }) : ""}
         <div class="create-heading"><span class="ai-badge">${icon("sparkles", 15)} ACADEMIC WORK ENGINE</span><h2>What are you working on?</h2><p>Choose a task, add a little context and LECTURENEX will prepare a first draft for you to review.</p></div>
         <form id="generate-form" class="form-stack">
-          ${toolPreset ? `<input type="hidden" name="toolKey" value="${toolPreset}"/><section class="pro-tool-intro"><span class="eyebrow">PRO SPECIALIST WORKSPACE</span><h3>${toolTitle}</h3><p>${toolDescription}</p><span class="pro-tool-access-note">${icon("shield-check",14)} Pro account access is verified securely when the task starts.</span></section>` : ""}
+          ${toolPreset ? `<input type="hidden" name="toolKey" value="${toolPreset}"/><section class="pro-tool-intro"><span class="eyebrow">PRO SPECIALIST WORKSPACE</span><h3>${toolTitle}</h3><p>${toolDescription}</p><span class="pro-tool-access-note">${icon("shield-check",14)} ${translateUiText("Pro account access is verified securely when the task starts.", uiLanguage)}</span></section>` : ""}
           ${workflowSourceText ? `<input type="hidden" name="sourceText" value="${escapeHtml(workflowSourceText)}"/>` : ""}
           <label class="field-label" for="taskType">I want to create</label>
           <select id="taskType" name="taskType" class="form-control task-select">
@@ -2037,7 +2037,7 @@ function renderApp(): string {
     create: createView,
     library: libraryView,
     offline: offlineView,
-    usage: () => renderUsagePage(accountUsage, icon, planComparisonPage, usageSection, usageFaqIndex, usageFaqPage),
+    usage: () => renderUsagePage(accountUsage, icon, planComparisonPage, usageSection, usageFaqIndex, usageFaqPage, uiLanguage),
     guide: guideView,
     settings: settingsView,
     notifications: notificationsView,
@@ -3289,7 +3289,7 @@ app.addEventListener("click", async (event) => {
   } else if (action === "launch-pro-tool") {
     const tool = button.dataset.tool;
     if (tool !== "assessment_marking_studio" && tool !== "course_alignment_checker") return;
-    if (accountUsage.planKey !== "pro") { usageSection = "plans"; page = "usage"; writeNavigationHistory("push"); render(); setNotice("Upgrade to Pro to use this specialist studio.", "info"); return; }
+    if (accountUsage.planKey !== "pro") { usageSection = "plans"; page = "usage"; writeNavigationHistory("push"); render(); setNotice(translateUiText("Upgrade to Pro to use this specialist studio.", uiLanguage), "info"); return; }
     createToolPreset = tool;
     createTaskPreset = tool === "assessment_marking_studio" ? "marking_guide" : "course_outline";
     createCoursePresetId = null;
