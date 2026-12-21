@@ -1278,7 +1278,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
 
 
 
-test("new installs default to light mode regardless of device colour scheme", async ({ browser }) => {
+test("new installs follow the system colour scheme until the user chooses a theme", async ({ browser }) => {
   const context = await browser.newContext({ colorScheme: "dark" });
   const page = await context.newPage();
   await page.addInitScript(() => {
@@ -1925,6 +1925,8 @@ test("Pro specialist studios are launched from Create and completion uses a toas
   expect(planPage).not.toContain('data-action="launch-pro-tool"');
   expect(styles).toContain(".create-pro-tools-entry");
   expect(styles).toContain(".export-format-option{position:relative;z-index:2;min-height:64px");
+  expect(styles).toContain("bottom:calc(164px + env(safe-area-inset-bottom))");
+  expect(application.indexOf('class="create-pro-tools-entry create-pro-tools-entry-free"')).toBeLessThan(application.indexOf('<div class="create-heading">'));
   expect(styles).toContain(".pro-tools-hub-card");
   expect(styles).toContain(".specialist-tour-card");
   expect(styles).toContain("@media(max-width:680px){\n .create-pro-tools-entry");
