@@ -43,7 +43,7 @@ export function renderUsageCard(accountUsage: AccountUsage, icon: IconRenderer, 
     </section>`;
 }
 
-function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer, language: UiLanguage): string {
+function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer, language: UiLanguage, showProAction = true): string {
   const t = (value: string) => translateUiText(value, language);
   const isCurrent = plan.planKey === currentPlan;
   return `
@@ -65,7 +65,7 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer, la
         <li class="${plan.planKey === "pro" ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.planKey === "pro" ? "check" : "lock",15)}<span><strong>${t("Multilingual academic generation")}</strong><small>${t("Create academic materials in supported generation languages beyond English.")}</small></span></li>
       </ul>
       <div class="usage-plan-price-state"><strong>${plan.planKey === "free" ? t("Free access") : t("Pro academic automation")}</strong><small>${plan.planKey === "free" ? t("Start free. Upgrade when you need advanced academic workflows.") : t("Unlock the complete Pro workflow suite and expanded workspace limits.")}</small></div>
-      ${plan.planKey === "pro" ? `<button type="button" class="button button-primary full-width usage-plan-cta" data-action="usage-select-plan" data-plan="pro">${icon("sparkles",16)} ${isCurrent ? t("View Pro access options") : t("Unlock Pro")} ${icon("arrow-right",15)}</button>` : ""}
+      ${plan.planKey === "pro" && showProAction ? `<button type="button" class="button button-primary full-width usage-plan-cta" data-action="usage-select-plan" data-plan="pro">${icon("sparkles",16)} ${isCurrent ? t("View Pro access options") : t("Unlock Pro")} ${icon("arrow-right",15)}</button>` : ""}
     </article>`;
 }
 
@@ -109,8 +109,8 @@ function billingSchedule(icon: IconRenderer, language: UiLanguage, selected: str
       <small>${t(option.cadence)}</small><em>${t(option.saving)}</em>
       <button type="button" class="button ${selected === option.key ? "button-primary" : "button-secondary"} usage-billing-select" data-action="select-billing-period" data-interval="${option.key}">${selected === option.key ? t("Selected") : t("Choose") + " " + t(option.title)}</button>
     </article>`).join("")}</div>
-    <div class="usage-pricing-note"><span>${icon("info",17)}</span><p><strong>${t("Checkout is being prepared.")}</strong> ${t("You will not be charged by selecting a period. Secure payment, subscription activation and renewal controls will be enabled only after provider verification.")}</p></div>
-    <button type="button" class="button button-primary full-width usage-checkout-placeholder" disabled>${icon("lock",15)} ${t("Secure checkout coming soon")}</button>
+${selected ? `<div class="usage-pricing-note"><span>${icon("info",17)}</span><p><strong>${t("Checkout is being prepared.")}</strong> ${t("You will not be charged by selecting a period. Secure payment, subscription activation and renewal controls will be enabled only after provider verification.")}</p></div>
+    <button type="button" class="button button-primary full-width usage-checkout-placeholder" disabled>${icon("lock",15)} ${t("Secure checkout coming soon")}</button>` : ""}
   </section>`;
 }
 
@@ -160,9 +160,16 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
     content = pageHeader("My current plan","The plan currently assigned to your account.",icon) + accessCard + (currentPlan ? planCard(currentPlan,accountUsage.planKey,icon,language) : '<p class="usage-empty-state">Your plan details have not synced yet.</p>') + `
       <div class="usage-subpage-actions"><button type="button" class="button button-primary" data-action="usage-open-section" data-section="plans">Compare all plans ${icon("arrow",15)}</button></div>`;
   } else if (section === "plans") {
-    content = pageHeader("Compare plans","Compare Free and Pro together. Select Pro to reveal the available billing periods.",icon) + `
-      <div class="usage-plan-grid usage-plan-grid-all">${plans.map((plan) => planCard(plan,accountUsage.planKey,icon,language)).join("")}</div>
-      ${billingExpanded ? billingSchedule(icon,language,selectedBillingInterval,billingCurrency) : `<div class="usage-billing-locked-hint"><span>${icon("lock",17)}</span><p>${t("Monthly, quarterly, half-yearly and annual options are shown after you select Pro.")}</p></div>`}`;
+    if (billingExpanded) {
+      const proPlan = plans.find((plan) => plan.planKey === "pro");
+      content = pageHeader("Choose your Pro plan","Review Pro access and select the billing period that works for you.",icon) + `
+        <button type="button" class="button button-secondary usage-back-to-plans" data-action="usage-back-to-plans">${icon("arrow-left",15)} ${t("Back to all plans")}</button>
+        <div class="usage-plan-grid usage-plan-grid-selected">${proPlan ? planCard(proPlan,accountUsage.planKey,icon,language,false) : ""}</div>
+        ${billingSchedule(icon,language,selectedBillingInterval,billingCurrency)}`;
+    } else {
+      content = pageHeader("Compare plans","Compare Free and Pro together. Select Pro to reveal the available billing periods.",icon) + `
+        <div class="usage-plan-grid usage-plan-grid-all">${plans.map((plan) => planCard(plan,accountUsage.planKey,icon,language)).join("")}</div>`;
+    }
   } else if (section === "faq-list") {
     content = pageHeader("Frequently asked questions","Choose a question to read a focused answer.",icon) + `
       <div class="usage-faq-list">${visibleFaqs.map((faq,index) => `<button type="button" class="usage-faq-link" data-action="usage-open-faq" data-index="${faqStart+index}"><span>${faq.question}</span>${icon("chevron",18)}</button>`).join("")}</div>
