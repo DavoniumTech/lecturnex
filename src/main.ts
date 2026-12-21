@@ -983,11 +983,11 @@ function createView() {
         <form id="generate-form" class="form-stack">
           ${toolPreset ? `<input type="hidden" name="toolKey" value="${toolPreset}"/><section class="pro-tool-intro"><span class="eyebrow">${translateUiText("PRO SPECIALIST WORKSPACE", uiLanguage)}</span><h3>${toolTitle}</h3><p>${toolDescription}</p><span class="pro-tool-access-note">${icon("shield-check",14)} ${translateUiText("Pro account access is verified securely when the task starts.", uiLanguage)}</span></section>` : ""}
           ${workflowSourceText ? `<input type="hidden" name="sourceText" value="${escapeHtml(workflowSourceText)}"/>` : ""}
-          <label class="field-label" for="taskType">I want to create</label>
+          ${toolPreset ? `<input type="hidden" name="taskType" value="${chosen}"/><div class="task-hint pro-tool-task-hint">${toolDescription}</div>` : `<label class="field-label" for="taskType">I want to create</label>
           <select id="taskType" name="taskType" class="form-control task-select">
             ${taskOptions.map((task) => `<option value="${task.value}" ${task.value === chosen ? "selected" : ""}>${task.label}</option>`).join("")}
           </select>
-          <div class="task-hint" id="task-hint">${taskOptions.find((task) => task.value === chosen)?.description}</div>
+          <div class="task-hint" id="task-hint">${taskOptions.find((task) => task.value === chosen)?.description}</div>`}
           <div class="field-row">
             <div class="field-grow"><label class="field-label" for="courseId">Course <span class="optional">Optional</span></label><select id="courseId" name="courseId" class="form-control"><option value="">Choose a course (or continue without one)</option>${courses.map((course) => `<option value="${course.id}" ${course.id===preselectedCourseId?"selected":""}>${escapeHtml(course.course_code ? course.course_code + " — " : "")}${escapeHtml(course.title)}</option>`).join("")}</select></div>
             <div class="field-grow"><label class="field-label" for="academicLevel">Student level</label><select id="academicLevel" name="academicLevel" class="form-control">${ACADEMIC_LEVELS.map((level) => `<option ${level === "Undergraduate — Year 1" ? "selected" : ""}>${escapeHtml(level)}</option>`).join("")}</select></div>
@@ -998,7 +998,7 @@ function createView() {
           <div class="field-row">
             <div class="field-grow"><label class="field-label" for="preferredLanguage">Language of generated content</label>${aiLanguageSelect("preferredLanguage", "preferredLanguage", profile?.preferred_language || "en")}<span class="field-help" id="generation-language-help">English is included with every plan. Other AI generation languages are available with Pro.</span><div class="generation-language-upgrade" id="generation-language-upgrade" hidden role="status"><div class="generation-language-lock">${icon("lock",18)}</div><div><strong>Unlock multilingual AI generation</strong><p>Choose English on Free, or view Pro to unlock the other generation languages for lesson plans, lecture notes, assessments and every academic task.</p><button type="button" class="button button-secondary" data-action="view-plans">View Pro plans ${icon("arrow",14)}</button></div></div></div>
             <div class="field-grow"><label class="field-label" for="depth">Level of detail</label><select id="depth" name="depth" class="form-control"><option value="standard">Standard</option><option value="detailed">Detailed</option><option value="concise">Concise</option></select></div>
-            <div class="field-grow"><label class="field-label" for="documentEdition">Document edition</label><select id="documentEdition" name="documentEdition" class="form-control"><option value="student" selected>Student Edition</option><option value="lecturer">Lecturer Edition</option></select><span class="field-help">Student Edition keeps private lecturer notes and answer guidance out of student handouts. Lecturer Edition includes teaching guidance.</span></div><div class="field-grow"><label class="field-label" for="targetAudience">Who is it for?</label><input id="targetAudience" name="targetAudience" class="form-control" placeholder="e.g. Year 2 students" /></div>
+            <div class="field-grow">${toolPreset ? '<input type="hidden" name="documentEdition" value="lecturer"/>' : ""}<label class="field-label" for="documentEdition">Document edition</label><select id="documentEdition" name="${toolPreset ? "documentEditionDisplay" : "documentEdition"}" class="form-control" ${toolPreset ? "disabled" : ""}><option value="student" ${toolPreset ? "" : "selected"}>Student Edition</option><option value="lecturer" ${toolPreset ? "selected" : ""}>Lecturer Edition</option></select><span class="field-help">${toolPreset ? "Specialist reports are prepared for lecturer review." : "Student Edition keeps private lecturer notes and answer guidance out of student handouts. Lecturer Edition includes teaching guidance."}</span></div><div class="field-grow"><label class="field-label" for="targetAudience">Who is it for?</label><input id="targetAudience" name="targetAudience" class="form-control" placeholder="e.g. Year 2 students" /></div>
           </div>
           <div class="conditional-fields" id="exam-fields" ${chosen === "exam_questions" ? "" : "hidden"}>
             <div class="field-row">
@@ -3712,7 +3712,7 @@ app.addEventListener("click", async (event) => {
     page = "create";
     selectedCourseId = null;
     createTaskPreset = task.taskType;
-    const savedToolMatch = String(task.extraContext || "").match(/^\\[LECTURENEX_PRO_TOOL:(assessment_marking_studio|course_alignment_checker)\\]/);
+    const savedToolMatch = String(task.extraContext || "").match(/^\[LECTURENEX_PRO_TOOL:(assessment_marking_studio|course_alignment_checker)\]/);
     createToolPreset = savedToolMatch?.[1] === "assessment_marking_studio" || savedToolMatch?.[1] === "course_alignment_checker" ? savedToolMatch[1] : null;
     createCoursePresetId = task.courseId && courses.some((course) => course.id === task.courseId) ? task.courseId : null;
     selectedDocument = null;
