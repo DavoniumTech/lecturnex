@@ -60,7 +60,7 @@ function planCard(plan: PlanSummary, currentPlan: string, icon: IconRenderer, la
         <li class="${plan.planKey === "pro" ? "usage-feature-included" : "usage-feature-locked"}">${icon(plan.planKey === "pro" ? "check" : "lock",15)}<span>${t("Academic Automation")}</span></li>
       </ul>
       <div class="usage-plan-price-state"><strong>${plan.planKey === "free" ? t("Free access") : t("Premium academic automation")}</strong><small>${plan.planKey === "free" ? t("Start free. Upgrade when you need advanced academic workflows.") : t("One integrated workspace for exams, marking, course alignment and teaching workflows.")}</small></div>
-      ${plan.planKey === "pro" && showProAction ? `<button type="button" class="button button-primary full-width usage-plan-cta" data-action="usage-select-plan" data-plan="pro">${icon("sparkles",16)} ${isCurrent ? t("View Premium access options") : t("Unlock Premium")} ${icon("arrow-right",15)}</button>` : ""}
+      ${plan.planKey === "pro" && showProAction ? `<button type="button" class="button button-primary full-width usage-plan-cta" data-action="${isCurrent ? "open-pro-tools" : "usage-select-plan"}" data-plan="pro">${icon(isCurrent ? "workflow" : "sparkles",16)} ${isCurrent ? t("Open workspace") : t("Unlock Premium")} ${icon("arrow-right",15)}</button>` : ""}
     </article>`;
 }
 
