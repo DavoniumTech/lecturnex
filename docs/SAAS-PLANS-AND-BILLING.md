@@ -37,7 +37,7 @@ These are proposed launch prices, not active checkout prices:
 | Half-yearly | ₦30,600 | US$35.70 | 15% |
 | Annually | ₦57,600 | US$67.20 | 20% |
 
-The annual interval is supported by the billing foundation alongside month, quarter and half-year intervals. Checkout remains disabled until a payment provider, provider-specific price IDs, currency rules, webhook verification, renewals, receipts, failed-payment handling, refunds and cancellation flows are configured and tested. The displayed amounts must be reconfirmed before the first charge.
+The annual interval is supported by the billing foundation alongside month, quarter and half-year intervals. Eight proposed price rows (four periods in NGN and USD) are stored in the private price catalogue with draft status and no provider price IDs. Checkout remains disabled until a payment provider, provider-specific price IDs, currency rules, webhook verification, renewals, receipts, failed-payment handling, refunds and cancellation flows are configured and tested. The displayed amounts must be reconfirmed before the first charge.
 
 ## How limits work
 
