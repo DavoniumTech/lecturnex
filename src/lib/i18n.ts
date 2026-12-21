@@ -2313,7 +2313,8 @@ const courseWorkflowTourTranslations: Record<Exclude<UiLanguage, "en">, Record<s
     "Select the course that will anchor the teaching sequence.": "Zaɓi kwas ɗin da zai zama tushen jerin koyarwar.",
     "Add the course syllabus and relevant materials from your library.": "Ƙara tsarin kwas da kayan aiki masu dacewa daga ɗakin ajiyarka.",
     "Enter the course title or subject area.": "Shigar da sunan kwas ko fannin karatu.",
-    "Review each output before moving to the next stage of the teaching sequence.": "Duba kowane sakamako kafin matsawa zuwa mataki na gaba na jerin koyarwar."
+    "Review each output before moving to the next stage of the teaching sequence.": "Duba kowane sakamako kafin matsawa zuwa mataki na gaba na jerin koyarwar.",
+    "Select Pro to view billing periods and currency options.": "Zaɓi Pro don duba lokutan biyan kuɗi da zaɓuɓɓukan kuɗi."
   },
   ar: {
     "Start with the course outline, then continue through lesson plans, lecture notes, exam questions and the marking guide.": "ابدأ بمخطط المقرر، ثم انتقل إلى خطط الدروس وملاحظات المحاضرات وأسئلة الاختبار ودليل التصحيح.",
@@ -2321,7 +2322,8 @@ const courseWorkflowTourTranslations: Record<Exclude<UiLanguage, "en">, Record<s
     "Select the course that will anchor the teaching sequence.": "اختر المقرر الذي سيشكل أساس تسلسل التدريس.",
     "Add the course syllabus and relevant materials from your library.": "أضف توصيف المقرر والمواد ذات الصلة من مكتبتك.",
     "Enter the course title or subject area.": "أدخل اسم المقرر أو المجال الدراسي.",
-    "Review each output before moving to the next stage of the teaching sequence.": "راجع كل مخرج قبل الانتقال إلى المرحلة التالية من تسلسل التدريس."
+    "Review each output before moving to the next stage of the teaching sequence.": "راجع كل مخرج قبل الانتقال إلى المرحلة التالية من تسلسل التدريس.",
+    "Select Pro to view billing periods and currency options.": "اختر Pro لعرض فترات الفوترة وخيارات العملة."
   },
   es: {
     "Start with the course outline, then continue through lesson plans, lecture notes, exam questions and the marking guide.": "Comienza con el programa del curso y continúa con planes de clase, apuntes, preguntas de examen y guía de calificación.",
@@ -2329,7 +2331,8 @@ const courseWorkflowTourTranslations: Record<Exclude<UiLanguage, "en">, Record<s
     "Select the course that will anchor the teaching sequence.": "Selecciona el curso que servirá de base para la secuencia docente.",
     "Add the course syllabus and relevant materials from your library.": "Añade el programa y los materiales pertinentes de tu biblioteca.",
     "Enter the course title or subject area.": "Introduce el título del curso o el área temática.",
-    "Review each output before moving to the next stage of the teaching sequence.": "Revisa cada resultado antes de pasar a la siguiente etapa de la secuencia docente."
+    "Review each output before moving to the next stage of the teaching sequence.": "Revisa cada resultado antes de pasar a la siguiente etapa de la secuencia docente.",
+    "Select Pro to view billing periods and currency options.": "Selecciona Pro para ver los periodos de facturación y las monedas disponibles."
   },
   fr: {
     "Start with the course outline, then continue through lesson plans, lecture notes, exam questions and the marking guide.": "Commencez par le plan du cours, puis poursuivez avec les plans de séance, notes de cours, questions d’examen et le barème.",
@@ -2337,7 +2340,8 @@ const courseWorkflowTourTranslations: Record<Exclude<UiLanguage, "en">, Record<s
     "Select the course that will anchor the teaching sequence.": "Sélectionnez le cours qui servira de base à la séquence pédagogique.",
     "Add the course syllabus and relevant materials from your library.": "Ajoutez le syllabus et les documents pertinents de votre bibliothèque.",
     "Enter the course title or subject area.": "Saisissez le titre du cours ou le domaine concerné.",
-    "Review each output before moving to the next stage of the teaching sequence.": "Vérifiez chaque résultat avant de passer à l’étape suivante de la séquence pédagogique."
+    "Review each output before moving to the next stage of the teaching sequence.": "Vérifiez chaque résultat avant de passer à l’étape suivante de la séquence pédagogique.",
+    "Select Pro to view billing periods and currency options.": "Sélectionnez Pro pour afficher les périodes de facturation et les devises disponibles."
   },
   zh: {
     "Start with the course outline, then continue through lesson plans, lecture notes, exam questions and the marking guide.": "从课程大纲开始，然后依次完成教案、讲义、考试题目和评分指南。",
@@ -2345,7 +2349,8 @@ const courseWorkflowTourTranslations: Record<Exclude<UiLanguage, "en">, Record<s
     "Select the course that will anchor the teaching sequence.": "选择作为整个教学流程基础的课程。",
     "Add the course syllabus and relevant materials from your library.": "从资料库添加课程大纲和相关材料。",
     "Enter the course title or subject area.": "输入课程名称或学科领域。",
-    "Review each output before moving to the next stage of the teaching sequence.": "审阅每项输出后，再进入教学流程的下一阶段。"
+    "Review each output before moving to the next stage of the teaching sequence.": "审阅每项输出后，再进入教学流程的下一阶段。",
+    "Select Pro to view billing periods and currency options.": "选择 Pro 以查看计费周期和货币选项。"
   }
 };
 for (const language of Object.keys(courseWorkflowTourTranslations) as Array<Exclude<UiLanguage, "en">>) {
