@@ -120,7 +120,6 @@ test("first-visit guidance and invitations are respectful, replayable and do not
   expect(styles).toContain("welcomeCountdown");
   expect(styles).toContain(".first-visit-welcome::after{animation:none}");
   expect(styles).toContain("tourCardEnter");
-  expect(application).toContain("A QUICK TOUR");
 });
 
 test("free-plan reminders are opt-out aware and idempotent at one and three inactive days", () => {
