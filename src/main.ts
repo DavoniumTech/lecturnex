@@ -5,7 +5,7 @@ import { createCourse, deleteDocument, getDashboardData, getProfile, listCourses
 import { generateAcademicWorkInBackground } from "./lib/ai";
 import { dateLabel, downloadText, escapeHtml, firstName, friendlyError, initials, lecturerGreeting, markdownToHtml } from "./lib/format";
 import type { AcademicDocument, Course, LecturerProfile, ThemeMode, AccentColor, FontScale } from "./lib/types";
-import { getOfflineDrafts, hydrateOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, clearOfflineDrafts, createOfflineDraftBackup, importOfflineDraftBackup, type OfflineDraft, type OfflineTaskPayload } from "./lib/offline";
+import { getOfflineDrafts, hydrateOfflineDrafts, saveOfflineDraft, deleteOfflineDraft, clearOfflineDrafts, createOfflineDraftBackup, type OfflineDraft, type OfflineTaskPayload } from "./lib/offline";
 import { readWorkspaceSnapshot, saveWorkspaceSnapshot, clearWorkspaceSnapshots } from "./lib/cache";
 import { DEFAULT_ACCOUNT_USAGE, formatCreditCountdown, loadAccountUsage } from "./lib/usage";
 import { submitLecturerFeedback } from "./lib/feedback";
@@ -1243,7 +1243,7 @@ function offlineView() {
   return `
     <section class="page-intro-row">
       <div><span class="eyebrow">SAVED ON THIS DEVICE</span><h2>Offline drafts</h2><p>Resume unfinished tasks or keep quick notes here.</p></div>
-      <div class="offline-page-actions"><span class="offline-status-pill">${navigator.onLine ? translateUiText("Online",uiLanguage) : translateUiText("Offline",uiLanguage)} · ${translateUiText("Saved on this device",uiLanguage)}</span><div class="offline-backup-actions"><button type="button" class="button button-secondary small" data-action="export-offline-drafts">${icon("download",14)} ${translateUiText("Export drafts",uiLanguage)}</button><button type="button" class="button button-secondary small" data-action="import-offline-drafts">${icon("upload",14)} ${translateUiText("Import drafts",uiLanguage)}</button><input id="offline-draft-import-file" type="file" accept="application/json,.json" hidden aria-label="Import offline draft backup"/></div></div>
+      <div class="offline-page-actions"><span class="offline-status-pill">${navigator.onLine ? translateUiText("Online",uiLanguage) : translateUiText("Offline",uiLanguage)} · ${translateUiText("Saved on this device",uiLanguage)}</span><div class="offline-backup-actions"><button type="button" class="button button-secondary small" data-action="export-offline-drafts">${icon("download",14)} ${translateUiText("Export drafts",uiLanguage)}</button></div></div>
     </section>
     <div class="offline-info offline-recovery-info"><span>${icon("shield-check",17)}</span><div><strong>${translateUiText("Private local storage",uiLanguage)}</strong><p>${translateUiText("Stored only in this browser; not encrypted or sent to AI. Do not save student records or confidential exams here. Export a backup before signing out.",uiLanguage)}</p></div></div>
     <section class="offline-editor-card">
@@ -4079,8 +4079,6 @@ app.addEventListener("click", async (event) => {
     } catch (error) {
       setNotice(friendlyError(error), "error");
     }
-  } else if (action === "import-offline-drafts") {
-    document.querySelector<HTMLInputElement>("#offline-draft-import-file")?.click();
   } else if (action === "resume-offline-task") {
     const draft = getOfflineDrafts().find((item) => item.id === button.dataset.id);
     if (!draft?.taskPayload) {
@@ -4875,26 +4873,8 @@ app.addEventListener("submit", async (event) => {
   }
 });
 
-// Handle change events at document level so hidden file inputs outside the app root still import reliably.
-document.addEventListener("change", async (event) => {
+document.addEventListener("change", (event) => {
   const target = event.target as HTMLInputElement | HTMLSelectElement;
-  if (target.id === "offline-draft-import-file" && target instanceof HTMLInputElement) {
-    const file = target.files?.[0];
-    if (!file) return;
-    try {
-      if (file.size > 2 * 1024 * 1024) throw new Error("This backup is larger than the 2 MB import limit.");
-      const backup: unknown = JSON.parse(await file.text());
-      const imported = await importOfflineDraftBackup(backup);
-      offlineDrafts = getOfflineDrafts();
-      offlineDraftPage = 0;
-      setNotice(`${imported} offline drafts imported and merged with this device's saved work.`, "success");
-    } catch (error) {
-      setNotice(friendlyError(error), "error");
-    } finally {
-      target.value = "";
-    }
-    return;
-  }
   if (["auth-ui-language", "onboarding-ui-language", "settings-ui-language", "topbar-ui-language"].includes(target.id)) {
     const selected = target.value as UiLanguage;
     if (!UI_LANGUAGES.some((item) => item.value === selected) || !isUiLanguageAvailable(selected)) {
