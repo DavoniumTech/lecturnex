@@ -267,7 +267,7 @@ export async function downloadPowerPoint(metadata: AcademicExportMetadata): Prom
   return file;
 }
 
-function prepareAudienceMarkdown(markdown: string, audience: "student" | "lecturer" = "student"): string {
+export function prepareAudienceMarkdown(markdown: string, audience: "student" | "lecturer" = "student"): string {
   const source = String(markdown || "").replace(/^\s*<!--LECTURENEX_THEME:(classic|minimal|vibrant)-->\s*/i, "");
   if (audience === "lecturer") return source;
   const output: string[] = [];
