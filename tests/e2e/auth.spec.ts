@@ -1414,12 +1414,12 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await expect(page.locator(".usage-plan-card")).toHaveCount(2);
   await expect(page.locator(".usage-plan-card").first()).toContainText("Free");
   await expect(page.locator(".usage-plan-card").first()).toContainText("Free access");
-  await expect(page.locator(".usage-plan-card").last()).toContainText("Pro");
-  await expect(page.locator(".usage-plan-card").last()).toContainText("Unlock Pro");
+  await expect(page.locator(".usage-plan-card").last()).toContainText("Premium");
+  await expect(page.locator(".usage-plan-card").last()).toContainText("Unlock Premium");
   await expect(page.locator(".usage-billing-schedule")).toHaveCount(0);
-  await expect(page.locator(".usage-billing-locked-hint")).toContainText("Select Pro");
+  await expect(page.locator(".usage-billing-locked-hint")).toHaveCount(0);
   await expect(page.locator(".usage-plan-card").last()).not.toContainText("Extended Pro");
-  await page.getByRole("button", { name: "Unlock Pro" }).click();
+  await page.getByRole("button", { name: "Unlock Premium" }).click();
   await expect(page.locator(".usage-billing-schedule")).toBeVisible();
   await expect(page.locator(".usage-billing-option")).toHaveCount(4);
   await expect(page.locator(".usage-billing-schedule")).toContainText("₦6,000");
@@ -2029,6 +2029,7 @@ test("Create shows one Pro tools entry and removes repetitive allowance notices"
   const styles = readFileSync("src/styles.css", "utf8");
   expect(application).toContain('function proToolsHubView()');
   expect(application).toContain('class="create-pro-tools-entry create-pro-tools-entry-free"');
+  expect(application).toContain('class="create-specialist-tool-button" data-action="launch-pro-tool"');
   expect(application).toContain('data-action="open-pro-tools"');
   expect(application).toContain('translateUiText("Course-to-Class Workflow",uiLanguage)');
   expect(application).not.toContain('Your ${accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to');
@@ -2042,7 +2043,7 @@ test("Selecting Pro opens its own compact billing page and Free/Pro comparison s
   const plans = readFileSync("src/pages/usage.ts", "utf8");
   const application = readFileSync("src/main.ts", "utf8");
   const styles = readFileSync("src/styles.css", "utf8");
-  expect(plans).toContain('pageHeader(t("Choose your Pro plan")');
+  expect(plans).toContain('pageHeader(t("Choose your Premium plan")');
   expect(plans).toContain('planCard(proPlan,accountUsage.planKey,icon,language,false)');
   expect(plans).toContain('data-action="usage-back-to-plans"');
   expect(application).toContain('action === "usage-back-to-plans"');

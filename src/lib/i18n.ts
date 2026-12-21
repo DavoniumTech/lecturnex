@@ -2888,6 +2888,6 @@ for (const language of Object.keys(dictionaries) as UiLanguage[]) {
   const dictionary = dictionaries[language];
   for (const [premiumKey, proKey] of Object.entries(premiumUiTranslationAliases)) {
     const source = dictionary[proKey] || proKey;
-    dictionary[premiumKey] = source.replace(/\\bPro\\b/g, "Premium");
+    dictionary[premiumKey] = source.replace(/\bPro\b/g, "Premium");
   }
 }
