@@ -969,6 +969,25 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await page.getByRole("button", { name: "Save offline note" }).click();
   // The toast is intentionally transient; the saved note is the durable result.
   await expect(page.locator(".offline-draft-card").filter({ hasText: "Seminar reminder" })).toBeVisible({ timeout: 20000 });
+  const backupDownloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export drafts" }).click();
+  const backupDownload = await backupDownloadPromise;
+  expect(backupDownload.suggestedFilename()).toMatch(/^lecturenex-offline-drafts-\\d{4}-\\d{2}-\\d{2}\\.json$/);
+
+  await page.getByRole("button", { name: "Import drafts" }).click();
+  const importBackup = {
+    product: "LECTURENEX",
+    schemaVersion: 1,
+    exportedAt: new Date().toISOString(),
+    drafts: [{ id: "offline-import-test-0001", title: "Imported backup note", kind: "note", content: "Restored from a lecturer-selected JSON backup.", savedAt: new Date().toISOString() }],
+  };
+  await page.locator("#offline-draft-import-file").setInputFiles({
+    name: "lecturenex-offline-drafts-test.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(importBackup)),
+  });
+  await expect(page.locator(".offline-draft-card").filter({ hasText: "Imported backup note" })).toBeVisible({ timeout: 10000 });
+
 
   // Move from Offline drafts to the Create page using the device's actual nav.
   const createNav = page.viewportSize()!.width <= 820
@@ -2162,8 +2181,9 @@ test("Premium plan Open Workspace button routes to the integrated Create workspa
 test("Academic Automation remains visible to Free users and matches plan-card contrast in both themes", () => {
   const application = readFileSync("src/main.ts", "utf8");
   const styles = readFileSync("src/styles.css", "utf8");
-  expect(application).toContain('class="academic-automation-entry ${hasProAccess ? "is-unlocked" : "is-locked"}"');
-  expect(application).toContain('data-action="${hasProAccess ? "open-pro-tools" : "view-plans"}"');
+  expect(application).toContain('class="academic-automation-entry ${!hasResolvedPlan ? "is-checking" : hasProAccess ? "is-unlocked" : "is-locked"}"');
+  expect(application).toContain('data-action="${!hasResolvedPlan ? "" : hasProAccess ? "open-pro-tools" : "view-plans"}"');
+  expect(application).toContain('translateUiText("Checking plan access…",uiLanguage)');
   expect(application).toContain('translateUiText("Premium · Locked",uiLanguage)');
   expect(styles).toContain(".academic-automation-entry.is-locked");
   expect(styles).toContain("background:var(--green-soft)");

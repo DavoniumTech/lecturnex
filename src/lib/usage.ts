@@ -96,7 +96,7 @@ export async function loadAccountUsage(userId: string): Promise<AccountUsage> {
   const active = entitlement?.status === "active" &&
     (!entitlement.ends_at || new Date(entitlement.ends_at).getTime() > Date.now());
   const rawPlanKey = active ? String(entitlement?.plan_key || "free") : "free";
-  // Legacy Extended Pro entitlements are folded into the single Pro tier.
+  // Legacy higher-tier entitlements are folded into the single Pro tier.
   const safePlanKey: PlanKey = rawPlanKey === "pro" || rawPlanKey === "extended_pro" ? "pro" : "free";
 
   const plans: PlanSummary[] = (plansResult.data || []).filter((plan) => plan.plan_key === "free" || plan.plan_key === "pro").map((plan) => ({
