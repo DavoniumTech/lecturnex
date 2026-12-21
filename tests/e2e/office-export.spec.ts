@@ -78,3 +78,20 @@ test("DOCX, XLSX and CSV exports are valid, editable and respect student/lecture
   expect(result.csvHasPrivateAnswer).toBe(false);
   expect(result.lecturerEditionKeepsAnswer).toBe(true);
 });
+
+
+test("the shared export dialog exposes Office formats without removing PDF or PowerPoint", async () => {
+  const { readFileSync } = await import("node:fs");
+  const application = readFileSync("src/main.ts", "utf8");
+  const translations = readFileSync("src/lib/i18n.ts", "utf8");
+  expect(application).toContain('data-action="export-slides"');
+  expect(application).toContain('data-action="export-pdf"');
+  expect(application).toContain('data-action="export-word"');
+  expect(application).toContain('data-action="export-workbook"');
+  expect(application).toContain('data-action="export-csv"');
+  expect(application).toContain('downloadWordDocument');
+  expect(application).toContain('downloadAcademicWorkbook');
+  expect(application).toContain('downloadAcademicCsv');
+  expect(translations).toContain("academicExportTranslations");
+  expect(application).not.toContain('accountUsage.planKey !== "pro"');
+});
