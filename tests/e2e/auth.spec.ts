@@ -1882,7 +1882,7 @@ test("Pro specialist studios are launched from Create and completion uses a toas
   expect(application).toContain('name="studioCourseAssessment"');
   expect(application).toContain('data.set("extraContext"');
   expect(application).toContain('!["assessment_marking_studio", "course_alignment_checker"].includes');
-  expect(application).toContain('Course materials are not stored in local offline drafts.');
+  expect(application).toContain('Course source materials are excluded from offline drafts; reports are saved privately.');
   expect(application).toContain('completedToolKey === "assessment_marking_studio"');
   expect(application).toContain('completedToolKey === "course_alignment_checker"');
   expect(application).toContain('notice = workflowPersistenceWarning || specialistToast');
@@ -1899,7 +1899,7 @@ test("Pro pricing expands only after selecting Pro and My Plan shows entitlement
   const usage = readFileSync("src/lib/usage.ts", "utf8");
   const application = readFileSync("src/main.ts", "utf8");
   expect(plans).toContain('data-action="usage-select-plan" data-plan="pro"');
-  expect(plans).toContain('billingExpanded ? billingSchedule(icon,language,selectedBillingInterval)');
+  expect(plans).toContain('billingExpanded ? billingSchedule(icon,language,selectedBillingInterval,billingCurrency)');
   expect(plans).toContain('data-action="select-billing-period"');
   expect(plans).toContain('data-interval="${option.key}"');
   expect(plans).toContain('formatEntitlementDate(accountUsage.planEndsAt)');
@@ -1908,6 +1908,8 @@ test("Pro pricing expands only after selecting Pro and My Plan shows entitlement
   expect(usage).toContain('planEndsAt: entitlement?.ends_at || null');
   expect(application).toContain('billingOptionsExpanded = true');
   expect(application).toContain('selectedBillingInterval = interval');
+  expect(application).toContain('selectedBillingCurrency = currency');
+  expect(application).toContain('data-action="select-billing-currency"');
   expect(application).toContain('Your Pro billing period is selected.');
 });
 
@@ -1920,6 +1922,8 @@ test("Free-plan upgrade reminder is local, dismissible, two-day spaced and auto-
   expect(application).toContain('data-action="dismiss-pro-nudge"');
   expect(application).toContain('data-action="upgrade-pro-nudge"');
   expect(application).toContain('page === "home" ? proUpgradeNudgeMarkup()');
+  expect(application).toContain('class="pro-upgrade-nudge-overlay"');
+  expect(styles).toContain(".pro-upgrade-nudge-overlay{");
   expect(styles).toContain(".pro-upgrade-nudge{");
   expect(styles).toContain("@keyframes pro-nudge-gradient");
   expect(styles).toContain("@media(prefers-reduced-motion:reduce)");
@@ -1952,4 +1956,31 @@ test("every release build versions the service worker cache to its exact commit"
   expect(pwa).toContain('window.setInterval(checkForUpdate, 60 * 60 * 1000)');
   expect(pwa).toContain('if (navigator.serviceWorker && import.meta.env.PROD)');
   expect(pwa).toContain('if (!registration || !registration.waiting');
+});
+
+
+test("Pro pricing offers one selected currency and keeps all four billing periods as separate cards", () => {
+  const plans = readFileSync("src/pages/usage.ts", "utf8");
+  const application = readFileSync("src/main.ts", "utf8");
+  const styles = readFileSync("src/styles.css", "utf8");
+  const translations = readFileSync("src/lib/i18n.ts", "utf8");
+  expect(plans).toContain('data-action="select-billing-currency" data-currency="NGN"');
+  expect(plans).toContain('data-action="select-billing-currency" data-currency="USD"');
+  expect(plans).toContain('currency === "NGN" ? option.ngn : option.usd');
+  expect(plans).toContain('aria-pressed="${currency === "NGN"}"');
+  expect(application).toContain('selectedBillingCurrency: "NGN" | "USD" = "NGN"');
+  expect(application).toContain('selectedBillingCurrency = currency');
+  expect(styles).toContain(".usage-page .usage-billing-grid{display:grid;grid-template-columns:minmax(0,1fr)");
+  expect(translations).toContain('"Choose currency": "اختر العملة"');
+});
+
+test("Create shows three concise Pro feature rows and removes repetitive allowance notices", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const styles = readFileSync("src/styles.css", "utf8");
+  expect(application).toContain('translateUiText("Assessment Marking Studio", uiLanguage)');
+  expect(application).toContain('translateUiText("Course Alignment Checker", uiLanguage)');
+  expect(application).toContain('translateUiText("Course-to-Class Workflow", uiLanguage)');
+  expect(application).not.toContain('Your ${accountUsage.planKey === "pro" ? "Pro" : "Free"} plan includes up to');
+  expect(application).not.toContain('background-generation-hint');
+  expect(styles).toContain(".create-specialist-copy small,.create-specialist-footnote{display:none!important}");
 });
