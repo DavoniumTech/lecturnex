@@ -1922,3 +1922,14 @@ test("Pro guided course-to-class workflow reuses the existing sequential course 
   expect(application).toContain('exam_questions:{task:"marking_guide"');
   expect(planPage).toContain('Guided course-to-class workflow');
 });
+
+test("every release build versions the service worker cache to its exact commit", () => {
+  const buildConfig = readFileSync("vite.config.ts", "utf8");
+  const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
+  const serviceWorker = readFileSync("public/sw.js", "utf8");
+  expect(buildConfig).toContain("releaseCommitForWorker = commit");
+  expect(buildConfig).toContain("writeBundle(outputOptions)");
+  expect(buildConfig).toContain('lecturnex-shell-${releaseCommitForWorker}');
+  expect(workflow).toContain("Service worker cache is not versioned to this exact release commit.");
+  expect(serviceWorker).toContain('const CACHE_NAME = "lecturnex-shell-v21";');
+});
