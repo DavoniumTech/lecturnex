@@ -3366,8 +3366,11 @@ app.addEventListener("click", async (event) => {
     page = "usage"; usageSection = "plans"; billingOptionsExpanded = true; selectedBillingInterval = null;
     writeNavigationHistory("push"); render(); return;
   } else if (action === "usage-select-plan") {
+    page = "usage";
+    usageSection = "plans";
     billingOptionsExpanded = true;
     selectedBillingInterval = null;
+    writeNavigationHistory("push");
     render();
     document.querySelector(".usage-billing-schedule")?.scrollIntoView({ behavior: "smooth", block: "start" });
     return;
@@ -3394,7 +3397,9 @@ app.addEventListener("click", async (event) => {
   } else if (action === "usage-open-section") {
     const next = button.dataset.section as UsageSection;
     if (!["allowance","workspace","my-plan","plans","faq-list"].includes(next)) return;
-    usageSection = next; writeNavigationHistory("push"); render(); return;
+    usageSection = next;
+    if (next === "plans") { billingOptionsExpanded = false; selectedBillingInterval = null; }
+    writeNavigationHistory("push"); render(); return;
   } else if (action === "usage-open-faq") {
     usageFaqIndex = Math.max(0, Number(button.dataset.index || 0)); usageSection = "faq-answer"; writeNavigationHistory("push"); render(); return;
   } else if (action === "usage-faq-page-prev") { usageFaqPage = Math.max(0,usageFaqPage-1); render(); return;
@@ -3402,7 +3407,7 @@ app.addEventListener("click", async (event) => {
   } else if (action === "usage-plan-prev") { planComparisonPage = Math.max(0,planComparisonPage-1); render(); return;
   } else if (action === "usage-plan-next") { planComparisonPage = Math.min(Math.max(0,accountUsage.plans.length-1),planComparisonPage+1); render(); return;
   } else if (action === "usage-back") { if (history.state?.app === "lecturnex" && history.state.page === "usage" && history.length>1) { history.back(); return; } if (usageSection === "overview") { page = "home"; writeNavigationHistory("replace"); } else { usageSection = usageSection === "faq-answer" ? "faq-list" : "overview"; } render(); return;
-  } else if (action === "view-plans") { usageSection="plans"; planComparisonPage=0; page="usage"; writeNavigationHistory("push"); render(); return;
+  } else if (action === "view-plans") { usageSection="plans"; planComparisonPage=0; billingOptionsExpanded=false; selectedBillingInterval=null; page="usage"; writeNavigationHistory("push"); render(); return;
   } else if (action === "launch-pro-tool") {
     const tool = button.dataset.tool;
     if (tool !== "assessment_marking_studio" && tool !== "course_alignment_checker") return;
