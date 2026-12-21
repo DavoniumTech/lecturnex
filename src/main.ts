@@ -992,7 +992,7 @@ function specialistTourMarkup(tool: "assessment_marking_studio" | "course_alignm
   ] : [
     { target: ".pro-tool-intro", title: "Your alignment workspace", body: "Review alignment between course outcomes, teaching content and assessment coverage; identify gaps and improvement opportunities.", glyph: "shield-check" },
     { target: "#courseId", title: "Choose the course", body: "Select an existing course to keep the review connected to your workspace.", glyph: "book" },
-    { target: "#studioCourseSpecification", title: "Approved course specification", body: "Paste the approved course description, aims, level and credit or contact-hour details.", glyph: "file-text" },
+    { target: "#studioCourseSpecification", title: "Course specification or description", body: "Paste the approved course description, aims, level and credit or contact-hour details.", glyph: "file-text" },
     { target: "#studioCourseOutcomes", title: "Course learning outcomes", body: "List the approved learning outcomes, preferably one outcome per line.", glyph: "target" },
     { target: "#studioCourseTeaching", title: "Weekly topics and teaching activities", body: "Add weekly topics, learning activities, practicals, seminars or other teaching coverage.", glyph: "book-open" },
     { target: "#studioCourseAssessment", title: "Assessment methods and weighting", body: "List assignments, tests, projects, examinations and their mark or percentage weighting.", glyph: "clipboard-check" },
