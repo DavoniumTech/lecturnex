@@ -1950,6 +1950,11 @@ test("Current Pro subscribers can still view every billing period without losing
   const plans = readFileSync("src/pages/usage.ts", "utf8");
   expect(plans).toContain('data-action="usage-select-plan" data-plan="pro"');
   expect(plans).toContain('t("View billing options")');
+  const application = readFileSync("src/main.ts", "utf8");
+  expect(application).toContain("const hasResolvedPlan = accountUsage.available;");
+  expect(application).toContain('translateUiText("Checking plan access…",uiLanguage)');
+  expect(application).toContain('hasResolvedPlan && count > maxQuestionCount');
+  expect(application).toContain('hasResolvedPlan && count > maxSlideCount');
   expect(plans).toContain('t("Open workspace")');
   expect(plans).toContain('These are proposed prices for review. Secure checkout is not active yet.');
   expect(plans).toContain('option.key === "half_year"');
