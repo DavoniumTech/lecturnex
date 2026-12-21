@@ -1046,10 +1046,7 @@ function createView() {
   const maxQuestionCount = accountUsage.available ? accountUsage.maxExamQuestions : 5;
   const questionCountOptions = [3, 5, 10, 20, 30, 50, 75, 100];
   const maxSlideCount = accountUsage.available ? accountUsage.maxPresentationSlides : 5;
-  const proStudioPlan = accountUsage.plans.find((plan) => plan.planKey === accountUsage.planKey);
   const hasProAccess = accountUsage.available && accountUsage.planKey === "pro";
-  const canUseAssessmentStudio = hasProAccess && proStudioPlan?.assessmentMarkingStudioEnabled === true;
-  const canUseCourseAlignmentStudio = hasProAccess && proStudioPlan?.courseAlignmentCheckerEnabled === true;
   const slideCountOptions = [5, 8, 10, 15, 30];
   const defaultSlideCount = maxSlideCount >= 8 ? 8 : 5;
   const toolPresetValue = query.get("tool") || createToolPreset;
@@ -1112,7 +1109,7 @@ function createView() {
           </div>
           <div class="conditional-fields" id="exam-fields" ${chosen === "exam_questions" ? "" : "hidden"}>
             <div class="field-row">
-              <div class="field-grow"><label class="field-label" for="questionCount">Number of questions</label><select class="form-control" id="questionCount" name="questionCount">${questionCountOptions.map((count) => `<option value="${count}" ${count > maxQuestionCount ? "disabled" : ""} ${count === Math.min(5, maxQuestionCount) ? "selected" : ""}>${count > maxQuestionCount ? "🔒 " : ""}${translateUiText(`${count} questions`, uiLanguage)}${count > maxQuestionCount ? ` · Premium` : ""}</option>`).join("")}</select><span class="field-help">${translateUiText(`Your current plan allows up to ${maxQuestionCount} questions per paper. 🔒 marks options on a higher plan.`, uiLanguage)}</span></div>
+              <div class="field-grow"><label class="field-label" for="questionCount">Number of questions</label><select class="form-control" id="questionCount" name="questionCount">${questionCountOptions.map((count) => `<option value="${count}" ${count > maxQuestionCount ? "disabled" : ""} ${count === Math.min(5, maxQuestionCount) ? "selected" : ""}>${count > maxQuestionCount ? "🔒 " : ""}${translateUiText(`${count} questions`, uiLanguage)}${count > maxQuestionCount ? ` · Premium` : ""}</option>`).join("")}</select><span class="field-help">${translateUiText(`Your plan allows up to ${maxQuestionCount} questions per paper.`, uiLanguage)}</span></div>
               <div class="field-grow"><label class="field-label" for="totalMarks">Total marks</label><input class="form-control" type="number" id="totalMarks" name="totalMarks" min="1" max="500" step="1" value="100" required/><span class="field-help">The assessment and marking guide will add up to this total.</span></div>
             </div>
             <div class="field-row"><div class="field-grow"><label class="field-label" for="difficulty">Difficulty</label><select class="form-control" id="difficulty" name="difficulty"><option value="intermediate">Intermediate</option><option value="introductory">Introductory</option><option value="advanced">Advanced</option><option value="mixed">Mixed</option></select></div></div>
@@ -3617,10 +3614,8 @@ app.addEventListener("click", async (event) => {
   } else if (action === "launch-pro-tool") {
     const tool = button.dataset.tool;
     if (tool !== "assessment_marking_studio" && tool !== "course_alignment_checker") return;
-    const proPlan = accountUsage.plans.find((plan) => plan.planKey === accountUsage.planKey);
     const hasProAccess = accountUsage.available && accountUsage.planKey === "pro";
-    const toolEnabled = tool === "assessment_marking_studio" ? proPlan?.assessmentMarkingStudioEnabled === true : proPlan?.courseAlignmentCheckerEnabled === true;
-    if (!hasProAccess || !toolEnabled) { usageSection = "plans"; page = "usage"; writeNavigationHistory("push"); render(); setNotice(translateUiText("Upgrade to Premium to use this specialist studio.", uiLanguage), "info"); return; }
+    if (!hasProAccess) { usageSection = "plans"; page = "usage"; writeNavigationHistory("push"); render(); setNotice(translateUiText("Upgrade to Premium to use this specialist studio.", uiLanguage), "info"); return; }
     createProToolsHub = false;
     proCourseWorkflowMode = false;
     specialistTourOpen = false;
