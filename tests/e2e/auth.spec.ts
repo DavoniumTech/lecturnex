@@ -414,7 +414,8 @@ test("Create and Offline workflows have translations for every supported interfa
   "Use the note box above to keep ideas on this device. You can download them later.",
   "Online",
   "Offline",
-  "Saved on this device"
+  "Saved on this device",
+  "Task recovery saves task settings only; pasted source text is not included. Completed documents belong in My Library."
 ];
   for (const language of UI_LANGUAGES) {
     const missing = getMissingUiTranslations(requiredStrings, language.value);

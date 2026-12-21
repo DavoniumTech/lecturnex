@@ -1252,7 +1252,7 @@ function offlineView() {
       </form>
     </section>
     <section class="section-block">
-      <div class="section-heading"><div><span class="eyebrow">YOUR LOCAL WORK</span><h2>Saved for later</h2><p class="field-help">Task recovery saves task settings only; pasted source text is not included. Completed documents belong in My Library.</p></div><span class="result-count">${offlineDrafts.length} saved</span></div>
+      <div class="section-heading"><div><span class="eyebrow">YOUR LOCAL WORK</span><h2>Saved for later</h2><p class="field-help">${translateUiText("Task recovery saves task settings only; pasted source text is not included. Completed documents belong in My Library.",uiLanguage)}</p></div><span class="result-count">${offlineDrafts.length} saved</span></div>
       ${offlineDrafts.length ? `<div class="offline-draft-list">${visibleOfflineDrafts.map((draft) => `
         <article class="offline-draft-card">
           <div class="offline-draft-icon">${icon(draft.kind === "task" ? "sparkles" : "file",19)}</div>
