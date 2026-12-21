@@ -806,7 +806,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     }
 
     const requestedToolKey = cleanText(body.toolKey, 60);
-    const maxExtraContext = requestedToolKey === "assessment_marking_studio" ? 20_000 : requestedToolKey === "course_alignment_checker" ? 12_000 : 2_500;
+    const maxExtraContext = requestedToolKey === "assessment_marking_studio" ? 21_000 : requestedToolKey === "course_alignment_checker" ? 13_000 : 2_500;
     const rawExtraContext = cleanText(body.extraContext, maxExtraContext);
     const embeddedToolMatch = rawExtraContext.match(/^\[LECTURENEX_PRO_TOOL:(assessment_marking_studio|course_alignment_checker)\]\s*/);
     const toolKey = requestedToolKey || (embeddedToolMatch?.[1] ?? "");
