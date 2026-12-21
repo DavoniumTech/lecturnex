@@ -670,7 +670,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
       return;
     }
     if (resource === "get_lecturnex_workspace_usage" && request.method() === "POST") {
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ plan_key: "pro", plan_name: "Pro", library: { used: 0, limit: 1000, bytes_used: 0, bytes_limit: 52428800 }, courses: { used: 0, limit: 25 }, active_workflows: { used: 0, limit: 25 } }) });
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ plan_key: "pro", plan_name: "Pro", library: { used: 0, limit: 3000, bytes_used: 0, bytes_limit: 104857600 }, courses: { used: 0, limit: 100 }, active_workflows: { used: 0, limit: 100 } }) });
       return;
     }
 
