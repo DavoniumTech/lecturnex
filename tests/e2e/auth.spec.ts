@@ -1953,8 +1953,10 @@ test("Current Pro subscribers can still view every billing period without losing
   const application = readFileSync("src/main.ts", "utf8");
   expect(application).toContain("const hasResolvedPlan = accountUsage.available;");
   expect(application).toContain('translateUiText("Checking plan access…",uiLanguage)');
-  expect(application).toContain('hasResolvedPlan && count > maxQuestionCount');
-  expect(application).toContain('hasResolvedPlan && count > maxSlideCount');
+  expect(application).toContain("const maxQuestionCount = hasResolvedPlan ? accountUsage.maxExamQuestions : 100;");
+  expect(application).toContain("const maxSlideCount = hasResolvedPlan ? accountUsage.maxPresentationSlides : 30;");
+  expect(application).toContain('id="questionCount" name="questionCount" ${!hasResolvedPlan ? "disabled" : ""}');
+  expect(application).toContain('id="slideCount" name="slideCount" ${!hasResolvedPlan ? "disabled" : ""}');
   expect(plans).toContain('t("Open workspace")');
   expect(plans).toContain('These are proposed prices for review. Secure checkout is not active yet.');
   expect(plans).toContain('option.key === "half_year"');

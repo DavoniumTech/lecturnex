@@ -17,11 +17,14 @@ All limits are account-level entitlements loaded from `public.lecturnex_plan_cat
 | AI generation languages | English for every generation task | All currently supported generation languages |
 
 
-## Pro Academic Automation
+## Pro specialist tools
 
-Pro unlocks one integrated Academic Automation workspace. Assessment marking, course alignment, course-to-class workflows, examination production, teaching-material preparation, research-to-teaching and academic reporting are capabilities inside that shared workspace, not separate Premium products or independently locked pages. All Pro-supported question-count options through 100 and presentation sizes through 30 slides are available without additional Pro-only locks. The lecturer reviews and approves consequential academic outputs, especially final marks and student-facing materials.
+Pro includes two specialist workflows, enforced by the server-side plan catalogue rather than by interface visibility alone:
 
-Every completed AI task uses the account's normal AI credit; Pro is a bounded 15-successful-generation rolling 24-hour allowance, not unlimited access.
+- **Assessment Marking Studio:** evaluates a supplied student submission against the lecturer's supplied assessment brief and rubric, provides criterion-level provisional marks, evidence-based rationale, and constructive feedback. The lecturer reviews and confirms every final mark.
+- **Course Alignment Checker:** maps supplied course learning outcomes to topics, teaching activities and assessment methods, identifies evidenced gaps or weak alignment, and suggests proportionate improvements. It does not claim accreditation compliance unless the relevant framework is supplied.
+
+Both tools use the existing background AI generation and private document library. They do not introduce a separate AI provider or an unlimited generation allowance; each completed task uses the account's normal AI credit.
 
 ## Proposed Pro pricing schedule
 
