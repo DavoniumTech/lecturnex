@@ -79,6 +79,7 @@ function pageHeader(title: string, description: string, icon: IconRenderer): str
 }
 
 export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, selectedPlanPage = 0, section: UsageSection = "overview", faqIndex = 0, faqPage = 0, language: UiLanguage = "en"): string {
+  const t = (value: string) => translateUiText(value, language);
   const plans = accountUsage.plans.filter((plan) => plan.planKey === "free" || plan.planKey === "pro").sort((a,b) => a.dailyCredits - b.dailyCredits);
   const currentPlanKey = accountUsage.planKey;
   const currentPlan = plans.find((plan) => plan.planKey === currentPlanKey);
@@ -128,7 +129,7 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
           <article class="usage-billing-option usage-billing-option-annual"><span>${t("Annually")}</span><strong>₦57,600</strong><small>US$67.20 · ${t("every 12 months")}</small><em>${t("Save 20%")}</em></article>
         </div>
       </section>
-      <div class="usage-pricing-note"><span>${icon("info",17)}</span><p><strong>${t("Secure checkout is not active yet.")}</strong> These are proposed prices for planning and display. Payment provider setup, currency handling, renewals, receipts, refunds and cancellation controls must be verified before accepting payment.</p></div>`;
+      <div class="usage-pricing-note"><span>${icon("info",17)}</span><p><strong>${t("Secure checkout is not active yet.")}</strong> ${t("These are proposed prices for planning and display. Payment provider setup, currency handling, renewals, receipts, refunds and cancellation controls must be verified before accepting payment.")}</p></div>`;
   } else if (section === "faq-list") {
     content = pageHeader("Frequently asked questions","Choose a question to read a focused answer.",icon) + `
       <div class="usage-faq-list">${visibleFaqs.map((faq,index) => `<button type="button" class="usage-faq-link" data-action="usage-open-faq" data-index="${faqStart+index}"><span>${faq.question}</span>${icon("chevron",18)}</button>`).join("")}</div>
