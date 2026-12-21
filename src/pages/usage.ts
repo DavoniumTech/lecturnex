@@ -88,7 +88,7 @@ function formatEntitlementDuration(start: string | null, end: string | null): st
   return `${days} ${days === 1 ? "day" : "days"}`;
 }
 
-function billingSchedule(icon: IconRenderer, language: UiLanguage, selected: string | null): string {
+function billingSchedule(icon: IconRenderer, language: UiLanguage, selected: string | null, currency: "NGN" | "USD"): string {
   const t = (value: string) => translateUiText(value, language);
   const options = [
     { key: "month", title: "Monthly", ngn: "₦6,000", usd: "US$7", cadence: "Billed every month", saving: "Standard price" },
@@ -98,9 +98,15 @@ function billingSchedule(icon: IconRenderer, language: UiLanguage, selected: str
   ];
   return `<section class="usage-billing-schedule" aria-labelledby="usage-billing-title">
     <div class="usage-billing-heading"><span class="eyebrow">${t("PRO BILLING OPTIONS")}</span><h3 id="usage-billing-title">${t("Choose your Pro billing period")}</h3><p>${t("Choose the commitment that suits you. Longer periods include a planned discount.")}</p></div>
+    <div class="usage-currency-picker" role="group" aria-label="${t("Choose currency")}">
+      <span>${t("Choose currency")}</span>
+      <button type="button" class="usage-currency-choice ${currency === "NGN" ? "is-active" : ""}" data-action="select-billing-currency" data-currency="NGN" aria-pressed="${currency === "NGN"}">NGN · ₦</button>
+      <button type="button" class="usage-currency-choice ${currency === "USD" ? "is-active" : ""}" data-action="select-billing-currency" data-currency="USD" aria-pressed="${currency === "USD"}">USD · $</button>
+    </div>
     <div class="usage-billing-grid">${options.map((option) => `<article class="usage-billing-option ${option.key === "year" ? "usage-billing-option-annual" : ""} ${selected === option.key ? "is-selected" : ""}">
       <div class="usage-billing-option-top"><span>${t(option.title)}</span>${selected === option.key ? `<strong class="usage-billing-selected">${t("Selected")}</strong>` : ""}</div>
-      <strong class="usage-billing-price">${option.ngn}</strong><small>${option.usd} · ${t(option.cadence)}</small><em>${t(option.saving)}</em>
+      <strong class="usage-billing-price">${currency === "NGN" ? option.ngn : option.usd}</strong>
+      <small>${t(option.cadence)}</small><em>${t(option.saving)}</em>
       <button type="button" class="button ${selected === option.key ? "button-primary" : "button-secondary"} usage-billing-select" data-action="select-billing-period" data-interval="${option.key}">${selected === option.key ? t("Selected") : t("Choose") + " " + t(option.title)}</button>
     </article>`).join("")}</div>
     <div class="usage-pricing-note"><span>${icon("info",17)}</span><p><strong>${t("Checkout is being prepared.")}</strong> ${t("You will not be charged by selecting a period. Secure payment, subscription activation and renewal controls will be enabled only after provider verification.")}</p></div>
@@ -108,7 +114,7 @@ function billingSchedule(icon: IconRenderer, language: UiLanguage, selected: str
   </section>`;
 }
 
-export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, selectedPlanPage = 0, section: UsageSection = "overview", faqIndex = 0, faqPage = 0, language: UiLanguage = "en", billingExpanded = false, selectedBillingInterval: string | null = null): string {
+export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, selectedPlanPage = 0, section: UsageSection = "overview", faqIndex = 0, faqPage = 0, language: UiLanguage = "en", billingExpanded = false, selectedBillingInterval: string | null = null, billingCurrency: "NGN" | "USD" = "NGN"): string {
   const t = (value: string) => translateUiText(value, language);
   const plans = accountUsage.plans.filter((plan) => plan.planKey === "free" || plan.planKey === "pro").sort((a,b) => a.dailyCredits - b.dailyCredits);
   const currentPlanKey = accountUsage.planKey;
@@ -156,7 +162,7 @@ export function renderUsagePage(accountUsage: AccountUsage, icon: IconRenderer, 
   } else if (section === "plans") {
     content = pageHeader("Compare plans","Compare Free and Pro together. Select Pro to reveal the available billing periods.",icon) + `
       <div class="usage-plan-grid usage-plan-grid-all">${plans.map((plan) => planCard(plan,accountUsage.planKey,icon,language)).join("")}</div>
-      ${billingExpanded ? billingSchedule(icon,language,selectedBillingInterval) : `<div class="usage-billing-locked-hint"><span>${icon("lock",17)}</span><p>${t("Monthly, quarterly, half-yearly and annual options are shown after you select Pro.")}</p></div>`}`;
+      ${billingExpanded ? billingSchedule(icon,language,selectedBillingInterval,billingCurrency) : `<div class="usage-billing-locked-hint"><span>${icon("lock",17)}</span><p>${t("Monthly, quarterly, half-yearly and annual options are shown after you select Pro.")}</p></div>`}`;
   } else if (section === "faq-list") {
     content = pageHeader("Frequently asked questions","Choose a question to read a focused answer.",icon) + `
       <div class="usage-faq-list">${visibleFaqs.map((faq,index) => `<button type="button" class="usage-faq-link" data-action="usage-open-faq" data-index="${faqStart+index}"><span>${faq.question}</span>${icon("chevron",18)}</button>`).join("")}</div>
