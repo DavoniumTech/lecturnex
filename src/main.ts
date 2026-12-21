@@ -1022,17 +1022,6 @@ function createView() {
   const defaultSlideCount = maxSlideCount >= 8 ? 8 : 5;
   const toolPresetValue = query.get("tool") || createToolPreset;
   const toolPreset = toolPresetValue === "assessment_marking_studio" || toolPresetValue === "course_alignment_checker" ? toolPresetValue : null;
-  if (toolPreset && currentUser && accountUsage.available && accountUsage.planKey === "pro") {
-    const tourKey = "lecturenex:specialist-tour:v1:" + currentUser.id + ":" + toolPreset;
-    specialistTourTool = toolPreset;
-    if (localStorage.getItem(tourKey) !== "1" && !specialistTourOpen) {
-      specialistTourOpen = true;
-      specialistTourStep = 0;
-    }
-  } else if (!toolPreset) {
-    specialistTourOpen = false;
-    specialistTourTool = null;
-  }
   if (toolPreset && currentUser && hasProAccess) {
     const tourKey = "lecturenex:specialist-tour:v1:" + currentUser.id + ":" + toolPreset;
     specialistTourTool = toolPreset;
