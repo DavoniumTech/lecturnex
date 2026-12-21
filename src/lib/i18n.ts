@@ -2862,6 +2862,203 @@ for (const language of Object.keys(proCheckoutReviewTranslations) as Array<Exclu
 }
 
 
+const academicAutomationTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  ha: {
+    "Academic Automation": "Tsarin Aikin Ilimi Mai Sarrafa Kai",
+    "One integrated workspace for exams, marking, course alignment and teaching workflows.": "Wuri guda don jarabawa, tantancewa, daidaita darasi da ayyukan koyarwa.",
+    "Choose an academic workflow": "Zaɓi aikin ilimi",
+    "Examination and assessment production": "Shirya jarabawa da tantancewa",
+    "Assessment Marking Studio": "Wurin tantance amsoshi",
+    "Course Alignment Checker": "Mai duba daidaiton darasi",
+    "Course-to-Class Workflow": "Tsarin darasi zuwa aji",
+    "Lecture notes and teaching packs": "Bayanan lacca da kayan koyarwa",
+    "Research-to-teaching": "Daga bincike zuwa koyarwa",
+    "Course outline and teaching plan": "Tsarin darasi da shirin koyarwa",
+    "Presentation deck": "Gabatarwar PowerPoint",
+    "Open workspace": "Buɗe wurin aiki",
+    "Start selected workflow": "Fara aikin da aka zaɓa",
+    "Premium access required": "Ana buƙatar shirin Premium",
+    "Your existing Free creation and export tools remain available.": "Kayan ƙirƙira da fitarwa na shirin Free za su ci gaba da aiki.",
+    "All workflows use the same course context, saved materials and review-first academic workspace.": "Dukkan ayyuka suna amfani da bayanan darasi da kayan da aka ajiye a wuri guda.",
+    "Premium · Locked": "Premium · Kulle",
+    "This workflow is not enabled for the current plan.": "Ba a kunna wannan aikin a shirin yanzu ba."
+  },
+  ar: {
+    "Academic Automation": "الأتمتة الأكاديمية",
+    "One integrated workspace for exams, marking, course alignment and teaching workflows.": "مساحة عمل موحدة للامتحانات والتصحيح ومواءمة المقررات وسير أعمال التدريس.",
+    "Choose an academic workflow": "اختر سير عمل أكاديمياً",
+    "Examination and assessment production": "إعداد الاختبارات والتقييمات",
+    "Assessment Marking Studio": "مساحة تصحيح التقييمات",
+    "Course Alignment Checker": "مدقق مواءمة المقرر",
+    "Course-to-Class Workflow": "سير العمل من المقرر إلى الصف",
+    "Lecture notes and teaching packs": "مذكرات المحاضرات وحزم التدريس",
+    "Research-to-teaching": "من البحث إلى التدريس",
+    "Course outline and teaching plan": "مخطط المقرر وخطة التدريس",
+    "Presentation deck": "عرض تقديمي",
+    "Open workspace": "فتح مساحة العمل",
+    "Start selected workflow": "بدء سير العمل المحدد",
+    "Premium access required": "يتطلب الوصول اشتراك Premium",
+    "Your existing Free creation and export tools remain available.": "ستظل أدوات الإنشاء والتصدير الحالية في الخطة المجانية متاحة.",
+    "All workflows use the same course context, saved materials and review-first academic workspace.": "تستخدم جميع مسارات العمل سياق المقرر والمواد المحفوظة ومساحة أكاديمية موحدة تتيح المراجعة أولاً.",
+    "Premium · Locked": "Premium · مقفل",
+    "This workflow is not enabled for the current plan.": "هذا المسار غير مفعّل في الخطة الحالية."
+  },
+  es: {
+    "Academic Automation": "Automatización académica",
+    "One integrated workspace for exams, marking, course alignment and teaching workflows.": "Un espacio integrado para exámenes, corrección, alineación de cursos y flujos de enseñanza.",
+    "Choose an academic workflow": "Elige un flujo de trabajo académico",
+    "Examination and assessment production": "Preparación de exámenes y evaluaciones",
+    "Assessment Marking Studio": "Espacio de corrección de evaluaciones",
+    "Course Alignment Checker": "Comprobador de alineación del curso",
+    "Course-to-Class Workflow": "Flujo del curso al aula",
+    "Lecture notes and teaching packs": "Apuntes y materiales docentes",
+    "Research-to-teaching": "De la investigación a la docencia",
+    "Course outline and teaching plan": "Programa del curso y plan docente",
+    "Presentation deck": "Presentación",
+    "Open workspace": "Abrir espacio de trabajo",
+    "Start selected workflow": "Iniciar el flujo seleccionado",
+    "Premium access required": "Se requiere acceso Premium",
+    "Your existing Free creation and export tools remain available.": "Tus herramientas actuales de creación y exportación del plan Free seguirán disponibles.",
+    "All workflows use the same course context, saved materials and review-first academic workspace.": "Todos los flujos utilizan el mismo contexto del curso, materiales guardados y espacio académico con revisión previa.",
+    "Premium · Locked": "Premium · Bloqueado",
+    "This workflow is not enabled for the current plan.": "Este flujo no está habilitado para el plan actual."
+  },
+  fr: {
+    "Academic Automation": "Automatisation académique",
+    "One integrated workspace for exams, marking, course alignment and teaching workflows.": "Un espace intégré pour les examens, la correction, l’alignement des cours et les activités pédagogiques.",
+    "Choose an academic workflow": "Choisissez un flux de travail académique",
+    "Examination and assessment production": "Préparation des examens et évaluations",
+    "Assessment Marking Studio": "Espace de correction des évaluations",
+    "Course Alignment Checker": "Vérification de l’alignement du cours",
+    "Course-to-Class Workflow": "Flux du cours vers la classe",
+    "Lecture notes and teaching packs": "Notes de cours et dossiers pédagogiques",
+    "Research-to-teaching": "De la recherche à l’enseignement",
+    "Course outline and teaching plan": "Plan du cours et plan pédagogique",
+    "Presentation deck": "Présentation",
+    "Open workspace": "Ouvrir l’espace de travail",
+    "Start selected workflow": "Démarrer le flux sélectionné",
+    "Premium access required": "Accès Premium requis",
+    "Your existing Free creation and export tools remain available.": "Vos outils actuels de création et d’exportation Free restent disponibles.",
+    "All workflows use the same course context, saved materials and review-first academic workspace.": "Tous les flux utilisent le même contexte de cours, les documents enregistrés et un espace académique avec validation préalable.",
+    "Premium · Locked": "Premium · Verrouillé",
+    "This workflow is not enabled for the current plan.": "Ce flux n’est pas activé pour l’offre actuelle."
+  },
+  zh: {
+    "Academic Automation": "学术自动化",
+    "One integrated workspace for exams, marking, course alignment and teaching workflows.": "一个集成工作区，统一处理考试、评分、课程对齐和教学流程。",
+    "Choose an academic workflow": "选择学术工作流程",
+    "Examination and assessment production": "考试与评估制作",
+    "Assessment Marking Studio": "评估评分工作区",
+    "Course Alignment Checker": "课程对齐检查器",
+    "Course-to-Class Workflow": "课程到课堂工作流程",
+    "Lecture notes and teaching packs": "讲义与教学资料包",
+    "Research-to-teaching": "研究成果转化为教学",
+    "Course outline and teaching plan": "课程大纲与教学计划",
+    "Presentation deck": "演示文稿",
+    "Open workspace": "打开工作区",
+    "Start selected workflow": "开始所选工作流程",
+    "Premium access required": "需要 Premium 权限",
+    "Your existing Free creation and export tools remain available.": "您现有的 Free 创建和导出工具仍可继续使用。",
+    "All workflows use the same course context, saved materials and review-first academic workspace.": "所有流程共用课程背景、已保存资料和以人工审核为先的学术工作区。",
+    "Premium · Locked": "Premium · 已锁定",
+    "This workflow is not enabled for the current plan.": "当前套餐未启用此工作流程。"
+  }
+};
+for (const language of Object.keys(academicAutomationTranslations) as Array<Exclude<UiLanguage, "en">>) {
+  Object.assign(dictionaries[language], academicAutomationTranslations[language]);
+}
+
+const academicExportTranslations: Record<Exclude<UiLanguage, "en">, Record<string, string>> = {
+  ha: {
+    "Word document": "Takardar Word",
+    "Editable DOCX document with headings and tables": "Takardar DOCX da za a iya gyarawa, mai taken sashe da tebura",
+    "Excel workbook": "Littafin aiki na Excel",
+    "XLSX workbook with an overview and structured tables": "Littafin XLSX mai taƙaitaccen bayani da tebura",
+    "CSV data": "Bayanan CSV",
+    "Portable CSV data for spreadsheet tools": "Bayanan CSV don amfani da manhajojin tebura",
+    "Preparing your Word document…": "Ana shirya takardar Word…",
+    "Your editable Word document is ready. You can share it or open it in an office app.": "An shirya takardar Word mai gyarawa. Za ka iya rabawa ko buɗewa a manhajar ofis.",
+    "The Word document could not be created. Please try again.": "Ba a iya ƙirƙirar takardar Word ba. Sake gwadawa.",
+    "Preparing your Excel workbook…": "Ana shirya littafin Excel…",
+    "Your Excel workbook is ready to edit and share.": "An shirya littafin Excel don gyarawa da rabawa.",
+    "The Excel workbook could not be created. Please try again.": "Ba a iya ƙirƙirar littafin Excel ba. Sake gwadawa.",
+    "Preparing your CSV file…": "Ana shirya fayil ɗin CSV…",
+    "Your CSV file is ready to use in spreadsheet tools.": "Fayil ɗin CSV ya shirya don amfani da manhajojin tebura.",
+    "The CSV file could not be created. Please try again.": "Ba a iya ƙirƙirar fayil ɗin CSV ba. Sake gwadawa."
+  },
+  ar: {
+    "Word document": "مستند Word",
+    "Editable DOCX document with headings and tables": "مستند DOCX قابل للتحرير يتضمن عناوين وجداول",
+    "Excel workbook": "مصنف Excel",
+    "XLSX workbook with an overview and structured tables": "مصنف XLSX يتضمن نظرة عامة وجداول منظمة",
+    "CSV data": "بيانات CSV",
+    "Portable CSV data for spreadsheet tools": "بيانات CSV قابلة للاستخدام في تطبيقات الجداول",
+    "Preparing your Word document…": "جارٍ إعداد مستند Word…",
+    "Your editable Word document is ready. You can share it or open it in an office app.": "أصبح مستند Word القابل للتحرير جاهزاً. يمكنك مشاركته أو فتحه في تطبيق مكتبي.",
+    "The Word document could not be created. Please try again.": "تعذر إنشاء مستند Word. حاول مرة أخرى.",
+    "Preparing your Excel workbook…": "جارٍ إعداد مصنف Excel…",
+    "Your Excel workbook is ready to edit and share.": "أصبح مصنف Excel جاهزاً للتحرير والمشاركة.",
+    "The Excel workbook could not be created. Please try again.": "تعذر إنشاء مصنف Excel. حاول مرة أخرى.",
+    "Preparing your CSV file…": "جارٍ إعداد ملف CSV…",
+    "Your CSV file is ready to use in spreadsheet tools.": "أصبح ملف CSV جاهزاً للاستخدام في تطبيقات الجداول.",
+    "The CSV file could not be created. Please try again.": "تعذر إنشاء ملف CSV. حاول مرة أخرى."
+  },
+  es: {
+    "Word document": "Documento Word",
+    "Editable DOCX document with headings and tables": "Documento DOCX editable con títulos y tablas",
+    "Excel workbook": "Libro de Excel",
+    "XLSX workbook with an overview and structured tables": "Libro XLSX con resumen y tablas estructuradas",
+    "CSV data": "Datos CSV",
+    "Portable CSV data for spreadsheet tools": "Datos CSV compatibles con herramientas de hojas de cálculo",
+    "Preparing your Word document…": "Preparando el documento Word…",
+    "Your editable Word document is ready. You can share it or open it in an office app.": "El documento Word editable está listo para compartir o abrir en una aplicación de oficina.",
+    "The Word document could not be created. Please try again.": "No se pudo crear el documento Word. Inténtalo de nuevo.",
+    "Preparing your Excel workbook…": "Preparando el libro de Excel…",
+    "Your Excel workbook is ready to edit and share.": "El libro de Excel está listo para editar y compartir.",
+    "The Excel workbook could not be created. Please try again.": "No se pudo crear el libro de Excel. Inténtalo de nuevo.",
+    "Preparing your CSV file…": "Preparando el archivo CSV…",
+    "Your CSV file is ready to use in spreadsheet tools.": "El archivo CSV está listo para usar en hojas de cálculo.",
+    "The CSV file could not be created. Please try again.": "No se pudo crear el archivo CSV. Inténtalo de nuevo."
+  },
+  fr: {
+    "Word document": "Document Word",
+    "Editable DOCX document with headings and tables": "Document DOCX modifiable avec titres et tableaux",
+    "Excel workbook": "Classeur Excel",
+    "XLSX workbook with an overview and structured tables": "Classeur XLSX avec aperçu et tableaux structurés",
+    "CSV data": "Données CSV",
+    "Portable CSV data for spreadsheet tools": "Données CSV compatibles avec les tableurs",
+    "Preparing your Word document…": "Préparation du document Word…",
+    "Your editable Word document is ready. You can share it or open it in an office app.": "Votre document Word modifiable est prêt à être partagé ou ouvert dans une application bureautique.",
+    "The Word document could not be created. Please try again.": "Impossible de créer le document Word. Veuillez réessayer.",
+    "Preparing your Excel workbook…": "Préparation du classeur Excel…",
+    "Your Excel workbook is ready to edit and share.": "Votre classeur Excel est prêt à être modifié et partagé.",
+    "The Excel workbook could not be created. Please try again.": "Impossible de créer le classeur Excel. Veuillez réessayer.",
+    "Preparing your CSV file…": "Préparation du fichier CSV…",
+    "Your CSV file is ready to use in spreadsheet tools.": "Votre fichier CSV est prêt à être utilisé dans un tableur.",
+    "The CSV file could not be created. Please try again.": "Impossible de créer le fichier CSV. Veuillez réessayer."
+  },
+  zh: {
+    "Word document": "Word 文档",
+    "Editable DOCX document with headings and tables": "包含标题和表格的可编辑 DOCX 文档",
+    "Excel workbook": "Excel 工作簿",
+    "XLSX workbook with an overview and structured tables": "包含概览和结构化表格的 XLSX 工作簿",
+    "CSV data": "CSV 数据",
+    "Portable CSV data for spreadsheet tools": "可用于电子表格工具的 CSV 数据",
+    "Preparing your Word document…": "正在准备 Word 文档…",
+    "Your editable Word document is ready. You can share it or open it in an office app.": "可编辑的 Word 文档已准备就绪，可以分享或使用办公应用打开。",
+    "The Word document could not be created. Please try again.": "无法创建 Word 文档，请重试。",
+    "Preparing your Excel workbook…": "正在准备 Excel 工作簿…",
+    "Your Excel workbook is ready to edit and share.": "Excel 工作簿已准备就绪，可以编辑和分享。",
+    "The Excel workbook could not be created. Please try again.": "无法创建 Excel 工作簿，请重试。",
+    "Preparing your CSV file…": "正在准备 CSV 文件…",
+    "Your CSV file is ready to use in spreadsheet tools.": "CSV 文件已准备就绪，可在电子表格工具中使用。",
+    "The CSV file could not be created. Please try again.": "无法创建 CSV 文件，请重试。"
+  }
+};
+for (const language of Object.keys(academicExportTranslations) as Array<Exclude<UiLanguage, "en">>) {
+  Object.assign(dictionaries[language], academicExportTranslations[language]);
+}
+
 // The paid entitlement remains internally keyed as "pro"; the public product
 // is named Premium. Keep the short "Pro" account badge as the sole exception.
 const premiumUiTranslationAliases: Record<string, string> = {
