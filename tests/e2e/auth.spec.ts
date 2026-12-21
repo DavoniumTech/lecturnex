@@ -1386,7 +1386,11 @@ test("AI credit balance opens a dedicated account usage page", async ({ page }) 
   await page.locator('[data-action="dismiss-welcome"]').click();
   await expect(page.locator(".first-visit-welcome")).toHaveCount(0);
   await expect(page.locator(".context-help-card")).toBeVisible();
-  await page.locator('[data-action="dismiss-context-help"]').click();
+  await page.locator('[data-action="next-context-help"]').click();
+  await expect(page.locator(".context-help-card")).toContainText("Create teaching materials");
+  await page.locator('[data-action="next-context-help"]').click();
+  await expect(page.locator(".context-help-card")).toContainText("Find your work");
+  await page.locator('[data-action="next-context-help"]').click();
   await expect(page.locator(".context-help-card")).toHaveCount(0);
   await page.locator('[data-page="settings"]:visible').first().click();
   await expect(page.locator(".settings-guidance-card")).toBeVisible();
