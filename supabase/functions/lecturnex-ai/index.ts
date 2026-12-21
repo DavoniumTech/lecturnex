@@ -1228,6 +1228,7 @@ Evaluate the supplied student submission against the lecturer's supplied assessm
 - Give specific, constructive feedback: demonstrated strengths, errors or omissions, and actionable next steps.
 - Flag ambiguous criteria, insufficient evidence, possible academic-integrity concerns, and any judgement that requires lecturer review.
 - Clearly label the result as AI-assisted provisional marking. The lecturer retains responsibility for the final mark.
+- Do not reproduce student names, student numbers, email addresses or other identifying details in the report; refer to the person only as “the student”.
 ` : toolKey === "course_alignment_checker" ? `
 SPECIALIST MODE — COURSE ALIGNMENT CHECKER
 Review the supplied course specification and materials for constructive alignment.
