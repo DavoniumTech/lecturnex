@@ -2137,24 +2137,18 @@ test("Privacy sign-out is one-tap and does not wait for push cleanup", () => {
   expect(signout).not.toContain("await releaseCurrentPushRegistration");
 });
 
-test("restored first-visit contextual tips are translated across all interface languages", () => {
-  const required = [
-    "A simple way to begin",
-    "Choose one task to prepare, or add a course first if you prefer to organise your teaching by subject.",
-    "Keep related work together",
-    "Create a course with its title and optional course code. You can connect new teaching materials to it when you create them.",
-    "Make the output fit its audience",
-    "Choose Student Edition for student-facing material or Lecturer Edition for private teaching guidance. Review the result before sharing it.",
-    "Your saved academic work",
-    "Completed documents appear here. Search by title, open a document to edit it, or export a copy when you are ready.",
-    "What works offline",
-    "Quick notes and unfinished task settings stay on this device. AI generation and cloud changes need an internet connection.",
-    "Your update history",
-    "In-app notifications stay here. Browser push is optional and only starts after you choose Enable and grant permission.",
-    "More help"
-  ];
-  for (const language of UI_LANGUAGES) {
-    const missing = getMissingUiTranslations(required, language.value);
-    expect(missing, "Missing restored welcome-tip translations for " + language.value + ": " + missing.join(" | ")).toEqual([]);
-  }
+test("the original skippable three-step welcome tour appears only after the welcome card on Home", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const styles = readFileSync("src/styles.css", "utf8");
+  expect(application).toContain('if (!currentUser || page !== "home") return "";');
+  expect(application).toContain("A QUICK TOUR");
+  expect(application).toContain("Your dashboard");
+  expect(application).toContain("Create teaching materials");
+  expect(application).toContain("Find your work");
+  expect(application).toContain('data-action="next-context-help"');
+  expect(application).toContain('data-action="reset-context-help"');
+  expect(application).not.toContain("A simple way to begin");
+  expect(styles).toContain(".tour-step-top-right");
+  expect(styles).toContain(".tour-step-bottom-right");
+  expect(styles).toContain(".tour-step-center");
 });
