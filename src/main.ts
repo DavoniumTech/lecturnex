@@ -4873,7 +4873,7 @@ app.addEventListener("submit", async (event) => {
   }
 });
 
-document.addEventListener("change", (event) => {
+document.addEventListener("change", async (event) => {
   const target = event.target as HTMLInputElement | HTMLSelectElement;
   if (["auth-ui-language", "onboarding-ui-language", "settings-ui-language", "topbar-ui-language"].includes(target.id)) {
     const selected = target.value as UiLanguage;
