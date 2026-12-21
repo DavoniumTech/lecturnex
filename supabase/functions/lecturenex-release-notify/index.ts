@@ -150,7 +150,7 @@ Deno.serve(async (request: Request) => {
     }
 
     let accepted = 0, skipped = 0, failed = 0, inAppCreated = 0, pushSent = 0, pushFailures = 0;
-    const message = "A new LECTURENEX workspace release is available. Open your private owner workspace to review the latest improvements.";
+    const message = "LECTURENEX has been updated. The latest improvements are now available in your academic workspace.";
     try {
       const response = await fetch(`${url}/functions/v1/lecturenex-push`, {
         method: "POST",
