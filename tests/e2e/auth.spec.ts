@@ -1882,6 +1882,7 @@ test("Pro specialist studios are launched from Create and completion uses a toas
   const planPage = readFileSync("src/pages/usage.ts", "utf8");
   const styles = readFileSync("src/styles.css", "utf8");
   const translations = readFileSync("src/lib/i18n.ts", "utf8");
+  const usage = readFileSync("src/lib/usage.ts", "utf8");
 
   expect(application).toContain('function proToolsHubView()');
   expect(application).toContain('data-action="open-pro-tools"');
@@ -1895,7 +1896,7 @@ test("Pro specialist studios are launched from Create and completion uses a toas
   expect(application).toContain('target: "#studioCourseAssessment"');
   expect(application).toContain('specialistTourTotalSteps - 1');
   expect(application).toContain('lecturenex:specialist-tour:v1:');
-  expect(application).toContain('accountUsage.planKey === "extended_pro"');
+  expect(usage).toContain('rawPlanKey === "pro" || rawPlanKey === "extended_pro" ? "pro" : "free"');
   expect(application).toContain('plan.planKey === accountUsage.planKey');
   expect(application).toContain('data-action="clear-pro-tool"');
   expect(application).toContain('name="studioAssessmentBrief"');
