@@ -109,12 +109,13 @@ test("first-visit guidance and invitations are respectful, replayable and do not
   expect(styles).toContain("@media(prefers-reduced-motion:reduce)");
   expect(application).toContain("}, 10000);");
   expect(application).toContain("}, 10000);");
-  expect(application).toContain("tour-step-top-right");
-  expect(application).toContain("tour-step-bottom-right");
-  expect(application).toContain("tour-step-center");
-  expect(application).toContain("if (!currentUser || page !== \"home\") return \"\";");
-  expect(application).toContain("Continue to workspace");
-  expect(application).toContain("Find your work");
+  expect(application).toContain("A simple way to begin");
+  expect(application).toContain("Keep related work together");
+  expect(application).toContain("Make the output fit its audience");
+  expect(application).toContain("Your saved academic work");
+  expect(application).toContain('data-help-key="${page}"');
+  expect(application).not.toContain("A QUICK TOUR");
+  expect(styles).toContain("background:linear-gradient(135deg,#e5f6ff 0%,#e9e9ff 100%)");
   expect(styles).toContain("grid-template-columns:repeat(2,minmax(0,1fr))");
   expect(styles).toContain("welcomeCountdown");
   expect(styles).toContain(".first-visit-welcome::after{animation:none}");
@@ -1877,7 +1878,9 @@ test("notification loaders discard stale account responses after an account swit
   expect(application).toContain("const previousIdentityId = previousUserId ?? rememberedUserId;");
   expect(application).toContain("releaseCurrentPushRegistration(previousIdentityId).finally(() =>");
   expect(application).toContain("if (previousIdentityId) void releaseCurrentPushRegistration(previousIdentityId);");
-  expect(application).toContain("await releaseCurrentPushRegistration(signedOutId)");
+  expect(application).toContain("const releaseRegistration = signedOutId");
+  expect(application).toContain("releaseCurrentPushRegistration(signedOutId).catch(() => undefined)");
+  expect(application).not.toContain("await releaseCurrentPushRegistration(signedOutId)");
   const notificationModule = readFileSync("src/lib/notifications.ts", "utf8");
   expect(notificationModule).toContain("export async function releaseCurrentPushRegistration(previousUserId: string)");
   expect(notificationModule).toContain('body: { action: "release_device", previousUserId, clientDeviceId, fcmToken: token || null }');
@@ -2111,4 +2114,26 @@ test("Premium plan Open Workspace button routes to the integrated Create workspa
   expect(planPage).toContain('isCurrent ? t("Open workspace") : t("Unlock Premium")');
   expect(openWorkspaceAction).toContain('page = "create"');
   expect(openWorkspaceAction).toContain('createProToolsHub = true');
+});
+
+test("Academic Automation remains visible to Free users and matches plan-card contrast in both themes", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const styles = readFileSync("src/styles.css", "utf8");
+  expect(application).toContain('class="academic-automation-entry ${hasProAccess ? "is-unlocked" : "is-locked"}"');
+  expect(application).toContain('data-action="${hasProAccess ? "open-pro-tools" : "view-plans"}"');
+  expect(application).toContain('translateUiText("Premium · Locked",uiLanguage)');
+  expect(styles).toContain(".academic-automation-entry.is-locked");
+  expect(styles).toContain("background:var(--green-soft)");
+  expect(styles).toContain("background:var(--blue-soft)");
+});
+
+test("Privacy sign-out is one-tap and does not wait for push cleanup", () => {
+  const application = readFileSync("src/main.ts", "utf8");
+  const start = application.indexOf('} else if (action === "signout") {');
+  const end = application.indexOf('} else if (action === "open-course-modal") {', start);
+  const signout = application.slice(start, end);
+  expect(signout).toContain("button.disabled = true");
+  expect(signout).toContain('await supabase.auth.signOut({ scope: "local" })');
+  expect(signout).toContain("releaseCurrentPushRegistration(signedOutId).catch(() => undefined)");
+  expect(signout).not.toContain("await releaseCurrentPushRegistration");
 });
