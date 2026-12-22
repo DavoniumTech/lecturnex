@@ -4,7 +4,7 @@ export interface AcademicWorkflowSummary {
   id: string;
   title: string;
   workflow_type: "research_to_teaching" | "teaching_to_assessment";
-  current_stage: "research_analysis" | "lesson_plan" | "lecture_notes" | "exam_questions" | "marking_guide" | "completed";
+  current_stage: "research_analysis" | "course_outline" | "lesson_plan" | "lecture_notes" | "presentation_deck" | "exam_questions" | "marking_guide" | "completed";
   status: "active" | "paused" | "completed" | "archived";
   created_at: string;
   updated_at: string;
@@ -80,8 +80,10 @@ export async function getResumableWorkflow(
   };
   const legacyNextTaskByStage: Record<string, ResumableWorkflow["nextTask"]> = {
     research_analysis: "course_outline",
+    course_outline: "lesson_plan",
     lesson_plan: "lecture_notes",
     lecture_notes: "presentation_deck",
+    presentation_deck: "exam_questions",
     exam_questions: "marking_guide",
   };
   const nextTask = nextTaskByDocumentType[sourceDocument.document_type] || legacyNextTaskByStage[workflow.current_stage];

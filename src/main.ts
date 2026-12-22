@@ -3877,7 +3877,7 @@ app.addEventListener("click", async (event) => {
     const nextTask = button.dataset.task || "";
     if (!generatedDocument || !["course_outline","lesson_plan","lecture_notes","presentation_deck","exam_questions","marking_guide"].includes(nextTask)) return;
     if (!activeWorkflowId && currentUser && ["research_summary","course_outline","lesson_plan","lecture_notes","presentation_deck","exam_questions"].includes(generatedTask || "")) {
-      const stageBySource: Record<string,string> = { research_summary:"research_analysis", course_outline:"research_analysis", lesson_plan:"lesson_plan", lecture_notes:"lecture_notes", presentation_deck:"lecture_notes", exam_questions:"exam_questions" };
+      const stageBySource: Record<string,string> = { research_summary:"research_analysis", course_outline:"course_outline", lesson_plan:"lesson_plan", lecture_notes:"lecture_notes", presentation_deck:"presentation_deck", exam_questions:"exam_questions" };
       const initialStage = stageBySource[generatedTask || ""] || "research_analysis";
       const workflowType = ["lecture_notes","presentation_deck","exam_questions"].includes(generatedTask || "") ? "teaching_to_assessment" : "research_to_teaching";
       const initialOrder = ({research_summary:1,course_outline:2,lesson_plan:3,lecture_notes:4,presentation_deck:5,exam_questions:6} as Record<string,number>)[generatedTask || ""] || 1;
@@ -3897,7 +3897,7 @@ app.addEventListener("click", async (event) => {
         const { error: stepError } = await supabase.from("academic_workflow_steps").insert({
           workflow_id: workflow.id,
           owner_user_id: currentUser.id,
-          step_key: generatedTask || initialStage,
+          step_key: initialStage,
           step_order: initialOrder,
           status: "ready",
           output_document_id: generatedDocument.id,
@@ -4816,7 +4816,7 @@ app.addEventListener("submit", async (event) => {
         });
         if (!stepError) {
           await supabase.from("academic_workflows").update({
-            current_stage: completedTask === "marking_guide" ? "completed" : ({ course_outline: "research_analysis", presentation_deck: "lecture_notes" } as Record<string,string>)[completedTask] || completedTask,
+            current_stage: completedTask === "marking_guide" ? "completed" : completedTask,
             status: completedTask === "marking_guide" ? "completed" : "active",
           }).eq("id", activeWorkflowId);
           workflowPreviousDocumentId = result.document!.id;

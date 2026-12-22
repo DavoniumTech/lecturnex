@@ -1138,13 +1138,15 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await documentMenu.locator("summary").focus();
   await page.keyboard.press("ArrowDown");
   await expect(documentMenu.getByRole("menuitem", { name: "Edit" })).toBeFocused();
+  await expect(documentMenu.getByRole("menuitem", { name: "Edit" })).toBeVisible();
+  await expect(documentMenu.getByRole("menuitem", { name: "Delete" })).toBeVisible();
+  await expect(documentMenu.getByRole("menuitem", { name: /Export and download/ })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(documentMenu).not.toHaveAttribute("open", "");
   await expect(documentMenu.locator("summary")).toBeFocused();
-  await documentMenu.locator("summary").click();
-  await expect(documentMenu.getByRole("menuitem", { name: "Edit" })).toBeVisible();
-  await expect(documentMenu.getByRole("menuitem", { name: "Delete" })).toBeVisible();
-  await expect(documentMenu.getByRole("menuitem", { name: "Download" })).toBeVisible();
+  // Reopen with the same keyboard path, avoiding a second native summary toggle.
+  await page.keyboard.press("ArrowDown");
+  await expect(documentMenu.getByRole("menuitem", { name: "Edit" })).toBeFocused();
   await documentMenu.getByRole("menuitem", { name: "Edit" }).click();
   await expect(page.locator("#document-edit-form")).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
@@ -2047,6 +2049,8 @@ test("Free-plan upgrade reminder is local, dismissible, two-day spaced and auto-
 test("Pro guided course-to-class workflow reuses the existing sequential course pipeline", () => {
   const application = readFileSync("src/main.ts", "utf8");
   const planPage = readFileSync("src/pages/usage.ts", "utf8");
+  const workflowModule = readFileSync("src/lib/workflow.ts", "utf8");
+  const workflowMigration = readFileSync("supabase/migrations/20261222072839_expand_academic_workflow_steps_for_teaching_sequence.sql", "utf8");
   expect(application).toContain('value="course_to_class_workflow"');
   expect(application).toContain('mode === "course_to_class_workflow"');
   expect(application).toContain('createTaskPreset = "course_outline"');
@@ -2055,6 +2059,13 @@ test("Pro guided course-to-class workflow reuses the existing sequential course 
   expect(application).toContain('lecture_notes:{task:"presentation_deck"');
   expect(application).toContain('presentation_deck:{task:"exam_questions"');
   expect(application).toContain('exam_questions:{task:"marking_guide"');
+  expect(application).toContain('step_key: initialStage');
+  expect(application).toContain('current_stage: completedTask === "marking_guide" ? "completed" : completedTask');
+  expect(workflowModule).toContain('course_outline: "lesson_plan"');
+  expect(workflowModule).toContain('presentation_deck: "exam_questions"');
+  expect(workflowMigration).toContain("'course_outline'");
+  expect(workflowMigration).toContain("'presentation_deck'");
+  expect(workflowMigration).toContain("step_order <= 7");
   const createMenu = application.slice(application.indexOf('const taskOptions:'), application.indexOf('function proToolsHubView'));
   const orderedTasks = ["course_outline", "lesson_plan", "lecture_notes", "presentation_deck", "exam_questions", "marking_guide", "research_summary"];
   const taskPositions = orderedTasks.map((task) => createMenu.indexOf('value: "' + task + '"'));
