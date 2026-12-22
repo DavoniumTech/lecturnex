@@ -1280,7 +1280,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await navTo("library").click();
   await expect(page.getByText("Tout ce que vous avez enregistré", { exact: true })).toBeVisible();
   await navTo("offline").click();
-  await expect(page.getByText("Espace de travail hors ligne", { exact: true })).toBeVisible();
+  await expect(page.locator(".page-intro-row h2")).toHaveText("Brouillons hors ligne");
   await navTo("settings").click();
   await expect(page.locator(".settings-overview-intro h2")).toHaveText("Paramètres");
   await page.locator(".topbar-credit-pill").click();
