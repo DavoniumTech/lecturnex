@@ -83,8 +83,10 @@ export async function getResumableWorkflow(
 export function workflowStageLabel(stage: string): string {
   const labels: Record<string, string> = {
     research_analysis: "Research completed",
+    course_outline: "Course outline completed",
     lesson_plan: "Lesson plan completed",
     lecture_notes: "Lecture notes completed",
+    presentation_deck: "Presentation completed",
     exam_questions: "Examination questions completed",
     marking_guide: "Marking guide completed",
     completed: "Workflow completed",
@@ -99,9 +101,10 @@ export function renderAcademicWorkflowProgress(
   renderers: WorkflowProgressRenderers,
 ): string {
   const stages = [
-    { key: "research_summary", label: "Research" },
+    { key: "course_outline", label: "Course outline" },
     { key: "lesson_plan", label: "Lesson plan" },
     { key: "lecture_notes", label: "Lecture notes" },
+    { key: "presentation_deck", label: "Presentation" },
     { key: "exam_questions", label: "Exam questions" },
     { key: "marking_guide", label: "Marking guide" },
   ] as const;

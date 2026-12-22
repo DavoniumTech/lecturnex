@@ -924,11 +924,12 @@ function coursesView() {
     if (!course) return `<section class="course-desk-empty"><h2>Course workspace not found</h2><button class="button button-primary" data-action="back-to-courses">Back to My Courses</button></section>`;
     const courseDocs = documents.filter((doc) => doc.course_id === course.id);
     const groups = [
-      { title:"Research briefs", types:["research_summary"], task:"research_summary", action:"Understand research" },
+      { title:"Course outline", types:["course_outline"], task:"course_outline", action:"Create course outline" },
       { title:"Lesson plans", types:["lesson_plan"], task:"lesson_plan", action:"Plan a lesson" },
       { title:"Lecture notes", types:["lecture_notes"], task:"lecture_notes", action:"Prepare lecture notes" },
-      { title:"Assessments", types:["exam_questions","marking_guide"], task:"exam_questions", action:"Create exam questions" },
-      { title:"Other course documents", types:["course_outline"], task:"course_outline", action:"Create course outline" },
+      { title:"Presentations", types:["presentation_deck","presentation_content"], task:"presentation_deck", action:"Create a presentation" },
+      { title:"Assessments and marking", types:["exam_questions","marking_guide"], task:"exam_questions", action:"Create exam questions" },
+      { title:"Research briefs · optional", types:["research_summary"], task:"research_summary", action:"Understand research" },
     ];
     return `
       <section class="course-desk">
@@ -965,13 +966,14 @@ function sourceDocumentPicker(courseId: string, taskType: string) {
   return `<div class="source-document-panel" id="source-document-panel"><div class="source-panel-heading"><strong>${taskType==="exam_questions"?"Select lecture notes for this assessment":"Select saved course documents to use"}</strong><span>OPTIONAL · UP TO 5</span></div><p>${taskType==="exam_questions"?"Only lecture notes from this course are shown. Questions will be grounded in your selections.":"Choose research briefs, lesson plans or lecture notes you want the assistant to use."}</p>${available.length ? `<div class="source-document-list">${available.map(doc=>`<label class="source-document-choice"><input type="checkbox" name="sourceDocumentIds" value="${doc.id}"><span><strong>${escapeHtml(doc.title)}</strong><small>${escapeHtml(doc.document_type.replaceAll("_"," "))} · ${dateLabel(doc.created_at)}</small></span></label>`).join("")}</div><div class="source-selection-count" aria-live="polite">Choose only relevant documents.</div>` : `<p class="source-empty">No matching saved documents exist in this course yet.</p>`}</div>`;
 }
 const taskOptions: Array<{ value: string; label: string; description: string }> = [
-  { value: "research_summary", label: "Understand research", description: "Analyse research material you provide and preserve source honesty." },
-  { value: "lesson_plan", label: "Plan a lesson or seminar", description: "Prepare a structured teaching session or seminar, with learning outcomes, discussion prompts, activities and follow-up work." },
-  { value: "lecture_notes", label: "Prepare lecture notes", description: "Develop structured teaching notes using sources you select." },
+  // Keep the default Create menu in the same order as a lecturer's course-to-class workflow.
+  { value: "course_outline", label: "Course outline", description: "Start with the course aims, learning outcomes, weekly topics and assessment structure." },
+  { value: "lesson_plan", label: "Plan a lesson or seminar", description: "Turn the approved course outline into a structured teaching session with outcomes, activities and follow-up work." },
+  { value: "lecture_notes", label: "Prepare lecture notes", description: "Develop structured teaching notes for the lesson using sources you select." },
+  { value: "presentation_deck", label: "Create a presentation", description: "Build an editable slide deck that supports the lecture, with lecturer presenter notes." },
   { value: "exam_questions", label: "Create assessment", description: "Prepare quizzes, tests, assignments or examination questions based on your teaching materials." },
-  { value: "marking_guide", label: "Marking guide", description: "Define clear criteria and partial-credit guidance." },
-  { value: "course_outline", label: "Course outline", description: "Organise course aims, outcomes and weekly topics." },
-  { value: "presentation_deck", label: "Create a presentation", description: "Build an editable slide deck with lecturer presenter notes and a selected visual style." },
+  { value: "marking_guide", label: "Marking guide", description: "Prepare clear marking criteria and partial-credit guidance for the assessment." },
+  { value: "research_summary", label: "Understand research", description: "Optional preparation: analyse research material you provide and preserve source honesty." },
 ];
 
 function proToolsHubView(): string {
@@ -984,14 +986,15 @@ function proToolsHubView(): string {
     <section class="academic-automation-workspace">
       <label class="field-label" for="academic-automation-task">${translateUiText("Choose an academic workflow",uiLanguage)}</label>
       <select id="academic-automation-task" class="form-control">
+        <option value="course_to_class_workflow">${translateUiText("Build a course-to-class teaching sequence",uiLanguage)}</option>
+        <option value="course_alignment_checker">${translateUiText("Course alignment review",uiLanguage)}</option>
+        <option value="course_outline">${translateUiText("Course outline and teaching plan",uiLanguage)}</option>
+        <option value="lesson_plan">${translateUiText("Lesson plan",uiLanguage)}</option>
+        <option value="lecture_notes">${translateUiText("Lecture notes and teaching packs",uiLanguage)}</option>
+        <option value="presentation_deck">${translateUiText("Presentation deck",uiLanguage)}</option>
         <option value="exam_questions">${translateUiText("Examination and assessment production",uiLanguage)}</option>
         <option value="assessment_marking_studio">${translateUiText("Marking and feedback",uiLanguage)}</option>
-        <option value="course_alignment_checker">${translateUiText("Course alignment review",uiLanguage)}</option>
-        <option value="course_to_class_workflow">${translateUiText("Build a course-to-class teaching sequence",uiLanguage)}</option>
-        <option value="lecture_notes">${translateUiText("Lecture notes and teaching packs",uiLanguage)}</option>
-        <option value="research_summary">${translateUiText("Research-to-teaching",uiLanguage)}</option>
-        <option value="course_outline">${translateUiText("Course outline and teaching plan",uiLanguage)}</option>
-        <option value="presentation_deck">${translateUiText("Presentation deck",uiLanguage)}</option>
+        <option value="research_summary">${translateUiText("Research-to-teaching · optional",uiLanguage)}</option>
       </select>
       <p class="field-help">${translateUiText("All workflows use the same course context, saved materials and review-first academic workspace.",uiLanguage)}</p>
       <div class="academic-automation-actions"><button type="button" class="button button-primary" data-action="start-academic-automation">${translateUiText("Start selected workflow",uiLanguage)} ${icon("arrow-right",15)}</button></div>
@@ -1070,10 +1073,11 @@ function createView() {
   const toolTitle = toolPreset === "assessment_marking_studio" ? translateUiText("Assessment Marking Studio", uiLanguage) : toolPreset === "course_alignment_checker" ? translateUiText("Course Alignment Checker", uiLanguage) : "";
   const toolDescription = toolPreset === "assessment_marking_studio" ? translateUiText("Evaluate a student submission against your marking criteria, award criterion-level marks and prepare actionable feedback.", uiLanguage) : toolPreset === "course_alignment_checker" ? translateUiText("Review alignment between course outcomes, teaching content and assessment coverage; identify gaps and improvement opportunities.", uiLanguage) : "";
   const nextWorkflowSteps: Record<string,{task:string;label:string}> = {
-    research_summary:{task:"lesson_plan",label:"Continue to lesson plan"},
+    research_summary:{task:"course_outline",label:"Create a course outline"},
     course_outline:{task:"lesson_plan",label:"Create a lesson plan"},
     lesson_plan:{task:"lecture_notes",label:"Continue to lecture notes"},
-    lecture_notes:{task:"exam_questions",label:"Create exam questions"},
+    lecture_notes:{task:"presentation_deck",label:"Create a presentation"},
+    presentation_deck:{task:"exam_questions",label:"Create exam questions"},
     exam_questions:{task:"marking_guide",label:"Create marking guide"},
   };
   const nextWorkflowAction = generatedTask ? nextWorkflowSteps[generatedTask] : null;
@@ -1187,7 +1191,7 @@ function libraryView() {
       <section class="document-detail">
         <div class="detail-toolbar"><button class="icon-button back-icon-button" type="button" data-action="back-library" aria-label="Back to library" title="Back to library">${icon("arrow-left", 18)}</button><div class="detail-toolbar-actions"><details class="document-actions-menu"><summary tabindex="0" aria-label="More document actions" title="More actions">${icon("more-horizontal", 21)}</summary><div class="document-actions-popover" role="menu" aria-label="Document actions"><button type="button" role="menuitem" data-action="edit-document" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("notebook-pen", 16)} Edit</button><button type="button" role="menuitem" data-action="delete-document" class="danger-menu-item" ${offlineAccess || !navigator.onLine || editingDocument ? "disabled" : ""}>${icon("trash-2", 16)} Delete</button><button type="button" role="menuitem" data-action="download-document">${icon("download", 16)} Export and download</button></div></details></div></div>
         <div class="document-detail-header"><span class="eyebrow">${escapeHtml(documentTypeLabel(selectedDocument.document_type))} · ${dateLabel(selectedDocument.created_at)}</span><h2>${escapeHtml(selectedDocument.title)}</h2><span class="saved-pill">${icon("check", 14)} Saved to My Library</span></div>
-        ${!editingDocument ? (() => { const nextSteps: Record<string,{task:string;heading:string;copy:string;label:string}> = { research_summary:{task:"lesson_plan",heading:"Continue your research",copy:"Turn this saved research into a structured lesson plan.",label:"Create lesson plan"}, course_outline:{task:"lesson_plan",heading:"Build from this course outline",copy:"Use this outline to prepare a structured lesson plan.",label:"Create lesson plan"}, lesson_plan:{task:"lecture_notes",heading:"Continue your teaching workflow",copy:"Expand this lesson plan into detailed lecture notes.",label:"Create lecture notes"}, lecture_notes:{task:"exam_questions",heading:"Prepare an assessment",copy:"Build assessment questions from these lecture notes.",label:"Create assessment"}, exam_questions:{task:"marking_guide",heading:"Complete the assessment",copy:"Prepare a structured marking guide for this assessment.",label:"Create marking guide"} }; const next = nextSteps[selectedDocument.document_type]; return next ? `<section class="research-follow-on"><div><strong>${next.heading}</strong><p>${next.copy}</p></div><button type="button" class="button button-primary" data-action="workflow-next" data-task="${next.task}">${icon("sparkles",16)} ${next.label}</button></section>` : ""; })() : ""}
+        ${!editingDocument ? (() => { const nextSteps: Record<string,{task:string;heading:string;copy:string;label:string}> = { research_summary:{task:"course_outline",heading:"Turn research into a course",copy:"Use your reviewed research to prepare a structured course outline.",label:"Create course outline"}, course_outline:{task:"lesson_plan",heading:"Build from this course outline",copy:"Use this outline to prepare the first structured lesson plan.",label:"Create lesson plan"}, lesson_plan:{task:"lecture_notes",heading:"Continue your teaching workflow",copy:"Expand this lesson plan into detailed lecture notes.",label:"Create lecture notes"}, lecture_notes:{task:"presentation_deck",heading:"Support the lecture visually",copy:"Turn these lecture notes into an editable presentation.",label:"Create presentation"}, presentation_deck:{task:"exam_questions",heading:"Prepare an assessment",copy:"Build assessment questions from your lecture materials.",label:"Create assessment"}, exam_questions:{task:"marking_guide",heading:"Complete the assessment",copy:"Prepare a structured marking guide for this assessment.",label:"Create marking guide"} }; const next = nextSteps[selectedDocument.document_type]; return next ? `<section class="research-follow-on"><div><strong>${next.heading}</strong><p>${next.copy}</p></div><button type="button" class="button button-primary" data-action="workflow-next" data-task="${next.task}">${icon("sparkles",16)} ${next.label}</button></section>` : ""; })() : ""}
         ${editingDocument ? `<form id="document-edit-form" class="document-edit-form"><label class="field-label" for="edit-document-title">Document title</label><input class="form-control" id="edit-document-title" name="title" required maxlength="180" value="${escapeHtml(selectedDocument.title)}"/><label class="field-label" for="edit-document-content">Your document</label><textarea class="form-control textarea document-editor" id="edit-document-content" name="content_markdown" required rows="20">${escapeHtml(selectedDocument.content_markdown)}</textarea><p class="field-help">You can edit the text and headings. Use Markdown headings with # and ## if you want to keep a clear structure.</p><div class="modal-actions"><button type="button" class="button button-secondary" data-action="cancel-document-edit">Cancel</button><button type="submit" class="button button-primary" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Save changes"}</button></div></form>` : `<article class="markdown-content document-reading" dir="auto">${markdownToHtml(selectedDocument.content_markdown)}</article>${sourceDocumentsView(selectedDocument)}`}
       </section>`;
   }
