@@ -1047,9 +1047,11 @@ function createView() {
   if (createProToolsHub) return proToolsHubView();
   const query = new URLSearchParams(location.hash.split("?")[1] || "");
   const hasResolvedPlan = accountUsage.available;
-  const maxQuestionCount = hasResolvedPlan ? accountUsage.maxExamQuestions : 100;
+  // Until the account plan is confirmed, keep the safe Free limits in place.
+  // A delayed or unavailable entitlement lookup must never unlock Premium-sized output.
+  const maxQuestionCount = accountUsage.maxExamQuestions;
   const questionCountOptions = [3, 5, 10, 20, 30, 50, 75, 100];
-  const maxSlideCount = hasResolvedPlan ? accountUsage.maxPresentationSlides : 30;
+  const maxSlideCount = accountUsage.maxPresentationSlides;
   const hasProAccess = accountUsage.available && accountUsage.planKey === "pro";
   const slideCountOptions = [5, 8, 10, 15, 30];
   const defaultSlideCount = maxSlideCount >= 8 ? 8 : 5;

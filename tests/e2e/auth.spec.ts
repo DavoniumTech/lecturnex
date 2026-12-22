@@ -976,19 +976,10 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   const backupDownload = await backupDownloadPromise;
   expect(backupDownload.suggestedFilename()).toMatch(/^lecturenex-offline-drafts-\d{4}-\d{2}-\d{2}\.json$/);
 
-  await page.getByRole("button", { name: "Import drafts" }).click();
-  const importBackup = {
-    product: "LECTURENEX",
-    schemaVersion: 1,
-    exportedAt: new Date().toISOString(),
-    drafts: [{ id: "offline-import-test-0001", title: "Imported backup note", kind: "note", content: "Restored from a lecturer-selected JSON backup.", savedAt: new Date().toISOString() }],
-  };
-  await page.locator("#offline-draft-import-file").setInputFiles({
-    name: "lecturenex-offline-drafts-test.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(importBackup)),
-  });
-  await expect(page.locator(".offline-draft-card").filter({ hasText: "Imported backup note" })).toBeVisible({ timeout: 10000 });
+  // Import was intentionally removed because it could not restore every supported data type.
+  await expect(page.getByRole("button", { name: "Import drafts" })).toHaveCount(0);
+  await expect(page.locator("#offline-draft-import-file")).toHaveCount(0);
+  await expect(page.locator(".offline-draft-card").filter({ hasText: "Seminar reminder" })).toBeVisible();
 
 
   // Move from Offline drafts to the Create page using the device's actual nav.
