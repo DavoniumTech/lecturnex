@@ -1091,7 +1091,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await expect(page.locator("#topbar-ui-language")).toBeVisible();
   await expect(page.locator(".topbar-brand .brand-mark-emblem svg")).toBeVisible();
 
-  // Research must offer the next teaching step even if workflow persistence is unavailable.
+  // Research preparation now leads into the course outline, the first formal teaching step.
   await page.locator("#taskType").selectOption("research_summary");
   await page.locator("#topic").fill("Democratic governance and public institutions");
   await page.locator("#sourceText").fill("This research examines how public institutions shape democratic governance through accountability, representation, transparency and public oversight. It compares institutional roles and evaluates their implications for policy outcomes and citizen participation.");
@@ -1099,13 +1099,13 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await expect(page.getByRole("dialog", { name: "Continue building your teaching materials?" })).toHaveCount(0);
   await expect(page.locator("#generated-result .generated-result-dialog")).toBeVisible();
   await expect(page.locator("#generated-result")).toContainText("SAVED AUTOMATICALLY TO MY LIBRARY");
-  await expect(page.getByRole("button", { name: /Continue to lesson plan/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Create course outline/ })).toBeVisible();
   await page.getByRole("button", { name: /Open document in My Library/ }).click();
   expect(await page.locator(".detail-toolbar").evaluate((element) => getComputedStyle(element).position)).toBe("sticky");
   await expect(page.locator(".research-follow-on")).toBeVisible();
-  await expect(page.locator(".research-follow-on")).toContainText("Create lesson plan");
-  await page.locator(".research-follow-on").getByRole("button", { name: /Create lesson plan/ }).click();
-  await expect(page.locator("#taskType")).toHaveValue("lesson_plan");
+  await expect(page.locator(".research-follow-on")).toContainText("Create course outline");
+  await page.locator(".research-follow-on").getByRole("button", { name: /Create course outline/ }).click();
+  await expect(page.locator("#taskType")).toHaveValue("course_outline");
   await expect(page.locator('input[type="hidden"][name="sourceText"]')).toHaveValue(/Research Brief: Democratic Governance/);
 
   // Generate a test question set containing a Markdown table. It must display
@@ -1965,8 +1965,9 @@ test("Current Pro subscribers can still view every billing period without losing
   const application = readFileSync("src/main.ts", "utf8");
   expect(application).toContain("const hasResolvedPlan = accountUsage.available;");
   expect(application).toContain('translateUiText("Checking plan access…",uiLanguage)');
-  expect(application).toContain("const maxQuestionCount = hasResolvedPlan ? accountUsage.maxExamQuestions : 100;");
-  expect(application).toContain("const maxSlideCount = hasResolvedPlan ? accountUsage.maxPresentationSlides : 30;");
+  expect(application).toContain("const maxQuestionCount = accountUsage.maxExamQuestions;");
+  expect(application).toContain("const maxSlideCount = accountUsage.maxPresentationSlides;");
+  expect(application).toContain("Until the account plan is confirmed, keep the safe Free limits in place.");
   expect(application).toContain('id="questionCount" name="questionCount" ${!hasResolvedPlan ? "disabled" : ""}');
   expect(application).toContain('id="slideCount" name="slideCount" ${!hasResolvedPlan ? "disabled" : ""}');
   expect(plans).toContain('t("Open workspace")');
