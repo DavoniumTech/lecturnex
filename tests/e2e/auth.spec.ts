@@ -1099,7 +1099,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await expect(page.getByRole("dialog", { name: "Continue building your teaching materials?" })).toHaveCount(0);
   await expect(page.locator("#generated-result .generated-result-dialog")).toBeVisible();
   await expect(page.locator("#generated-result")).toContainText("SAVED AUTOMATICALLY TO MY LIBRARY");
-  await expect(page.getByRole("button", { name: /Create course outline/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Create a course outline/ })).toBeVisible();
   await page.getByRole("button", { name: /Open document in My Library/ }).click();
   expect(await page.locator(".detail-toolbar").evaluate((element) => getComputedStyle(element).position)).toBe("sticky");
   await expect(page.locator(".research-follow-on")).toBeVisible();
