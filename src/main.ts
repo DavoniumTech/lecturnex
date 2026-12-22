@@ -3856,7 +3856,7 @@ app.addEventListener("click", async (event) => {
         title: resumable.sourceDocument.title,
         content: resumable.sourceDocument.content_markdown,
       };
-      generatedTask = workflow.current_stage === "research_analysis" ? "research_summary" : workflow.current_stage;
+      generatedTask = resumable.sourceDocument.document_type;
       createTaskPreset = resumable.nextTask;
       createCoursePresetId = null;
       selectedCourseId = null;
@@ -3876,11 +3876,11 @@ app.addEventListener("click", async (event) => {
   } else if (action === "workflow-next") {
     const nextTask = button.dataset.task || "";
     if (!generatedDocument || !["course_outline","lesson_plan","lecture_notes","presentation_deck","exam_questions","marking_guide"].includes(nextTask)) return;
-    if (!activeWorkflowId && currentUser && ["research_summary","course_outline","lesson_plan","lecture_notes","exam_questions"].includes(generatedTask || "")) {
-      const stageBySource: Record<string,string> = { research_summary:"research_analysis", course_outline:"research_analysis", lesson_plan:"lesson_plan", lecture_notes:"lecture_notes", exam_questions:"exam_questions" };
+    if (!activeWorkflowId && currentUser && ["research_summary","course_outline","lesson_plan","lecture_notes","presentation_deck","exam_questions"].includes(generatedTask || "")) {
+      const stageBySource: Record<string,string> = { research_summary:"research_analysis", course_outline:"research_analysis", lesson_plan:"lesson_plan", lecture_notes:"lecture_notes", presentation_deck:"lecture_notes", exam_questions:"exam_questions" };
       const initialStage = stageBySource[generatedTask || ""] || "research_analysis";
-      const workflowType = ["lecture_notes","exam_questions"].includes(generatedTask || "") ? "teaching_to_assessment" : "research_to_teaching";
-      const initialOrder = ({research_analysis:1,lesson_plan:2,lecture_notes:3,exam_questions:4} as Record<string,number>)[initialStage];
+      const workflowType = ["lecture_notes","presentation_deck","exam_questions"].includes(generatedTask || "") ? "teaching_to_assessment" : "research_to_teaching";
+      const initialOrder = ({research_summary:1,course_outline:2,lesson_plan:3,lecture_notes:4,presentation_deck:5,exam_questions:6} as Record<string,number>)[generatedTask || ""] || 1;
       const { data: workflow, error: workflowError } = await supabase.from("academic_workflows").insert({
         owner_user_id: currentUser.id,
         workflow_type: workflowType,
@@ -3897,7 +3897,7 @@ app.addEventListener("click", async (event) => {
         const { error: stepError } = await supabase.from("academic_workflow_steps").insert({
           workflow_id: workflow.id,
           owner_user_id: currentUser.id,
-          step_key: initialStage,
+          step_key: generatedTask || initialStage,
           step_order: initialOrder,
           status: "ready",
           output_document_id: generatedDocument.id,
@@ -4803,8 +4803,8 @@ app.addEventListener("submit", async (event) => {
           workflowPersistenceWarning = "Your research brief is saved. Workflow sync is unavailable, but you can still continue to the lesson plan in this session.";
           console.warn("Research workflow could not be saved:", workflowError);
         }
-      } else if (activeWorkflowId && currentUser && ["lesson_plan","lecture_notes","exam_questions","marking_guide"].includes(completedTask)) {
-        const order = ({ lesson_plan: 2, lecture_notes: 3, exam_questions: 4, marking_guide: 5 } as Record<string,number>)[completedTask];
+      } else if (activeWorkflowId && currentUser && ["course_outline","lesson_plan","lecture_notes","presentation_deck","exam_questions","marking_guide"].includes(completedTask)) {
+        const order = ({ course_outline: 2, lesson_plan: 3, lecture_notes: 4, presentation_deck: 5, exam_questions: 6, marking_guide: 7 } as Record<string,number>)[completedTask];
         const { error: stepError } = await supabase.from("academic_workflow_steps").insert({
           workflow_id: activeWorkflowId,
           owner_user_id: currentUser.id,
@@ -4816,7 +4816,7 @@ app.addEventListener("submit", async (event) => {
         });
         if (!stepError) {
           await supabase.from("academic_workflows").update({
-            current_stage: completedTask === "marking_guide" ? "completed" : completedTask,
+            current_stage: completedTask === "marking_guide" ? "completed" : ({ course_outline: "research_analysis", presentation_deck: "lecture_notes" } as Record<string,string>)[completedTask] || completedTask,
             status: completedTask === "marking_guide" ? "completed" : "active",
           }).eq("id", activeWorkflowId);
           workflowPreviousDocumentId = result.document!.id;
