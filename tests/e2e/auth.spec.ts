@@ -976,19 +976,10 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   const backupDownload = await backupDownloadPromise;
   expect(backupDownload.suggestedFilename()).toMatch(/^lecturenex-offline-drafts-\d{4}-\d{2}-\d{2}\.json$/);
 
-  await page.getByRole("button", { name: "Import drafts" }).click();
-  const importBackup = {
-    product: "LECTURENEX",
-    schemaVersion: 1,
-    exportedAt: new Date().toISOString(),
-    drafts: [{ id: "offline-import-test-0001", title: "Imported backup note", kind: "note", content: "Restored from a lecturer-selected JSON backup.", savedAt: new Date().toISOString() }],
-  };
-  await page.locator("#offline-draft-import-file").setInputFiles({
-    name: "lecturenex-offline-drafts-test.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(importBackup)),
-  });
-  await expect(page.locator(".offline-draft-card").filter({ hasText: "Imported backup note" })).toBeVisible({ timeout: 10000 });
+  // Import was intentionally removed because it could not restore every supported data type.
+  await expect(page.getByRole("button", { name: "Import drafts" })).toHaveCount(0);
+  await expect(page.locator("#offline-draft-import-file")).toHaveCount(0);
+  await expect(page.locator(".offline-draft-card").filter({ hasText: "Seminar reminder" })).toBeVisible();
 
 
   // Move from Offline drafts to the Create page using the device's actual nav.
@@ -1100,7 +1091,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await expect(page.locator("#topbar-ui-language")).toBeVisible();
   await expect(page.locator(".topbar-brand .brand-mark-emblem svg")).toBeVisible();
 
-  // Research must offer the next teaching step even if workflow persistence is unavailable.
+  // Research preparation now leads into the course outline, the first formal teaching step.
   await page.locator("#taskType").selectOption("research_summary");
   await page.locator("#topic").fill("Democratic governance and public institutions");
   await page.locator("#sourceText").fill("This research examines how public institutions shape democratic governance through accountability, representation, transparency and public oversight. It compares institutional roles and evaluates their implications for policy outcomes and citizen participation.");
@@ -1108,13 +1099,13 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await expect(page.getByRole("dialog", { name: "Continue building your teaching materials?" })).toHaveCount(0);
   await expect(page.locator("#generated-result .generated-result-dialog")).toBeVisible();
   await expect(page.locator("#generated-result")).toContainText("SAVED AUTOMATICALLY TO MY LIBRARY");
-  await expect(page.getByRole("button", { name: /Continue to lesson plan/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Create a course outline/ })).toBeVisible();
   await page.getByRole("button", { name: /Open document in My Library/ }).click();
   expect(await page.locator(".detail-toolbar").evaluate((element) => getComputedStyle(element).position)).toBe("sticky");
   await expect(page.locator(".research-follow-on")).toBeVisible();
-  await expect(page.locator(".research-follow-on")).toContainText("Create lesson plan");
-  await page.locator(".research-follow-on").getByRole("button", { name: /Create lesson plan/ }).click();
-  await expect(page.locator("#taskType")).toHaveValue("lesson_plan");
+  await expect(page.locator(".research-follow-on")).toContainText("Create course outline");
+  await page.locator(".research-follow-on").getByRole("button", { name: /Create course outline/ }).click();
+  await expect(page.locator("#taskType")).toHaveValue("course_outline");
   await expect(page.locator('input[type="hidden"][name="sourceText"]')).toHaveValue(/Research Brief: Democratic Governance/);
 
   // Generate a test question set containing a Markdown table. It must display
@@ -1147,13 +1138,15 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await documentMenu.locator("summary").focus();
   await page.keyboard.press("ArrowDown");
   await expect(documentMenu.getByRole("menuitem", { name: "Edit" })).toBeFocused();
+  await expect(documentMenu.getByRole("menuitem", { name: "Edit" })).toBeVisible();
+  await expect(documentMenu.getByRole("menuitem", { name: "Delete" })).toBeVisible();
+  await expect(documentMenu.getByRole("menuitem", { name: /Export and download/ })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(documentMenu).not.toHaveAttribute("open", "");
   await expect(documentMenu.locator("summary")).toBeFocused();
-  await documentMenu.locator("summary").click();
-  await expect(documentMenu.getByRole("menuitem", { name: "Edit" })).toBeVisible();
-  await expect(documentMenu.getByRole("menuitem", { name: "Delete" })).toBeVisible();
-  await expect(documentMenu.getByRole("menuitem", { name: "Download" })).toBeVisible();
+  // Reopen with the same keyboard path, avoiding a second native summary toggle.
+  await page.keyboard.press("ArrowDown");
+  await expect(documentMenu.getByRole("menuitem", { name: "Edit" })).toBeFocused();
   await documentMenu.getByRole("menuitem", { name: "Edit" }).click();
   await expect(page.locator("#document-edit-form")).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
@@ -1289,7 +1282,7 @@ test("four-step lecturer onboarding saves the complete academic profile", async 
   await navTo("library").click();
   await expect(page.getByText("Tout ce que vous avez enregistré", { exact: true })).toBeVisible();
   await navTo("offline").click();
-  await expect(page.getByText("Espace de travail hors ligne", { exact: true })).toBeVisible();
+  await expect(page.locator(".page-intro-row h2")).toHaveText("Brouillons hors ligne");
   await navTo("settings").click();
   await expect(page.locator(".settings-overview-intro h2")).toHaveText("Paramètres");
   await page.locator(".topbar-credit-pill").click();
@@ -1974,8 +1967,9 @@ test("Current Pro subscribers can still view every billing period without losing
   const application = readFileSync("src/main.ts", "utf8");
   expect(application).toContain("const hasResolvedPlan = accountUsage.available;");
   expect(application).toContain('translateUiText("Checking plan access…",uiLanguage)');
-  expect(application).toContain("const maxQuestionCount = hasResolvedPlan ? accountUsage.maxExamQuestions : 100;");
-  expect(application).toContain("const maxSlideCount = hasResolvedPlan ? accountUsage.maxPresentationSlides : 30;");
+  expect(application).toContain("const maxQuestionCount = accountUsage.maxExamQuestions;");
+  expect(application).toContain("const maxSlideCount = accountUsage.maxPresentationSlides;");
+  expect(application).toContain("Until the account plan is confirmed, keep the safe Free limits in place.");
   expect(application).toContain('id="questionCount" name="questionCount" ${!hasResolvedPlan ? "disabled" : ""}');
   expect(application).toContain('id="slideCount" name="slideCount" ${!hasResolvedPlan ? "disabled" : ""}');
   expect(plans).toContain('t("Open workspace")');
@@ -2055,13 +2049,33 @@ test("Free-plan upgrade reminder is local, dismissible, two-day spaced and auto-
 test("Pro guided course-to-class workflow reuses the existing sequential course pipeline", () => {
   const application = readFileSync("src/main.ts", "utf8");
   const planPage = readFileSync("src/pages/usage.ts", "utf8");
+  const workflowModule = readFileSync("src/lib/workflow.ts", "utf8");
+  const workflowMigration = readFileSync("supabase/migrations/20261222072839_expand_academic_workflow_steps_for_teaching_sequence.sql", "utf8");
   expect(application).toContain('value="course_to_class_workflow"');
   expect(application).toContain('mode === "course_to_class_workflow"');
   expect(application).toContain('createTaskPreset = "course_outline"');
   expect(application).toContain('course_outline:{task:"lesson_plan"');
   expect(application).toContain('lesson_plan:{task:"lecture_notes"');
-  expect(application).toContain('lecture_notes:{task:"exam_questions"');
+  expect(application).toContain('lecture_notes:{task:"presentation_deck"');
+  expect(application).toContain('presentation_deck:{task:"exam_questions"');
   expect(application).toContain('exam_questions:{task:"marking_guide"');
+  expect(application).toContain('step_key: initialStage');
+  expect(application).toContain('current_stage: completedTask === "marking_guide" ? "completed" : completedTask');
+  expect(workflowModule).toContain('course_outline: "lesson_plan"');
+  expect(workflowModule).toContain('presentation_deck: "exam_questions"');
+  expect(workflowMigration).toContain("'course_outline'");
+  expect(workflowMigration).toContain("'presentation_deck'");
+  expect(workflowMigration).toContain("step_order <= 7");
+  const createMenu = application.slice(application.indexOf('const taskOptions:'), application.indexOf('function proToolsHubView'));
+  const orderedTasks = ["course_outline", "lesson_plan", "lecture_notes", "presentation_deck", "exam_questions", "marking_guide", "research_summary"];
+  const taskPositions = orderedTasks.map((task) => createMenu.indexOf('value: "' + task + '"'));
+  expect(taskPositions.every((position) => position >= 0)).toBe(true);
+  expect(taskPositions).toEqual([...taskPositions].sort((a, b) => a - b));
+  const courseGroups = application.slice(application.indexOf('const groups = ['), application.indexOf('return `', application.indexOf('const groups = [')));
+  const orderedCourseGroups = ["Course outline", "Lesson plans", "Lecture notes", "Presentations", "Assessments and marking", "Research briefs"];
+  const groupPositions = orderedCourseGroups.map((label) => courseGroups.indexOf('title:"' + label));
+  expect(groupPositions.every((position) => position >= 0)).toBe(true);
+  expect(groupPositions).toEqual([...groupPositions].sort((a, b) => a - b));
   expect(planPage).toContain('Academic Automation');
   expect(planPage).toContain('data-action="${isCurrent ? "open-pro-tools" : "usage-select-plan"}"');
   expect(planPage).toContain('${isCurrent ? t("Open workspace") : t("Unlock Premium")}');
