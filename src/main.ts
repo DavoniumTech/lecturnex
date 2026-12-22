@@ -3875,7 +3875,7 @@ app.addEventListener("click", async (event) => {
     }
   } else if (action === "workflow-next") {
     const nextTask = button.dataset.task || "";
-    if (!generatedDocument || !["lesson_plan","lecture_notes","exam_questions","marking_guide"].includes(nextTask)) return;
+    if (!generatedDocument || !["course_outline","lesson_plan","lecture_notes","presentation_deck","exam_questions","marking_guide"].includes(nextTask)) return;
     if (!activeWorkflowId && currentUser && ["research_summary","course_outline","lesson_plan","lecture_notes","exam_questions"].includes(generatedTask || "")) {
       const stageBySource: Record<string,string> = { research_summary:"research_analysis", course_outline:"research_analysis", lesson_plan:"lesson_plan", lecture_notes:"lecture_notes", exam_questions:"exam_questions" };
       const initialStage = stageBySource[generatedTask || ""] || "research_analysis";
